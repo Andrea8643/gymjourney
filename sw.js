@@ -1,5 +1,5 @@
 /* GymJourney · Percorso Mosaico · app shell, Firebase SDK and fonts, so the app also opens without a connection. */
-var CACHE = 'gymjourney-maintenance-v2';
+var CACHE = 'gymjourney-reliability-v3';
 /* librerie con la versione nell'indirizzo: non cambiano mai, quindi restano in una cache a parte anche dopo un aggiornamento */
 var LIB = 'gymjourney-lib-firebase-10.12.2';
 var FONTS = 'gymjourney-fonts-1';
@@ -45,6 +45,9 @@ function fromCache(name, req, navigation) {
 /* rete prima, ma con un limite: con una connessione lentissima la pagina non resta bianca */
 function networkFirst(event, req, navigation) {
   var net = fetch(req, { cache: 'no-cache' }).then(function (response) {
+    if (response.status >= 500) {
+      return fromCache(CACHE, req, navigation).then(function (cached) { return cached || response; }, function () { return response; });
+    }
     if (response.ok && response.type !== 'opaque') {
       var copy = response.clone();
       event.waitUntil(caches.open(CACHE).then(function (cache) { return cache.put(req, copy); }).catch(function () {}));

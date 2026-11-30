@@ -1,0 +1,290 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { webcrypto } = require('node:crypto');
+const { test } = require('node:test');
+const vm = require('node:vm');
+
+const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
+const worker = readFileSync(join(__dirname, '..', 'sw.js'), 'utf8');
+const scripts = Array.from(html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi));
+const engineModule = { exports: {} };
+vm.runInNewContext(scripts.find(([, , body]) => body.includes('root.GJM = M'))[2], { module: engineModule });
+const M = engineModule.exports;
+const start = '2026-01-05';
+const day = (offset) => M.date.add(start, offset);
+
+function input() {
+  return {
+    profile: { sex: 'M', age: 30, heightCm: 175, weight: 72 },
+    jobs: [{ from: start, type: 'in_piedi_moderato', hoursWeek: 40 }],
+    plan: { versions: [{
+      id: 'manual', status: 'attiva', from: start,
+      goal: { phase: 'cut', startDate: start, startWeight: 72, goalWeight: 66 },
+      habits: { steps: 7200, trainType: 'pesi', trainPerWeek: 3, trainMin: 70 },
+      tdee: { mode: 'profilo_adattivo' },
+      kcal: { mode: 'manuale', manual: { v: 1900 } },
+      macros: { mode: 'manuale', p: { v: 120, unit: 'g' }, c: { v: 220, unit: 'g' }, f: { v: 60, unit: 'g' } }
+    }] },
+    days: {}
+  };
+}
+
+test('inline scripts and service worker parse, and manifest assets exist', () => {
+  for (const [, attributes, body] of scripts) {
+    if (!/src=|application\//.test(attributes)) new vm.Script(body);
+  }
+  new vm.Script(worker);
+  const manifest = JSON.parse(readFileSync(join(__dirname, '..', 'manifest.webmanifest'), 'utf8'));
+  for (const icon of manifest.icons) assert(readFileSync(join(__dirname, '..', icon.src.split('?')[0])).length > 0);
+});
+
+test('only a recorded intake or an explicit fast can close the calorie day', () => {
+  for (const kcal of [undefined, null, '', '   ', 0, -40, true, [], 'abc']) {
+    const row = { kcal, st: { kcal: 'completo' } };
+    assert.equal(M.fieldState(row, 'kcal', false), 'mancante');
+    assert.equal(M.intakeOf(row, false).usable, false);
+  }
+  assert.equal(M.intakeOf({ kcal: '1850', st: { kcal: 'completo' } }, false).kcal, 1850);
+  assert.equal(M.intakeOf({ kcal: 1850 }, false).usable, false);
+  assert.deepEqual({ ...M.intakeOf({ st: { kcal: 'zero_confermato' } }, false) }, { kcal: 0, state: 'zero_confermato', usable: true });
+});
+
+test('meal totals retain recorded grams, including explicit zero in manual adjustments', () => {
+  const result = M.meals.total([{ kcal: 380, p: 20, c: 35, f: 15 }, { kcal: 220, p: 10 }]);
+  assert.equal(result.kcal, 600);
+  assert.equal(result.protein, 30);
+  assert.equal(result.partial.carbs, true);
+  assert.equal(M.meals.energy({ kcal: 1900, protein: 120, carbs: 220, fat: 60 }, 'ue').expected, 1900);
+  const adjusted = M.meals.setManualTotal({ meals: [{ id: 'meal', kcal: 500 }] }, { kcal: 500, fat: 0 });
+  assert.equal(adjusted.fat, 0);
+  assert.equal(adjusted.protein, undefined);
+});
+
+test('friends view uses the same workout count and intake as the diary', () => {
+  const section = scripts.find(([, , body]) => body.includes('root.GJFriendData=api'))[2];
+  const end = section.indexOf('(function(root){', section.indexOf('root.GJFriendData=api'));
+  const context = {};
+  vm.runInNewContext(section.slice(0, end), context);
+  const workout = { date: start, title: 'Pesi', start: '09:00', durMin: 55, exercises: [{ name: 'Squat', sets: [{}] }] };
+  const data = { days: { [start]: { kcal: '  ', st: { kcal: 'completo' } } }, workouts: [workout, { ...workout, id: 'duplicate' }] };
+  const shared = context.GJFriendData.makeDay(data, null, { calories: true, workouts: true }, start, start, M);
+  assert.equal(shared.calories.value, null);
+  assert.equal(shared.calories.state, 'mancante');
+  assert.equal(shared.workouts, 1);
+  assert.deepEqual([...shared.workoutNames], ['Pesi']);
+});
+
+test('weekly budget respects opposing bounds and exact totals with fixed days', () => {
+  const result = M.weekBudget(170, [{ w: 1, lo: 60 }, { w: 9, hi: 35 }, { locked: 70 }]);
+  assert.equal(result.status, 'ok');
+  assert.equal(result.sum, 170);
+  assert.deepEqual(Array.from(result.days, (d) => d.v), [65, 35, 70]);
+  assert.equal(M.weekBudget(70, [{ lo: 60 }, { lo: 20 }]).status, 'conflitto');
+  assert.equal(M.weekBudget(70, [{ lo: 35.2, hi: 35.8 }, { lo: 0 }]).status, 'conflitto');
+});
+
+test('feasible weekly allocations stay inside every bound across varied schedules', () => {
+  let random = 0x751493ab;
+  function next(n) { random = (Math.imul(random, 1664525) + 1013904223) >>> 0; return random % n; }
+  for (let trial = 0; trial < 1000; trial++) {
+    const days = Array.from({ length: 7 }, () => {
+      const lo = 400 + next(1500);
+      return { w: (next(90) + 10) / 30, lo, hi: lo + next(2000) };
+    });
+    const min = days.reduce((sum, d) => sum + d.lo, 0);
+    const max = days.reduce((sum, d) => sum + d.hi, 0);
+    const total = min + next(max - min + 1);
+    const result = M.weekBudget(total, days);
+    assert.equal(result.status, 'ok');
+    assert.equal(result.sum, total);
+    result.days.forEach((d) => assert(Number.isInteger(d.v) && d.v >= d.lo && d.v <= d.hi));
+  }
+});
+
+test('a midweek plan applies its own training schedule and daily automatic macros', () => {
+  const data = input();
+  const plan = data.plan.versions[0];
+  plan.from = day(2);
+  plan.habits.trainDays = [2, 4];
+  plan.days = { mode: 'allenamento_riposo', delta: 200 };
+  const old = structuredClone(plan);
+  old.id = 'previous';
+  old.from = start;
+  old.habits.trainDays = [0];
+  data.plan.versions.unshift(old);
+  const manual = M.engine(data, day(2));
+  assert.equal(manual.today.target.v, 2100);
+  assert.equal(manual.today.macros.p, 120);
+  plan.macros = { mode: 'automatico', policy: 'allenamento_v1' };
+  const automatic = M.engine(data, day(2));
+  const { p, c, f } = automatic.today.macros;
+  assert.equal(automatic.today.target.v, 2100);
+  assert(Math.abs(4 * p + 4 * c + 9 * f - 2100) <= M.K.TOL_KCAL);
+  plan.macros = { mode: 'ibrido', policy: 'allenamento_v1', p: { v: 120, unit: 'g', locked: true }, c: { v: 220, unit: 'g', locked: true }, f: { v: 60, unit: 'g', locked: true } };
+  assert(M.engine(data, day(2)).plan.fresh.errors.some((error) => error.code === 'macro_conflitto'));
+});
+
+test('the weight forecast does not treat an empty diary as following the plan', () => {
+  const data = input();
+  const firstResult = M.engine(data, start);
+  const result = M.engine(data, day(5));
+  assert.equal(result.trajectory.missing, 5);
+  assert.equal(result.trajectory.observations, 0);
+  assert.equal(result.trajectory.v, 72);
+  assert(result.forecast.plan.central > firstResult.forecast.plan.central);
+  for (const row of result.trajectory.rows.filter((r) => r.step)) {
+    assert.equal(row.step.known, false);
+    assert.equal(row.step.origin, 'ipotesi dal mantenimento');
+    assert(Math.abs(row.step.energy) < 1e-8);
+  }
+  assert.equal(result.dayOf(day(4)).intake, null);
+  assert(Math.abs(result.dayOf(day(4)).C - result.trajectory.rows[4].step.consumption) < 1e-8);
+  data.days[day(4)] = { kcal: 3800, st: { kcal: 'parziale' } };
+  assert.equal(M.engine(data, day(5)).trajectory.rows[4].step.intake, 3800);
+});
+
+test('the Today summary renders before the first weigh-in', () => {
+  const result = M.engine(input(), start);
+  assert.equal(result.review.data.period, undefined);
+  const box = { innerHTML: '' };
+  const heading = { textContent: '' };
+  const context = {
+    $: (selector) => selector === '#need-body' ? box : selector === '#need-card h2' ? heading : null,
+    state: { E: result }, ringDay: () => start, todayStr: () => start, activeVersion: () => result.plan.version,
+    esc: String, cap: String, lb: (_group, key) => String(key), alD: (prefix, date) => `${prefix} ${date}`,
+    kc: (value) => `${Math.round(value)} kcal`, fmt: String, fmtDay: String, macroHTML: () => '',
+    lastWeekNeed: () => null, GJM: M, confidenceDetail: () => ({ summary: '' }),
+    p2tile: (title, value, note) => `<section>${title} ${value} ${note}</section>`,
+    energyView: () => ({ reference: { R: result.base.R } }),
+    needSummaryWrap: (view, _day, _date, inner) => `${Math.round(view.reference.R)} kcal ${inner}`
+  };
+  const begin = html.indexOf('function renderNeed()');
+  const end = html.indexOf('/* ---------- la settimana in corso', begin);
+  vm.runInNewContext(`${html.slice(begin, end)}\nrenderNeed();`, context);
+  assert.match(box.innerHTML, /Obiettivo calorico di oggi.+1900 kcal/);
+  assert.match(box.innerHTML, /Dati insufficienti/);
+});
+
+test('workout energy uses the full session once and keeps cardio separate from strength', () => {
+  const data = input();
+  const session = { id: 'w1', date: start, title: 'Mixed workout', durMin: 75,
+    exercises: [{ name: 'Squat', sets: [{}] }, { name: 'Cyclette', sets: [{ sec: 900 }] }] };
+  const result = M.sessionEnergy(session, 72, M.prepare(data, start), start);
+  assert.equal(result.cardio.length, 1);
+  assert.equal(result.countedMin, 75);
+  assert.equal(result.strengthMin + result.cardio[0].min, 75);
+  assert(result.lo <= result.k && result.k <= result.hi);
+});
+
+test('Hevy imports midnight, mixed units, and colliding session names without losing data', () => {
+  const begin = html.indexOf('function parseCSV(');
+  const end = html.indexOf('/* anteprima dell\'import;', begin);
+  const context = { GJM: M, pad: (n) => String(n).padStart(2, '0'), fmt: String, fmtShort: String };
+  vm.runInNewContext(html.slice(begin, end), context);
+  const csv = [
+    'title,start_time,end_time,exercise_title,weight_kg,weight_lbs,reps,distance_km,distance_miles',
+    'Another session,2026-01-05 00:00,2026-01-05 01:10,constructor,,100,8,,',
+    'Upper!,2026-01-05 00:00,2026-01-05 01:10,Run,,,0,,2',
+    'Upper?,2026-01-05 00:00,2026-01-05 01:10,Squat,0,100,10,,'
+  ].join('\n');
+  const result = context.planImport(csv, {});
+  assert.equal(result.items.length, 3);
+  assert.equal(new Set(result.items.map((item) => item.path)).size, 3);
+  assert(result.items.every((item) => item.data.start === '00:00' && item.data.durMin === 70));
+  const set = (title) => result.items.find((item) => item.data.title === title).data.exercises[0].sets[0];
+  assert.equal(set('Another session').kg, 45.36);
+  assert.equal(set('Upper!').km, 3.22);
+  assert.equal(set('Upper?').kg, 0);
+});
+
+test('a cancelled earlier plan cannot make a new profile forecast stale', () => {
+  const data = input();
+  data.plan.versions.unshift({ id: 'cancelled', status: 'annullata', from: day(-28) });
+  const result = M.engine(data, day(3));
+  assert.equal(result.trajectory.from, start);
+  assert(result.forecast.plan.central);
+});
+
+test('calibration updates with diary and weight, freezes across gaps, and preserves manual targets', () => {
+  const data = input();
+  const initial = M.engine(data, start);
+  assert(initial.initial.lo < initial.base.R && initial.base.R < initial.initial.hi);
+  assert(Math.abs(initial.initial.parts.job - 0.9 * 72 * 40 / 7) < 1e-8);
+  for (let i = 0; i <= 28; i++) data.days[day(i)] = { weight: 72, wOk: true, st: { kcal: 'completo' } };
+  const missing = M.engine(data, day(28));
+  assert.equal(missing.base.k, 1);
+  assert.equal(missing.calibration.status, 'diario_incompleto');
+  for (let i = 0; i <= 28; i++) data.days[day(i)].kcal = 2350;
+  const calibrated = M.engine(data, day(28));
+  assert(calibrated.base.calibrated);
+  assert(calibrated.base.R < initial.base.R - 100);
+  for (let i = 29; i <= 43; i++) data.days[day(i)] = { weight: 72, wOk: true };
+  const paused = M.engine(data, day(43));
+  assert.equal(paused.calibration.status, 'diario_incompleto');
+  assert.equal(paused.base.k, M.engine(data, day(31)).base.k);
+  for (let i = 44; i <= 68; i++) data.days[day(i)] = { weight: 72, wOk: true, kcal: 3100, st: { kcal: 'completo' } };
+  const resumed = M.engine(data, day(68));
+  assert(resumed.base.R > paused.base.R + 100);
+  assert.equal(resumed.today.target.v, 1900);
+  for (const [key, value] of Object.entries({ p: 120, c: 220, f: 60 })) assert.equal(resumed.today.macros[key], value);
+  data.plan.versions[0].tdee = { mode: 'manuale_fisso', manual: { v: 2600 } };
+  assert.equal(M.engine(data, day(68)).base.R, 2600);
+});
+
+function backupContext(globals = {}) {
+  const begin = html.indexOf('/* ---------- backup completo (JSON)');
+  const end = html.indexOf('/* ---------- stato dei salvataggi', begin);
+  const context = vm.createContext({ window: { crypto: webcrypto }, crypto: webcrypto, TextEncoder, GJM: M, ...globals });
+  vm.runInContext(html.slice(begin, end), context);
+  return context;
+}
+
+test('backup preview derives counts from verified data, rejects invalid dates and altered content', async () => {
+  const { window: { GJ_bk: backup } } = backupContext();
+  const docs = { 'settings/main': {}, 'days/2026-01-05': { kcal: 1900 } };
+  const valid = await backup.build(docs, true);
+  delete valid.counts;
+  const result = await backup.read(JSON.stringify(valid));
+  assert.equal(result.bk.counts.days, 1);
+  assert.equal(result.bk.counts.settings, 1);
+  valid.docs['days/2026-01-05'].kcal = 2200;
+  assert.match((await backup.read(JSON.stringify(valid))).error, /danneggiato/);
+  const invalid = await backup.build({ ...docs, 'days/2026-02-31': {} }, true);
+  assert.match((await backup.read(JSON.stringify(invalid))).error, /non valide/);
+});
+
+test('restore never deletes the remaining data after a failed write', async () => {
+  const elements = new Map([['#bk-prev', { querySelectorAll: () => [], hidden: false }], ['#bk-msg', {}], ['#bk-file', {}]]);
+  const docs = { 'settings/main': { name: 'Example' }, 'recipes/old': {} };
+  const before = { docs, bad: [], max: 1 };
+  const removed = [];
+  const ctx = backupContext({
+    $: (id) => elements.get(id), confirm: () => true, todayStr: () => start, renderAll: () => {},
+    dl: { save: async () => {} },
+    GJ_backup: { remote: async () => before, current: () => docs, email: () => '', setPending: () => true,
+      write: async () => { throw Error('write failed'); }, remove: async (p) => { removed.push(p); }, adopt() {}, pending: async () => null }
+  });
+  ctx.bkPending = { bk: { docs: { 'settings/main': {} } } };
+  await ctx.bkApply('replace');
+  assert.deepEqual(removed, []);
+  assert.match(elements.get('#bk-msg').textContent, /Ripristino incompleto/);
+});
+
+test('the installed app uses its cached page during a server failure', async () => {
+  const cached = new Response('cached app');
+  const url = 'https://example.test/gymjourney/';
+  const pending = [];
+  const event = { waitUntil: (promise) => pending.push(promise) };
+  const context = {
+    self: { registration: { scope: url }, addEventListener() {} },
+    caches: { open: async () => ({ match: async () => cached }) },
+    fetch: async () => new Response('temporary error', { status: 503 }),
+    URL, Response, setTimeout, clearTimeout
+  };
+  vm.runInNewContext(worker, context);
+  assert.equal(await (await context.networkFirst(event, new Request(url), true)).text(), 'cached app');
+  context.fetch = async () => new Response('missing', { status: 404 });
+  assert.equal((await context.networkFirst(event, new Request(url), true)).status, 404);
+  await Promise.all(pending);
+});
