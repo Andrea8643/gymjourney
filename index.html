@@ -2069,6 +2069,10 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       catch (e) { return { docs: window.GJ_backup.current(), fromServer: false, bad: [], error: errCode(e) }; }
     },
     remote: remote,
+    resetAchievements: async function (id) {
+      await load();
+      return withTimeout(window.GJGameSpark.resetPersonal(fs, firebase, uid, id), window.GJ_backup.timeoutMs);
+    },
     current: function () { var o = {}; store.forEach(function (v, p) { o[p] = copy(v); }); return o; },
     /* scrittura completa del documento; lo stato confermato cambia solo dopo la conferma del server */
     write: async function (p, v) {
@@ -2625,6 +2629,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         <p class="muted">Il backup completo contiene tutto: profilo e impostazioni, ogni giorno del diario con tutti i campi, le sedute di Hevy complete e le ricette. Con «Ripristina» lo ricarichi qui, anche in un account nuovo.</p>
         <div class="row" style="align-items:center">
           <button class="btn fit" id="bk-down">Scarica il backup completo</button>
+          <button type="button" class="btn danger fit" id="bk-reset">Azzera il percorso e i traguardi</button>
           <label class="btn ghost fit imp-pick">Ripristina da un backup<input id="bk-file" type="file" accept=".json,application/json"></label>
         </div>
         <span class="muted small" id="bk-msg"></span>
@@ -10602,6 +10607,15 @@ async function bkApply(mode) {
   bkApplying = true;
   try { await bkRestore(mode); } finally { bkApplying = false; }
 }
+function bkStartsEmpty(mode, docs) {
+  return mode === 'replace' && !Object.keys(docs).some(function (p) { return /^(days|workouts)\//.test(p); });
+}
+async function bkStartReset() {
+  if (bkApplying) return;
+  bkPending = { bk: await bkBuild({ 'settings/main': {}, 'settings/migrazioni': { hold: true } }, false) };
+  bkClearBox();
+  return bkApply('replace');
+}
 async function bkRestore(mode) {
   var msg = $('#bk-msg'), box = $('#bk-prev'), P = bkPending; if (!P) return;
   var bk = P.bk, btns = box.querySelectorAll('button');
@@ -10615,8 +10629,12 @@ async function bkRestore(mode) {
     msg.textContent = 'Sostituzione sospesa: il server contiene ' + bkN(rem.bad.length, 'voce illeggibile', 'voci illeggibili') + '. Nessun dato è stato modificato.';
     lock(false); return;
   }
-  var df = bkDiff(bk, rem.docs), loc = bkLocalOnly(rem.docs);
-  if (mode === 'replace' && df.soloQui.length && !confirm('Sostituisci cancella ' + df.soloQui.length + ' voci che sono sul server ma non nel backup. Prima scarico una copia dei dati di adesso. Continuo?')) { msg.textContent = ''; lock(false); return; }
+  var df = bkDiff(bk, rem.docs), loc = bkLocalOnly(rem.docs), empty = bkStartsEmpty(mode, bk.docs);
+  var restorePending = empty ? await GJ_backup.pending() : null;
+  var resetId = empty && (P.resetId || (restorePending && restorePending.checksum === bk.checksum && restorePending.resetId) || crypto.randomUUID());
+  if (mode === 'replace' && (df.soloQui.length || empty) && !confirm('Sostituisci cancella ' + df.soloQui.length + ' voci che sono sul server ma non nel backup.'
+      + (empty ? ' Verranno azzerati anche i punti, i traguardi personali e il premio indossato. Il backup non può recuperare questi premi.' : '')
+      + ' Prima scarico una copia dei dati del percorso. Continuo?')) { msg.textContent = ''; lock(false); return; }
   /* copia di sicurezza: lo stato del server appena letto, più a parte le voci di questo dispositivo diverse dal server */
   if (Object.keys(rem.docs).length || Object.keys(loc).length) {
     try { var safe = await bkBuild(rem.docs, true, { diverseDalServer: loc, illeggibili: rem.bad }); await dl.save({ filename: bkName('gymjourney-prima-del-ripristino'), data: JSON.stringify(safe, null, 1) }); }
@@ -10624,7 +10642,7 @@ async function bkRestore(mode) {
   }
   /* da qui il ripristino è «in sospeso» finché il controllo sul server non lo trova completo, anche se la pagina si chiude */
   var queued = GJ_backup.clearQueue ? GJ_backup.clearQueue('sostituita dal ripristino') : 0;
-  var rec = { mode: mode, startedAt: new Date().toISOString(), createdAt: bk.createdAt, checksum: bk.checksum, bk: bk };
+  var rec = { mode: mode, startedAt: new Date().toISOString(), createdAt: bk.createdAt, checksum: bk.checksum, bk: bk, resetId: resetId || null };
   if (!GJ_backup.setPending(rec)) { delete rec.bk; GJ_backup.setPending(rec); }
   var writes = df.nuovi.concat(df.diversi), dels = mode === 'replace' ? df.soloQui : [], done = 0, tot = writes.length + dels.length, failed = [];
   async function run(list, fn) {
@@ -10644,6 +10662,11 @@ async function bkRestore(mode) {
   try { fin = await GJ_backup.remote(); GJ_backup.adopt(fin); } catch (e) { finErr = e; }
   var wrong = fin ? Object.keys(bk.docs).filter(function (p) { return bkCanon(fin.docs[p]) !== bkCanon(bk.docs[p]); }) : [];
   var extra = fin && mode === 'replace' ? Object.keys(fin.docs).concat(fin.bad).filter(function (p) { return BK_PATH.test(p) && !(p in bk.docs); }) : [];
+  if (empty && fin && !failed.length && !wrong.length && !extra.length) {
+    msg.textContent = 'Azzero i traguardi personali…';
+    try { await GJ_backup.resetAchievements(resetId); }
+    catch (e) { failed.push('traguardi personali: ' + bkErr(e)); }
+  }
   bkPending = null; bkClearBox();
   var nl = Object.keys(loc).length;
   if (!fin || failed.length || wrong.length || extra.length) {
@@ -10657,6 +10680,7 @@ async function bkRestore(mode) {
   } else {
     GJ_backup.setPending(null);
     msg.textContent = 'Ripristino completato e controllato sul server: ' + Object.keys(bk.docs).length + ' voci identiche al backup (' + bkN(writes.length, 'scritta', 'scritte') + ', ' + bkN(df.uguali.length, 'già uguale', 'già uguali') + (dels.length ? ', ' + bkN(dels.length, 'cancellata', 'cancellate') : '') + ').'
+      + (empty ? ' Punti e traguardi personali azzerati.' : '')
       + (nl ? ' ' + nl + (nl === 1 ? ' voce che su questo dispositivo era diversa dal server è' : ' voci che su questo dispositivo erano diverse dal server sono') + ' nella copia di sicurezza appena scaricata, sezione «diverseDalServer»' + (queued ? ', e le modifiche che erano in attesa sono in Profilo → «Modifiche non salvate»' : '') + '.' : '');
   }
   try { renderAll(); } catch (e) {}
@@ -10666,7 +10690,7 @@ async function bkResume() {
   if (!R || !R.bk) return;
   var r = await bkRead(JSON.stringify(R.bk));
   if (r.error) { $('#bk-msg').textContent = 'Il backup conservato per riprendere non è più valido (' + r.error + '): scegli di nuovo il file.'; return; }
-  bkPending = { bk: r.bk }; bkApply(R.mode);
+  bkPending = { bk: r.bk, resetId: R.resetId }; return bkApply(R.mode);
 }
 function bkDrop() {
   if (bkApplying) return;
@@ -10882,6 +10906,7 @@ function bind() {
   $('#ex-days').addEventListener('click', function () { doExport('days'); });
   $('#ex-work').addEventListener('click', function () { doExport('work'); });
   $('#bk-down').addEventListener('click', doBackup);
+  $('#bk-reset').addEventListener('click', bkStartReset);
   $('#unsaved-list').addEventListener('click', unsavedAction);
   $('#unsaved-dl').addEventListener('click', unsavedDownload);
   document.addEventListener('click', wCheckAction);
@@ -11415,6 +11440,28 @@ function serverDiary(data){
   if(data.f)Object.keys(data.f).forEach(function(k){if(data.f[k]==='-')delete value[k];else value[k]=JSON.parse(data.f[k]);});
   return value;
 }
+function achievementResetPath(uid){return 'users/'+uid+'/internal/achievementReset';}
+async function resetPersonal(db,sdk,uid,id){
+  var root=db.doc('sparkGamePersonal/'+uid), member=db.doc('sparkGameMembers/'+uid), marker=db.doc(achievementResetPath(uid));
+  var stamp=sdk.firestore.FieldValue.serverTimestamp;
+  await db.runTransaction(async function(tx){
+    var snapshots=await Promise.all([tx.get(marker),tx.get(root),tx.get(member)]), previous=snapshots[0].exists?snapshots[0].data():null;
+    if(previous&&previous.id===id)return;
+    var p=snapshots[1].exists?snapshots[1].data():null, m=snapshots[2].exists?snapshots[2].data():null;
+    if(p){
+      (p.years||[]).forEach(function(year){if(/^\d{4}$/.test(year))tx.set(root.collection('calendar').doc(year),{days:{},version:'diario-spark-1'});});
+      tx.set(root,{years:[],badges:[],teams:{},version:'diario-spark-1',updatedAt:stamp()});
+    }
+    if(m&&(m.frame!=='base'||m.title))tx.update(member,{frame:'base',title:'',updatedAt:stamp()});
+    tx.set(marker,{id:id,at:stamp()});
+  });
+}
+async function personalDiarySinceReset(db,uid,marker,local){
+  if(!marker||!marker.at)return local;
+  var q=await db.collection('users/'+uid+'/days').where('_u','>=',marker.at).get({source:'server'}), rows={};
+  q.forEach(function(s){var day=serverDiary(s.data());if(day)rows[s.id]=day;});
+  return rows;
+}
 function create(ctx,notify){
   var C=root.GJGame,uid=null,db=null,sdk=null,epoch=0,peer=null,member=null,other=null,personal=null,calendar={},yearOff={},yearLoaded={},pointers=[],rounds={},roundOff={},off=[],loading=false,available=true,syncing=false,again=false,lastHash='',personalLoaded=false;
   function error(s){throw Error(s);}
@@ -11447,7 +11494,9 @@ function create(ctx,notify){
   }
   function watchYears(){
     var years=personal&&personal.years||[],e=epoch;
-    years.forEach(function(y){if(yearOff[y])return;yearOff[y]=ref('sparkGamePersonal/'+uid+'/calendar/'+y).onSnapshot(function(s){if(e!==epoch||s.metadata&&s.metadata.hasPendingWrites)return;var next={};Object.keys(calendar).forEach(function(d){if(d.slice(0,4)!==y)next[d]=calendar[d];});Object.assign(next,s.exists?s.data().days||{}:{});calendar=next;yearLoaded[y]=true;emit();},listenerFailure('Caricamento della costanza personale'));});
+    Object.keys(yearOff).forEach(function(y){if(!years.includes(y)){yearOff[y]();delete yearOff[y];delete yearLoaded[y];}});
+    Object.keys(calendar).forEach(function(d){if(!years.includes(d.slice(0,4)))delete calendar[d];});
+    years.forEach(function(y){if(yearOff[y])return;yearOff[y]=ref('sparkGamePersonal/'+uid+'/calendar/'+y).onSnapshot(function(s){if(e!==epoch||!yearOff[y]||s.metadata&&s.metadata.hasPendingWrites)return;var next={};Object.keys(calendar).forEach(function(d){if(d.slice(0,4)!==y)next[d]=calendar[d];});Object.assign(next,s.exists?s.data().days||{}:{});calendar=next;yearLoaded[y]=true;emit();},listenerFailure('Caricamento della costanza personale'));});
   }
   function select(p){peer=p||null;if(off.peer){off.peer();off.peer=null;}other=null;if(!uid||!peer){emit();return;}var e=epoch,target=peer;off.peer=ref('sparkGameMembers/'+peer).onSnapshot(function(s){if(e!==epoch||peer!==target||s.metadata&&s.metadata.hasPendingWrites)return;other=s.exists?s.data():{enabled:false};if(!other.enabled)Object.keys(rounds).forEach(function(id){if(rounds[id].participants.includes(peer))cancelWatch(id);});emit();},function(){if(e!==epoch)return;other={enabled:false,unknown:true};Object.keys(rounds).forEach(function(id){if(rounds[id].participants.includes(target))cancelWatch(id);});emit();});watchNeeded();}
   function disconnect(){epoch++;off.forEach(function(f){f();});if(off.peer)off.peer();off=[];Object.keys(yearOff).forEach(function(k){yearOff[k]();});yearOff={};yearLoaded={};Object.keys(roundOff).forEach(cancelWatch);uid=null;peer=null;member=null;other=null;personal=null;calendar={};pointers=[];rounds={};loading=false;syncing=false;again=false;lastHash='';personalLoaded=false;retryAt=0;lastEmission='';lastFailure='';available=true;}
@@ -11455,19 +11504,32 @@ function create(ctx,notify){
     if(uid===id)return;disconnect();uid=id;if(!id)return;sdk=ctx.sdk||root.firebase;if(!sdk||!sdk.apps.length){failure();return;}db=sdk.firestore();loading=true;available=true;var e=epoch;
     off.push(ref('sparkGameMembers/'+uid).onSnapshot({includeMetadataChanges:true},function(s){if(e!==epoch||s.metadata&&s.metadata.hasPendingWrites)return;member=s.exists?s.data():null;loading=false;if(!enabled())available=true;if(!enabled())Object.keys(roundOff).forEach(cancelWatch);else{watchNeeded();if(ctx.ready&&ctx.ready())sync().catch(failure);}emit();},listenerFailure('Caricamento della partecipazione alle sfide')));
     off.push(ref('sparkGamePersonal/'+uid).onSnapshot(function(s){if(e!==epoch||s.metadata&&s.metadata.hasPendingWrites)return;personal=s.exists?s.data():null;personalLoaded=true;watchYears();emit();},listenerFailure('Caricamento dei progressi personali')));
+    off.push(ref(achievementResetPath(uid)).onSnapshot({includeMetadataChanges:true},function(s){
+      if(e!==epoch||!s.exists||s.metadata&&(s.metadata.hasPendingWrites||s.metadata.fromCache))return;
+      lastHash='';if(ctx.ready&&ctx.ready())sync().catch(failure);
+    },listenerFailure('Aggiornamento del reset dei traguardi')));
     off.push(ref('sparkGamePersonal/'+uid).collection('inbox').orderBy('updatedAt','desc').limit(30).onSnapshot({includeMetadataChanges:true},function(q){if(e!==epoch||q.metadata&&q.metadata.hasPendingWrites)return;pointers=q.docs.map(function(s){var p=s.data();return Object.assign({},p,{updatedMs:millis(p.updatedAt),untilMs:millis(p.until)});});watchNeeded();},listenerFailure('Caricamento degli inviti alle sfide')));emit();
   }
   async function syncPersonal(raw){
-    var e=epoch,me=uid,rootRef=ref('sparkGamePersonal/'+me),day=today(),team={};
-    Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status==='settled'&&g.progress&&g.progress.cooperative)team[id]=true;});
-    await db.runTransaction(async function(tx){
-      var ps=await tx.get(rootRef),p=ps.exists?ps.data():{years:[],badges:[],teams:{}},ys=Array.from(new Set((p.years||[]).concat(Object.keys(raw).filter(C.date).map(function(d){return d.slice(0,4);})))) .sort();
+    var e=epoch,me=uid,rootRef=ref('sparkGamePersonal/'+me),markerRef=ref(achievementResetPath(me)),day=today();
+    for(var attempt=0;attempt<2;attempt++){
+      var markerSnap=await markerRef.get({source:'server'}), marker=markerSnap.exists?markerSnap.data():null;
+      var source=await personalDiarySinceReset(db,me,marker,raw), resetAt=marker?millis(marker.at):0, team={};
+      Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status==='settled'&&(!resetAt||g.settleMs>resetAt)&&g.progress&&g.progress.cooperative)team[id]=true;});
+      var saved=await db.runTransaction(async function(tx){
+      var current=await tx.get(markerRef);
+      if((current.exists?current.data().id:null)!==(marker?marker.id:null))return false;
+      var ps=await tx.get(rootRef),p=ps.exists?ps.data():{years:[],badges:[],teams:{}},ys=Array.from(new Set((p.years||[]).concat(Object.keys(source).filter(C.date).map(function(d){return d.slice(0,4);})))) .sort();
       var ss=await Promise.all(ys.map(function(y){return tx.get(ref('sparkGamePersonal/'+me+'/calendar/'+y));})),old={};ss.forEach(function(s){if(s.exists)Object.assign(old,s.data().days||{});});
-      var cal=C.reconcile(old,raw,day,true),st=C.personal(cal,day),teams=Object.assign({},p.teams||{},team),badges=C.unlocked(st,p.badges||[]);if(Object.keys(teams).length&&!badges.includes('team'))badges.push('team');
-      if(e!==epoch||uid!==me)return;
+      var cal=C.reconcile(old,source,day,true),st=C.personal(cal,day),teams=Object.assign({},p.teams||{},team),badges=C.unlocked(st,p.badges||[]);if(Object.keys(teams).length&&!badges.includes('team'))badges.push('team');
+      if(e!==epoch||uid!==me)return true;
       ys.forEach(function(y,i){var days={};Object.keys(cal).forEach(function(d){if(d.slice(0,4)===y)days[d]=cal[d];});if(!ss[i].exists||JSON.stringify(ss[i].data().days)!==JSON.stringify(days))tx.set(ref('sparkGamePersonal/'+me+'/calendar/'+y),{days:days,version:C.VERSION});});
       var next={years:ys,badges:badges,teams:teams,version:C.VERSION};if(!ps.exists||JSON.stringify(p.years)!==JSON.stringify(ys)||JSON.stringify(p.badges)!==JSON.stringify(badges)||JSON.stringify(p.teams)!==JSON.stringify(teams))tx.set(rootRef,Object.assign(next,{updatedAt:stamp()}));
-    });
+      return true;
+      });
+      if(saved||e!==epoch)return;
+    }
+    error('Il reset dei traguardi è ancora in corso. Riprova tra poco.');
   }
   async function syncFacts(raw){
     var me=uid,e=epoch,now=Date.now(),writes=[];
@@ -11488,7 +11550,7 @@ function create(ctx,notify){
     }catch(err){throw contextError(err,'Conferma della giornata della sfida',w.day.date);}}
   }
   async function sync(force){
-    if(!uid||!enabled()||!ctx.ready||!ctx.ready()||!force&&Date.now()<retryAt)return;if(syncing){again=true;return;}syncing=true;var e=epoch,success=false;
+    if(!uid||!enabled()||!ctx.ready||!ctx.ready()||root.GJ_backup&&root.GJ_backup.restoring()||!force&&Date.now()<retryAt)return;if(syncing){again=true;return;}syncing=true;var e=epoch,success=false;
     try{var rows={},summary=[];ctx.days().forEach(function(v,d){rows[d]=v;summary.push([d,v&&v.kcal,v&&v.st&&v.st.kcal]);});summary.sort(function(a,b){return a[0].localeCompare(b[0]);});var key=JSON.stringify([uid,today(),summary,Object.keys(rounds).map(function(id){return [id,rounds[id].status,!!(rounds[id].status==='settled'&&rounds[id].progress&&rounds[id].progress.cooperative)];})]);if(force||key!==lastHash){try{await syncPersonal(rows);}catch(err){throw contextError(err,'Sincronizzazione della costanza personale');}if(e!==epoch)return;lastHash=key;}await syncFacts(rows);available=true;retryAt=0;lastFailure='';success=true;emit();}
     catch(err){if(e!==epoch)return;retryAt=Date.now()+30000;again=false;available=false;throw err;}
     finally{if(e===epoch){syncing=false;if(success&&again){again=false;Promise.resolve().then(function(){return sync();}).catch(failure);}}}
@@ -11549,7 +11611,7 @@ function create(ctx,notify){
   async function cancelPeer(p){for(var v of pointers.filter(function(x){return x.peerUid===p&&x.open&&x.untilMs>Date.now();})){await transition({id:v.gameId,from:v.from,to:v.to,participants:[v.from,v.to]},'cancelled');}}
   return {cancelPeer:cancelPeer,connect:connect,disconnect:disconnect,select:select,action:action,refresh:refresh,localChanged:function(){sync().catch(failure);},tick:function(){Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status==='active'||g.status==='settled')g.progress=C.round(g,Date.now());});emit();}};
 }
-root.GJGameSpark={create:create,describeError:describeError,serverDiary:serverDiary};
+root.GJGameSpark={create:create,describeError:describeError,serverDiary:serverDiary,resetPersonal:resetPersonal,personalDiarySinceReset:personalDiarySinceReset};
 })(typeof window!=='undefined'?window:this);
 
 /* Medaglie dei traguardi: lo stesso disegno in Profilo, Sfide, collezione e dettaglio */
