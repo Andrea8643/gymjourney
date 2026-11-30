@@ -4167,15 +4167,12 @@ function arrival(o, goal, dir, maxDays) {
   for (var k = 1; k < s.length; k++) if ((s[k] - goal) * dir >= 0) return k;
   return null;
 }
-/* calorie costanti che portano al peso obiettivo esattamente alla data (bisezione sullo stesso simulatore) */
+/* Inversa della ricorrenza di simulate per un introito costante, senza simulare l'intera serie a ogni tentativo. */
 function requiredIntake(o, goal, days) {
-  if (!(days > 0)) return null;
-  var lo = 0, hi = 10000;
-  for (var it = 0; it < 60; it++) {
-    var m = (lo + hi) / 2, w = simulate({ w0: o.w0, B0: o.B0, perKg: o.perKg, I: m, rho: o.rho, days: days })[days];
-    if (w > goal) hi = m; else lo = m;
-  }
-  return (lo + hi) / 2;
+  if (!(days > 0) || !isNum(days) || !isNum(goal)) return null;
+  var rho = o.rho || K.RHO, slope = (o.perKg || 0) / rho;
+  var time = !slope ? Math.ceil(days) : slope < 1 ? -Math.expm1(Math.ceil(days) * Math.log1p(-slope)) / slope : (1 - Math.pow(1 - slope, Math.ceil(days))) / slope;
+  return time > 0 ? clamp((o.B0 + (goal - o.w0) * rho / time) / (1 - K.TEF), 0, 10000) : null;
 }
 M.simulate = simulate; M.arrival = arrival; M.requiredIntake = requiredIntake; M.weightBand = weightBand;
 
@@ -5157,8 +5154,9 @@ function forecastOf(ctx, v, z, base, tr, asOf, out) {
   for (var i = 1; i <= 14; i++) { var it = intakeOf(ctx.days[dAdd(asOf, -i)], false); if (it.usable) lg.push(it.kcal); }
   if (lg.length >= 7) { f.logged = arrivalRange(sim, avg(lg), gw, dir, start); f.logged.n = lg.length; }
   else f.loggedWhy = 'servono almeno 7 giornate complete nelle ultime 2 settimane (ora ' + lg.length + ')';
-  if (g.endDate && g.endDate > start) {
+  if (dValid(g.endDate) && g.endDate > start) {
     var days = dDiff(start, g.endDate), req = requiredIntake(sim, gw, days);
+    if (req == null) return f;
     f.required = { kcal: req, days: days, date: g.endDate, beyondHorizon: days > K.HORIZON };
     /* stessi limiti del piano automatico (sezione 14): fuori dai limiti è un conflitto con alternative, non un introito da mostrare */
     var W = W0, R = base.R, rest = out.rmr && out.rmr.v, pct = Math.abs(gw - W) / (days / 7) / W * 100;
@@ -5173,7 +5171,7 @@ function forecastOf(ctx, v, z, base, tr, asOf, out) {
         alt.push({ tipo: 'obiettivo', w: r(W + dir * maxKgW * days / 7, 1), msg: 'per quella data un obiettivo entro i limiti è circa ' + nf(W + dir * maxKgW * days / 7, 1) + ' kg' });
       }
       alt.push({ tipo: 'modalita', msg: 'oppure un piano manuale o professionale' });
-      f.required = { conflict: true, kcal: req, impossible: (simulate({ w0: sim.w0, B0: sim.B0, perKg: sim.perKg, I: 0, days: days })[days] - gw) * dir < 0, days: days, date: g.endDate, beyondHorizon: days > K.HORIZON, why: why.join('; '), alternatives: alt };
+      f.required = { conflict: true, days: days, date: g.endDate, beyondHorizon: days > K.HORIZON, why: why.join('; '), alternatives: alt };
     }
   }
   return f;
@@ -5615,7 +5613,8 @@ var RecipeUI = { dialog: null, recipeId: '', date: '', mode: '', origin: null, n
 function recipeServings(r) { var n = Number(r.servings); return isFinite(n) && n >= 1 && Math.floor(n) === n ? n : null; }
 function recipeNutrition(r, total) {
   var n = total ? recipeServings(r) : 1; if (!n) return null;
-  return { kcal: (+r.kcal || 0) * n, protein: (+r.protein || 0) * n, carbs: (+r.carbs || 0) * n, fat: (+r.fat || 0) * n };
+  function amount(k) { var v = r[k]; return v == null || v === '' || !isFinite(+v) || +v < 0 ? null : +v * n; }
+  return { kcal: amount('kcal'), protein: amount('protein'), carbs: amount('carbs'), fat: amount('fat') };
 }
 function recipeNumber(n) { return fmt(n, Math.abs(n - Math.round(n)) < 0.000001 ? 0 : 1); }
 function recipeNutritionPanels(r, preview) {
@@ -5636,7 +5635,8 @@ function recipeIdentity(r) {
 }
 function recipeIdentities(r) { return [recipeIdentity(r)].concat(Array.isArray(r.diaryAliases) ? r.diaryAliases : []); }
 function mealFromRecipe(r, portions, slot, recipeId) {
-  var meal = { slot: slot, name: r.name + (portions !== 1 ? ' ×' + fmt(portions, 2).replace(/,?0+$/, '') : ''), kcal: Math.round((r.kcal || 0) * portions), p: round1((r.protein || 0) * portions), c: round1((r.carbs || 0) * portions), f: round1((r.fat || 0) * portions) };
+  var n = recipeNutrition(r, false);
+  var meal = { slot: slot, name: r.name + (portions !== 1 ? ' ×' + fmt(portions, 2).replace(/,?0+$/, '') : ''), kcal: n.kcal == null ? null : Math.round(n.kcal * portions), p: n.protein == null ? null : round1(n.protein * portions), c: n.carbs == null ? null : round1(n.carbs * portions), f: n.fat == null ? null : round1(n.fat * portions) };
   if (recipeId) { meal.recipe = recipeId; meal.portions = portions; }
   return meal;
 }
@@ -5725,8 +5725,8 @@ function recipeCover(r) {
 }
 function recipeCardSummary(r) {
   var one = recipeNutrition(r, false), n = recipeServings(r), kp = one.protein * 4, kc = one.carbs * 4, kf = one.fat * 9, tot = kp + kc + kf;
-  var bar = tot > 0 ? '<span class="rc-mbar" aria-hidden="true"><i style="flex:' + kp + ';background:var(--prot)"></i><i style="flex:' + kc + ';background:var(--carb)"></i><i style="flex:' + kf + ';background:var(--fat)"></i></span>' : '';
-  return recipeCover(r) + '<span class="rc-body"><span class="recipe-title" role="heading" aria-level="3">' + esc(r.name) + '</span><span class="rc-kcal"><b>' + fmt(one.kcal, 0) + ' kcal</b> a porzione</span>' + bar + '<span class="rc-mac"><span>P ' + fmt(one.protein, 0) + ' · C ' + fmt(one.carbs, 0) + ' · G ' + fmt(one.fat, 0) + '</span><span class="rc-porz">' + n + (n === 1 ? ' porzione' : ' porzioni') + '</span></span></span>';
+  var bar = tot > 0 && [one.protein, one.carbs, one.fat].every(function (v) { return v != null; }) ? '<span class="rc-mbar" aria-hidden="true"><i style="flex:' + kp + ';background:var(--prot)"></i><i style="flex:' + kc + ';background:var(--carb)"></i><i style="flex:' + kf + ';background:var(--fat)"></i></span>' : '';
+  return recipeCover(r) + '<span class="rc-body"><span class="recipe-title" role="heading" aria-level="3">' + esc(r.name) + '</span><span class="rc-kcal"><b>' + fmt(one.kcal, 0) + ' kcal</b> a porzione</span>' + bar + '<span class="rc-mac"><span>P ' + fmt(one.protein, 0) + ' · C ' + fmt(one.carbs, 0) + ' · G ' + fmt(one.fat, 0) + '</span>' + (n ? '<span class="rc-porz">' + n + (n === 1 ? ' porzione' : ' porzioni') + '</span>' : '') + '</span></span>';
 }
 function renderRecipes() {
   RecipeUI.mealView = null;
@@ -5818,13 +5818,14 @@ function recipeRemovalHTML(id, date) {
 }
 function recipeReadNutrition(prefix) {
   var value = function (k) { var el = $('#' + prefix + k); return el && el.value != null ? String(el.value).trim() : ''; };
-  var number = function (k) { var s = value(k); return s === '' ? 0 : Number(s.replace(',', '.')); };
+  var number = function (k) { var s = value(k); return s === '' ? null : Number(s.replace(',', '.')); };
   var basis = value('basis') === 'total' ? 'total' : 'portion', rawServings = value('servings'), servings = rawServings ? number('servings') : null;
   if (rawServings && (!isFinite(servings) || servings < 1 || Math.floor(servings) !== servings)) throw Error('Indica un numero intero di porzioni, da 1 in su.');
   if (basis === 'total' && !servings) throw Error('Indica quante porzioni produce la ricetta per ricavare i valori di una porzione.');
   if (!value('kcal') || ['kcal', 'p', 'c', 'f'].some(function (k) { return !isFinite(number(k)) || number(k) < 0; })) throw Error('Controlla calorie e macro: usa valori validi, da zero in su.');
   var divisor = basis === 'total' ? servings : 1;
-  return { kcal: number('kcal') / divisor, protein: number('p') / divisor, carbs: number('c') / divisor, fat: number('f') / divisor, servings: servings, nutritionBasis: basis };
+  var perPortion = function (k) { var n = number(k); return n == null ? null : n / divisor; };
+  return { kcal: perPortion('kcal'), protein: perPortion('p'), carbs: perPortion('c'), fat: perPortion('f'), servings: servings, nutritionBasis: basis };
 }
 function recipeRefreshNutritionForm(prefix) {
   var preview = $('#' + prefix + 'nutrition-preview'), heading = $('#' + prefix + 'nutrition-heading'), basis = $('#' + prefix + 'basis');
@@ -7208,7 +7209,7 @@ function bandWhyHTML(f) {
     + '<p>' + (p.closed ? 'Le calorie del piano vengono corrette con le tue pesate, quindi un errore sul consumo pesa soprattutto nelle prime settimane' + (p.revThr > 0 ? '; differenze sotto circa ' + r10(p.revThr) + ' kcal non fanno cambiare il piano e restano fino all’arrivo.' : '.') : 'Con calorie fisse un errore sul consumo non viene corretto: si somma ogni giorno fino all’arrivo.') + ' Ogni settimana di pesate e giornate complete rende il consumo più preciso e la fascia più stretta.</p>';
   return moreHTML('Perché la fascia è così ampia', h);
 }
-function winText(a) { return a && a.central && a.sens && a.sens.from ? 'Fascia probabile (95%): fra ' + sensText(a) + '.' : ''; }
+function winText(a) { return a && a.central && a.sens && a.sens.from ? 'Fascia indicativa: fra ' + sensText(a) + '.' : ''; }
 function renderSummaryBox() {
   var E = state.E, NW = weightNow(), al = state.alerts || [], f = E && E.forecast, s = S();
   $('#sum-head').textContent = 'Il percorso in breve';
@@ -7656,20 +7657,18 @@ function renderForecast() {
   if (f.maint) { big.textContent = f.in28 ? fmt(f.in28.c, 1) + ' kg' : '—'; $('#fc-chips').innerHTML = '<span class="chip context-chip context-note">Scenario a 4 settimane con le calorie del piano</span>'; $('#fc-rows').innerHTML = '<p class="muted small">Mantenimento: con le calorie del piano la simulazione dà circa ' + (f.in28 ? fmt(f.in28.c, 1) + ' kg ' + ilD(f.in28.d) + (f.in28.lo != null ? ' (fascia probabile ' + fmt(f.in28.lo, 1) + '–' + fmt(f.in28.hi, 1) + ' kg' + (f.planUpdates ? ', con le revisioni settimanali delle calorie' : '') + ')' : '') : '—') + '.' + (f.glycogen ? ' Fino ' + alD('al', f.glycogen.to) + ' la bilancia può ' + (f.glycogen.dir > 0 ? 'salire' : 'scendere') + ' di circa ' + fmt(f.glycogen.lo, 1) + '–' + fmt(f.glycogen.hi, 1) + ' kg per glicogeno e acqua: non è grasso.' : '') + ' È una simulazione, non una misura.</p>'; return; }
   if (f.done) { big.textContent = 'Obiettivo raggiunto'; $('#fc-chips').innerHTML = ''; $('#fc-rows').innerHTML = '<p class="muted small">La tendenza è già oltre l\'obiettivo: il piano andrebbe portato al mantenimento (Profilo).</p>'; return; }
   big.textContent = rng(f.plan);
-  (function(){var sub=$('#fc-sub');if(!sub)return;var w=winText(f.plan);sub.innerHTML=f.plan&&f.plan.central?'Se da oggi segui il piano: <b>'+kc(f.plan.I)+' al giorno</b>.'+(w?' '+esc(w.replace('Fascia probabile (95%): fra ','Quasi sicuramente fra ')):'')+' Tiene già conto di tutto quello che hai fatto finora, perché parte dal tuo peso di oggi.'+(f.plan.far?' Oltre 12 settimane la data è indicativa.':''):'';})();
+  (function(){var sub=$('#fc-sub');if(!sub)return;var w=winText(f.plan);sub.innerHTML=f.plan&&f.plan.central?'Se da oggi segui il piano: <b>'+kc(f.plan.I)+' al giorno</b>.'+(w?' '+esc(w):'')+' La previsione parte dal peso di oggi stimato con i dati disponibili.'+(f.plan.far?' Oltre 12 settimane la data è indicativa.':''):'';})();
   $('#fc-chips').innerHTML = (f.plan && f.plan.central ? '<span class="chip context-chip context-note">Calcolo con il tuo fabbisogno stimato e le calorie del piano</span>' : '') + (f.plan && f.plan.far ? '<span class="chip context-chip context-neutral">Oltre 12 settimane: indicativa</span>' : '');
   var rows = '<h3 class="fc-alt-h">E se invece…</h3><div class="fc-grid">'
     + line('Se mantieni la media recente', f.logged ? fmt(f.logged.I, 0) + ' kcal al giorno: media delle giornate complete nelle ultime 2 settimane' : 'non disponibile', f.logged ? rng(f.logged) : '—', winText(f.logged))
     + (f.required ? (f.required.conflict
-      ? line('Per arrivare entro ' + ilD(f.required.date), f.required.impossible ? 'impossibile anche senza mangiare nulla' : 'calorie al giorno da oggi, fuori dai limiti: lo sconsiglio fortemente', f.required.impossible ? 'impossibile' : kc(Math.round(f.required.kcal / 10) * 10))
+      ? line('Per arrivare entro ' + ilD(f.required.date), 'la data richiederebbe un obiettivo fuori dai limiti del calcolo automatico', '—')
       : line('Per arrivare entro ' + ilD(f.required.date), 'calorie al giorno da oggi' + (f.required.beyondHorizon ? ', solo indicativo' : ''), kc(Math.round(f.required.kcal / 10) * 10))) : '')
     + '</div>'+trajectoryExplanationHTML(f)
     + (f.planUpdates && f.plan && f.plan.closed ? '<p class="caption">La fascia «con il piano» considera che le calorie vengono corrette ogni settimana con le tue pesate.</p>' : '')
     + (f.glycogen ? '<p class="caption">Fino ' + alD('al', f.glycogen.to) + ' la bilancia può ' + (f.glycogen.dir > 0 ? 'salire' : 'scendere') + ' di circa ' + fmt(f.glycogen.lo, 1) + '–' + fmt(f.glycogen.hi, 1) + ' kg per glicogeno e acqua (il centro di questa fascia è già nella previsione): non è grasso.</p>' : '');
 
-  if (f.required && f.required.conflict) rows += '<p class="p2-warn" id="fc-conflict">' + (f.required.impossible
-    ? 'Arrivare all\'obiettivo entro ' + ilD(f.required.date) + ' non è possibile nemmeno a digiuno completo.'
-    : 'Per arrivarci entro ' + ilD(f.required.date) + ' dovresti mangiare circa <b>' + kc(Math.round(f.required.kcal / 10) * 10) + ' al giorno</b> da oggi. <b>Lo sconsiglio fortemente: non è il modo giusto di dimagrire</b>, perché ' + esc(pedMsg(f.required.why)) + '.')
+  if (f.required && f.required.conflict) rows += '<p class="p2-warn" id="fc-conflict">Per arrivare entro ' + ilD(f.required.date) + ' il piano automatico uscirebbe dai suoi limiti: ' + esc(pedMsg(f.required.why)) + '.'
     + (function () {
       /* con calorie scelte da te: «spostare la data» a dopo l'arrivo del tuo piano, o «passare a un piano manuale», non avrebbero senso */
       var av = activeVersion(), manual = av && av.kcal && av.kcal.mode === 'manuale', arr = f.plan && f.plan.central;
@@ -8779,7 +8778,7 @@ function rulesData() {
     what: 'Una simulazione dalla traiettoria aggiornata con calorie, attività e pesate: con le calorie del piano, con la media delle giornate complete delle ultime 2 settimane e, se c\'è una data, le calorie costanti necessarie. Oltre ' + K.HORIZON + ' giorni la data è indicativa.',
     how: fx(L(O('Ogni giorno'), 'peso − (consumo − calorie) ÷ ' + C(F(K.RHO, 0))), L('Consumo', 'consumo di riferimento senza digestione + variazione per kg di peso + ' + C(pct(K.TEF)) + ' delle calorie dello scenario'), L('Stato iniziale', 'riferimento energetico corretto da un filtro delle pesate; componente temporanea distinta dal livello di fondo'), L('Ordine', 'pesata mattutina, poi calorie del giorno, poi stato del mattino successivo'), L('Data', 'primo giorno in cui la simulazione tocca l\'obiettivo'), L('Finestra', 'tre scenari a una deviazione combinati in quadratura e moltiplicati per due (circa 95%): consumo incerto insieme al livello iniziale che il calcolo gli associa, il resto dell\'incertezza sul livello, e 5.000–9.400 kcal/kg con il livello e il consumo ricalcolati a quella energia. Sensibilità del modello, non probabilità garantite'), L('Non quantificati', 'giorni diversi dallo scenario, errori del diario, acqua'), L('Sensibilità', 'stesse date con ' + C(F(K.RHO_LO, 0)) + ' e ' + C(F(K.RHO_HI, 0)) + ' kcal/kg')) + rg('livello') + rg('orizzonte'),
     why: 'Sono scenari condizionati: le calorie aggiornano la traiettoria, le pesate la correggono e la calibrazione esistente aggiorna il consumo. Ogni giornata entra una volta sola. Non aggiungere i giorni equivalenti alla data già aggiornata.',
-    ex: function () { if (!f || f.none) return row('Previsione', f && f.none || '—'); return (f.plan ? row('Con le calorie del piano', arrText(f.plan, false)) : '') + (f.logged ? row('Con le calorie registrate', arrText(f.logged, false)) : row('Con le calorie registrate', esc(f.loggedWhy || '—'))) + (f.required ? row('Calorie per la data', f.required.conflict ? (f.required.impossible ? 'impossibile' : F(f.required.kcal, 0) + ', sconsigliato: ' + esc(f.required.why)) : F(f.required.kcal, 0)) : ''); } });
+    ex: function () { if (!f || f.none) return row('Previsione', f && f.none || '—'); return (f.plan ? row('Con le calorie del piano', arrText(f.plan, false)) : '') + (f.logged ? row('Con le calorie registrate', arrText(f.logged, false)) : row('Con le calorie registrate', esc(f.loggedWhy || '—'))) + (f.required ? row('Calorie per la data', f.required.conflict ? 'fuori dai limiti: ' + esc(f.required.why) : F(f.required.kcal, 0)) : ''); } });
   add({ id: 'prospetto', g: 'previsione', t: 'Prospetto a 12 settimane', w: 'Progressi › Previsioni',
     what: 'La stessa simulazione, letta a 2, 4, 8 e 12 settimane, con le calorie del piano e con quelle registrate. Si ferma all\'obiettivo.',
     how: fx(L(O('Peso alla settimana n'), 'simulazione giorno per giorno fino a 7 × n giorni')),

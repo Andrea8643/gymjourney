@@ -61,6 +61,22 @@ test('meal totals retain recorded grams, including explicit zero in manual adjus
   assert.equal(adjusted.protein, undefined);
 });
 
+test('recipe scaling preserves missing macros while keeping explicitly recorded zero', () => {
+  const section = (first, last) => html.slice(html.indexOf(`function ${first}(`), html.indexOf(`function ${last}(`));
+  const values = { 're-basis': 'total', 're-servings': '4', 're-kcal': '1200', 're-p': '80', 're-c': '', 're-f': '0' };
+  const context = { $: (id) => ({ value: values[id.slice(1)] }), fmt: (v) => v.toFixed(2).replace('.', ','), round1: (v) => Math.round(v * 10) / 10 };
+  vm.runInNewContext([
+    section('recipeServings', 'recipeNumber'), section('mealFromRecipe', 'recipeLegacyPortions'), section('recipeReadNutrition', 'recipeRefreshNutritionForm')
+  ].join('\n'), context);
+  const recipe = context.recipeReadNutrition('re-');
+  assert.deepEqual({ ...recipe, name: 'Test' }, { name: 'Test', kcal: 300, protein: 20, carbs: null, fat: 0, servings: 4, nutritionBasis: 'total' });
+  const meal = context.mealFromRecipe({ ...recipe, name: 'Test' }, 1.5, 'Pranzo', 'example');
+  assert.equal(meal.kcal, 450);
+  assert.equal(meal.p, 30);
+  assert.equal(meal.c, null);
+  assert.equal(meal.f, 0);
+});
+
 test('friends view uses the same workout count and intake as the diary', () => {
   const section = scripts.find(([, , body]) => body.includes('root.GJFriendData=api'))[2];
   const end = section.indexOf('(function(root){', section.indexOf('root.GJFriendData=api'));
@@ -204,6 +220,23 @@ test('a cancelled earlier plan cannot make a new profile forecast stale', () => 
   const result = M.engine(data, day(3));
   assert.equal(result.trajectory.from, start);
   assert(result.forecast.plan.central);
+});
+
+test('date-goal calorie calculation inverts the daily simulation without promising invalid budgets', () => {
+  for (const perKg of [0, 18, 33]) {
+    const settings = { w0: 72, B0: 2430, perKg, rho: 7200 };
+    for (const days of [7, 28, 90, 365]) {
+      const goal = M.simulate({ ...settings, I: 2000, days })[days];
+      assert(Math.abs(M.requiredIntake(settings, goal, days) - 2000) < 1e-6);
+    }
+  }
+  assert.equal(M.requiredIntake({ w0: 72, B0: 2430, perKg: 18 }, 66, 1000000) > 0, true);
+  const data = input();
+  data.plan.versions[0].goal.endDate = day(2);
+  const result = M.engine(data, start);
+  assert.equal(result.forecast.required.conflict, true);
+  assert.equal(result.forecast.required.kcal, undefined);
+  assert(result.forecast.required.alternatives.length > 0);
 });
 
 test('calibration updates with diary and weight, freezes across gaps, and preserves manual targets', () => {
