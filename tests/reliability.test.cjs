@@ -199,6 +199,32 @@ test('workout energy uses the full session once and keeps cardio separate from s
   assert(result.lo <= result.k && result.k <= result.hi);
 });
 
+test('five-minute rests change the maintenance range and the strength portion of imported sessions', () => {
+  const data = input();
+  data.profile = { sex: 'M', age: 20, heightCm: 167, weight: 70.5 };
+  const habits = data.plan.versions[0].habits;
+  Object.assign(habits, { steps: 7500, trainType: 'pesi', trainMin: 110, trainPerWeek: 4 });
+  const before = M.engine(data, start);
+  habits.trainRestMin = 5;
+  const after = M.engine(data, start);
+  const ref = energySummary.reference(data, M, start, after);
+  assert.equal(ref.routine.trainRestMin, 5);
+  assert.deepEqual(['lo', 'R', 'hi'].map(k => Math.round(before.initial[k])), [2449, 2925, 3565]);
+  assert(ref.lo < ref.R && ref.R < ref.hi);
+  assert(ref.R < before.base.R && ref.hi < before.initial.hi);
+  const session = { id: 'with-rest', date: start, durMin: 75,
+    exercises: [{ name: 'Squat', sets: Array.from({ length: 10 }, () => ({})) }, { name: 'Cyclette', sets: [{ sec: 900 }] }] };
+  const mixed = M.sessionEnergy(session, 70.5, M.prepare(data, start), start);
+  const expected = (7.5 * 5 + (60 - 7.5) * 0.8) * 70.5 / 60;
+  assert.equal(mixed.strengthK, expected);
+  assert.equal(mixed.countedMin, 75);
+  assert(mixed.lo < mixed.k && mixed.k < mixed.hi);
+  habits.trainType = 'cardio';
+  const cardio = M.engine(data, start).base.R;
+  delete habits.trainRestMin;
+  assert.equal(M.engine(data, start).base.R, cardio);
+});
+
 test('Hevy imports midnight, mixed units, and colliding session names without losing data', () => {
   const begin = html.indexOf('function parseCSV(');
   const end = html.indexOf('/* anteprima dell\'import;', begin);

@@ -1654,7 +1654,7 @@ function reference(D,M,d,E,knownBy){
   return{date:d,R:R,weekly:R*7,k:k,sd:sd,lo:lo,hi:hi,rangeKind:rangeKind,
     prior:cfg.mode==='manuale_fisso'?null:hm?cfg.k0*hm.A/(1-M.K.TEF):cfg.manual,hmA:hm&&hm.A,perKg:hm?k*hm.perKg:0,priorPerKg:hm?cfg.k0*hm.perKg:0,
     calibrated:calibrated,verified:kh&&kh.lastCal?kh.lastCal.d:null,manual:cfg.mode==='manuale_fisso',
-    routine:{job:job,work:work,steps:steps,trainPerWeek:training?training.perWeek:habits.trainPerWeek,trainObserved:!!training,trainMin:training?null:habits.trainMin,trainCoverage:training?training.orig:null},unknown:unknown};
+    routine:{job:job,work:work,steps:steps,trainPerWeek:training?training.perWeek:habits.trainPerWeek,trainObserved:!!training,trainMin:training?null:habits.trainMin,trainRestMin:habits.trainType==='cardio'?null:habits.trainRestMin,trainCoverage:training?training.orig:null},unknown:unknown};
 }
 function validation(D,M,asOf){
   var rows=[];
@@ -3138,26 +3138,37 @@ function typicalStrengthMin(ctx, w, before) {
   if (hb.trainMin > 0) return { min: hb.trainMin, orig: 'durata abituale dichiarata' };
   return null;
 }
+function strengthEnergy(min, W, restMin, sets) {
+  if (!(restMin > 0 && restMin <= 30)) return { k: (K.STRENGTH_MET - 1) * W * min / 60, lo: (K.STRENGTH_LO - 1) * W * min / 60, hi: (K.STRENGTH_HI - 1) * W * min / 60 };
+  /* Scenari indicativi, in MET netti. Il recupero include lo sforzo residuo e i cambi di esercizio. */
+  var usableSets = sets > 0 && sets * 0.5 + (sets - 1) * restMin <= min;
+  function scenario(setMin, activeMET, recoveryMET) {
+    var active = usableSets ? Math.min(sets * setMin, min - (sets - 1) * restMin) : Math.min(min, (min + restMin) * setMin / (restMin + setMin));
+    return (active * activeMET + (min - active) * recoveryMET) * W / 60;
+  }
+  return { k: scenario(0.75, 5, 0.8), lo: scenario(0.5, 3, 0.3), hi: scenario(1, 7, 1.5) };
+}
 /* before = data della seduta: le stime da «sedute simili» usano solo sedute precedenti (causalità) */
 function sessionEnergy(w, W, ctx, before) {
   var out = { id: w.id, title: w.title, total: w.durMin > 0 ? w.durMin : null, cardio: [], k: 0, lo: 0, hi: 0, strengthMin: 0, note: [] };
-  var hasStrength = false;
+  var hasStrength = false, sets = 0, rest = ctx ? habitsOf(ctx, w.date || before).trainRestMin : null;
   (w.exercises || []).forEach(function (ex) {
     var c = exClass(ex.name);
-    if (c) out.cardio.push(cardioEnergy(ex, c, W, ctx, before)); else hasStrength = true;
+    if (c) out.cardio.push(cardioEnergy(ex, c, W, ctx, before)); else { hasStrength = true; sets += (ex.sets || []).length; }
   });
   var cmin = 0; out.cardio.forEach(function (c) { out.k += c.k; out.lo += c.lo; out.hi += c.hi; if (c.min) cmin += c.min; });
   var total = out.total;
-  if (total == null && hasStrength) { var ty = typicalStrengthMin(ctx, w, before); if (ty) { total = ty.min + cmin; out.totalOrig = ty.orig; } else { out.totalOrig = 'sconosciuta'; out.note.push('durata della seduta sconosciuta: pesi non stimati, intervallo fino a ' + K.GYM_UNK.min + ' minuti'); out.unknown = true; out.hi += (K.STRENGTH_MET - 1) * W * K.GYM_UNK.min / 60; } }
+  if (total == null && hasStrength) { var ty = typicalStrengthMin(ctx, w, before); if (ty) { total = ty.min + cmin; out.totalOrig = ty.orig; } else { out.totalOrig = 'sconosciuta'; out.note.push('durata della seduta sconosciuta: pesi non stimati, intervallo fino a ' + K.GYM_UNK.min + ' minuti'); out.unknown = true; out.hi += strengthEnergy(K.GYM_UNK.min, W, rest, sets).k; } }
   else if (total != null) out.totalOrig = 'registrata (fine − inizio)';
   else out.totalOrig = 'solo cardio';
   if (total != null) {
     if (cmin > total + 1) { out.note.push('il cardio registrato (' + nf(cmin) + ' min) supera la durata della seduta (' + nf(total) + ' min): dati incompatibili, conto il solo cardio'); out.incompat = true; }
     out.strengthMin = hasStrength ? Math.max(0, total - cmin) : 0;
   }
-  var sk = (K.STRENGTH_MET - 1) * W * out.strengthMin / 60, est = out.total == null && out.strengthMin > 0 ? K.DUR_EST : 0;
+  var sk = strengthEnergy(out.strengthMin, W, rest, sets), est = out.total == null && out.strengthMin > 0 ? K.DUR_EST : 0;
+  if (out.strengthMin > 0 && rest > 0 && rest <= 30) out.note.push('Serie e recupero stimati separatamente (almeno ' + nf(rest, 1) + ' min tra le serie).');
   if (est) out.note.push('durata stimata (' + out.totalOrig + '): intervallo allargato di ±' + nf(K.DUR_EST * 100) + '%');
-  out.strengthK = sk; out.k += sk; out.lo += (K.STRENGTH_LO - 1) * W * out.strengthMin * (1 - est) / 60; out.hi += (K.STRENGTH_HI - 1) * W * out.strengthMin * (1 + est) / 60;
+  out.strengthK = sk.k; out.k += sk.k; out.lo += sk.lo * (1 - est); out.hi += sk.hi * (1 + est);
   out.countedMin = out.strengthMin + cmin;
   return out;
 }
@@ -3201,9 +3212,8 @@ function habitSession(ctx, W, d) {
   if (!min) { if (hb.trainPerWeek === 0) min = 0; else return { perWeek: hb.trainPerWeek, k: null, note: 'durata abituale non indicata' }; }
   /* tipo dichiarato (registro: allenamento_tipo): pesi, cardio generico del Compendium, o metà e metà */
   var cg = EXC[EXC.length - 1], ty = hb.trainType, fc = ty === 'cardio' ? 1 : ty === 'misto' ? 0.5 : 0;
-  var met = (1 - fc) * K.STRENGTH_MET + fc * cg.met, mlo = (1 - fc) * K.STRENGTH_LO + fc * cg.lo, mhi = (1 - fc) * K.STRENGTH_HI + fc * cg.hi;
-  var k = (met - 1) * W * min / 60;
-  return { perWeek: hb.trainPerWeek, min: min, type: ty || 'pesi', k: k, lo: (mlo - 1) * W * min / 60, hi: (mhi - 1) * W * min / 60 };
+  var strength = strengthEnergy(min * (1 - fc), W, hb.trainRestMin), cardio = W * min * fc / 60;
+  return { perWeek: hb.trainPerWeek, min: min, type: ty || 'pesi', k: strength.k + (cg.met - 1) * cardio, lo: strength.lo + (cg.lo - 1) * cardio, hi: strength.hi + (cg.hi - 1) * cardio };
 }
 /* allenamenti osservati: se Hevy copre almeno 21 degli ultimi 28 giorni fino a ref, frequenza ed energia media delle sedute
    vengono da lì e non dall'abitudine dichiarata (cambiamento osservabile di routine, sezione 12.4) */
@@ -3278,7 +3288,7 @@ function dayActivity(ctx, d, opts) {
     } else {
       /* nessun dato (o abitudine senza durata): non è zero e non è riposo; valore centrale 0, intervallo fino a
          «perWeek» sedute di pesi da 60 minuti a settimana (registro: allenamenti_ignoti) */
-      var pw = hs ? hs.perWeek : K.GYM_UNK.perWeek, mx = (K.STRENGTH_MET - 1) * W * K.GYM_UNK.min / 60 * pw / 7;
+      var pw = hs ? hs.perWeek : K.GYM_UNK.perWeek, mx = strengthEnergy(K.GYM_UNK.min, W, hb.trainRestMin).k * pw / 7;
       g.hi = mx; g.unknown = true;
       g.orig = hs ? 'allenamenti abituali senza durata: non stimati, intervallo 0–' + nf(mx) + ' kcal' : 'allenamenti non noti (né Hevy né abitudine): intervallo 0–' + nf(mx) + ' kcal';
     }
@@ -8072,6 +8082,8 @@ function pedVersion() { var v = clone(state.ped.v); v.status = 'attiva'; v.id = 
 function pedPreview() {
   var P = state.ped; if (!P) return null;
   var v = pedVersion(), D = engineD(), t = todayStr();
+  var rest = v.habits.trainRestMin;
+  if (rest != null && !(rest >= 0.5 && rest <= 30)) return { err: 'indica una pausa minima da 0,5 a 30 minuti tra le serie' };
   if (!dValidApp(v.from)) return { err: 'data di entrata in vigore non valida' };
   var lf = lastFrom(); if (lf && v.from < lf) return { err: 'la data di entrata in vigore non può essere prima dell\'ultima versione (' + fmtDay(lf) + '): le versioni successive resterebbero attive sopra questa' };
   D.plan.versions = D.plan.versions.concat([v]);
@@ -8189,6 +8201,7 @@ function profilePedSourceHTML() {
     + fld('Allenamenti a settimana', pinp('v.habits.trainPerWeek', hb.trainPerWeek, 'num', ' type="number" step="1" min="0" max="14"'))
     + fld('Tipo di allenamento', psel('v.habits.trainType', LBL.trainType, hb.trainType || ''))
     + fld('Durata tipica (minuti)', pinp('v.habits.trainMin', hb.trainMin, 'num', ' type="number" step="5" min="0" max="300"'), 'senza durata uso la tua seduta tipica registrata in Hevy (ultime 8 settimane); senza nemmeno quella non stimo l\'energia degli allenamenti abituali')
+    + fld('Pausa minima tra le serie (minuti)', pinp('v.habits.trainRestMin', hb.trainRestMin, 'num', ' type="number" step="0.5" min="0.5" max="30"'), 'Facoltativo. La stima della palestra distingue serie e recupero.')
     + fld('Passi: obiettivo minimo', pinp('v.steps.min', v.steps && v.steps.min, 'num', ' type="number" step="500" min="0"'))
     + fld('Passi: obiettivo massimo', pinp('v.steps.max', v.steps && v.steps.max, 'num', ' type="number" step="500" min="0"'))
 
@@ -12530,6 +12543,7 @@ function pedHTML() {
     + pfField('Allenamenti a settimana', pinp('v.habits.trainPerWeek', hb.trainPerWeek, 'num', ' type="number" step="1" min="0" max="14"'))
     + pfField('Tipo di allenamento', psel('v.habits.trainType', LBL.trainType, hb.trainType || ''))
     + pfField('Minuti per allenamento', pinp('v.habits.trainMin', hb.trainMin, 'num', ' type="number" step="5" min="0" max="300"'), 'Vuoto: uso la durata tipica delle tue sedute in Hevy.')
+    + pfField('Pausa minima tra le serie (minuti)', pinp('v.habits.trainRestMin', hb.trainRestMin, 'num', ' type="number" step="0.5" min="0.5" max="30" inputmode="decimal"'), 'Facoltativo. L’app stima separatamente lo sforzo delle serie e il recupero.')
     + pfField('Obiettivo di passi: minimo', pinp('v.steps.min', v.steps && v.steps.min, 'num', ' type="number" step="500" min="0"'))
     + pfField('Obiettivo di passi: massimo', pinp('v.steps.max', v.steps && v.steps.max, 'num', ' type="number" step="500" min="0"')) + '</div>'
     + '<div class="ped-days"><span class="muted small">Giorni in cui ti alleni di solito (facoltativo):</span>' + WD.map(function (d, i) { return '<label class="ped-chk"><input type="checkbox" data-wd="' + i + '"' + ((hb.trainDays || []).indexOf(i) >= 0 ? ' checked' : '') + '> ' + d + '</label>'; }).join('') + '</div>'
@@ -12819,7 +12833,7 @@ function routineEnergyHTML(r) {
   var work=R.work;
   var intensity=work&&j&&GJM.JOB[j.type];
   a.push('<span><b>Lavoro</b>'+hours+(intensity?'<br>'+esc(intensity.nome):'')+(work?'<br><strong>+'+fmt(work.daily,0)+' kcal/giorno</strong> sul mantenimento<br>Fascia del lavoro '+maintenanceSpan(work):'')+'</span>');
-  a.push('<span><b>Allenamento</b>'+(R.trainPerWeek!=null?fmt(R.trainPerWeek,R.trainPerWeek%1?1:0)+' sedute/settimana · '+(R.trainObserved?'ultime 4 settimane importate da Hevy':'dal profilo'):'Frequenza da completare')+'</span>');
+  a.push('<span><b>Allenamento</b>'+(R.trainPerWeek!=null?fmt(R.trainPerWeek,R.trainPerWeek%1?1:0)+' sedute/settimana · '+(R.trainObserved?'ultime 4 settimane importate da Hevy':'dal profilo'):'Frequenza da completare')+(R.trainRestMin>0&&R.trainRestMin<=30?'<br>Pausa minima '+fmt(R.trainRestMin,R.trainRestMin%1?1:0)+' min tra le serie':'')+'</span>');
   a.push('<span><b>Passi abituali</b>'+(r.unknown.some(function(x){return x.indexOf('Passi abituali')===0;})?'Da completare':R.steps!=null?fmt(R.steps,0)+' al giorno':'Da completare')+'</span>');
   return '<div class="maintenance-routine">'+a.join('')+'</div>';
 }
