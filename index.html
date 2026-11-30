@@ -1589,11 +1589,12 @@ function value(v,max){return v!==null&&v!==''&&v!==undefined&&isFinite(+v)&&+v>=
 function status(day,key,isToday,M){var s=M.fieldState(day,key,isToday);return ['completo','parziale','da_confermare','mancante','zero_confermato'].indexOf(s)>=0?s:'mancante';}
 function makeDay(D,E,prefs,date,today,M){
  var x=(D.days||{})[date]||{},s=status(x,'kcal',date===today,M),it=M.intakeOf(x,date===today),o={date:date};
- if(prefs.calories){var target=E&&E.dayOf?E.dayOf(date):null;o.calories={value:it.state==='zero_confermato'?0:value(x.kcal,50000),target:target?value(target.target,50000):null,state:s};}
+ if(prefs.calories){var target=E&&E.dayOf?E.dayOf(date):null;o.calories={value:value(it.kcal,50000),target:target?value(target.target,50000):null,state:s};}
  if(prefs.macros){var zf=s==='zero_confermato',zv=function(v){return zf&&v==null?0:v;};o.macros={protein:zv(value(x.protein,10000)),carbs:zv(value(x.carbs,10000)),fat:zv(value(x.fat,10000)),state:s};}
  if(prefs.steps)o.steps={value:value(x.steps,200000),state:status(x,'steps',date===today,M)};
  if(prefs.weight)o.weight=value(x.weight,1000);
- if(prefs.workouts){var sessions=(D.workouts||[]).filter(function(w){return w.date===date;}),count=sessions.length;
+ if(prefs.workouts){var byDate={};byDate[date]=(D.workouts||[]).filter(function(w){return w.date===date;}).sort(function(a,b){return String(a.start||'').localeCompare(String(b.start||''));});
+   var sessions=M.dayWorkouts({byDate:byDate},date).list,count=sessions.length;
    var covered=!!(D.hevy&&D.hevy.ranges&&D.hevy.ranges.some(function(r){return r.complete&&r.from<=date&&r.to>=date;}));
    o.workouts=count?Math.min(count,100):x.riposo===true||covered?0:null;
    if(o.workouts!=null)o.workoutNames=sessions.slice(0,10).map(function(w){return String(w.title||'Allenamento senza titolo').replace(/\s+/g,' ').trim().slice(0,120)||'Allenamento senza titolo';});
@@ -2068,6 +2069,10 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       catch (e) { return { docs: window.GJ_backup.current(), fromServer: false, bad: [], error: errCode(e) }; }
     },
     remote: remote,
+    resetAchievements: async function (id) {
+      await load();
+      return withTimeout(window.GJGameSpark.resetPersonal(fs, firebase, uid, id), window.GJ_backup.timeoutMs);
+    },
     current: function () { var o = {}; store.forEach(function (v, p) { o[p] = copy(v); }); return o; },
     /* scrittura completa del documento; lo stato confermato cambia solo dopo la conferma del server */
     write: async function (p, v) {
@@ -2624,6 +2629,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         <p class="muted">Il backup completo contiene tutto: profilo e impostazioni, ogni giorno del diario con tutti i campi, le sedute di Hevy complete e le ricette. Con «Ripristina» lo ricarichi qui, anche in un account nuovo.</p>
         <div class="row" style="align-items:center">
           <button class="btn fit" id="bk-down">Scarica il backup completo</button>
+          <button type="button" class="btn danger fit" id="bk-reset">Azzera il percorso e i traguardi</button>
           <label class="btn ghost fit imp-pick">Ripristina da un backup<input id="bk-file" type="file" accept=".json,application/json"></label>
         </div>
         <span class="muted small" id="bk-msg"></span>
@@ -2649,7 +2655,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
    Funzioni pure: nessun accesso alla pagina, all'archivio o all'orologio. Ogni calcolo riceve i dati (D) e la data
    «asOf» e usa soltanto ciò che era disponibile fino a quel giorno. Le date sono giorni del calendario dell'utente
    ('AAAA-MM-GG'); l'aritmetica usa UTC, così cambio dell'ora, fine mese e fine anno non duplicano né saltano giorni. */
-var M = { V: '2.6.0-pause' };
+var M = { V: '2.7.1-reliability' };
 
 /* ---------- date ---------- */
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -2876,15 +2882,19 @@ M.units = { energyUnit: energyUnit, massUnit: massUnit, toKcal: toKcal, toKg: to
    che non dicevano se la giornata era completa. Non deduco «completo» dalla data passata né da un valore maggiore di zero. */
 var STATES = ['mancante', 'parziale', 'completo', 'zero_confermato', 'da_confermare'];
 var NUTR = ['kcal', 'protein', 'carbs', 'fat'];
+function positiveCalories(value) {
+  if ((typeof value !== 'number' && typeof value !== 'string') || !isNum(+value) || +value <= 0) return null;
+  return +value;
+}
 function fieldState(day, k, isToday) {
   var st = day && day.st && day.st[k];
-  if (st && STATES.indexOf(st) >= 0) return st;
   var v = day ? day[k] : null;
+  if (k === 'kcal' && st !== 'zero_confermato' && positiveCalories(v) == null) return 'mancante';
+  if (st && STATES.indexOf(st) >= 0) return st;
   if (v == null || v === '' || !isNum(+v)) return 'mancante';
   if (NUTR.indexOf(k) >= 0) {
     /* i macro seguono lo stato delle calorie, se dichiarato */
     if (k !== 'kcal' && day.st && day.st.kcal && day.st.kcal !== 'mancante') return +v === 0 && day.st.kcal !== 'zero_confermato' ? 'da_confermare' : day.st.kcal === 'zero_confermato' ? 'completo' : day.st.kcal;
-    if (k === 'kcal' && +v === 0) return 'mancante';
     return isToday ? 'parziale' : 'da_confermare';
   }
   /* passi: completi solo se la giornata è segnata completa; un giorno passato non basta (sezione 10) */
@@ -2895,8 +2905,9 @@ function fieldState(day, k, isToday) {
 /* introito usabile: solo giornate dichiarate complete (o digiuno confermato) */
 function intakeOf(day, isToday) {
   var s = fieldState(day, 'kcal', isToday);
-  var v = day && isNum(+day.kcal) ? +day.kcal : null;
-  return { kcal: s === 'zero_confermato' ? 0 : v, state: s, usable: s === 'completo' || s === 'zero_confermato' };
+  var v = positiveCalories(day && day.kcal);
+  if (s === 'zero_confermato') return { kcal: 0, state: s, usable: true };
+  return { kcal: v, state: s, usable: s === 'completo' };
 }
 M.fieldState = fieldState; M.intakeOf = intakeOf; M.STATES = STATES;
 
@@ -2948,7 +2959,10 @@ function setManualTotal(day, tot) {
   var others = d.meals.filter(function (m) { return !m.adjTotal; }), base = mealsTotal(others);
   var adj = { id: 'corr', slot: 'Correzione', name: 'Correzione del totale', adj: true, adjTotal: true, kcal: (isNum(tot.kcal) ? tot.kcal : base.kcal) - base.kcal };
   [['protein', 'p'], ['carbs', 'c'], ['fat', 'f']].forEach(function (q) { adj[q[1]] = isNum(tot[q[0]]) ? r(tot[q[0]] - (base[q[0]] || 0), 1) : null; });
-  d.meals = others; if (Math.abs(adj.kcal) > 0 || [adj.p, adj.c, adj.f].some(function (x) { return x; })) d.meals.push(adj);
+  d.meals = others;
+  if (adj.kcal !== 0 || [['p', 'protein'], ['c', 'carbs'], ['f', 'fat']].some(function (q) {
+    return adj[q[0]] != null && (adj[q[0]] !== 0 || base[q[1]] == null);
+  })) d.meals.push(adj);
   return applyTotals(d);
 }
 /* giorni con pasti e totale che non coincidono (dati vecchi): da riconciliare, senza distruggere nessuno dei due */
@@ -3039,13 +3053,14 @@ var ACT_T = {
 };
 M.exClass = exClass; M.ACT_T = ACT_T; M.EXC = EXC;
 
-/* lavoro: MET netti rispetto allo stare seduti, per ora di lavoro. Il cammino durante il lavoro è già nei passi:
-   qui solo postura e sforzi senza passi. Valori ricavati dal Compendium (occupazioni 11580, 11600, 11610, 11615). */
+/* Il Compendium descrive singole attività (es. 11600, 11610, 11615), non turni interi.
+   Queste sono stime del contributo medio aggiuntivo del turno per postura e sforzi non già conteggiati nei passi.
+   L'intervallo rappresenta turni con proporzioni diverse di pause, stazione eretta e movimentazione. */
 var JOB = {
   seduto: { net: 0, nome: 'Seduto quasi sempre' },
-  in_piedi_leggero: { net: 0.3, nome: 'In piedi, sforzo leggero' },
-  in_piedi_moderato: { net: 1.8, nome: 'In piedi, sforzo moderato' },
-  pesante: { net: 3.0, nome: 'Sollevamenti o lavoro pesante' },
+  in_piedi_leggero: { net: 0.3, lo: 0.1, hi: 0.6, nome: 'In piedi, sforzo leggero' },
+  in_piedi_moderato: { net: 0.9, lo: 0.4, hi: 1.4, nome: 'In piedi, sforzo moderato' },
+  pesante: { net: 1.6, lo: 0.9, hi: 2.4, nome: 'Sollevamenti o lavoro pesante' },
   non_so: { net: 0, nome: 'Non specificato' }
 };
 M.JOB = JOB;
@@ -3263,11 +3278,13 @@ function dayActivity(ctx, d, opts) {
     out.note.push(sem === 'totali_giornata' ? 'passi della giornata intera: la parte fatta in palestra potrebbe essere già nel cardio, mostro un intervallo' : 'significato dei passi non noto: mostro un intervallo');
   }
   /* lavoro: solo la parte senza passi */
-  var job = versionAtDate(ctx.jobs, d), jk = 0;
-  if (job && JOB[job.type] && JOB[job.type].net > 0 && !inRanges(ctx.events, d, 'ferie')) {
+  var job = versionAtDate(ctx.jobs, d), jobType = job && JOB[job.type], jk = 0, jLo = 0, jHi = 0;
+  if (jobType && jobType.net > 0 && !inRanges(ctx.events, d, 'ferie')) {
     var hrs = job.days && job.days.length ? (job.days.indexOf(dWd(d)) >= 0 ? job.hours || 0 : 0) : (job.hoursWeek || 0) / 7;
-    jk = JOB[job.type].net * W * hrs;
-    out.orig.job = JOB[job.type].nome + ', ' + nf(hrs, 1) + ' h (dichiarato)';
+    jk = jobType.net * W * hrs;
+    jLo = jobType.lo * W * hrs;
+    jHi = jobType.hi * W * hrs;
+    out.orig.job = jobType.nome + ', ' + nf(hrs, 1) + ' h (dichiarato)';
   }
   out.parts.job = jk;
   /* attività fuori palestra: registrate nel giorno (una sola volta per chiave di origine) o abituali dichiarate */
@@ -3295,9 +3312,9 @@ function dayActivity(ctx, d, opts) {
   out.parts.other = ok;
   var P = out.parts;
   out.A = P.rmr + P.base + P.steps + P.gym + P.job + P.other;
-  /* intervallo dei componenti (non è una probabilità): riposo ±10%, palestra e attività con i MET minimi e massimi */
-  out.lo = P.rmr * (1 - 0.10) * (1 + K.BASE) + sLo + g.lo + jk + olo;
-  out.hi = P.rmr * (1 + 0.10) * (1 + K.BASE) + sHi + g.hi + jk + ohi;
+  /* Intervallo dei componenti: include anche l'incertezza sulle attività svolte durante il turno. */
+  out.lo = P.rmr * (1 - 0.10) * (1 + K.BASE) + sLo + g.lo + jLo + olo;
+  out.hi = P.rmr * (1 + 0.10) * (1 + K.BASE) + sHi + g.hi + jHi + ohi;
   /* derivata rispetto al peso: tutto ciò che è in MET × kg o kcal/kg cresce col peso */
   out.perKg = 10 * (1 + K.BASE) + (P.steps + P.gym + P.job + P.other) / W;
   out.workMin = g.sessions.reduce(function (a, s) { return a + (s.countedMin || 0); }, 0);
@@ -3732,7 +3749,7 @@ M.transitionWindows = transitionWindows;
    previsione ha peso ridotto, mai scartata in silenzio.
    Oltre alla stima del giorno (filtro, che usa solo i dati fino a quel giorno) calcola la stima «a posteriori» (kS, LS)
    con tutti i dati disponibili oggi: è quella giusta per ricostruire i giorni passati. */
-var KF = { PHASE_K: 0.08, PHASE_DAYS: 42, PHASE_DELAY: 10, DRIFT: 0.005, PHI: 0.65, WATER: 0.40, SD_I: 300, SD_IMP: 700, SD_GAP: 4000, GAP_RUN: 3, SD_EXC: 500, STRUCT_K: 0.08, GATE: 4, BINGE_KG: 0.6, BINGE_DECAY: 0.5, BINGE_X: 1.3, L0: 0.3, GLY_FRAC: 0.015, GLY_DAYS: 5 };
+var KF = { PHASE_K: 0.08, PHASE_DAYS: 42, PHASE_DELAY: 10, DRIFT: 0.005, PHI: 0.65, WATER: 0.40, SD_I: 300, SD_IMP: 700, SD_GAP: 4000, GAP_RUN: 3, DIARY_WINDOW: 14, SD_EXC: 500, STRUCT_K: 0.08, GATE: 4, BINGE_KG: 0.6, BINGE_DECAY: 0.5, BINGE_X: 1.3, L0: 0.3, GLY_FRAC: 0.015, GLY_DAYS: 5 };
 M.KF = KF;
 function inv3(m) {
   var a = m[0][0], b = m[0][1], c = m[0][2], d = m[1][0], e = m[1][1], f = m[1][2], g = m[2][0], h = m[2][1], i = m[2][2];
@@ -3812,6 +3829,10 @@ function kalmanRun(ctx, cfg, rho) {
       P = [[p00 + qL, p01, p02], [p01, p11 + qK, p12], [p02, p12, p22 + KF.WATER * KF.WATER]];
       xp = x.slice(); Pp = P.map(function (r) { return r.slice(); });
     }
+    /* L'introito di oggi non può spiegare la pesata di oggi. Senza copertura recente il peso aggiorna
+       il livello e l'acqua, ma non il fattore personale di consumo. */
+    var diary = histI.slice(-KF.DIARY_WINDOW);
+    var diaryReady = diary.length >= K.MIN_SPAN && diary.filter(function (i) { return i != null; }).length >= K.COMPLETE_MIN * diary.length;
     var z = byD[d], used = null;
     if (z != null) {
       nW++; if (!firstW) firstW = d;
@@ -3820,8 +3841,9 @@ function kalmanRun(ctx, cfg, rho) {
         var S = P[0][0] + P[2][2] + 2 * P[0][2] + 0.01 + Math.pow(KF.BINGE_KG * excess / 1000, 2), y = z - (x[0] + x[2]);
         var w = Math.abs(y) / Math.sqrt(S) > KF.GATE ? KF.GATE * Math.sqrt(S) / Math.abs(y) : 1, Sr = S / w;
         var G = [0, 1, 2].map(function (i) { return (P[i][0] + P[i][2]) / Sr; }), h = [P[0][0] + P[2][0], P[0][1] + P[2][1], P[0][2] + P[2][2]];
+        if (!diaryReady) G[1] = 0;
         x = x.map(function (v, i) { return v + G[i] * y; });
-        P = P.map(function (row, i) { return row.map(function (v, j) { return v - G[i] * h[j]; }); });
+        P = P.map(function (row, i) { return row.map(function (v, j) { return v - G[i] * h[j] - h[i] * G[j] + G[i] * G[j] * Sr; }); });
         used = w;
       }
     }
@@ -3834,12 +3856,13 @@ function kalmanRun(ctx, cfg, rho) {
     /* in una pausa del diario non si sa quanto si è mangiato: l'introito resta stimato ma con un'incertezza così ampia
        che il peso di quei giorni sposta il livello, non il consumo (vacanze, feste, settimane difficili). Uno o due
        giorni mancanti restano stimati come prima. */
-    prevI = it.usable ? { v: it.kcal, sd: ex ? KF.SD_EXC : KF.SD_I } : { v: m1 != null ? m1 : 0, sd: inGap[d] ? KF.SD_GAP : KF.SD_IMP, imputed: true, gap: !!inGap[d] };
     var A = shapeAt(ctx, d, cfg, 'osservato'); if (A > 0) prevA = A; else if (prevA == null) prevA = 0;
+    var assumedIntake = m1 != null ? m1 : (x ? x[1] : cfg.k0) * prevA / (1 - K.TEF);
+    prevI = it.usable ? { v: it.kcal, sd: ex ? KF.SD_EXC : KF.SD_I } : { v: assumedIntake, sd: inGap[d] ? KF.SD_GAP : KF.SD_IMP, imputed: true, gap: !!inGap[d] };
     if (x) histB.push(x[1] * prevA);
     if (x) {
-      var ready = nW >= K.MIN_W && dDiff(firstW, d) >= K.MIN_SPAN;
-      var r = { d: d, k: x[1], LkCov: P[0][1], kSD: Math.sqrt(Math.max(0, P[1][1])), L: x[0], LSD: Math.sqrt(Math.max(0, P[0][0])), u: x[2], z: z, weight: used, imputed: !it.usable, transition: lvl[d] ? lvl[d].labels.join(', ') : null, excessKcal: excess, ready: ready };
+      var weightReady = nW >= K.MIN_W && dDiff(firstW, d) >= K.MIN_SPAN;
+      var r = { d: d, k: x[1], LkCov: P[0][1], kSD: Math.sqrt(Math.max(0, P[1][1])), L: x[0], LSD: Math.sqrt(Math.max(0, P[0][0])), u: x[2], z: z, weight: used, imputed: !it.usable, transition: lvl[d] ? lvl[d].labels.join(', ') : null, excessKcal: excess, weightReady: weightReady, diaryReady: diaryReady, ready: weightReady && diaryReady };
       res.days[d] = r; if (z != null) res.list.push(r);
       seq.push({ r: r, x: x.slice(), P: P.map(function (q) { return q.slice(); }), F: F, xp: xp, Pp: Pp });
     }
@@ -3879,11 +3902,13 @@ function kHistory(ctx, asOf, cfg) {
   var run = kalmanRun(ctx, cfg), out = [], lastCal = null, kPrev = cfg.k0;
   run.list.forEach(function (r) {
     if (r.d > asOf) return;
-    var rec = { d: r.d, kBefore: kPrev, kAfter: r.ready ? r.k : cfg.k0, kSD: r.ready ? r.kSD : cfg.sd0, evidence: r.ready, status: r.ready ? (r.transition ? 'in_transizione' : 'calibrato') : 'dati_insufficienti', filter: true };
+    var status = !r.weightReady ? 'dati_insufficienti' : !r.diaryReady ? 'diario_incompleto' : r.transition ? 'in_transizione' : 'calibrato';
+    var rec = { d: r.d, kBefore: kPrev, kAfter: r.ready ? r.k : kPrev, kSD: r.ready || lastCal ? r.kSD : cfg.sd0, evidence: r.ready, status: status, filter: true };
     var hm = habitMean(ctx, r.d, cfg);
     rec.step = rec.delta = hm ? (rec.kAfter - rec.kBefore) * hm.A : 0;
     rec.applied = r.ready && Math.abs(rec.kAfter - rec.kBefore) > 1e-9;
-    rec.why = !r.ready ? 'Servono almeno ' + K.MIN_W + ' pesate su ' + K.MIN_SPAN + ' giorni: fino ad allora vale la stima dal profilo.'
+    rec.why = !r.weightReady ? 'Servono almeno ' + K.MIN_W + ' pesate su ' + K.MIN_SPAN + ' giorni: fino ad allora vale la stima dal profilo.'
+      : !r.diaryReady ? calibrationDiaryNote(!!lastCal)
       : r.weight != null && r.weight < 1 ? 'Pesata lontana dalla previsione: contata con peso ridotto.'
       : r.excessKcal > 300 ? 'Dopo una giornata molto sopra il solito: la pesata conta meno (cibo e acqua di passaggio).'
       : r.transition ? 'Periodo di transizione («' + r.transition + '»): lo sbalzo di acqua e glicogeno non viene contato come grasso.'
@@ -3891,7 +3916,7 @@ function kHistory(ctx, asOf, cfg) {
     if (r.ready) lastCal = rec;
     kPrev = rec.kAfter; out.push(rec);
   });
-  var now = run.days[asOf], ok = !!(lastCal && now && now.ready);
+  var now = run.days[asOf], ok = !!(lastCal && now);
   var k = ok ? now.k : cfg.k0, sdF = ok ? now.kSD : cfg.sd0, rhoK = null, rhoL = null, sdR = 0;
   /* correlazione fra livello del peso e fattore: le stesse pesate li stimano insieme (un livello più alto del previsto
      vuol dire che hai consumato meno), quindi la previsione li sposta insieme invece di trattarli come indipendenti */
@@ -3905,9 +3930,14 @@ function kHistory(ctx, asOf, cfg) {
     /* fattore a posteriori di un giorno passato (stima migliore con tutti i dati di oggi) */
     smooth: function (d) { if (!ok) return cfg.k0; var x = run.days[d]; return x && x.kS != null ? x.kS : d < run.start ? (run.days[run.start] ? run.days[run.start].kS : k) : k; },
     /* livello del peso: dal filtro appena ci sono pesate, anche prima che il consumo sia calibrato (ready) */
-    level: now ? { v: now.L, se: now.LSD, ready: ok } : null, glyRest: run.glyRest ? run.glyRest(asOf) : 0 });
+    level: now ? { v: now.L, se: now.LSD, ready: ok } : null, diaryPaused: !!(now && now.weightReady && !now.diaryReady), glyRest: run.glyRest ? run.glyRest(asOf) : 0 });
 }
 M.kHistory = kHistory;
+
+function calibrationDiaryNote(calibrated) {
+  return 'Servono calorie complete per almeno l’' + Math.round(K.COMPLETE_MIN * 100) + '% dei giorni recenti. '
+    + (calibrated ? 'Per ora resta il fattore ricavato dall’ultima calibrazione.' : 'Per ora vale la stima di partenza.');
+}
 
 
 /* ===================== piano: macro, validazione, versioni, settimana ===================== */
@@ -4083,37 +4113,39 @@ M.versionAt = versionAt;
 function weekBudget(total, days, bounds) {
   var lockS = 0, free = [], out = days.map(function (x) {
     var lo = x.lo != null ? x.lo : bounds && bounds.lo != null ? bounds.lo : 0, hi = x.hi != null ? x.hi : bounds && bounds.hi != null ? bounds.hi : Infinity;
-    return { d: x.d, v: x.locked != null ? x.locked : null, locked: x.locked != null, w: x.w > 0 ? x.w : 1, lo: lo, hi: hi };
+    return { d: x.d, v: x.locked != null ? x.locked : null, locked: x.locked != null, w: x.w > 0 ? x.w : 1, lo: Math.ceil(lo), hi: Math.floor(hi) };
   });
   out.forEach(function (x, i) { if (x.locked) lockS += x.v; else free.push(i); });
-  var resid = total - lockS;
+  var resid = total - lockS, target = Math.round(resid);
   var sLo = free.reduce(function (a, i) { return a + out[i].lo; }, 0), sHi = free.reduce(function (a, i) { return a + out[i].hi; }, 0);
   var sw0 = days.reduce(function (a, x) { return a + (x.w > 0 ? x.w : 1); }, 0);
   /* in conflitto: i giorni liberi tengono la loro parte del budget senza blocchi */
   var plain = function () { free.forEach(function (i) { out[i].v = Math.round(total * out[i].w / sw0); }); return out.reduce(function (a, x) { return a + x.v; }, 0); };
   var lohi = function () { var a = nf(sLo), b = sHi === Infinity ? '∞' : nf(sHi); return a + '–' + b; };
   if (!free.length) return Math.abs(resid) <= 1 ? { status: 'ok', days: out, resid: 0, sum: lockS } : { status: 'conflitto', days: out, resid: resid, lockS: lockS, sum: lockS, gap: lockS - total, msg: 'tutti i giorni sono bloccati e la somma (' + nf(lockS) + ' kcal) differisce di ' + nf(-resid) + ' kcal dal budget settimanale (' + nf(total) + ')' };
-  if (resid < sLo - 1e-9 || resid > sHi + 1e-9) {
+  if (target < sLo || target > sHi || free.some(function (i) { return out[i].lo > out[i].hi; })) {
     var sum = plain();
     return { status: 'conflitto', days: out, resid: resid, lockS: lockS, nFree: free.length, sum: sum, gap: sum - total, lockRange: [total - sHi, total - sLo],
       msg: resid <= 0 ? 'i giorni bloccati sommano ' + nf(lockS) + ' kcal, già più del budget della settimana (' + nf(total) + ' kcal): per gli altri ' + free.length + ' giorni non resta niente'
         : 'i giorni bloccati sommano ' + nf(lockS) + ' kcal: per gli altri ' + free.length + ' giorni restano ' + nf(resid) + ' kcal (' + nf(resid / free.length) + ' al giorno), fuori dai limiti per giorno (insieme ' + lohi() + ' kcal)' };
   }
-  /* ripartizione proporzionale ai pesi con limiti (riempimento iterativo) */
-  var act = free.slice(), rem = resid, val = {};
-  for (var it = 0; it < 20 && act.length; it++) {
-    var sw = act.reduce(function (a, i) { return a + out[i].w; }, 0), moved = false, nxt = [];
-    act.forEach(function (i) { val[i] = rem * out[i].w / sw; });
-    act.forEach(function (i) { if (val[i] < out[i].lo) { val[i] = out[i].lo; moved = true; } else if (val[i] > out[i].hi) { val[i] = out[i].hi; moved = true; } else nxt.push(i); });
-    if (!moved) break;
-    rem = resid - free.reduce(function (a, i) { return a + (nxt.indexOf(i) < 0 ? val[i] : 0); }, 0); act = nxt;
+  /* La somma delle quote limitate è monotona. Una scala comune evita di bloccare troppo presto minimi e massimi. */
+  var loScale = target / free.reduce(function (a, i) { return a + out[i].w; }, 0);
+  function share(i, scale) { var x = out[i]; return clamp(x.w * scale, x.lo, x.hi); }
+  if (free.some(function (i) { return share(i, loScale) !== loScale * out[i].w; })) {
+    var hiScale = target / Math.min.apply(null, free.map(function (i) { return out[i].w; }));
+    loScale = 0;
+    for (var it = 0; it < 52; it++) {
+      var scale = (loScale + hiScale) / 2;
+      var allocated = free.reduce(function (a, i) { return a + share(i, scale); }, 0);
+      if (allocated <= target) loScale = scale; else hiScale = scale;
+    }
   }
-  /* interi con il metodo dei maggiori resti: la somma torna esattamente */
-  var target = Math.round(resid), fl = {}, s = 0;
-  free.forEach(function (i) { fl[i] = Math.floor(val[i]); s += fl[i]; });
-  var order = free.slice().sort(function (a, b2) { var fa = val[a] - fl[a], fb = val[b2] - fl[b2]; return fb - fa || a - b2; });
-  for (var j = 0; s < target && j < order.length * 2; j++) { fl[order[j % order.length]]++; s++; }
-  free.forEach(function (i) { out[i].v = fl[i]; });
+  var s = 0, fractions = {};
+  free.forEach(function (i) { var v = share(i, loScale); out[i].v = Math.floor(v); fractions[i] = v - out[i].v; s += out[i].v; });
+  free.filter(function (i) { return out[i].v < out[i].hi; })
+    .sort(function (a, b) { return fractions[b] - fractions[a] || a - b; })
+    .slice(0, target - s).forEach(function (i) { out[i].v++; });
   return { status: 'ok', days: out, resid: resid, sum: out.reduce(function (a, x) { return a + x.v; }, 0) };
 }
 M.weekBudget = weekBudget;
@@ -4140,15 +4172,12 @@ function arrival(o, goal, dir, maxDays) {
   for (var k = 1; k < s.length; k++) if ((s[k] - goal) * dir >= 0) return k;
   return null;
 }
-/* calorie costanti che portano al peso obiettivo esattamente alla data (bisezione sullo stesso simulatore) */
+/* Inversa della ricorrenza di simulate per un introito costante, senza simulare l'intera serie a ogni tentativo. */
 function requiredIntake(o, goal, days) {
-  if (!(days > 0)) return null;
-  var lo = 0, hi = 10000;
-  for (var it = 0; it < 60; it++) {
-    var m = (lo + hi) / 2, w = simulate({ w0: o.w0, B0: o.B0, perKg: o.perKg, I: m, rho: o.rho, days: days })[days];
-    if (w > goal) hi = m; else lo = m;
-  }
-  return (lo + hi) / 2;
+  if (!(days > 0) || !isNum(days) || !isNum(goal)) return null;
+  var rho = o.rho || K.RHO, slope = (o.perKg || 0) / rho;
+  var time = !slope ? Math.ceil(days) : slope < 1 ? -Math.expm1(Math.ceil(days) * Math.log1p(-slope)) / slope : (1 - Math.pow(1 - slope, Math.ceil(days))) / slope;
+  return time > 0 ? clamp((o.B0 + (goal - o.w0) * rho / time) / (1 - K.TEF), 0, 10000) : null;
 }
 M.simulate = simulate; M.arrival = arrival; M.requiredIntake = requiredIntake; M.weightBand = weightBand;
 
@@ -4462,9 +4491,10 @@ function resolveVersion(ctx, v, at, base, opts) {
     if (T != null) T = Math.round(T / 10) * 10;
   }
   /* giorni a calorie fissate: devono stare nel budget della settimana (sezioni 13, 15, 25.7) */
-  if (T != null && v.days && v.days.locked && v.days.locked.some(function (x) { return x > 0; })) {
-    if (v.days.locked.some(function (x) { return x != null && x !== '' && !(+x >= 500 && +x <= 10000) && +x !== 0; })) err('kcal_non_valide', 'calorie di un giorno fissato fuori scala (500–10.000)');
-    else { var wbv = dayTargets(ctx, v, dWeekStart(at), { kcal: T }); if (wbv.status !== 'ok') err('settimana_conflitto', wbv.msg, { alternatives: wbv.alternatives }); }
+  var weekly = null;
+  if (T != null && v.days) {
+    if ((v.days.locked || []).some(function (x) { return x != null && x !== '' && !(+x >= 500 && +x <= 10000) && +x !== 0; })) err('kcal_non_valide', 'calorie di un giorno fissato fuori scala (500–10.000)');
+    else { weekly = dayTargets(ctx, v, dWeekStart(at), { kcal: T }); if (weekly.status !== 'ok') err('settimana_conflitto', weekly.msg, { alternatives: weekly.alternatives }); }
   }
   out.T = T;
   out.deficit = T != null && R != null ? (1 - K.TEF) * (R - T) : null;
@@ -4480,11 +4510,17 @@ function resolveVersion(ctx, v, at, base, opts) {
   if (T != null || mm === 'manuale') {
     if (!sc.ok && mm !== 'manuale') err('fuori_ambito', 'macro automatici non disponibili fuori ambito: inserisci i grammi a mano');
     else {
-      var sol = solveMacros({ E: T, mode: mm, fields: { p: mc.p, c: mc.c, f: mc.f }, policy: policyOf(mc), pref: mc.pref || 'bilanciata', W: wrv, prefG: mc.prefG, phase: phase });
+      var sol = macrosForBudget(v, T, wrv);
       out.macros = sol;
       if (sol.status === 'conflitto_vincoli') err('macro_conflitto', sol.conflicts.map(function (c) { return c.msg; }).join('; '), { alternatives: sol.alternatives });
       else if (sol.status === 'non_valido' || sol.status === 'incompleto' || sol.status === 'errore_interno') err('macro_non_validi', sol.why.join('; '));
       else if (sol.diff != null && Math.abs(sol.diff) > K.TOL_KCAL) out.warnings.push({ code: 'scarto_4_4_9', msg: sol.why[0] });
+      if (mm !== 'manuale' && weekly && weekly.status === 'ok' && !out.errors.length) {
+        var incompatible = Array.from(new Set(weekly.days.map(function (d) { return d.v; }))).filter(function (kcal) {
+          return kcal !== T && !dailyMacroTarget(v, { kcal: T, weightRef: out.weightRef }, kcal);
+        });
+        if (incompatible.length) err('macro_conflitto', 'i macro fissati non sono compatibili con questi obiettivi giornalieri: ' + incompatible.join(', ') + ' kcal');
+      }
     }
   }
   var hasScope = out.errors.some(function (e) { return e.code === 'fuori_ambito'; });
@@ -4493,6 +4529,18 @@ function resolveVersion(ctx, v, at, base, opts) {
   return out;
 }
 M.resolveVersion = resolveVersion;
+
+function macrosForBudget(v, kcal, weight) {
+  var mc = v.macros || {};
+  return solveMacros({ E: kcal, mode: mc.mode || 'ibrido', fields: { p: mc.p, c: mc.c, f: mc.f }, policy: policyOf(mc), pref: mc.pref || 'bilanciata', W: weight, prefG: mc.prefG, phase: (v.goal || {}).phase || 'mantenimento' });
+}
+function dailyMacroTarget(v, frozen, kcal) {
+  if (!frozen) return null;
+  if (!v.macros || v.macros.mode === 'manuale' || kcal == null || kcal === frozen.kcal) return { p: frozen.p, c: frozen.c, f: frozen.f };
+  var sol = macrosForBudget(v, kcal, frozen.weightRef && frozen.weightRef.v);
+  return sol.status === 'valido_automatico' || sol.status === 'valido_ibrido' ? sol.shown : null;
+}
+M.dailyMacroTarget = dailyMacroTarget;
 
 /* valori del piano congelati al momento dell'attivazione: i giorni passati restano valutati col piano di allora */
 function frozenOf(v) {
@@ -4510,7 +4558,7 @@ M.freeze = freeze;
 /* obiettivo di un giorno: modalità «uguale» o «allenamento/riposo», una sola autorità per la somma settimanale.
    I giorni non bloccati possono spostarsi al massimo di K.DAY_SHIFT dal loro obiettivo normale (registro: giorni_margine). */
 function dayTargets(ctx, v, ws, z) {
-  var T = z.kcal, dm = (v && v.days) || { mode: 'uguale' }, hb = ctx.habitsAt(ws), td = hb.trainDays || [];
+  var T = z.kcal, dm = (v && v.days) || { mode: 'uguale' }, hb = v && v.habits || ctx.habitsAt(ws), td = hb.trainDays || [];
   var days = [];
   for (var i = 0; i < 7; i++) {
     var d = dAdd(ws, i), lockV = dm.locked && dm.locked[i] > 0 ? +dm.locked[i] : null, w = T;
@@ -4541,9 +4589,10 @@ function dayInfo(ctx, cfg0, d, kAt, targetOf, cfgAt) {
   var hmD = cfg.dayAdjust && A && A.ok ? habitMean(ctx, d, { useProfile: true }) : null;
   if (cfg.mode === 'manuale_fisso') B = (1 - K.TEF) * cfg.manual + (hmD ? A.A - hmD.A : 0);
   else B = A && A.ok ? k * A.A : cfg.manual ? k * (1 - K.TEF) * cfg.manual : null;
-  var Iused = (kind === 'trascorso' || kind === 'oggi') && it.usable ? it.kcal : tg;
+  var Iused = it.usable && kind !== 'futuro' ? it.kcal : tg;
+  if (kind === 'trascorso' && !it.usable && B != null) Iused = Math.max(it.kcal || 0, B / (1 - K.TEF));
   var C = B != null && Iused != null ? B + K.TEF * Iused : null;
-  var o = { d: d, kind: kind, intake: isNum(+day.kcal) && day.kcal !== '' && day.kcal != null ? +day.kcal : null, state: it.state, usable: it.usable, target: tg, C: C, B: B, A: A,
+  var o = { d: d, kind: kind, intake: it.kcal, state: it.state, usable: it.usable, target: tg, C: C, B: B, A: A,
     Corig: kind === 'trascorso' ? (it.usable ? 'ricostruito con i dati del giorno' : 'ricostruito, calorie del giorno incomplete') : kind === 'oggi' ? (it.usable ? 'ricostruito con i dati confermati di oggi' : 'previsto: giornata in corso') : 'previsto da abitudini e calendario' };
   var hd = d < ctx.asOf ? d : ctx.asOf;
   var hist = cfg.adaptive ? (ctx.memo['kh:' + ctx.asOf + ':' + cfg.key] || kHistory(ctx, hd, cfg)) : null, accepted = null;
@@ -4567,6 +4616,10 @@ function dayInfo(ctx, cfg0, d, kAt, targetOf, cfgAt) {
 /* descrizione del filtro per l'interfaccia: periodo usato, pesate, completezza del diario, stato e motivo */
 function filterSummary(ctx, kh, asOf, base) {
   var fl = kh.last, res = { asOf: asOf, method: 'filtro_bilancio_v1', status: !fl ? 'dati_insufficienti' : fl.status, reasons: [fl ? fl.why : 'Il calcolo parte dalla prima pesata.'], kPost: kh.k, kSD: kh.kSDlast };
+  if (kh.diaryPaused) {
+    res.status = 'diario_incompleto';
+    res.reasons = [calibrationDiaryNote(kh.ready)];
+  }
   /* componenti dell'incertezza in kcal/giorno di mantenimento: dati (pesate e calorie) ed energia per kg */
   if (kh.ready && base && base.ok && base.k > 0) res.uncertainty = { statistical: kh.kSDf / base.k * base.R, density: kh.kSDrho / base.k * base.R };
   if (!kh.start) return res;
@@ -4685,9 +4738,10 @@ function engine(D, asOf, opts) {
   out.weight = { trend: stripRef(tr), trendLine: trLine, tomorrow: tm, flagged: wi.flagged, confirmed: wi.conf, other: wi.other, n: wi.all.length };
   var kSD = base.ok ? base.kSD : null;
   var daySD = kSD && tdy.B != null ? Math.sqrt(Math.pow(kSD / (base.k || 1) * tdy.B, 2) + Math.pow(tdy.A && tdy.A.ok ? kAt(asOf) * (tdy.A.hi - tdy.A.lo) / 4 : 0, 2)) : null;
+  var todayMacros = dailyMacroTarget(v, z, tdy.target) || {};
   out.today = {
     target: z ? { v: tdy.target != null ? tdy.target : z.kcal, origin: res.Torigin || (v.kcal && v.kcal.mode === 'manuale' ? 'manuale' : 'automatico'), mode: v.kcal && v.kcal.mode, update: v.kcal && v.kcal.update, from: v.from } : null,
-    macros: z ? { p: z.p, c: z.c, f: z.f, locked: lockedOf(v), pref: v.macros && v.macros.pref, policy: v.macros && policyOf(v.macros).nome, mode: v.macros && v.macros.mode, weightRef: z.weightRef } : null,
+    macros: z ? { p: todayMacros.p, c: todayMacros.c, f: todayMacros.f, locked: lockedOf(v), pref: v.macros && v.macros.pref, policy: v.macros && policyOf(v.macros).nome, mode: v.macros && v.macros.mode, weightRef: z.weightRef } : null,
     consumption: tdy.C != null ? { v: tdy.C, lo: daySD != null ? Math.max(0, tdy.C - 2 * daySD) : (tdy.A && tdy.A.ok ? kAt(asOf) * tdy.A.lo + K.TEF * (tdy.target || 0) : null), hi: daySD != null ? tdy.C + 2 * daySD : (tdy.A && tdy.A.ok ? kAt(asOf) * tdy.A.hi + K.TEF * (tdy.target || 0) : null), A: tdy.A, k: kAt(asOf), assumeIntake: tdy.usable ? tdy.intake : tdy.target, closed: tdy.usable } : null,
     balance: z && base.ok ? { R: base.R, provider: base.provider, label: base.label, T: tdy.target != null ? tdy.target : z.kcal, expected: tdy.B != null ? tdy.B - (1 - K.TEF) * (tdy.target != null ? tdy.target : z.kcal) : null } : null,
     residual: tdy.target != null ? { v: tdy.target - (tdy.intake || 0), intake: tdy.intake, state: tdy.state } : null
@@ -4933,7 +4987,8 @@ function energyTrajectory(ctx, asOf, getDay, base, options) {
   }
   var from = first && first.d, initial = first && first.w, initialOrigin = 'pesata';
   if(!first && ctx.profile && +ctx.profile.weight > 0) {
-    from = ctx.versions.length ? ctx.versions[0].from : asOf;
+    var firstActive = ctx.versions.find(function(v){return v.status==='attiva'&&v.from<=asOf;});
+    from = firstActive ? firstActive.from : asOf;
     if(from < limit) return {none:true,why:'servono pesate recenti per inizializzare la traiettoria'};
     initial = +ctx.profile.weight; initialOrigin = 'peso iniziale del profilo';
   }
@@ -4942,23 +4997,24 @@ function energyTrajectory(ctx, asOf, getDay, base, options) {
   var recent=[], rows=[], count=0,missing=0,observations=0,lastWeight=null,lastComplete=null,provisionalToday=false,todayAssumed=null;
   var sigma=TRAJECTORY.scaleSD, normalized=[], phi=TRAJECTORY.phi, totalCorrection=0;
   var transitions=transitionWindows(ctx);
+  var measuredDays=new Set(all.map(function(p){return p.d;}));
   function snapshot(d){return {d:d,v:x,temporary:u,scale:x+u,se:Math.sqrt(Math.max(0,a)),scaleSE:Math.sqrt(Math.max(0,a+2*b+c)+Math.pow(TRAJECTORY.measurementSD,2))};}
   function input(d,info) {
-    var day=ctx.days[d]||{},it=intakeOf(day,d===asOf),known=it.usable&&day.kcal!=null&&day.kcal!==''&&isFinite(+day.kcal);
-    if(it.state==='zero_confermato')known=true;
+    var day=ctx.days[d]||{},it=intakeOf(day,d===asOf),known=it.usable;
     var I=known?it.kcal:null,origin=known?'diario completo':null;
     if(options.replace && options.replace.d===d){I=options.replace.intake;known=true;origin='confronto con il piano';}
     if(I==null) {
-      var history=recent.slice(-14);I=history.length>=4?median(history):info&&info.target;
-      if(!(I>=0))I=base&&base.ok?base.R:null;
+      var history=recent.slice(-14);
+      /* Il piano è uno scenario futuro, non una misura delle calorie dei giorni mancanti. */
+      I=history.length>=4?median(history):info&&isNum(info.B)?info.B/(1-K.TEF):base&&base.ok?base.R:null;
       // An unfinished log is a lower bound, never a completed low-calorie day.
-      if(day.kcal!=null&&day.kcal!==''&&isFinite(+day.kcal)&&+day.kcal>I)I=+day.kcal;
-      origin=history.length>=4?'ipotesi dalla mediana recente':'ipotesi dal piano o dal mantenimento';
+      if(it.kcal!=null&&it.kcal>I)I=it.kcal;
+      origin=history.length>=4?'ipotesi dalla mediana recente':'ipotesi dal mantenimento';
     }
     return {I:I,known:known,origin:origin};
   }
   function predict(d,info,inpt) {
-    if(!info||info.B==null||!(inpt.I>=0))return false;
+    if(!info||!isNum(info.B)||!isNum(inpt.I)||inpt.I<0)return false;
     var I=inpt.I,B=info.B,energy=(1-K.TEF)*I-B;
     var rhoD=rhoAt(ctx,d);x+=energy/rhoD;u*=phi;
     var eSD=Math.sqrt(Math.pow(TRAJECTORY.processKcal,2)+Math.pow((1-K.TEF)*I*(inpt.known?TRAJECTORY.intakeRelSD:TRAJECTORY.missingRelSD),2));
@@ -4972,7 +5028,7 @@ function energyTrajectory(ctx, asOf, getDay, base, options) {
       target:info.target,delta:inpt.known&&info.target!=null?I-info.target:null,next:snapshot(dAdd(d,1))};
   }
   for(var d=from;d<=asOf;d=dAdd(d,1)) {
-    var measurement=weighIns(ctx,d).acc.filter(function(p){return p.d===d;})[0], correction=0;
+    var measurement=measuredDays.has(d)?weighIns(ctx,d).acc.find(function(p){return p.d===d;}):null, correction=0;
     if(measurement) {
       observations++;lastWeight=d;
       if(d!==from||initialOrigin!=='pesata') {
@@ -4991,8 +5047,9 @@ function energyTrajectory(ctx, asOf, getDay, base, options) {
     // Partial current intake is a lower bound, not a finished low-calorie day.
     if(d===asOf&&!inpt.known){
       var current=ctx.days[d]||{};
-      if(current.kcal!=null&&current.kcal!==''&&+current.kcal>0&&info&&info.target>0){
-        inpt.I=Math.max(+current.kcal,info.target);inpt.origin='oggi parziale: almeno il piano o le calorie già registrate';provisionalToday=true;todayAssumed=inpt.I;
+      var partial=positiveCalories(current.kcal);
+      if(partial!=null&&info&&info.target>0){
+        inpt.I=Math.max(partial,info.target);inpt.origin='oggi parziale: almeno il piano o le calorie già registrate';provisionalToday=true;todayAssumed=inpt.I;
       }else{rows.push({morning:morning,d:d,pending:true});break;}
     }
     var step=predict(d,info,inpt);
@@ -5102,8 +5159,9 @@ function forecastOf(ctx, v, z, base, tr, asOf, out) {
   for (var i = 1; i <= 14; i++) { var it = intakeOf(ctx.days[dAdd(asOf, -i)], false); if (it.usable) lg.push(it.kcal); }
   if (lg.length >= 7) { f.logged = arrivalRange(sim, avg(lg), gw, dir, start); f.logged.n = lg.length; }
   else f.loggedWhy = 'servono almeno 7 giornate complete nelle ultime 2 settimane (ora ' + lg.length + ')';
-  if (g.endDate && g.endDate > start) {
+  if (dValid(g.endDate) && g.endDate > start) {
     var days = dDiff(start, g.endDate), req = requiredIntake(sim, gw, days);
+    if (req == null) return f;
     f.required = { kcal: req, days: days, date: g.endDate, beyondHorizon: days > K.HORIZON };
     /* stessi limiti del piano automatico (sezione 14): fuori dai limiti è un conflitto con alternative, non un introito da mostrare */
     var W = W0, R = base.R, rest = out.rmr && out.rmr.v, pct = Math.abs(gw - W) / (days / 7) / W * 100;
@@ -5118,7 +5176,7 @@ function forecastOf(ctx, v, z, base, tr, asOf, out) {
         alt.push({ tipo: 'obiettivo', w: r(W + dir * maxKgW * days / 7, 1), msg: 'per quella data un obiettivo entro i limiti è circa ' + nf(W + dir * maxKgW * days / 7, 1) + ' kg' });
       }
       alt.push({ tipo: 'modalita', msg: 'oppure un piano manuale o professionale' });
-      f.required = { conflict: true, kcal: req, impossible: (simulate({ w0: sim.w0, B0: sim.B0, perKg: sim.perKg, I: 0, days: days })[days] - gw) * dir < 0, days: days, date: g.endDate, beyondHorizon: days > K.HORIZON, why: why.join('; '), alternatives: alt };
+      f.required = { conflict: true, days: days, date: g.endDate, beyondHorizon: days > K.HORIZON, why: why.join('; '), alternatives: alt };
     }
   }
   return f;
@@ -5560,7 +5618,8 @@ var RecipeUI = { dialog: null, recipeId: '', date: '', mode: '', origin: null, n
 function recipeServings(r) { var n = Number(r.servings); return isFinite(n) && n >= 1 && Math.floor(n) === n ? n : null; }
 function recipeNutrition(r, total) {
   var n = total ? recipeServings(r) : 1; if (!n) return null;
-  return { kcal: (+r.kcal || 0) * n, protein: (+r.protein || 0) * n, carbs: (+r.carbs || 0) * n, fat: (+r.fat || 0) * n };
+  function amount(k) { var v = r[k]; return v == null || v === '' || !isFinite(+v) || +v < 0 ? null : +v * n; }
+  return { kcal: amount('kcal'), protein: amount('protein'), carbs: amount('carbs'), fat: amount('fat') };
 }
 function recipeNumber(n) { return fmt(n, Math.abs(n - Math.round(n)) < 0.000001 ? 0 : 1); }
 function recipeNutritionPanels(r, preview) {
@@ -5581,7 +5640,8 @@ function recipeIdentity(r) {
 }
 function recipeIdentities(r) { return [recipeIdentity(r)].concat(Array.isArray(r.diaryAliases) ? r.diaryAliases : []); }
 function mealFromRecipe(r, portions, slot, recipeId) {
-  var meal = { slot: slot, name: r.name + (portions !== 1 ? ' ×' + fmt(portions, 2).replace(/,?0+$/, '') : ''), kcal: Math.round((r.kcal || 0) * portions), p: round1((r.protein || 0) * portions), c: round1((r.carbs || 0) * portions), f: round1((r.fat || 0) * portions) };
+  var n = recipeNutrition(r, false);
+  var meal = { slot: slot, name: r.name + (portions !== 1 ? ' ×' + fmt(portions, 2).replace(/,?0+$/, '') : ''), kcal: n.kcal == null ? null : Math.round(n.kcal * portions), p: n.protein == null ? null : round1(n.protein * portions), c: n.carbs == null ? null : round1(n.carbs * portions), f: n.fat == null ? null : round1(n.fat * portions) };
   if (recipeId) { meal.recipe = recipeId; meal.portions = portions; }
   return meal;
 }
@@ -5670,8 +5730,8 @@ function recipeCover(r) {
 }
 function recipeCardSummary(r) {
   var one = recipeNutrition(r, false), n = recipeServings(r), kp = one.protein * 4, kc = one.carbs * 4, kf = one.fat * 9, tot = kp + kc + kf;
-  var bar = tot > 0 ? '<span class="rc-mbar" aria-hidden="true"><i style="flex:' + kp + ';background:var(--prot)"></i><i style="flex:' + kc + ';background:var(--carb)"></i><i style="flex:' + kf + ';background:var(--fat)"></i></span>' : '';
-  return recipeCover(r) + '<span class="rc-body"><span class="recipe-title" role="heading" aria-level="3">' + esc(r.name) + '</span><span class="rc-kcal"><b>' + fmt(one.kcal, 0) + ' kcal</b> a porzione</span>' + bar + '<span class="rc-mac"><span>P ' + fmt(one.protein, 0) + ' · C ' + fmt(one.carbs, 0) + ' · G ' + fmt(one.fat, 0) + '</span><span class="rc-porz">' + n + (n === 1 ? ' porzione' : ' porzioni') + '</span></span></span>';
+  var bar = tot > 0 && [one.protein, one.carbs, one.fat].every(function (v) { return v != null; }) ? '<span class="rc-mbar" aria-hidden="true"><i style="flex:' + kp + ';background:var(--prot)"></i><i style="flex:' + kc + ';background:var(--carb)"></i><i style="flex:' + kf + ';background:var(--fat)"></i></span>' : '';
+  return recipeCover(r) + '<span class="rc-body"><span class="recipe-title" role="heading" aria-level="3">' + esc(r.name) + '</span><span class="rc-kcal"><b>' + fmt(one.kcal, 0) + ' kcal</b> a porzione</span>' + bar + '<span class="rc-mac"><span>P ' + fmt(one.protein, 0) + ' · C ' + fmt(one.carbs, 0) + ' · G ' + fmt(one.fat, 0) + '</span>' + (n ? '<span class="rc-porz">' + n + (n === 1 ? ' porzione' : ' porzioni') + '</span>' : '') + '</span></span>';
 }
 function renderRecipes() {
   RecipeUI.mealView = null;
@@ -5763,13 +5823,14 @@ function recipeRemovalHTML(id, date) {
 }
 function recipeReadNutrition(prefix) {
   var value = function (k) { var el = $('#' + prefix + k); return el && el.value != null ? String(el.value).trim() : ''; };
-  var number = function (k) { var s = value(k); return s === '' ? 0 : Number(s.replace(',', '.')); };
+  var number = function (k) { var s = value(k); return s === '' ? null : Number(s.replace(',', '.')); };
   var basis = value('basis') === 'total' ? 'total' : 'portion', rawServings = value('servings'), servings = rawServings ? number('servings') : null;
   if (rawServings && (!isFinite(servings) || servings < 1 || Math.floor(servings) !== servings)) throw Error('Indica un numero intero di porzioni, da 1 in su.');
   if (basis === 'total' && !servings) throw Error('Indica quante porzioni produce la ricetta per ricavare i valori di una porzione.');
   if (!value('kcal') || ['kcal', 'p', 'c', 'f'].some(function (k) { return !isFinite(number(k)) || number(k) < 0; })) throw Error('Controlla calorie e macro: usa valori validi, da zero in su.');
   var divisor = basis === 'total' ? servings : 1;
-  return { kcal: number('kcal') / divisor, protein: number('p') / divisor, carbs: number('c') / divisor, fat: number('f') / divisor, servings: servings, nutritionBasis: basis };
+  var perPortion = function (k) { var n = number(k); return n == null ? null : n / divisor; };
+  return { kcal: perPortion('kcal'), protein: perPortion('p'), carbs: perPortion('c'), fat: perPortion('f'), servings: servings, nutritionBasis: basis };
 }
 function recipeRefreshNutritionForm(prefix) {
   var preview = $('#' + prefix + 'nutrition-preview'), heading = $('#' + prefix + 'nutrition-heading'), basis = $('#' + prefix + 'basis');
@@ -6590,7 +6651,8 @@ function firstVersion() { var l = planVersions().filter(function (v) { return v.
 function dayTarget(d) {
   var E = state.E, x = E && E.dayOf ? E.dayOf(d) : null, v = activeVersion(d), cur = activeVersion();
   var z = v ? (v === cur && E && E.plan ? E.plan.active : v.resolved) : null;
-  return { kcal: x && x.target != null ? x.target : z ? z.kcal : null, p: z ? z.p : null, c: z ? z.c : null, f: z ? z.f : null, range: v && v.kcal && v.kcal.mode === 'manuale' && v.kcal.manual ? v.kcal.manual.range : null, v: v };
+  var kcal = x && x.target != null ? x.target : z ? z.kcal : null, macros = v && GJM.dailyMacroTarget(v, z, kcal) || {};
+  return { kcal: kcal, p: macros.p == null ? null : macros.p, c: macros.c == null ? null : macros.c, f: macros.f == null ? null : macros.f, range: v && v.kcal && v.kcal.mode === 'manuale' && v.kcal.manual ? v.kcal.manual.range : null, v: v };
 }
 function dayS(d) { var T = dayTarget(d || todayStr()); return Object.assign({}, S(), { kcalMin: T.range ? T.range[0] : T.kcal, kcalMax: T.range ? T.range[1] : T.kcal, protein: T.p, carbs: T.c, fat: T.f }); }
 function kRange(d) {
@@ -6717,13 +6779,17 @@ function savePlan(next, why) {
 }
 function maybeMigrate() {
   if (!db || state.migrating) return;
+  if (window.GJ_backup && GJ_backup.restoring()) return;
   if (!(loaded2.main && loaded2.piano && loaded2.migr && loaded2.days && loaded2.workouts)) return;
   /* solo con i dati appena letti dal server: una copia locale vecchia potrebbe non avere il piano già migrato su un altro dispositivo */
   if (window.GJ_sync && window.GJ_sync.serverOk && !window.GJ_sync.serverOk()) return;
   if (state.piano && planVersions().length) return;
   if (state.migr && !GJM.migrationNeeded(state.migr)) return;
   if (state.migr && state.migr.hold) return; /* migrazione annullata dall'utente: non la rifaccio da sola */
-  if (!state.mainRaw) return; /* account nuovo: lo prepara il primo accesso */
+  /* Un profilo vuoto o con il solo nome non contiene un percorso precedente da ricostruire. */
+  if (!state.mainRaw || !Object.keys(state.mainRaw).some(function (k) {
+    return Object.prototype.hasOwnProperty.call(DEF, k) && state.mainRaw[k] != null && state.mainRaw[k] !== '';
+  })) return;
   state.migrating = true;
   var days = {}; state.days.forEach(function (v, d) { days[d] = v; });
   var m = GJM.migrate(state.mainRaw, days, nowISO(), todayStr());
@@ -6950,7 +7016,7 @@ function renderNeed() {
   rows.push(p2tile('Consumo stimato di oggi', C ? kc(C.v) : '—', cSub + (E.verifiedOn ? ' · ultimo confronto col diario: ' + fmtDay(E.verifiedOn.d) : ''), { rule: 'consumo', t: 'Perché oggi consumi circa ' + (C ? kc(C.v) : '—') }));
   /* il consumo medio della settimana appena finita, ricostruito giorno per giorno con i dati di quei giorni */
   var LW = lastWeekNeed();
-  rows.push(p2tile('Consumo medio della settimana scorsa', LW ? kc(LW.v) + '<small class="p2-per">al giorno, dal ' + fmtShort(LW.from) + ' al ' + fmtShort(LW.to) + '</small>' : '—', LW ? 'Media del consumo stimato ' + alD('dal', LW.from) + ' ' + alD('al', LW.to) + ', ricostruito giorno per giorno con passi, sedute e lavoro di quei giorni' + (LW.lo != null ? ' (intervallo ' + fmt(LW.lo, 0) + '–' + fmt(LW.hi, 0) + ' kcal)' : '') + '. ' + (LW.n < 7 ? 'Giorni stimabili: ' + LW.n + ' su 7. ' : '') + (LW.full ? LW.full + (LW.full === 1 ? ' giornata ha' : ' giornate hanno') + ' le calorie complete; per le altre la digestione è calcolata sull\'obiettivo. ' : 'Nessuna giornata con le calorie complete: la digestione è calcolata sull\'obiettivo. ') + 'È una stima, non una misura: il piano usa il consumo di riferimento (' + (B ? kc(B.R) : '—') + ').' : 'Servono i dati della settimana scorsa e un profilo completo.', { rule: 'consumo' }));
+  rows.push(p2tile('Consumo medio della settimana scorsa', LW ? kc(LW.v) + '<small class="p2-per">al giorno, dal ' + fmtShort(LW.from) + ' al ' + fmtShort(LW.to) + '</small>' : '—', LW ? 'Media del consumo stimato ' + alD('dal', LW.from) + ' ' + alD('al', LW.to) + ', ricostruito giorno per giorno con passi, sedute e lavoro di quei giorni' + (LW.lo != null ? ' (intervallo ' + fmt(LW.lo, 0) + '–' + fmt(LW.hi, 0) + ' kcal)' : '') + '. ' + (LW.n < 7 ? 'Giorni stimabili: ' + LW.n + ' su 7. ' : '') + (LW.full ? LW.full + (LW.full === 1 ? ' giornata ha' : ' giornate hanno') + ' le calorie complete. ' : 'Nessuna giornata con le calorie complete. ') + 'Nei giorni incompleti, anche le calorie usate per stimare la digestione sono ipotetiche. Il piano usa il consumo di riferimento (' + (B ? kc(B.R) : '—') + ').' : 'Servono i dati della settimana scorsa e un profilo completo.', { rule: 'consumo' }));
   /* 4. deficit / equilibrio / surplus atteso rispetto al piano */
   var bTxt = '—', bSub = '';
   if (B && C && C.closed && C.assumeIntake != null) {
@@ -6972,7 +7038,8 @@ function renderNeed() {
   rows.push(p2tile('Peso, tendenza', tr && !tr.none ? fmt(tr.v, 1) + ' kg' : '—', tr && !tr.none ? 'Tendenza ' + fmt(tr.v, 1) + ' kg · ultima pesata ' + fmt(tr.last.w, 1) + ' kg ' + ilD(tr.last.d) + ' · ' + (tr.method === 'retta' ? 'retta robusta su ' + tr.n + ' pesate ' + alD('dal', tr.from) + (tr.slope != null ? ', ' + sgn(tr.slope * 7, 1) + ' kg a settimana' : '') : tr.method === 'mediana7' ? (tr.n === 1 ? 'una sola pesata negli ultimi 7 giorni' : 'mediana di ' + tr.n + ' pesate degli ultimi 7 giorni') : 'una sola pesata recente') + (tr.datato ? ' · dato vecchio: fiducia bassa' : '') + (v && v.goal && v.goal.phase === 'surplus' ? ' · Prestazioni registrate: ' + esc(E.performance ? E.performance.text : '—') : '') : 'Nessuna pesata nel diario', { t: 'Peso, tendenza', rule: 'tendenza' }));
   /* 7. revisione: esito, cosa cambia, da quando, perché, dati, bloccati, prossima rivalutazione */
   var rv = E.review || {}, rev = E.revision || {}, rx = '', rvis = '';
-  var dataTxt = rv.data ? 'Dati: ' + alD('dal', rv.data.period.from) + ' ' + alD('al', rv.data.period.to) + (rv.data.completeness ? ', giornate complete ' + Math.round(rv.data.completeness.frac * 100) + '%' : '') + (rv.data.slope != null ? ', tendenza ' + sgn(rv.data.slope * 7, 1) + ' kg a settimana' : '') + '.' : '';
+  var period = rv.data && rv.data.period;
+  var dataTxt = period && period.from && period.to ? 'Dati: ' + alD('dal', period.from) + ' ' + alD('al', period.to) + (rv.data.completeness ? ', giornate complete ' + Math.round(rv.data.completeness.frac * 100) + '%' : '') + (rv.data.slope != null ? ', tendenza ' + sgn(rv.data.slope * 7, 1) + ' kg a settimana' : '') + '.' : '';
   if ((rv.n === 5 || (rv.n === 6 && rv.goalReached)) && rev.candidate) {
     var z = rev.candidate.resolved || {};
     rx = '<div class="p2-prop"><b>' + (rev.kind === 'da_applicare' ? 'Aggiornamento applicato' : 'Proposta') + (rev.goalReached ? ' di mantenimento' : '') + ' ' + alD('dal', rev.date) + '</b><p>Calorie ' + kc(z.kcal) + ', macro ' + macroLine(z, rv.locked) + '. Motivo: ' + esc(rev.why) + '. ' + dataTxt + (rv.locked && rv.locked.length ? ' Restano bloccati: ' + rv.locked.join(', ').replace('p', 'proteine').replace('c', 'carboidrati').replace('f', 'grassi') + '.' : '') + '</p></div>';
@@ -6991,7 +7058,8 @@ function renderNeed() {
   /* ordine voluto: consumo di oggi, consumo medio della settimana scorsa, obiettivo; poi deficit, macro, fiducia, peso, revisione */
   /* qui solo ciò che non c'è altrove: obiettivo, scostamento dal piano, revisione. Mantenimento e consumo sono in Progressi › Calorie, macro nel riquadro in alto, peso in Progressi › Peso */
   rows = [rows[0], rows[4], rows[7]];
-  box.innerHTML = needSummaryWrap(energyView(), energyView(), t, '<div class="p2-tiles">' + rows.join('') + '</div>') + (E.plan.status === 'fuori_ambito_automatico' ? '<p class="p2-warn">' + esc((fr.errors || [])[0] ? fr.errors[0].msg : '') + '</p>' : '');
+  var view = energyView();
+  box.innerHTML = needSummaryWrap(view, view, t, '<div class="p2-tiles">' + rows.join('') + '</div>') + (E.plan.status === 'fuori_ambito_automatico' ? '<p class="p2-warn">' + esc((fr.errors || [])[0] ? fr.errors[0].msg : '') + '</p>' : '');
   var why = $('#nc-why');
   if (why) why.innerHTML = '<p>Il <b>mantenimento medio della settimana</b> è il riferimento giornaliero della routine, uguale mentre scorri i giorni della stessa settimana. Per quella in corso è aggiornato con i dati fino a oggi; per quelle concluse fino alla domenica. Nuovi dati e correzioni possono aggiornarlo.</p><p>Il <b>consumo stimato del giorno</b> segue invece lavoro, palestra, passi e calorie di quel giorno. Il dettaglio indica se le calorie sono complete o se è ancora una previsione.</p><p><b>Mantenimento × 7 giorni</b> significa il riferimento medio moltiplicato per sette; la somma dei consumi giornalieri è distinta e si trova in «Totali della settimana e metodo di calcolo».</p><p>L’obiettivo alimentare è quanto mangiare secondo il piano; non è il consumo stimato. Il residuo si calcola sull’obiettivo.</p><button type="button" class="linkbtn small" data-gorule="consumo">Come si calcola, passo per passo ›</button>';
 }
@@ -7146,7 +7214,7 @@ function bandWhyHTML(f) {
     + '<p>' + (p.closed ? 'Le calorie del piano vengono corrette con le tue pesate, quindi un errore sul consumo pesa soprattutto nelle prime settimane' + (p.revThr > 0 ? '; differenze sotto circa ' + r10(p.revThr) + ' kcal non fanno cambiare il piano e restano fino all’arrivo.' : '.') : 'Con calorie fisse un errore sul consumo non viene corretto: si somma ogni giorno fino all’arrivo.') + ' Ogni settimana di pesate e giornate complete rende il consumo più preciso e la fascia più stretta.</p>';
   return moreHTML('Perché la fascia è così ampia', h);
 }
-function winText(a) { return a && a.central && a.sens && a.sens.from ? 'Fascia probabile (95%): fra ' + sensText(a) + '.' : ''; }
+function winText(a) { return a && a.central && a.sens && a.sens.from ? 'Fascia indicativa: fra ' + sensText(a) + '.' : ''; }
 function renderSummaryBox() {
   var E = state.E, NW = weightNow(), al = state.alerts || [], f = E && E.forecast, s = S();
   $('#sum-head').textContent = 'Il percorso in breve';
@@ -7205,7 +7273,7 @@ function renderCurrentEnergy() {
     + part('Attività di base senza passi (15% del riposo)', P.base, 'ipotesi iniziale, corretta dalla calibrazione')
     + part('Passi quotidiani, palestra esclusa', P.steps, A.orig.steps + (A.steps != null ? ' (' + fmt(A.steps, 0) + ' passi)' : ''))
     + part('Palestra (Hevy)', P.gym, A.gym && A.gym.orig)
-    + part('Lavoro (solo oltre lo stare seduti)', P.job, A.orig.job)
+    + part('Lavoro (media del turno, esclusi i passi)', P.job, A.orig.job)
     + part('Altre attività', P.other, A.orig.other)
     + '<tr class="p2-tot"><td>Attività stimata (senza digestione)</td><td>' + fmt(A.A, 0) + '</td><td>intervallo ' + fmt(A.lo, 0) + '–' + fmt(A.hi, 0) + '</td></tr>'
     + '<tr><td>× fattore di calibrazione</td><td>' + fmt(k, 3) + '</td><td>' + (E.verifiedOn && E.verifiedOn.applied ? 'aggiornato col diario' : 'valore di partenza') + '</td></tr>'
@@ -7226,11 +7294,11 @@ function calibrationHTML(E) {
   if (kh.method === 'filtro') {
     var fq = E.filterQuality || c || {}, w = fq.window, cp = fq.completeness, R = E.base && E.base.ok ? E.base.R : null, sdR = E.confidence && E.confidence.maintenanceSD;
     h += '<p><b>Come si adatta a te:</b> ogni giorno il calcolo confronta le calorie che registri con l\'andamento delle tue pesate. Se il peso scende più (o meno) di quanto le calorie farebbero prevedere, il mantenimento viene corretto. Usa tutto il tuo storico, dando più peso ai dati recenti, così segue anche i cambiamenti del tuo corpo.</p>';
-    h += '<p class="muted small">Gli sbalzi della bilancia dovuti ad acqua e cibo non vengono scambiati per grasso: dopo un cambio di fase, con la creatina, in malattia o dopo una giornata molto sopra il solito, le pesate dei giorni seguenti contano meno. Le giornate non registrate per intero vengono stimate e contano con più incertezza.</p>';
+    h += '<p class="muted small">Il calcolo tiene conto delle oscillazioni di acqua e cibo. Se le calorie recenti sono troppo incomplete, conserva l’ultima stima del fattore personale e aspetta altri dati.</p>';
     if (w) h += '<p class="muted small"><b>Dati usati:</b> ' + alD('dal', w.from) + ', ' + w.nW + ' pesate' + (cp ? ', giornate alimentari complete ' + Math.round(cp.frac * 100) + '%' : '') + '.' + (R ? ' Mantenimento attuale ' + kc(R) + (sdR ? ' (± ' + fmt(sdR, 0) + ')' : '') + '. ' : ' ') + lb('qualita', fq.status) + ': ' + esc(fq.reasons && fq.reasons[0] || '') + '</p>';
     var rows = kh.list.filter(function (x) { return x.evidence; }).slice(-14).reverse();
     if (rows.length) h += '<div class="tw"><table class="p2-parts"><thead><tr><th>Pesata</th><th>Mantenimento</th><th>Nota</th></tr></thead><tbody>' + rows.map(function (x) { return '<tr><td>' + fmtShort(x.d) + '</td><td>' + (Math.abs(x.step) >= 1 ? sgn(x.step, 0) + ' kcal' : 'invariato') + '</td><td>' + esc(x.why || '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    else h += '<p class="muted small">Servono almeno ' + GJM.K.MIN_W + ' pesate su ' + GJM.K.MIN_SPAN + ' giorni: fino ad allora vale la stima dal profilo.</p>';
+    else h += '<p class="muted small">Servono almeno ' + GJM.K.MIN_W + ' pesate su ' + GJM.K.MIN_SPAN + ' giorni e calorie complete per almeno l’' + Math.round(GJM.K.COMPLETE_MIN * 100) + '% dei giorni recenti.</p>';
     return '<details class="more" data-ibfold><summary>Come si adatta ai tuoi dati</summary><div class="in">' + h + '</div></details>';
   }
   if (c) {
@@ -7562,7 +7630,7 @@ function renderPlanImpact() {
     + '<p class="impact-how">Rifacciamo il tuo percorso sulla carta due volte, partendo entrambe le volte da <b>' + fmt(p.initialWeight, 1) + ' kg ' + ilD(p.from) + '</b> e da oggi con le stesse <b>' + kc(p.futureTarget) + ' al giorno</b>:</p>'
     + '<ol class="impact-sim"><li><span>Mangiando ogni giorno esattamente il target</span><b>' + fmt(p.goalWeight, 1) + ' kg ' + ilD(c.planned) + '</b></li><li><span>Mangiando quello che hai registrato nel diario</span><b>' + fmt(p.goalWeight, 1) + ' kg ' + ilD(c.recorded) + '</b></li></ol>'
     + '<p class="impact-how">La distanza fra le due date, <b>' + sgn(shift, 0) + ' giorni</b>, è l’effetto degli scostamenti. Le due date servono solo a questo confronto: non sono la tua data di arrivo, perché non partono dal peso che hai oggi sulla bilancia.' + (arrival ? ' La data da guardare è il <b>' + fmtDay(arrival) + '</b>, nel riquadro «Quando potresti arrivare».' : '') + '</p></div></details>';
-  h += moreHTML('Cosa misura', '<p>Quanto le giornate sopra o sotto il target hanno spostato l’arrivo all’obiettivo. Non è una seconda previsione: la data di arrivo è una sola, nel riquadro «Quando potresti arrivare».</p>' + (p.partial ? '<p>' + p.missing + ' giornate parziali o mancanti; ' + p.unknownTarget + ' senza target. Non aggiungono scostamenti: nei due scenari i giorni senza calorie complete sono ipotizzati identici al piano.</p>' : ''));
+  h += moreHTML('Cosa misura', '<p>Quanto le giornate sopra o sotto il target hanno spostato l’arrivo all’obiettivo. Non è una seconda previsione: la data di arrivo è una sola, nel riquadro «Quando potresti arrivare».</p>' + (p.partial ? '<p>' + p.missing + ' giornate parziali o mancanti; ' + p.unknownTarget + ' senza target. Per i giorni senza calorie complete, i due scenari usano la stessa ipotesi.</p>' : ''));
   h += '<details class="impact-details"><summary>Come si calcola</summary>'
     + (p.desiredDate ? '<p>Data desiderata: ' + fmtDay(p.desiredDate) + '. È un obiettivo scelto, distinto dalle date simulate.</p>' : '')
     + '<p>Ogni giornata usa il target attivo in quella data. Entrambi gli scenari partono dallo stesso peso iniziale e condividono attività, stima del consumo e piano futuro. Le pesate successive non riavviano i due percorsi.</p>'
@@ -7594,20 +7662,18 @@ function renderForecast() {
   if (f.maint) { big.textContent = f.in28 ? fmt(f.in28.c, 1) + ' kg' : '—'; $('#fc-chips').innerHTML = '<span class="chip context-chip context-note">Scenario a 4 settimane con le calorie del piano</span>'; $('#fc-rows').innerHTML = '<p class="muted small">Mantenimento: con le calorie del piano la simulazione dà circa ' + (f.in28 ? fmt(f.in28.c, 1) + ' kg ' + ilD(f.in28.d) + (f.in28.lo != null ? ' (fascia probabile ' + fmt(f.in28.lo, 1) + '–' + fmt(f.in28.hi, 1) + ' kg' + (f.planUpdates ? ', con le revisioni settimanali delle calorie' : '') + ')' : '') : '—') + '.' + (f.glycogen ? ' Fino ' + alD('al', f.glycogen.to) + ' la bilancia può ' + (f.glycogen.dir > 0 ? 'salire' : 'scendere') + ' di circa ' + fmt(f.glycogen.lo, 1) + '–' + fmt(f.glycogen.hi, 1) + ' kg per glicogeno e acqua: non è grasso.' : '') + ' È una simulazione, non una misura.</p>'; return; }
   if (f.done) { big.textContent = 'Obiettivo raggiunto'; $('#fc-chips').innerHTML = ''; $('#fc-rows').innerHTML = '<p class="muted small">La tendenza è già oltre l\'obiettivo: il piano andrebbe portato al mantenimento (Profilo).</p>'; return; }
   big.textContent = rng(f.plan);
-  (function(){var sub=$('#fc-sub');if(!sub)return;var w=winText(f.plan);sub.innerHTML=f.plan&&f.plan.central?'Se da oggi segui il piano: <b>'+kc(f.plan.I)+' al giorno</b>.'+(w?' '+esc(w.replace('Fascia probabile (95%): fra ','Quasi sicuramente fra ')):'')+' Tiene già conto di tutto quello che hai fatto finora, perché parte dal tuo peso di oggi.'+(f.plan.far?' Oltre 12 settimane la data è indicativa.':''):'';})();
+  (function(){var sub=$('#fc-sub');if(!sub)return;var w=winText(f.plan);sub.innerHTML=f.plan&&f.plan.central?'Se da oggi segui il piano: <b>'+kc(f.plan.I)+' al giorno</b>.'+(w?' '+esc(w):'')+' La previsione parte dal peso di oggi stimato con i dati disponibili.'+(f.plan.far?' Oltre 12 settimane la data è indicativa.':''):'';})();
   $('#fc-chips').innerHTML = (f.plan && f.plan.central ? '<span class="chip context-chip context-note">Calcolo con il tuo fabbisogno stimato e le calorie del piano</span>' : '') + (f.plan && f.plan.far ? '<span class="chip context-chip context-neutral">Oltre 12 settimane: indicativa</span>' : '');
   var rows = '<h3 class="fc-alt-h">E se invece…</h3><div class="fc-grid">'
     + line('Se mantieni la media recente', f.logged ? fmt(f.logged.I, 0) + ' kcal al giorno: media delle giornate complete nelle ultime 2 settimane' : 'non disponibile', f.logged ? rng(f.logged) : '—', winText(f.logged))
     + (f.required ? (f.required.conflict
-      ? line('Per arrivare entro ' + ilD(f.required.date), f.required.impossible ? 'impossibile anche senza mangiare nulla' : 'calorie al giorno da oggi, fuori dai limiti: lo sconsiglio fortemente', f.required.impossible ? 'impossibile' : kc(Math.round(f.required.kcal / 10) * 10))
+      ? line('Per arrivare entro ' + ilD(f.required.date), 'la data richiederebbe un obiettivo fuori dai limiti del calcolo automatico', '—')
       : line('Per arrivare entro ' + ilD(f.required.date), 'calorie al giorno da oggi' + (f.required.beyondHorizon ? ', solo indicativo' : ''), kc(Math.round(f.required.kcal / 10) * 10))) : '')
     + '</div>'+trajectoryExplanationHTML(f)
     + (f.planUpdates && f.plan && f.plan.closed ? '<p class="caption">La fascia «con il piano» considera che le calorie vengono corrette ogni settimana con le tue pesate.</p>' : '')
     + (f.glycogen ? '<p class="caption">Fino ' + alD('al', f.glycogen.to) + ' la bilancia può ' + (f.glycogen.dir > 0 ? 'salire' : 'scendere') + ' di circa ' + fmt(f.glycogen.lo, 1) + '–' + fmt(f.glycogen.hi, 1) + ' kg per glicogeno e acqua (il centro di questa fascia è già nella previsione): non è grasso.</p>' : '');
 
-  if (f.required && f.required.conflict) rows += '<p class="p2-warn" id="fc-conflict">' + (f.required.impossible
-    ? 'Arrivare all\'obiettivo entro ' + ilD(f.required.date) + ' non è possibile nemmeno a digiuno completo.'
-    : 'Per arrivarci entro ' + ilD(f.required.date) + ' dovresti mangiare circa <b>' + kc(Math.round(f.required.kcal / 10) * 10) + ' al giorno</b> da oggi. <b>Lo sconsiglio fortemente: non è il modo giusto di dimagrire</b>, perché ' + esc(pedMsg(f.required.why)) + '.')
+  if (f.required && f.required.conflict) rows += '<p class="p2-warn" id="fc-conflict">Per arrivare entro ' + ilD(f.required.date) + ' il piano automatico uscirebbe dai suoi limiti: ' + esc(pedMsg(f.required.why)) + '.'
     + (function () {
       /* con calorie scelte da te: «spostare la data» a dopo l'arrivo del tuo piano, o «passare a un piano manuale», non avrebbero senso */
       var av = activeVersion(), manual = av && av.kcal && av.kcal.mode === 'manuale', arr = f.plan && f.plan.central;
@@ -8667,7 +8733,7 @@ function rulesData() {
     ex: function () { return B ? row(esc(B.label), F(B.R, 0) + ' kcal') + row('Fattore personale', F(B.k, 3)) + (B.kSD ? row('Incertezza', '±' + F(B.kSD * 100, 1) + '%') : '') + (B.transfer ? row('Conta meno', esc(B.transfer.why)) : '') + (E.initial ? row('Stima iniziale dal profilo', F(E.initial.R, 0) + ' (' + F(E.initial.lo, 0) + '–' + F(E.initial.hi, 0) + ')') : '') : row('Consumo', (E && E.cfg && E.cfg.why) || 'non disponibile'); } });
   add({ id: 'calibrazione', g: 'energia', t: 'Calibrazione sul diario', w: 'Progressi › Calorie',
     what: 'Ogni giorno confronto le calorie registrate con l\'andamento delle pesate e correggo il fattore personale che moltiplica la stima delle attività. Uso tutto lo storico dall\'inizio della stima adattiva, con più peso ai dati recenti. Separo il tessuto (grasso e muscolo) dall\'acqua: le oscillazioni della bilancia non spostano il mantenimento quanto un cambiamento che dura.',
-    how: fx(ST('1', 'Requisiti', '', [L('Pesate', 'almeno ' + C(K.MIN_W) + ' accettate su almeno ' + C(K.MIN_SPAN) + ' giorni; prima vale la stima dal profilo'), L('Diario', 'più giornate complete registri, più la stima si stringe; quelle incomplete vengono stimate e contano meno')]),
+    how: fx(ST('1', 'Requisiti', '', [L('Pesate', 'almeno ' + C(K.MIN_W) + ' accettate su almeno ' + C(K.MIN_SPAN) + ' giorni; prima vale la stima di partenza'), L('Diario', 'calorie complete per almeno l’' + C(pct(K.COMPLETE_MIN)) + ' dei giorni recenti; sotto questa soglia resta il fattore personale precedente')]),
       ST('2', 'Calcolo', '', [L(O('Ogni giorno'), 'tessuto(oggi) = tessuto(ieri) + [calorie di ieri senza digestione − fattore × attività di ieri] ÷ ' + C(F(K.RHO, 0)) + ' (' + C(F(K.RHO_GAIN, 0)) + ' in surplus)'), L(O('Pesata'), 'tessuto + acqua; l\'acqua oscilla attorno a zero e somiglia a quella del giorno prima'), L(O('Fattore'), 'aggiornato a ogni pesata in base alla differenza fra peso previsto e peso osservato; può cambiare lentamente nel tempo'), L('Pesate lontane', 'dopo giornate molto sopra il solito, o se molto distanti dalla previsione, contano meno; non vengono scartate')])) + rg('finestra') + rg('rappr') + rg('identif') + rg('revisione'),
     why: 'Calorie scritte e peso non separano introito reale e consumo reale: se il diario omette sempre 300 kcal, il consumo calibrato risulta più basso di circa 300 kcal. È «calibrato sul diario», non misurato.',
     ex: function () { if (!cal) return row('Calibrazione', 'non applicabile (consumo fisso)'); return row('Stato', lb('qualita', cal.status)) + (cal.window ? row('Periodo', fmtShort(cal.window.from) + '–' + fmtShort(cal.window.to)) : '') + (cal.completeness ? row('Giornate complete', pct(cal.completeness.frac || 0)) : '') + (B ? row('Mantenimento', F(B.R, 0) + ' kcal') : '') + (cal.reasons && cal.reasons.length ? row('Perché', esc(cal.reasons.join('; '))) : ''); } });
@@ -8717,7 +8783,7 @@ function rulesData() {
     what: 'Una simulazione dalla traiettoria aggiornata con calorie, attività e pesate: con le calorie del piano, con la media delle giornate complete delle ultime 2 settimane e, se c\'è una data, le calorie costanti necessarie. Oltre ' + K.HORIZON + ' giorni la data è indicativa.',
     how: fx(L(O('Ogni giorno'), 'peso − (consumo − calorie) ÷ ' + C(F(K.RHO, 0))), L('Consumo', 'consumo di riferimento senza digestione + variazione per kg di peso + ' + C(pct(K.TEF)) + ' delle calorie dello scenario'), L('Stato iniziale', 'riferimento energetico corretto da un filtro delle pesate; componente temporanea distinta dal livello di fondo'), L('Ordine', 'pesata mattutina, poi calorie del giorno, poi stato del mattino successivo'), L('Data', 'primo giorno in cui la simulazione tocca l\'obiettivo'), L('Finestra', 'tre scenari a una deviazione combinati in quadratura e moltiplicati per due (circa 95%): consumo incerto insieme al livello iniziale che il calcolo gli associa, il resto dell\'incertezza sul livello, e 5.000–9.400 kcal/kg con il livello e il consumo ricalcolati a quella energia. Sensibilità del modello, non probabilità garantite'), L('Non quantificati', 'giorni diversi dallo scenario, errori del diario, acqua'), L('Sensibilità', 'stesse date con ' + C(F(K.RHO_LO, 0)) + ' e ' + C(F(K.RHO_HI, 0)) + ' kcal/kg')) + rg('livello') + rg('orizzonte'),
     why: 'Sono scenari condizionati: le calorie aggiornano la traiettoria, le pesate la correggono e la calibrazione esistente aggiorna il consumo. Ogni giornata entra una volta sola. Non aggiungere i giorni equivalenti alla data già aggiornata.',
-    ex: function () { if (!f || f.none) return row('Previsione', f && f.none || '—'); return (f.plan ? row('Con le calorie del piano', arrText(f.plan, false)) : '') + (f.logged ? row('Con le calorie registrate', arrText(f.logged, false)) : row('Con le calorie registrate', esc(f.loggedWhy || '—'))) + (f.required ? row('Calorie per la data', f.required.conflict ? (f.required.impossible ? 'impossibile' : F(f.required.kcal, 0) + ', sconsigliato: ' + esc(f.required.why)) : F(f.required.kcal, 0)) : ''); } });
+    ex: function () { if (!f || f.none) return row('Previsione', f && f.none || '—'); return (f.plan ? row('Con le calorie del piano', arrText(f.plan, false)) : '') + (f.logged ? row('Con le calorie registrate', arrText(f.logged, false)) : row('Con le calorie registrate', esc(f.loggedWhy || '—'))) + (f.required ? row('Calorie per la data', f.required.conflict ? 'fuori dai limiti: ' + esc(f.required.why) : F(f.required.kcal, 0)) : ''); } });
   add({ id: 'prospetto', g: 'previsione', t: 'Prospetto a 12 settimane', w: 'Progressi › Previsioni',
     what: 'La stessa simulazione, letta a 2, 4, 8 e 12 settimane, con le calorie del piano e con quelle registrate. Si ferma all\'obiettivo.',
     how: fx(L(O('Peso alla settimana n'), 'simulazione giorno per giorno fino a 7 × n giorni')),
@@ -9879,10 +9945,10 @@ var MONTHMAP = { gen: 1, jan: 1, feb: 2, mar: 3, apr: 4, mag: 5, may: 5, giu: 6,
 function validYMD(y, m, d) { var dt = new Date(Date.UTC(+y, +m - 1, +d)); return dt.getUTCFullYear() === +y && dt.getUTCMonth() === +m - 1 && dt.getUTCDate() === +d; }
 function parseAnyDate(s) {
   s = String(s || '').trim(); var m;
-  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/))) return validYMD(m[1],m[2],m[3]) && (!m[4] || (+m[4] < 24 && +m[5] < 60)) ? { d: m[1] + '-' + m[2] + '-' + m[3], t: m[4] ? m[4] + m[5] : '0000' } : null;
-  if ((m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2}))?/))) return validYMD(m[3],m[2],m[1]) && (!m[4] || (+m[4] < 24 && +m[5] < 60)) ? { d: m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]), t: m[4] ? pad(+m[4]) + m[5] : '0000' } : null;
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/))) return validYMD(m[1],m[2],m[3]) && (!m[4] || (+m[4] < 24 && +m[5] < 60)) ? { d: m[1] + '-' + m[2] + '-' + m[3], t: m[4] ? m[4] + m[5] : '0000', hasTime: !!m[4] } : null;
+  if ((m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2}))?/))) return validYMD(m[3],m[2],m[1]) && (!m[4] || (+m[4] < 24 && +m[5] < 60)) ? { d: m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]), t: m[4] ? pad(+m[4]) + m[5] : '0000', hasTime: !!m[4] } : null;
   if ((m = s.match(/^(\d{1,2})\s+([A-Za-zÀ-ú]{3})[A-Za-zÀ-ú]*\.?,?\s+(\d{4})(?:[, ]+(\d{1,2}):(\d{2}))?/))) {
-    var mo = MONTHMAP[m[2].toLowerCase()]; if (mo && validYMD(m[3],mo,m[1]) && (!m[4] || (+m[4] < 24 && +m[5] < 60))) return { d: m[3] + '-' + pad(mo) + '-' + pad(+m[1]), t: m[4] ? pad(+m[4]) + m[5] : '0000' };
+    var mo = MONTHMAP[m[2].toLowerCase()]; if (mo && validYMD(m[3],mo,m[1]) && (!m[4] || (+m[4] < 24 && +m[5] < 60))) return { d: m[3] + '-' + pad(mo) + '-' + pad(+m[1]), t: m[4] ? pad(+m[4]) + m[5] : '0000', hasTime: !!m[4] };
   }
   return null;
 }
@@ -9936,19 +10002,22 @@ function planHevy(head, rows, ov) {
   var map = new Map(), bad = 0;
   rows.forEach(function (r) {
     var dt = parseAnyDate(r[cS]); if (!dt) { bad++; return; }
-    var title = (r[cT] || 'Allenamento').trim(), id = dt.d + '_' + dt.t + '\u0001' + title;
+    var title = (r[cT] || '').trim() || 'Allenamento', id = dt.d + '_' + dt.t + '\u0001' + title;
     if (!map.has(id)) {
       /* durata vera della seduta: fine − inizio (se l'orario c'è ed è fra 5 minuti e 5 ore) */
       var en = cEnd >= 0 ? parseAnyDate(r[cEnd]) : null, dur = null;
-      if (en && dt.t !== '0000') { var mins = Math.round((new Date(+en.d.slice(0, 4), +en.d.slice(5, 7) - 1, +en.d.slice(8), +en.t.slice(0, 2), +en.t.slice(2)) - new Date(+dt.d.slice(0, 4), +dt.d.slice(5, 7) - 1, +dt.d.slice(8), +dt.t.slice(0, 2), +dt.t.slice(2))) / 60000); if (mins >= 5 && mins <= 300) dur = mins; }
-      map.set(id, { date: dt.d, title: title, exercises: [], source: 'hevy', start: dt.t !== '0000' ? dt.t.slice(0, 2) + ':' + dt.t.slice(2) : '', durMin: dur, _idx: {} });
+      if (en && en.hasTime && dt.hasTime) { var mins = Math.round((new Date(+en.d.slice(0, 4), +en.d.slice(5, 7) - 1, +en.d.slice(8), +en.t.slice(0, 2), +en.t.slice(2)) - new Date(+dt.d.slice(0, 4), +dt.d.slice(5, 7) - 1, +dt.d.slice(8), +dt.t.slice(0, 2), +dt.t.slice(2))) / 60000); if (mins >= 5 && mins <= 300) dur = mins; }
+      map.set(id, { date: dt.d, title: title, exercises: [], source: 'hevy', start: dt.hasTime ? dt.t.slice(0, 2) + ':' + dt.t.slice(2) : '', durMin: dur, _idx: Object.create(null) });
     }
     var w = map.get(id), name = (r[cE] || '').trim(); if (!name) return;
     if (w._idx[name] == null) { w._idx[name] = w.exercises.length; w.exercises.push({ name: name, sets: [] }); }
-    var kg = nK ? nK.get(r) || 0 : nL ? Math.round((nL.get(r) || 0) * 0.45359237 * 100) / 100 : 0, reps = nR ? nR.get(r) || 0 : 0;
+    var kg = nK ? nK.get(r) : null, lb = nL && kg == null ? nL.get(r) : null;
+    if (kg == null) kg = lb == null ? 0 : Math.round(lb * GJM.units.KG_PER_LB * 100) / 100;
+    var reps = nR ? nR.get(r) || 0 : 0;
     var type = cY >= 0 ? String(r[cY] || '').toLowerCase() : '';
     var set = { kg: kg, reps: reps }; if (type.indexOf('warm') >= 0) set.w = 1;
-    var sec = nSec ? nSec.get(r) : null, km = nKm ? nKm.get(r) : nMi ? (function (m) { return m != null ? m * 1.609344 : null; })(nMi.get(r)) : null;
+    var sec = nSec ? nSec.get(r) : null, km = nKm ? nKm.get(r) : null, miles = nMi && km == null ? nMi.get(r) : null;
+    if (miles != null) km = miles * 1.609344;
     if (sec > 0) set.sec = Math.round(sec); if (km > 0) set.km = Math.round(km * 100) / 100;
     w.exercises[w._idx[name]].sets.push(set);
   });
@@ -9957,8 +10026,12 @@ function planHevy(head, rows, ov) {
   var slug = function (t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'seduta'; };
   var items = [];
   Object.keys(byMin).forEach(function (m) {
-    var ks = byMin[m].sort(); if (ks.length > 1) split += ks.length - 1;
-    ks.forEach(function (k, i) { var v = map.get(k); delete v._idx; items.push({ path: 'workouts/' + m + (i ? '_' + slug(v.title) : ''), data: v }); });
+    var ks = byMin[m].sort(), used = new Set(); if (ks.length > 1) split += ks.length - 1;
+    ks.forEach(function (k, i) {
+      var v = map.get(k), prefix = 'workouts/' + m + (i ? '_' + slug(v.title) : ''), path = prefix, suffix = 2;
+      while (used.has(path)) path = prefix + '_' + suffix++;
+      used.add(path); delete v._idx; items.push({ path: path, data: v });
+    });
   });
   if (!items.length) return { error: 'Non riesco a leggere le date delle sedute (colonna start_time).' };
   var dates = items.map(function (i) { return i.data.date; }).sort(); items.sort(function (a, b) { return a.path < b.path ? -1 : 1; });
@@ -10467,11 +10540,13 @@ async function bkRead(text) {
   if (!(bk.version >= 1) || Math.floor(bk.version) !== bk.version) return { error: 'Versione del backup non valida.' };
   if (bk.version > BK_VERSION) return { error: 'Il backup è stato fatto con una versione più nuova dell\'app: aggiorna la pagina e riprova.' };
   if (!bk.docs || typeof bk.docs !== 'object' || Array.isArray(bk.docs)) return { error: 'Il backup non contiene dati.' };
-  var bad = Object.keys(bk.docs).filter(function (p) { var v = bk.docs[p]; return !BK_PATH.test(p) || !v || typeof v !== 'object' || Array.isArray(v) || (/^days\//.test(p) && !/^days\/\d{4}-\d{2}-\d{2}$/.test(p)); });
+  var bad = Object.keys(bk.docs).filter(function (p) { var v = bk.docs[p]; return !BK_PATH.test(p) || !v || typeof v !== 'object' || Array.isArray(v) || (/^days\//.test(p) && !GJM.date.valid(p.slice(5))); });
   if (bad.length) return { error: 'Il backup contiene voci non valide (' + bad.slice(0, 3).join(', ') + (bad.length > 3 ? '…' : '') + '): non lo ripristino.' };
   if (!bk.docs['settings/main']) return { error: 'Il backup non contiene il profilo (settings/main): non lo ripristino.' };
   if (bk.checksum) { var h = await bkHash(bk.docs); if (h && h !== bk.checksum) return { error: 'Il file è stato modificato o è danneggiato (il controllo non torna): non lo ripristino.' }; }
   else if (window.crypto && crypto.subtle) return { error: 'Il backup non ha il codice di controllo: non lo ripristino.' };
+  /* Il riepilogo è ricavato dai documenti verificati, anche nei backup che non lo includono. */
+  bk.counts = bkCounts(bk.docs);
   return { bk: bk };
 }
 /* confronto fra backup e dati sul server */
@@ -10481,16 +10556,21 @@ function bkDiff(bk, cur) {
   Object.keys(cur).forEach(function (p) { if (BK_PATH.test(p) && !(p in bk.docs)) r.soloQui.push(p); });
   return r;
 }
-var bkPending = null;
-function bkClearBox() { var box = $('#bk-prev'); box.hidden = true; box.innerHTML = ''; $('#bk-file').value = ''; }
+var bkPending = null, bkSelection = 0, bkApplying = false;
+function bkClearBox() { bkSelection++; var box = $('#bk-prev'); box.hidden = true; box.innerHTML = ''; $('#bk-file').value = ''; }
 async function bkPick(file) {
+  if (bkApplying) return;
+  var selection = ++bkSelection;
   var msg = $('#bk-msg'), box = $('#bk-prev'); box.hidden = true; box.innerHTML = ''; bkPending = null;
   if (!file) return;
-  var r = await bkRead(await file.text());
+  var r;
+  try { r = await bkRead(await file.text()); } catch (e) { r = { error: 'Impossibile leggere il file: ' + bkErr(e) }; }
+  if (selection !== bkSelection) return;
   if (r.error) { msg.textContent = r.error; return; }
   msg.textContent = 'Leggo i dati sul server per confrontarli con il backup…';
   var rem; try { rem = await GJ_backup.remote(); }
-  catch (e) { msg.textContent = 'Non riesco a leggere i dati sul server (' + bkErr(e) + '). Il ripristino confronta il backup con i dati sul server, quindi serve la connessione: non ho scritto niente, riprova quando sei online.'; $('#bk-file').value = ''; return; }
+  catch (e) { if (selection === bkSelection) { msg.textContent = 'Non riesco a leggere i dati sul server (' + bkErr(e) + '). Il ripristino confronta il backup con i dati sul server, quindi serve la connessione: non ho scritto niente, riprova quando sei online.'; $('#bk-file').value = ''; } return; }
+  if (selection !== bkSelection) return;
   var bk = r.bk, df = bkDiff(bk, rem.docs), nl = Object.keys(bkLocalOnly(rem.docs)).length, days = Object.keys(bk.docs).filter(function (p) { return /^days\//.test(p); }).map(function (p) { return p.slice(5); }).sort();
   var other = bk.account && bk.account !== GJ_backup.email();
   bkPending = { bk: bk };
@@ -10523,6 +10603,20 @@ async function bkCheckResume() {
   setTimeout(function () { b.hidden = true; }, 12000);
 }
 async function bkApply(mode) {
+  if (bkApplying) return;
+  bkApplying = true;
+  try { await bkRestore(mode); } finally { bkApplying = false; }
+}
+function bkStartsEmpty(mode, docs) {
+  return mode === 'replace' && !Object.keys(docs).some(function (p) { return /^(days|workouts)\//.test(p); });
+}
+async function bkStartReset() {
+  if (bkApplying) return;
+  bkPending = { bk: await bkBuild({ 'settings/main': {}, 'settings/migrazioni': { hold: true } }, false) };
+  bkClearBox();
+  return bkApply('replace');
+}
+async function bkRestore(mode) {
   var msg = $('#bk-msg'), box = $('#bk-prev'), P = bkPending; if (!P) return;
   var bk = P.bk, btns = box.querySelectorAll('button');
   function lock(v) { btns.forEach(function (b) { b.disabled = v; }); }
@@ -10531,8 +10625,16 @@ async function bkApply(mode) {
   msg.textContent = 'Rileggo i dati sul server…';
   var rem; try { rem = await GJ_backup.remote(); }
   catch (e) { msg.textContent = 'Non riesco a leggere i dati sul server (' + bkErr(e) + '): non ho scritto niente. Riprova quando sei online.'; lock(false); return; }
-  var df = bkDiff(bk, rem.docs), loc = bkLocalOnly(rem.docs);
-  if (mode === 'replace' && df.soloQui.length && !confirm('Sostituisci cancella ' + df.soloQui.length + ' voci che sono sul server ma non nel backup. Prima scarico una copia dei dati di adesso. Continuo?')) { msg.textContent = ''; lock(false); return; }
+  if (mode === 'replace' && rem.bad.length) {
+    msg.textContent = 'Sostituzione sospesa: il server contiene ' + bkN(rem.bad.length, 'voce illeggibile', 'voci illeggibili') + '. Nessun dato è stato modificato.';
+    lock(false); return;
+  }
+  var df = bkDiff(bk, rem.docs), loc = bkLocalOnly(rem.docs), empty = bkStartsEmpty(mode, bk.docs);
+  var restorePending = empty ? await GJ_backup.pending() : null;
+  var resetId = empty && (P.resetId || (restorePending && restorePending.checksum === bk.checksum && restorePending.resetId) || crypto.randomUUID());
+  if (mode === 'replace' && (df.soloQui.length || empty) && !confirm('Sostituisci cancella ' + df.soloQui.length + ' voci che sono sul server ma non nel backup.'
+      + (empty ? ' Verranno azzerati anche i punti, i traguardi personali e il premio indossato. Il backup non può recuperare questi premi.' : '')
+      + ' Prima scarico una copia dei dati del percorso. Continuo?')) { msg.textContent = ''; lock(false); return; }
   /* copia di sicurezza: lo stato del server appena letto, più a parte le voci di questo dispositivo diverse dal server */
   if (Object.keys(rem.docs).length || Object.keys(loc).length) {
     try { var safe = await bkBuild(rem.docs, true, { diverseDalServer: loc, illeggibili: rem.bad }); await dl.save({ filename: bkName('gymjourney-prima-del-ripristino'), data: JSON.stringify(safe, null, 1) }); }
@@ -10540,25 +10642,31 @@ async function bkApply(mode) {
   }
   /* da qui il ripristino è «in sospeso» finché il controllo sul server non lo trova completo, anche se la pagina si chiude */
   var queued = GJ_backup.clearQueue ? GJ_backup.clearQueue('sostituita dal ripristino') : 0;
-  var rec = { mode: mode, startedAt: new Date().toISOString(), createdAt: bk.createdAt, checksum: bk.checksum, bk: bk };
+  var rec = { mode: mode, startedAt: new Date().toISOString(), createdAt: bk.createdAt, checksum: bk.checksum, bk: bk, resetId: resetId || null };
   if (!GJ_backup.setPending(rec)) { delete rec.bk; GJ_backup.setPending(rec); }
   var writes = df.nuovi.concat(df.diversi), dels = mode === 'replace' ? df.soloQui : [], done = 0, tot = writes.length + dels.length, failed = [];
-  /* il profilo per ultimo: se qualcosa si interrompe, l'app resta con il profilo di prima */
-  writes.sort(function (a, b) { return (a === 'settings/main') - (b === 'settings/main'); });
   async function run(list, fn) {
     for (var i = 0; i < list.length; i += 8) {
       await Promise.all(list.slice(i, i + 8).map(function (p) { return fn(p).then(function () { done++; }, function (e) { failed.push(p + ': ' + bkErr(e)); }); }));
       msg.textContent = 'Ripristino: ' + done + ' / ' + tot + ' confermati dal server…';
     }
   }
-  await run(writes, function (p) { return GJ_backup.write(p, bk.docs[p]); });
-  await run(dels, function (p) { return GJ_backup.remove(p); });
+  function write(p) { return GJ_backup.write(p, bk.docs[p]); }
+  await run(writes.filter(function (p) { return p !== 'settings/main'; }), write);
+  /* Il profilo viene sostituito dopo aver ricevuto conferma delle altre scritture. */
+  if (!failed.length && writes.indexOf('settings/main') >= 0) await run(['settings/main'], write);
+  if (!failed.length) await run(dels, function (p) { return GJ_backup.remove(p); });
   /* controllo: rileggo tutto dal server e confronto campo per campo con il backup */
   msg.textContent = 'Controllo sul server…';
   var fin = null, finErr = null;
   try { fin = await GJ_backup.remote(); GJ_backup.adopt(fin); } catch (e) { finErr = e; }
   var wrong = fin ? Object.keys(bk.docs).filter(function (p) { return bkCanon(fin.docs[p]) !== bkCanon(bk.docs[p]); }) : [];
-  var extra = fin && mode === 'replace' ? Object.keys(fin.docs).filter(function (p) { return BK_PATH.test(p) && !(p in bk.docs); }) : [];
+  var extra = fin && mode === 'replace' ? Object.keys(fin.docs).concat(fin.bad).filter(function (p) { return BK_PATH.test(p) && !(p in bk.docs); }) : [];
+  if (empty && fin && !failed.length && !wrong.length && !extra.length) {
+    msg.textContent = 'Azzero i traguardi personali…';
+    try { await GJ_backup.resetAchievements(resetId); }
+    catch (e) { failed.push('traguardi personali: ' + bkErr(e)); }
+  }
   bkPending = null; bkClearBox();
   var nl = Object.keys(loc).length;
   if (!fin || failed.length || wrong.length || extra.length) {
@@ -10572,6 +10680,7 @@ async function bkApply(mode) {
   } else {
     GJ_backup.setPending(null);
     msg.textContent = 'Ripristino completato e controllato sul server: ' + Object.keys(bk.docs).length + ' voci identiche al backup (' + bkN(writes.length, 'scritta', 'scritte') + ', ' + bkN(df.uguali.length, 'già uguale', 'già uguali') + (dels.length ? ', ' + bkN(dels.length, 'cancellata', 'cancellate') : '') + ').'
+      + (empty ? ' Punti e traguardi personali azzerati.' : '')
       + (nl ? ' ' + nl + (nl === 1 ? ' voce che su questo dispositivo era diversa dal server è' : ' voci che su questo dispositivo erano diverse dal server sono') + ' nella copia di sicurezza appena scaricata, sezione «diverseDalServer»' + (queued ? ', e le modifiche che erano in attesa sono in Profilo → «Modifiche non salvate»' : '') + '.' : '');
   }
   try { renderAll(); } catch (e) {}
@@ -10581,9 +10690,10 @@ async function bkResume() {
   if (!R || !R.bk) return;
   var r = await bkRead(JSON.stringify(R.bk));
   if (r.error) { $('#bk-msg').textContent = 'Il backup conservato per riprendere non è più valido (' + r.error + '): scegli di nuovo il file.'; return; }
-  bkPending = { bk: r.bk }; bkApply(R.mode);
+  bkPending = { bk: r.bk, resetId: R.resetId }; return bkApply(R.mode);
 }
 function bkDrop() {
+  if (bkApplying) return;
   if (!confirm('Lasci perdere il ripristino in sospeso? Sul server restano i dati come sono adesso, compreso quello che il ripristino ha già scritto.')) return;
   GJ_backup.setPending(null); bkClearBox();
   $('#bk-msg').textContent = 'Ripristino in sospeso annullato. Sul server restano i dati come sono adesso.';
@@ -10796,6 +10906,7 @@ function bind() {
   $('#ex-days').addEventListener('click', function () { doExport('days'); });
   $('#ex-work').addEventListener('click', function () { doExport('work'); });
   $('#bk-down').addEventListener('click', doBackup);
+  $('#bk-reset').addEventListener('click', bkStartReset);
   $('#unsaved-list').addEventListener('click', unsavedAction);
   $('#unsaved-dl').addEventListener('click', unsavedDownload);
   document.addEventListener('click', wCheckAction);
@@ -11329,6 +11440,28 @@ function serverDiary(data){
   if(data.f)Object.keys(data.f).forEach(function(k){if(data.f[k]==='-')delete value[k];else value[k]=JSON.parse(data.f[k]);});
   return value;
 }
+function achievementResetPath(uid){return 'users/'+uid+'/internal/achievementReset';}
+async function resetPersonal(db,sdk,uid,id){
+  var root=db.doc('sparkGamePersonal/'+uid), member=db.doc('sparkGameMembers/'+uid), marker=db.doc(achievementResetPath(uid));
+  var stamp=sdk.firestore.FieldValue.serverTimestamp;
+  await db.runTransaction(async function(tx){
+    var snapshots=await Promise.all([tx.get(marker),tx.get(root),tx.get(member)]), previous=snapshots[0].exists?snapshots[0].data():null;
+    if(previous&&previous.id===id)return;
+    var p=snapshots[1].exists?snapshots[1].data():null, m=snapshots[2].exists?snapshots[2].data():null;
+    if(p){
+      (p.years||[]).forEach(function(year){if(/^\d{4}$/.test(year))tx.set(root.collection('calendar').doc(year),{days:{},version:'diario-spark-1'});});
+      tx.set(root,{years:[],badges:[],teams:{},version:'diario-spark-1',updatedAt:stamp()});
+    }
+    if(m&&(m.frame!=='base'||m.title))tx.update(member,{frame:'base',title:'',updatedAt:stamp()});
+    tx.set(marker,{id:id,at:stamp()});
+  });
+}
+async function personalDiarySinceReset(db,uid,marker,local){
+  if(!marker||!marker.at)return local;
+  var q=await db.collection('users/'+uid+'/days').where('_u','>=',marker.at).get({source:'server'}), rows={};
+  q.forEach(function(s){var day=serverDiary(s.data());if(day)rows[s.id]=day;});
+  return rows;
+}
 function create(ctx,notify){
   var C=root.GJGame,uid=null,db=null,sdk=null,epoch=0,peer=null,member=null,other=null,personal=null,calendar={},yearOff={},yearLoaded={},pointers=[],rounds={},roundOff={},off=[],loading=false,available=true,syncing=false,again=false,lastHash='',personalLoaded=false;
   function error(s){throw Error(s);}
@@ -11361,7 +11494,9 @@ function create(ctx,notify){
   }
   function watchYears(){
     var years=personal&&personal.years||[],e=epoch;
-    years.forEach(function(y){if(yearOff[y])return;yearOff[y]=ref('sparkGamePersonal/'+uid+'/calendar/'+y).onSnapshot(function(s){if(e!==epoch||s.metadata&&s.metadata.hasPendingWrites)return;var next={};Object.keys(calendar).forEach(function(d){if(d.slice(0,4)!==y)next[d]=calendar[d];});Object.assign(next,s.exists?s.data().days||{}:{});calendar=next;yearLoaded[y]=true;emit();},listenerFailure('Caricamento della costanza personale'));});
+    Object.keys(yearOff).forEach(function(y){if(!years.includes(y)){yearOff[y]();delete yearOff[y];delete yearLoaded[y];}});
+    Object.keys(calendar).forEach(function(d){if(!years.includes(d.slice(0,4)))delete calendar[d];});
+    years.forEach(function(y){if(yearOff[y])return;yearOff[y]=ref('sparkGamePersonal/'+uid+'/calendar/'+y).onSnapshot(function(s){if(e!==epoch||!yearOff[y]||s.metadata&&s.metadata.hasPendingWrites)return;var next={};Object.keys(calendar).forEach(function(d){if(d.slice(0,4)!==y)next[d]=calendar[d];});Object.assign(next,s.exists?s.data().days||{}:{});calendar=next;yearLoaded[y]=true;emit();},listenerFailure('Caricamento della costanza personale'));});
   }
   function select(p){peer=p||null;if(off.peer){off.peer();off.peer=null;}other=null;if(!uid||!peer){emit();return;}var e=epoch,target=peer;off.peer=ref('sparkGameMembers/'+peer).onSnapshot(function(s){if(e!==epoch||peer!==target||s.metadata&&s.metadata.hasPendingWrites)return;other=s.exists?s.data():{enabled:false};if(!other.enabled)Object.keys(rounds).forEach(function(id){if(rounds[id].participants.includes(peer))cancelWatch(id);});emit();},function(){if(e!==epoch)return;other={enabled:false,unknown:true};Object.keys(rounds).forEach(function(id){if(rounds[id].participants.includes(target))cancelWatch(id);});emit();});watchNeeded();}
   function disconnect(){epoch++;off.forEach(function(f){f();});if(off.peer)off.peer();off=[];Object.keys(yearOff).forEach(function(k){yearOff[k]();});yearOff={};yearLoaded={};Object.keys(roundOff).forEach(cancelWatch);uid=null;peer=null;member=null;other=null;personal=null;calendar={};pointers=[];rounds={};loading=false;syncing=false;again=false;lastHash='';personalLoaded=false;retryAt=0;lastEmission='';lastFailure='';available=true;}
@@ -11369,19 +11504,32 @@ function create(ctx,notify){
     if(uid===id)return;disconnect();uid=id;if(!id)return;sdk=ctx.sdk||root.firebase;if(!sdk||!sdk.apps.length){failure();return;}db=sdk.firestore();loading=true;available=true;var e=epoch;
     off.push(ref('sparkGameMembers/'+uid).onSnapshot({includeMetadataChanges:true},function(s){if(e!==epoch||s.metadata&&s.metadata.hasPendingWrites)return;member=s.exists?s.data():null;loading=false;if(!enabled())available=true;if(!enabled())Object.keys(roundOff).forEach(cancelWatch);else{watchNeeded();if(ctx.ready&&ctx.ready())sync().catch(failure);}emit();},listenerFailure('Caricamento della partecipazione alle sfide')));
     off.push(ref('sparkGamePersonal/'+uid).onSnapshot(function(s){if(e!==epoch||s.metadata&&s.metadata.hasPendingWrites)return;personal=s.exists?s.data():null;personalLoaded=true;watchYears();emit();},listenerFailure('Caricamento dei progressi personali')));
+    off.push(ref(achievementResetPath(uid)).onSnapshot({includeMetadataChanges:true},function(s){
+      if(e!==epoch||!s.exists||s.metadata&&(s.metadata.hasPendingWrites||s.metadata.fromCache))return;
+      lastHash='';if(ctx.ready&&ctx.ready())sync().catch(failure);
+    },listenerFailure('Aggiornamento del reset dei traguardi')));
     off.push(ref('sparkGamePersonal/'+uid).collection('inbox').orderBy('updatedAt','desc').limit(30).onSnapshot({includeMetadataChanges:true},function(q){if(e!==epoch||q.metadata&&q.metadata.hasPendingWrites)return;pointers=q.docs.map(function(s){var p=s.data();return Object.assign({},p,{updatedMs:millis(p.updatedAt),untilMs:millis(p.until)});});watchNeeded();},listenerFailure('Caricamento degli inviti alle sfide')));emit();
   }
   async function syncPersonal(raw){
-    var e=epoch,me=uid,rootRef=ref('sparkGamePersonal/'+me),day=today(),team={};
-    Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status==='settled'&&g.progress&&g.progress.cooperative)team[id]=true;});
-    await db.runTransaction(async function(tx){
-      var ps=await tx.get(rootRef),p=ps.exists?ps.data():{years:[],badges:[],teams:{}},ys=Array.from(new Set((p.years||[]).concat(Object.keys(raw).filter(C.date).map(function(d){return d.slice(0,4);})))) .sort();
+    var e=epoch,me=uid,rootRef=ref('sparkGamePersonal/'+me),markerRef=ref(achievementResetPath(me)),day=today();
+    for(var attempt=0;attempt<2;attempt++){
+      var markerSnap=await markerRef.get({source:'server'}), marker=markerSnap.exists?markerSnap.data():null;
+      var source=await personalDiarySinceReset(db,me,marker,raw), resetAt=marker?millis(marker.at):0, team={};
+      Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status==='settled'&&(!resetAt||g.settleMs>resetAt)&&g.progress&&g.progress.cooperative)team[id]=true;});
+      var saved=await db.runTransaction(async function(tx){
+      var current=await tx.get(markerRef);
+      if((current.exists?current.data().id:null)!==(marker?marker.id:null))return false;
+      var ps=await tx.get(rootRef),p=ps.exists?ps.data():{years:[],badges:[],teams:{}},ys=Array.from(new Set((p.years||[]).concat(Object.keys(source).filter(C.date).map(function(d){return d.slice(0,4);})))) .sort();
       var ss=await Promise.all(ys.map(function(y){return tx.get(ref('sparkGamePersonal/'+me+'/calendar/'+y));})),old={};ss.forEach(function(s){if(s.exists)Object.assign(old,s.data().days||{});});
-      var cal=C.reconcile(old,raw,day,true),st=C.personal(cal,day),teams=Object.assign({},p.teams||{},team),badges=C.unlocked(st,p.badges||[]);if(Object.keys(teams).length&&!badges.includes('team'))badges.push('team');
-      if(e!==epoch||uid!==me)return;
+      var cal=C.reconcile(old,source,day,true),st=C.personal(cal,day),teams=Object.assign({},p.teams||{},team),badges=C.unlocked(st,p.badges||[]);if(Object.keys(teams).length&&!badges.includes('team'))badges.push('team');
+      if(e!==epoch||uid!==me)return true;
       ys.forEach(function(y,i){var days={};Object.keys(cal).forEach(function(d){if(d.slice(0,4)===y)days[d]=cal[d];});if(!ss[i].exists||JSON.stringify(ss[i].data().days)!==JSON.stringify(days))tx.set(ref('sparkGamePersonal/'+me+'/calendar/'+y),{days:days,version:C.VERSION});});
       var next={years:ys,badges:badges,teams:teams,version:C.VERSION};if(!ps.exists||JSON.stringify(p.years)!==JSON.stringify(ys)||JSON.stringify(p.badges)!==JSON.stringify(badges)||JSON.stringify(p.teams)!==JSON.stringify(teams))tx.set(rootRef,Object.assign(next,{updatedAt:stamp()}));
-    });
+      return true;
+      });
+      if(saved||e!==epoch)return;
+    }
+    error('Il reset dei traguardi è ancora in corso. Riprova tra poco.');
   }
   async function syncFacts(raw){
     var me=uid,e=epoch,now=Date.now(),writes=[];
@@ -11402,7 +11550,7 @@ function create(ctx,notify){
     }catch(err){throw contextError(err,'Conferma della giornata della sfida',w.day.date);}}
   }
   async function sync(force){
-    if(!uid||!enabled()||!ctx.ready||!ctx.ready()||!force&&Date.now()<retryAt)return;if(syncing){again=true;return;}syncing=true;var e=epoch,success=false;
+    if(!uid||!enabled()||!ctx.ready||!ctx.ready()||root.GJ_backup&&root.GJ_backup.restoring()||!force&&Date.now()<retryAt)return;if(syncing){again=true;return;}syncing=true;var e=epoch,success=false;
     try{var rows={},summary=[];ctx.days().forEach(function(v,d){rows[d]=v;summary.push([d,v&&v.kcal,v&&v.st&&v.st.kcal]);});summary.sort(function(a,b){return a[0].localeCompare(b[0]);});var key=JSON.stringify([uid,today(),summary,Object.keys(rounds).map(function(id){return [id,rounds[id].status,!!(rounds[id].status==='settled'&&rounds[id].progress&&rounds[id].progress.cooperative)];})]);if(force||key!==lastHash){try{await syncPersonal(rows);}catch(err){throw contextError(err,'Sincronizzazione della costanza personale');}if(e!==epoch)return;lastHash=key;}await syncFacts(rows);available=true;retryAt=0;lastFailure='';success=true;emit();}
     catch(err){if(e!==epoch)return;retryAt=Date.now()+30000;again=false;available=false;throw err;}
     finally{if(e===epoch){syncing=false;if(success&&again){again=false;Promise.resolve().then(function(){return sync();}).catch(failure);}}}
@@ -11463,7 +11611,7 @@ function create(ctx,notify){
   async function cancelPeer(p){for(var v of pointers.filter(function(x){return x.peerUid===p&&x.open&&x.untilMs>Date.now();})){await transition({id:v.gameId,from:v.from,to:v.to,participants:[v.from,v.to]},'cancelled');}}
   return {cancelPeer:cancelPeer,connect:connect,disconnect:disconnect,select:select,action:action,refresh:refresh,localChanged:function(){sync().catch(failure);},tick:function(){Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status==='active'||g.status==='settled')g.progress=C.round(g,Date.now());});emit();}};
 }
-root.GJGameSpark={create:create,describeError:describeError,serverDiary:serverDiary};
+root.GJGameSpark={create:create,describeError:describeError,serverDiary:serverDiary,resetPersonal:resetPersonal,personalDiarySinceReset:personalDiarySinceReset};
 })(typeof window!=='undefined'?window:this);
 
 /* Medaglie dei traguardi: lo stesso disegno in Profilo, Sfide, collezione e dettaglio */
@@ -13215,7 +13363,7 @@ function monthStats(ym) {
   var top = Object.keys(mus).sort(function (a, b) { return mus[b] - mus[a]; })[0], favT = Object.keys(fav).sort(function (a, b) { return fav[b] - fav[a]; })[0];
   var steps = rows.filter(function (r) { return r[1].steps > 0 && r[0] < t; }), best = steps.reduce(function (a, r) { return !a || r[1].steps > a[1].steps ? r : a; }, null);
   return { ym: ym, label: cap(MESI_L[p.getMonth()]) + ' ' + p.getFullYear(), partial: end < last, first: first, end: end, days: days.length, complete: comp.length,
-    kcal: mean0(comp.map(function (r) { return r[1].kcal; })), prot: mean0(comp.map(function (r) { return r[1].protein; }).filter(function (v) { return v > 0; })),
+    kcal: mean0(comp.map(function (r) { return GJM.intakeOf(r[1], r[0] === t).kcal; })), prot: mean0(comp.map(function (r) { return +r[1].protein; }).filter(function (v) { return v > 0; })),
     w0: w0 && w0.w, w1: w1 && w1.w, dw: w0 && w1 ? w1.w - w0.w : null, sessions: ws.length, vol: vol, records: rec, muscle: top ? MUSC[top] : null, fav: favT || null,
     steps: mean0(steps.map(function (r) { return r[1].steps; })), bestSteps: best ? { d: best[0], v: best[1].steps } : null, sleep: mean0(rows.map(function (r) { return r[1].sleepH; }).filter(function (v) { return v > 0; })) };
 }
