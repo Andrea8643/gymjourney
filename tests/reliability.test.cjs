@@ -250,6 +250,11 @@ test('maintenance reports separate ranges for total energy and the work contribu
   const reference = () => energySummary.reference(data, M, start, M.engine(data, start));
   const initial = reference();
   assert(initial.lo < initial.R && initial.R < initial.hi);
+  const model = M.engine(data, start);
+  assert.equal(initial.rangeKind, 'routine');
+  assert(initial.lo >= model.rmr.v);
+  assert(Math.abs(initial.lo - model.initial.lo) < 1e-8);
+  assert(Math.abs(initial.hi - model.initial.hi) < 1e-8);
   const work = initial.routine.work;
   const scale = 72 * 40 / 7 / (1 - M.K.TEF);
   for (const [key, factor] of Object.entries({ daily: 0.9, lo: 0.4, hi: 1.4 })) {
@@ -263,6 +268,11 @@ test('maintenance reports separate ranges for total energy and the work contribu
   data.plan.versions[0].tdee = { mode: 'manuale_fisso', manual: { v: 2600 } };
   assert.equal(reference().lo, null);
   assert.equal(reference().routine.work, null);
+  data.plan.versions[0].tdee = { mode: 'manuale_da_calibrare', manual: { v: 1000 } };
+  const belowRest = reference();
+  assert.equal(belowRest.rangeKind, 'sotto_riposo');
+  assert.equal(belowRest.lo, null);
+  assert.equal(belowRest.hi, null);
 });
 
 test('calibration updates with diary and weight, freezes across gaps, and preserves manual targets', () => {
@@ -280,7 +290,11 @@ test('calibration updates with diary and weight, freezes across gaps, and preser
   assert(calibrated.base.R < initial.base.R - 100);
   const updated = energySummary.reference(data, M, day(28), calibrated);
   assert(updated.calibrated && updated.lo < updated.R && updated.R < updated.hi);
+  assert.equal(updated.rangeKind, 'diario');
   assert.equal(updated.R, calibrated.base.R);
+  const withBroadUncertainty = { ctx: calibrated.ctx, base: { ...calibrated.base, kSD: calibrated.base.k } };
+  const bounded = energySummary.reference(data, M, day(28), withBroadUncertainty);
+  assert.equal(bounded.lo, calibrated.rmr.v);
   const adjustedWork = calibrated.base.k * 0.9 * calibrated.base.W * 40 / 7 / (1 - M.K.TEF);
   assert(Math.abs(updated.routine.work.daily - adjustedWork) < 1e-8);
   for (let i = 29; i <= 43; i++) data.days[day(i)] = { weight: 72, wOk: true };
