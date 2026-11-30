@@ -2649,7 +2649,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
    Funzioni pure: nessun accesso alla pagina, all'archivio o all'orologio. Ogni calcolo riceve i dati (D) e la data
    «asOf» e usa soltanto ciò che era disponibile fino a quel giorno. Le date sono giorni del calendario dell'utente
    ('AAAA-MM-GG'); l'aritmetica usa UTC, così cambio dell'ora, fine mese e fine anno non duplicano né saltano giorni. */
-var M = { V: '2.6.0-pause' };
+var M = { V: '2.7.0-maintenance' };
 
 /* ---------- date ---------- */
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -3039,13 +3039,14 @@ var ACT_T = {
 };
 M.exClass = exClass; M.ACT_T = ACT_T; M.EXC = EXC;
 
-/* lavoro: MET netti rispetto allo stare seduti, per ora di lavoro. Il cammino durante il lavoro è già nei passi:
-   qui solo postura e sforzi senza passi. Valori ricavati dal Compendium (occupazioni 11580, 11600, 11610, 11615). */
+/* Il Compendium descrive singole attività (es. 11600, 11610, 11615), non turni interi.
+   Queste sono stime del contributo medio aggiuntivo del turno per postura e sforzi non già conteggiati nei passi.
+   L'intervallo rappresenta turni con proporzioni diverse di pause, stazione eretta e movimentazione. */
 var JOB = {
   seduto: { net: 0, nome: 'Seduto quasi sempre' },
-  in_piedi_leggero: { net: 0.3, nome: 'In piedi, sforzo leggero' },
-  in_piedi_moderato: { net: 1.8, nome: 'In piedi, sforzo moderato' },
-  pesante: { net: 3.0, nome: 'Sollevamenti o lavoro pesante' },
+  in_piedi_leggero: { net: 0.3, lo: 0.1, hi: 0.6, nome: 'In piedi, sforzo leggero' },
+  in_piedi_moderato: { net: 0.9, lo: 0.4, hi: 1.4, nome: 'In piedi, sforzo moderato' },
+  pesante: { net: 1.6, lo: 0.9, hi: 2.4, nome: 'Sollevamenti o lavoro pesante' },
   non_so: { net: 0, nome: 'Non specificato' }
 };
 M.JOB = JOB;
@@ -3263,11 +3264,13 @@ function dayActivity(ctx, d, opts) {
     out.note.push(sem === 'totali_giornata' ? 'passi della giornata intera: la parte fatta in palestra potrebbe essere già nel cardio, mostro un intervallo' : 'significato dei passi non noto: mostro un intervallo');
   }
   /* lavoro: solo la parte senza passi */
-  var job = versionAtDate(ctx.jobs, d), jk = 0;
-  if (job && JOB[job.type] && JOB[job.type].net > 0 && !inRanges(ctx.events, d, 'ferie')) {
+  var job = versionAtDate(ctx.jobs, d), jobType = job && JOB[job.type], jk = 0, jLo = 0, jHi = 0;
+  if (jobType && jobType.net > 0 && !inRanges(ctx.events, d, 'ferie')) {
     var hrs = job.days && job.days.length ? (job.days.indexOf(dWd(d)) >= 0 ? job.hours || 0 : 0) : (job.hoursWeek || 0) / 7;
-    jk = JOB[job.type].net * W * hrs;
-    out.orig.job = JOB[job.type].nome + ', ' + nf(hrs, 1) + ' h (dichiarato)';
+    jk = jobType.net * W * hrs;
+    jLo = jobType.lo * W * hrs;
+    jHi = jobType.hi * W * hrs;
+    out.orig.job = jobType.nome + ', ' + nf(hrs, 1) + ' h (dichiarato)';
   }
   out.parts.job = jk;
   /* attività fuori palestra: registrate nel giorno (una sola volta per chiave di origine) o abituali dichiarate */
@@ -3295,9 +3298,9 @@ function dayActivity(ctx, d, opts) {
   out.parts.other = ok;
   var P = out.parts;
   out.A = P.rmr + P.base + P.steps + P.gym + P.job + P.other;
-  /* intervallo dei componenti (non è una probabilità): riposo ±10%, palestra e attività con i MET minimi e massimi */
-  out.lo = P.rmr * (1 - 0.10) * (1 + K.BASE) + sLo + g.lo + jk + olo;
-  out.hi = P.rmr * (1 + 0.10) * (1 + K.BASE) + sHi + g.hi + jk + ohi;
+  /* Intervallo dei componenti: include anche l'incertezza sulle attività svolte durante il turno. */
+  out.lo = P.rmr * (1 - 0.10) * (1 + K.BASE) + sLo + g.lo + jLo + olo;
+  out.hi = P.rmr * (1 + 0.10) * (1 + K.BASE) + sHi + g.hi + jHi + ohi;
   /* derivata rispetto al peso: tutto ciò che è in MET × kg o kcal/kg cresce col peso */
   out.perKg = 10 * (1 + K.BASE) + (P.steps + P.gym + P.job + P.other) / W;
   out.workMin = g.sessions.reduce(function (a, s) { return a + (s.countedMin || 0); }, 0);
@@ -3732,7 +3735,7 @@ M.transitionWindows = transitionWindows;
    previsione ha peso ridotto, mai scartata in silenzio.
    Oltre alla stima del giorno (filtro, che usa solo i dati fino a quel giorno) calcola la stima «a posteriori» (kS, LS)
    con tutti i dati disponibili oggi: è quella giusta per ricostruire i giorni passati. */
-var KF = { PHASE_K: 0.08, PHASE_DAYS: 42, PHASE_DELAY: 10, DRIFT: 0.005, PHI: 0.65, WATER: 0.40, SD_I: 300, SD_IMP: 700, SD_GAP: 4000, GAP_RUN: 3, SD_EXC: 500, STRUCT_K: 0.08, GATE: 4, BINGE_KG: 0.6, BINGE_DECAY: 0.5, BINGE_X: 1.3, L0: 0.3, GLY_FRAC: 0.015, GLY_DAYS: 5 };
+var KF = { PHASE_K: 0.08, PHASE_DAYS: 42, PHASE_DELAY: 10, DRIFT: 0.005, PHI: 0.65, WATER: 0.40, SD_I: 300, SD_IMP: 700, SD_GAP: 4000, GAP_RUN: 3, DIARY_WINDOW: 14, SD_EXC: 500, STRUCT_K: 0.08, GATE: 4, BINGE_KG: 0.6, BINGE_DECAY: 0.5, BINGE_X: 1.3, L0: 0.3, GLY_FRAC: 0.015, GLY_DAYS: 5 };
 M.KF = KF;
 function inv3(m) {
   var a = m[0][0], b = m[0][1], c = m[0][2], d = m[1][0], e = m[1][1], f = m[1][2], g = m[2][0], h = m[2][1], i = m[2][2];
@@ -3812,6 +3815,10 @@ function kalmanRun(ctx, cfg, rho) {
       P = [[p00 + qL, p01, p02], [p01, p11 + qK, p12], [p02, p12, p22 + KF.WATER * KF.WATER]];
       xp = x.slice(); Pp = P.map(function (r) { return r.slice(); });
     }
+    /* L'introito di oggi non può spiegare la pesata di oggi. Senza copertura recente il peso aggiorna
+       il livello e l'acqua, ma non il fattore personale di consumo. */
+    var diary = histI.slice(-KF.DIARY_WINDOW);
+    var diaryReady = diary.length >= K.MIN_SPAN && diary.filter(function (i) { return i != null; }).length >= K.COMPLETE_MIN * diary.length;
     var z = byD[d], used = null;
     if (z != null) {
       nW++; if (!firstW) firstW = d;
@@ -3820,8 +3827,9 @@ function kalmanRun(ctx, cfg, rho) {
         var S = P[0][0] + P[2][2] + 2 * P[0][2] + 0.01 + Math.pow(KF.BINGE_KG * excess / 1000, 2), y = z - (x[0] + x[2]);
         var w = Math.abs(y) / Math.sqrt(S) > KF.GATE ? KF.GATE * Math.sqrt(S) / Math.abs(y) : 1, Sr = S / w;
         var G = [0, 1, 2].map(function (i) { return (P[i][0] + P[i][2]) / Sr; }), h = [P[0][0] + P[2][0], P[0][1] + P[2][1], P[0][2] + P[2][2]];
+        if (!diaryReady) G[1] = 0;
         x = x.map(function (v, i) { return v + G[i] * y; });
-        P = P.map(function (row, i) { return row.map(function (v, j) { return v - G[i] * h[j]; }); });
+        P = P.map(function (row, i) { return row.map(function (v, j) { return v - G[i] * h[j] - h[i] * G[j] + G[i] * G[j] * Sr; }); });
         used = w;
       }
     }
@@ -3834,12 +3842,13 @@ function kalmanRun(ctx, cfg, rho) {
     /* in una pausa del diario non si sa quanto si è mangiato: l'introito resta stimato ma con un'incertezza così ampia
        che il peso di quei giorni sposta il livello, non il consumo (vacanze, feste, settimane difficili). Uno o due
        giorni mancanti restano stimati come prima. */
-    prevI = it.usable ? { v: it.kcal, sd: ex ? KF.SD_EXC : KF.SD_I } : { v: m1 != null ? m1 : 0, sd: inGap[d] ? KF.SD_GAP : KF.SD_IMP, imputed: true, gap: !!inGap[d] };
     var A = shapeAt(ctx, d, cfg, 'osservato'); if (A > 0) prevA = A; else if (prevA == null) prevA = 0;
+    var assumedIntake = m1 != null ? m1 : (x ? x[1] : cfg.k0) * prevA / (1 - K.TEF);
+    prevI = it.usable ? { v: it.kcal, sd: ex ? KF.SD_EXC : KF.SD_I } : { v: assumedIntake, sd: inGap[d] ? KF.SD_GAP : KF.SD_IMP, imputed: true, gap: !!inGap[d] };
     if (x) histB.push(x[1] * prevA);
     if (x) {
-      var ready = nW >= K.MIN_W && dDiff(firstW, d) >= K.MIN_SPAN;
-      var r = { d: d, k: x[1], LkCov: P[0][1], kSD: Math.sqrt(Math.max(0, P[1][1])), L: x[0], LSD: Math.sqrt(Math.max(0, P[0][0])), u: x[2], z: z, weight: used, imputed: !it.usable, transition: lvl[d] ? lvl[d].labels.join(', ') : null, excessKcal: excess, ready: ready };
+      var weightReady = nW >= K.MIN_W && dDiff(firstW, d) >= K.MIN_SPAN;
+      var r = { d: d, k: x[1], LkCov: P[0][1], kSD: Math.sqrt(Math.max(0, P[1][1])), L: x[0], LSD: Math.sqrt(Math.max(0, P[0][0])), u: x[2], z: z, weight: used, imputed: !it.usable, transition: lvl[d] ? lvl[d].labels.join(', ') : null, excessKcal: excess, weightReady: weightReady, diaryReady: diaryReady, ready: weightReady && diaryReady };
       res.days[d] = r; if (z != null) res.list.push(r);
       seq.push({ r: r, x: x.slice(), P: P.map(function (q) { return q.slice(); }), F: F, xp: xp, Pp: Pp });
     }
@@ -3879,11 +3888,13 @@ function kHistory(ctx, asOf, cfg) {
   var run = kalmanRun(ctx, cfg), out = [], lastCal = null, kPrev = cfg.k0;
   run.list.forEach(function (r) {
     if (r.d > asOf) return;
-    var rec = { d: r.d, kBefore: kPrev, kAfter: r.ready ? r.k : cfg.k0, kSD: r.ready ? r.kSD : cfg.sd0, evidence: r.ready, status: r.ready ? (r.transition ? 'in_transizione' : 'calibrato') : 'dati_insufficienti', filter: true };
+    var status = !r.weightReady ? 'dati_insufficienti' : !r.diaryReady ? 'diario_incompleto' : r.transition ? 'in_transizione' : 'calibrato';
+    var rec = { d: r.d, kBefore: kPrev, kAfter: r.ready ? r.k : kPrev, kSD: r.ready || lastCal ? r.kSD : cfg.sd0, evidence: r.ready, status: status, filter: true };
     var hm = habitMean(ctx, r.d, cfg);
     rec.step = rec.delta = hm ? (rec.kAfter - rec.kBefore) * hm.A : 0;
     rec.applied = r.ready && Math.abs(rec.kAfter - rec.kBefore) > 1e-9;
-    rec.why = !r.ready ? 'Servono almeno ' + K.MIN_W + ' pesate su ' + K.MIN_SPAN + ' giorni: fino ad allora vale la stima dal profilo.'
+    rec.why = !r.weightReady ? 'Servono almeno ' + K.MIN_W + ' pesate su ' + K.MIN_SPAN + ' giorni: fino ad allora vale la stima dal profilo.'
+      : !r.diaryReady ? calibrationDiaryNote(!!lastCal)
       : r.weight != null && r.weight < 1 ? 'Pesata lontana dalla previsione: contata con peso ridotto.'
       : r.excessKcal > 300 ? 'Dopo una giornata molto sopra il solito: la pesata conta meno (cibo e acqua di passaggio).'
       : r.transition ? 'Periodo di transizione («' + r.transition + '»): lo sbalzo di acqua e glicogeno non viene contato come grasso.'
@@ -3891,7 +3902,7 @@ function kHistory(ctx, asOf, cfg) {
     if (r.ready) lastCal = rec;
     kPrev = rec.kAfter; out.push(rec);
   });
-  var now = run.days[asOf], ok = !!(lastCal && now && now.ready);
+  var now = run.days[asOf], ok = !!(lastCal && now);
   var k = ok ? now.k : cfg.k0, sdF = ok ? now.kSD : cfg.sd0, rhoK = null, rhoL = null, sdR = 0;
   /* correlazione fra livello del peso e fattore: le stesse pesate li stimano insieme (un livello più alto del previsto
      vuol dire che hai consumato meno), quindi la previsione li sposta insieme invece di trattarli come indipendenti */
@@ -3905,9 +3916,14 @@ function kHistory(ctx, asOf, cfg) {
     /* fattore a posteriori di un giorno passato (stima migliore con tutti i dati di oggi) */
     smooth: function (d) { if (!ok) return cfg.k0; var x = run.days[d]; return x && x.kS != null ? x.kS : d < run.start ? (run.days[run.start] ? run.days[run.start].kS : k) : k; },
     /* livello del peso: dal filtro appena ci sono pesate, anche prima che il consumo sia calibrato (ready) */
-    level: now ? { v: now.L, se: now.LSD, ready: ok } : null, glyRest: run.glyRest ? run.glyRest(asOf) : 0 });
+    level: now ? { v: now.L, se: now.LSD, ready: ok } : null, diaryPaused: !!(now && now.weightReady && !now.diaryReady), glyRest: run.glyRest ? run.glyRest(asOf) : 0 });
 }
 M.kHistory = kHistory;
+
+function calibrationDiaryNote(calibrated) {
+  return 'Servono calorie complete per almeno l’' + Math.round(K.COMPLETE_MIN * 100) + '% dei giorni recenti. '
+    + (calibrated ? 'Per ora resta il fattore ricavato dall’ultima calibrazione.' : 'Per ora vale la stima di partenza.');
+}
 
 
 /* ===================== piano: macro, validazione, versioni, settimana ===================== */
@@ -4567,6 +4583,10 @@ function dayInfo(ctx, cfg0, d, kAt, targetOf, cfgAt) {
 /* descrizione del filtro per l'interfaccia: periodo usato, pesate, completezza del diario, stato e motivo */
 function filterSummary(ctx, kh, asOf, base) {
   var fl = kh.last, res = { asOf: asOf, method: 'filtro_bilancio_v1', status: !fl ? 'dati_insufficienti' : fl.status, reasons: [fl ? fl.why : 'Il calcolo parte dalla prima pesata.'], kPost: kh.k, kSD: kh.kSDlast };
+  if (kh.diaryPaused) {
+    res.status = 'diario_incompleto';
+    res.reasons = [calibrationDiaryNote(kh.ready)];
+  }
   /* componenti dell'incertezza in kcal/giorno di mantenimento: dati (pesate e calorie) ed energia per kg */
   if (kh.ready && base && base.ok && base.k > 0) res.uncertainty = { statistical: kh.kSDf / base.k * base.R, density: kh.kSDrho / base.k * base.R };
   if (!kh.start) return res;
@@ -7205,7 +7225,7 @@ function renderCurrentEnergy() {
     + part('Attività di base senza passi (15% del riposo)', P.base, 'ipotesi iniziale, corretta dalla calibrazione')
     + part('Passi quotidiani, palestra esclusa', P.steps, A.orig.steps + (A.steps != null ? ' (' + fmt(A.steps, 0) + ' passi)' : ''))
     + part('Palestra (Hevy)', P.gym, A.gym && A.gym.orig)
-    + part('Lavoro (solo oltre lo stare seduti)', P.job, A.orig.job)
+    + part('Lavoro (media del turno, esclusi i passi)', P.job, A.orig.job)
     + part('Altre attività', P.other, A.orig.other)
     + '<tr class="p2-tot"><td>Attività stimata (senza digestione)</td><td>' + fmt(A.A, 0) + '</td><td>intervallo ' + fmt(A.lo, 0) + '–' + fmt(A.hi, 0) + '</td></tr>'
     + '<tr><td>× fattore di calibrazione</td><td>' + fmt(k, 3) + '</td><td>' + (E.verifiedOn && E.verifiedOn.applied ? 'aggiornato col diario' : 'valore di partenza') + '</td></tr>'
@@ -7226,11 +7246,11 @@ function calibrationHTML(E) {
   if (kh.method === 'filtro') {
     var fq = E.filterQuality || c || {}, w = fq.window, cp = fq.completeness, R = E.base && E.base.ok ? E.base.R : null, sdR = E.confidence && E.confidence.maintenanceSD;
     h += '<p><b>Come si adatta a te:</b> ogni giorno il calcolo confronta le calorie che registri con l\'andamento delle tue pesate. Se il peso scende più (o meno) di quanto le calorie farebbero prevedere, il mantenimento viene corretto. Usa tutto il tuo storico, dando più peso ai dati recenti, così segue anche i cambiamenti del tuo corpo.</p>';
-    h += '<p class="muted small">Gli sbalzi della bilancia dovuti ad acqua e cibo non vengono scambiati per grasso: dopo un cambio di fase, con la creatina, in malattia o dopo una giornata molto sopra il solito, le pesate dei giorni seguenti contano meno. Le giornate non registrate per intero vengono stimate e contano con più incertezza.</p>';
+    h += '<p class="muted small">Il calcolo tiene conto delle oscillazioni di acqua e cibo. Se le calorie recenti sono troppo incomplete, conserva l’ultima stima del fattore personale e aspetta altri dati.</p>';
     if (w) h += '<p class="muted small"><b>Dati usati:</b> ' + alD('dal', w.from) + ', ' + w.nW + ' pesate' + (cp ? ', giornate alimentari complete ' + Math.round(cp.frac * 100) + '%' : '') + '.' + (R ? ' Mantenimento attuale ' + kc(R) + (sdR ? ' (± ' + fmt(sdR, 0) + ')' : '') + '. ' : ' ') + lb('qualita', fq.status) + ': ' + esc(fq.reasons && fq.reasons[0] || '') + '</p>';
     var rows = kh.list.filter(function (x) { return x.evidence; }).slice(-14).reverse();
     if (rows.length) h += '<div class="tw"><table class="p2-parts"><thead><tr><th>Pesata</th><th>Mantenimento</th><th>Nota</th></tr></thead><tbody>' + rows.map(function (x) { return '<tr><td>' + fmtShort(x.d) + '</td><td>' + (Math.abs(x.step) >= 1 ? sgn(x.step, 0) + ' kcal' : 'invariato') + '</td><td>' + esc(x.why || '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    else h += '<p class="muted small">Servono almeno ' + GJM.K.MIN_W + ' pesate su ' + GJM.K.MIN_SPAN + ' giorni: fino ad allora vale la stima dal profilo.</p>';
+    else h += '<p class="muted small">Servono almeno ' + GJM.K.MIN_W + ' pesate su ' + GJM.K.MIN_SPAN + ' giorni e calorie complete per almeno l’' + Math.round(GJM.K.COMPLETE_MIN * 100) + '% dei giorni recenti.</p>';
     return '<details class="more" data-ibfold><summary>Come si adatta ai tuoi dati</summary><div class="in">' + h + '</div></details>';
   }
   if (c) {
@@ -8667,7 +8687,7 @@ function rulesData() {
     ex: function () { return B ? row(esc(B.label), F(B.R, 0) + ' kcal') + row('Fattore personale', F(B.k, 3)) + (B.kSD ? row('Incertezza', '±' + F(B.kSD * 100, 1) + '%') : '') + (B.transfer ? row('Conta meno', esc(B.transfer.why)) : '') + (E.initial ? row('Stima iniziale dal profilo', F(E.initial.R, 0) + ' (' + F(E.initial.lo, 0) + '–' + F(E.initial.hi, 0) + ')') : '') : row('Consumo', (E && E.cfg && E.cfg.why) || 'non disponibile'); } });
   add({ id: 'calibrazione', g: 'energia', t: 'Calibrazione sul diario', w: 'Progressi › Calorie',
     what: 'Ogni giorno confronto le calorie registrate con l\'andamento delle pesate e correggo il fattore personale che moltiplica la stima delle attività. Uso tutto lo storico dall\'inizio della stima adattiva, con più peso ai dati recenti. Separo il tessuto (grasso e muscolo) dall\'acqua: le oscillazioni della bilancia non spostano il mantenimento quanto un cambiamento che dura.',
-    how: fx(ST('1', 'Requisiti', '', [L('Pesate', 'almeno ' + C(K.MIN_W) + ' accettate su almeno ' + C(K.MIN_SPAN) + ' giorni; prima vale la stima dal profilo'), L('Diario', 'più giornate complete registri, più la stima si stringe; quelle incomplete vengono stimate e contano meno')]),
+    how: fx(ST('1', 'Requisiti', '', [L('Pesate', 'almeno ' + C(K.MIN_W) + ' accettate su almeno ' + C(K.MIN_SPAN) + ' giorni; prima vale la stima di partenza'), L('Diario', 'calorie complete per almeno l’' + C(pct(K.COMPLETE_MIN)) + ' dei giorni recenti; sotto questa soglia resta il fattore personale precedente')]),
       ST('2', 'Calcolo', '', [L(O('Ogni giorno'), 'tessuto(oggi) = tessuto(ieri) + [calorie di ieri senza digestione − fattore × attività di ieri] ÷ ' + C(F(K.RHO, 0)) + ' (' + C(F(K.RHO_GAIN, 0)) + ' in surplus)'), L(O('Pesata'), 'tessuto + acqua; l\'acqua oscilla attorno a zero e somiglia a quella del giorno prima'), L(O('Fattore'), 'aggiornato a ogni pesata in base alla differenza fra peso previsto e peso osservato; può cambiare lentamente nel tempo'), L('Pesate lontane', 'dopo giornate molto sopra il solito, o se molto distanti dalla previsione, contano meno; non vengono scartate')])) + rg('finestra') + rg('rappr') + rg('identif') + rg('revisione'),
     why: 'Calorie scritte e peso non separano introito reale e consumo reale: se il diario omette sempre 300 kcal, il consumo calibrato risulta più basso di circa 300 kcal. È «calibrato sul diario», non misurato.',
     ex: function () { if (!cal) return row('Calibrazione', 'non applicabile (consumo fisso)'); return row('Stato', lb('qualita', cal.status)) + (cal.window ? row('Periodo', fmtShort(cal.window.from) + '–' + fmtShort(cal.window.to)) : '') + (cal.completeness ? row('Giornate complete', pct(cal.completeness.frac || 0)) : '') + (B ? row('Mantenimento', F(B.R, 0) + ' kcal') : '') + (cal.reasons && cal.reasons.length ? row('Perché', esc(cal.reasons.join('; '))) : ''); } });
