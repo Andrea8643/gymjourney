@@ -1633,6 +1633,11 @@ function reference(D,M,d,E,knownBy){
   var sdActivity=hm&&!calibratedF?Math.abs(k)*(hm.hi-hm.lo)/4/(1-M.K.TEF):0;
   var combined=sdFactor==null?null:Math.sqrt(sdFactor*sdFactor+sdActivity*sdActivity);
   var job=null;(ctx.jobs||[]).forEach(function(j){if(j.from<=d)job=j;});
+  var work=null;
+  if(hm&&cfg.adaptive){
+    var scale=k/(1-M.K.TEF), daily=mean(hm.days.map(function(x){return x.parts.job;}))*scale;
+    if(daily>0)work={daily:daily,lo:mean(hm.days.map(function(x){return x.job.lo;}))*scale,hi:mean(hm.days.map(function(x){return x.job.hi;}))*scale};
+  }
   var steps=hm?mean(hm.days.map(function(x){return x.steps;})):null;
   var training=cfg.useProfile?M.observedTraining(ctx,ctx.weightAt(d),d):null;
   var habits=ctx.habitsAt(d),unknown=[];
@@ -1641,7 +1646,7 @@ function reference(D,M,d,E,knownBy){
   return{date:d,R:R,weekly:R*7,k:k,sd:sd,lo:combined==null?null:Math.max(0,R-2*combined),hi:combined==null?null:R+2*combined,
     prior:cfg.mode==='manuale_fisso'?null:hm?cfg.k0*hm.A/(1-M.K.TEF):cfg.manual,hmA:hm&&hm.A,perKg:hm?k*hm.perKg:0,priorPerKg:hm?cfg.k0*hm.perKg:0,
     calibrated:!!(kh&&kh.lastCal),verified:kh&&kh.lastCal?kh.lastCal.d:null,manual:cfg.mode==='manuale_fisso',
-    routine:{job:job,steps:steps,trainPerWeek:training?training.perWeek:habits.trainPerWeek,trainObserved:!!training,trainMin:training?null:habits.trainMin,trainCoverage:training?training.orig:null},unknown:unknown};
+    routine:{job:job,work:work,steps:steps,trainPerWeek:training?training.perWeek:habits.trainPerWeek,trainObserved:!!training,trainMin:training?null:habits.trainMin,trainCoverage:training?training.orig:null},unknown:unknown};
 }
 function validation(D,M,asOf){
   var rows=[];
@@ -3287,6 +3292,7 @@ function dayActivity(ctx, d, opts) {
     out.orig.job = jobType.nome + ', ' + nf(hrs, 1) + ' h (dichiarato)';
   }
   out.parts.job = jk;
+  out.job = { lo: jLo, hi: jHi };
   /* attività fuori palestra: registrate nel giorno (una sola volta per chiave di origine) o abituali dichiarate */
   var ok = 0, olo = 0, ohi = 0, seen = {}, hc = {};
   g.sessions.forEach(function (se) { se.cardio.forEach(function (c) { var x = hc[c.cls] || (hc[c.cls] = { k: 0, lo: 0, hi: 0 }); x.k += c.k; x.lo += c.lo; x.hi += c.hi; }); });
@@ -12258,10 +12264,14 @@ function planNowHTML(){
   var man=v.kcal&&v.kcal.mode==='manuale',f=E&&E.forecast,dir=g.phase==='cut'?-1:g.phase==='surplus'?1:0,arr='';
   if(dir&&g.goalWeight>0){var a=f&&!f.none&&!f.done&&f.plan&&f.plan.central?f.plan.central:null;arr=f&&f.done?'Già raggiunto':a?'Arrivo previsto '+ilD(a)+(g.endDate?(a>g.endDate?'; la data che ti sei dato ('+fmtDay(g.endDate)+') con queste calorie non si raggiunge':'; in tempo per '+ilD(g.endDate)):''):'Arrivo previsto non ancora calcolabile';}
   var R=E&&E.base&&E.base.ok?E.base.R:null,tm=(v.tdee||{}).mode,msum=z&&z.p!=null&&z.c!=null&&z.f!=null?4*z.p+4*z.c+9*z.f:null;
+  var reference=R!=null?energyView().reference:null;
+  var maintenanceNote=tm==='manuale_fisso'?'Valore impostato da te.':reference&&reference.calibrated?'Adattato con pesate e calorie registrate.':'Stima iniziale. Si adatta con pesate e calorie registrate.';
+  if(reference&&reference.lo!=null)maintenanceNote='<strong>Intervallo indicativo '+maintenanceSpan(reference)+'</strong><br>'+maintenanceNote;
+  if(reference&&reference.routine.work)maintenanceNote+='<br>Quota stimata del lavoro +'+fmt(reference.routine.work.daily,0)+' kcal/giorno.';
   h+='<div class="pf-plan-facts">'
     +pfMini('Calorie',man?'Scelte da te':'Calcolate dall’app',man?'L’app usa questo numero così com’è e non lo cambia: cambiano solo deficit e previsioni.':(v.kcal&&v.kcal.update==='automatico'?'Partono dal mantenimento e si aggiornano da sole quando cambia (al massimo una volta a settimana).':'Partono dal mantenimento: quando cambia ti propongo il nuovo valore e decidi tu.'))
     +pfMini('Il tuo obiettivo',esc(profilePhase(g.phase))+(g.goalWeight?' · '+fmt(g.goalWeight,1)+' kg':''),dir?esc(arr):'Peso stabile secondo il piano')
-    +pfMini('Mantenimento',R!=null?kc(R):'—',tm==='manuale_fisso'?'Il valore che hai scritto: resta sempre questo.':tm==='manuale_da_calibrare'?'Parte dal tuo valore e si corregge ogni giorno con diario e bilancia.':'Stimato dall’app: si aggiorna ogni giorno con diario e bilancia.')
+    +pfMini('Mantenimento',R!=null?kc(R):'—',R!=null?maintenanceNote:'')
     +pfMini('Macro',v.macros&&v.macros.mode==='manuale'?'Scelti da te':v.macros&&v.macros.mode==='ibrido'?'In parte scelti da te':'Calcolati dall’app',msum!=null?'Fanno '+kc(msum)+(z.kcal!=null&&Math.abs(msum-z.kcal)>25?', '+fmt(Math.abs(msum-z.kcal),0)+' '+(msum>z.kcal?'più':'meno')+' delle calorie del giorno':'')+'.':'Proteine, carboidrati e grassi')+'</div>';
   if(E&&E.plan&&E.plan.reconstructed)h+='<p class="p2-note">I valori di questo piano sono stati ricostruiti alla sua data di inizio.</p>';
   if(fr&&fr.errors&&fr.errors.length)h+='<p class="p2-warn">Da verificare con i dati di oggi: '+esc(fr.errors.map(function(e){return pedMsg(e.msg);}).join('; '))+'. Il piano salvato resta attivo.</p>';
@@ -12791,11 +12801,14 @@ function renderHistoricalNeed(date,box){
   rows.push(p2tile('Peso, tendenza',tr&&!tr.none?fmt(tr.v,1)+' kg':'—',tr&&!tr.none?'Tendenza ricostruita con le pesate fino '+alD('al',date)+'. Ultima pesata: '+fmt(tr.last.w,1)+' kg '+ilD(tr.last.d)+'.':'Nessuna pesata disponibile fino a questa data.',{rule:'tendenza'}));
   box.innerHTML=needSummaryWrap(weekly.view,context.view,date,maintenanceHeroHTML(weekly.view,{historical:true,date:date,E:weekly.E,weekError:weekly.error})+dailyEnergyHTML(context.view,context)+'<div class="p2-tiles">'+rows.join('')+'</div>');
 }
+function maintenanceSpan(r) { return fmt(r.lo,0)+'–'+fmt(r.hi,0)+' kcal/giorno'; }
 function routineEnergyHTML(r) {
   var j=r.routine.job, a=[], R=r.routine;
-  if(j&&j.days&&j.days.length)a.push('<span><b>Lavoro</b>'+j.days.length+' giorni × '+fmt(j.hours,1)+' h · '+esc(j.days.map(function(x){return WD[x];}).join(', '))+'</span>');
-  else if(j&&j.hoursWeek>0)a.push('<span><b>Lavoro</b>'+fmt(j.hoursWeek,0)+' h/settimana · giorni non specificati</span>');
-  else a.push('<span><b>Lavoro</b>Nessun contributo lavorativo impostato</span>');
+  var hours=j&&j.days&&j.days.length?j.days.length+' giorni × '+fmt(j.hours,1)+' h · '+esc(j.days.map(function(x){return WD[x];}).join(', ')):
+    j&&j.hoursWeek>0?fmt(j.hoursWeek,0)+' h/settimana · giorni non specificati':'Nessun orario di lavoro impostato';
+  var work=R.work;
+  var intensity=work&&j&&GJM.JOB[j.type];
+  a.push('<span><b>Lavoro</b>'+hours+(intensity?'<br>'+esc(intensity.nome):'')+(work?'<br><strong>+'+fmt(work.daily,0)+' kcal/giorno</strong> sul mantenimento<br>Fascia del lavoro '+maintenanceSpan(work):'')+'</span>');
   a.push('<span><b>Allenamento</b>'+(R.trainPerWeek!=null?fmt(R.trainPerWeek,R.trainPerWeek%1?1:0)+' sedute/settimana · '+(R.trainObserved?'ultime 4 settimane importate da Hevy':'dal profilo'):'Frequenza da completare')+'</span>');
   a.push('<span><b>Passi abituali</b>'+(r.unknown.some(function(x){return x.indexOf('Passi abituali')===0;})?'Da completare':R.steps!=null?fmt(R.steps,0)+' al giorno':'Da completare')+'</span>');
   return '<div class="maintenance-routine">'+a.join('')+'</div>';
@@ -12837,9 +12850,11 @@ function maintenanceHeroHTML(view,options) {
   var latest=state.E&&state.E.asOf||todayStr(),cutoff=view.referenceAsOf||E&&E.asOf||latest,range=fmtShort(view.from)+' – '+fmtShort(view.to),current=view.referenceCurrent!=null?view.referenceCurrent:view.from<=latest&&view.to>=latest;
   var changeText=change?'Rispetto al riferimento di fine settimana scorsa: '+(change.total>=0?'+':'−')+fmt(Math.abs(change.total),0)+' kcal/giorno.':'Primo riferimento disponibile: non c’è ancora una settimana precedente confrontabile.';
   if(change&&change.routine!=null)changeText+=' Routine e peso di riferimento: '+sgn(change.routine,0)+'; aggiornamento della calibrazione: '+sgn(change.calibration,0)+' kcal/giorno. È una scomposizione del modello, non una misura delle cause fisiologiche.';
-  return '<section class="maintenance-hero" aria-label="Mantenimento medio stimato della settimana selezionata"><div class="maintenance-top"><span>SETTIMANA '+range+'</span><button type="button" class="rq" data-rule="fabbisogno" aria-label="Spiega il mantenimento">?</button></div><h3>Mantenimento medio della settimana</h3><div class="maintenance-value"><b>'+fmt(r.R,0)+'</b><span>kcal al giorno<br><small>media giornaliera della routine</small></span></div><p class="maintenance-cutoff">'+(current?'Aggiornato':'Ricostruito')+' al <b>'+fmtDay(cutoff)+'</b> · vale per tutta la settimana.</p><div class="maintenance-bottom"><span><small>Mantenimento × 7 giorni</small><b>'+kc(r.weekly)+'</b></span><span><small>Stato della stima</small><b>'+(r.manual?'Valore manuale':r.calibrated?'Adattata al diario':'Stima iniziale')+'</b></span><span><small>Fiducia nella stima</small><b>'+esc(confLabel({confidence:view.confidence||E&&E.confidence}))+'</b></span></div>'+routineEnergyHTML(r)
+  var interval=r.lo!=null?'<p class="maintenance-range"><strong>Intervallo indicativo '+maintenanceSpan(r)+'</strong><br>'+(r.calibrated?'Aggiornato con pesate e calorie registrate.':'Può essere ampio all’inizio. Si aggiorna con pesate e calorie registrate.')+'</p>':'';
+  return '<section class="maintenance-hero" aria-label="Mantenimento medio stimato della settimana selezionata"><div class="maintenance-top"><span>SETTIMANA '+range+'</span><button type="button" class="rq" data-rule="fabbisogno" aria-label="Spiega il mantenimento">?</button></div><h3>Mantenimento medio della settimana</h3><div class="maintenance-value"><b>'+fmt(r.R,0)+'</b><span>kcal al giorno<br><small>media giornaliera della routine</small></span></div>'+interval+'<p class="maintenance-cutoff">'+(current?'Aggiornato':'Ricostruito')+' al <b>'+fmtDay(cutoff)+'</b> · vale per tutta la settimana.</p><div class="maintenance-bottom"><span><small>Mantenimento × 7 giorni</small><b>'+kc(r.weekly)+'</b></span><span><small>Stato della stima</small><b>'+(r.manual?'Valore manuale':r.calibrated?'Adattata al diario':'Stima iniziale')+'</b></span><span><small>Fiducia nella stima</small><b>'+esc(confLabel({confidence:view.confidence||E&&E.confidence}))+'</b></span></div>'+routineEnergyHTML(r)
+    +(r.routine.work?'<p class="maintenance-work-note">La quota del lavoro è una media su 7 giorni. Stima lo sforzo e il tempo in piedi oltre ai passi già contati. La sua fascia varia con l’intensità del turno.</p>':'')
     +(r.unknown.length?'<div class="maintenance-missing"><b>Stima da completare</b><p>'+r.unknown.map(esc).join(' ')+'</p></div>':'')
-    +'<details class="maintenance-details"><summary>Totali della settimana e metodo di calcolo</summary><p>Il riferimento usa peso, routine e calibrazione disponibili fino '+alD('al',cutoff)+'. Per le settimane concluse la data è la domenica; per la settimana in corso è oggi. Non uso dati successivi a questa data. Nuove registrazioni o correzioni possono aggiornare il valore: non è un numero congelato.</p>'+maintenanceWeekDetailsHTML(view)+'<p>'+esc(changeText)+'</p><p>'+(r.verified?'Ultima calibrazione utilizzabile: '+fmtDay(r.verified)+'.':'Nessuna calibrazione personale utilizzabile: la stima parte dal profilo o dal valore manuale.')+' Il riferimento si aggiorna con pesate, dati corretti e cambiamenti della routine; i pasti parziali non diventano nuove prove del metabolismo.</p>'+(r.lo!=null?'<p>Intervallo indicativo del mantenimento medio: '+fmt(r.lo,0)+'–'+fmt(r.hi,0)+' kcal/giorno. Non è una precisione individuale certificata.</p>':'')+'<button type="button" class="context-link" data-rule="margine">Perché questo livello di fiducia?</button></details></section>';
+    +'<details class="maintenance-details"><summary>Totali della settimana e metodo di calcolo</summary><p>Il riferimento usa peso, routine e calibrazione disponibili fino '+alD('al',cutoff)+'. Per le settimane concluse la data è la domenica; per la settimana in corso è oggi. Non uso dati successivi a questa data. Nuove registrazioni o correzioni possono aggiornare il valore: non è un numero congelato.</p>'+maintenanceWeekDetailsHTML(view)+'<p>'+esc(changeText)+'</p><p>'+(r.verified?'Ultima calibrazione utilizzabile: '+fmtDay(r.verified)+'.':'Nessuna calibrazione personale utilizzabile: la stima parte dal profilo o dal valore manuale.')+' Il riferimento si aggiorna con pesate, dati corretti e cambiamenti della routine; i pasti parziali non diventano nuove prove del metabolismo.</p><button type="button" class="context-link" data-rule="margine">Perché questo livello di fiducia?</button></details></section>';
 }
 function enRange(a,b){var A=a.split('-'),B=b.split('-');return A[1]===B[1]?(+A[2])+'–'+fmtShort(b):fmtShort(a)+'–'+fmtShort(b);}
 function energyWeeksHTML(view) {

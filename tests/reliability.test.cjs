@@ -11,6 +11,12 @@ const scripts = Array.from(html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/
 const engineModule = { exports: {} };
 vm.runInNewContext(scripts.find(([, , body]) => body.includes('root.GJM = M'))[2], { module: engineModule });
 const M = engineModule.exports;
+const energySummaryModule = { exports: {} };
+const summaryExport = html.indexOf('root.GJEnergySummary=V');
+const summaryStart = html.lastIndexOf('(function(root){', summaryExport);
+const summaryEnd = html.indexOf('/* Account e database:', summaryExport);
+vm.runInNewContext(html.slice(summaryStart, summaryEnd), { module: energySummaryModule });
+const energySummary = energySummaryModule.exports;
 const start = '2026-01-05';
 const day = (offset) => M.date.add(start, offset);
 
@@ -239,6 +245,26 @@ test('date-goal calorie calculation inverts the daily simulation without promisi
   assert(result.forecast.required.alternatives.length > 0);
 });
 
+test('maintenance reports separate ranges for total energy and the work contribution', () => {
+  const data = input();
+  const reference = () => energySummary.reference(data, M, start, M.engine(data, start));
+  const initial = reference();
+  assert(initial.lo < initial.R && initial.R < initial.hi);
+  const work = initial.routine.work;
+  const scale = 72 * 40 / 7 / (1 - M.K.TEF);
+  for (const [key, factor] of Object.entries({ daily: 0.9, lo: 0.4, hi: 1.4 })) {
+    assert(Math.abs(work[key] - factor * scale) < 1e-8);
+  }
+  data.jobs[0] = { from: start, type: 'in_piedi_moderato', hours: 8, days: [0, 1, 2, 3, 4] };
+  assert(Math.abs(reference().routine.work.daily - work.daily) < 1e-8);
+  data.jobs = [];
+  assert.equal(reference().routine.work, null);
+  assert(Math.abs(initial.R - reference().R - work.daily) < 1e-8);
+  data.plan.versions[0].tdee = { mode: 'manuale_fisso', manual: { v: 2600 } };
+  assert.equal(reference().lo, null);
+  assert.equal(reference().routine.work, null);
+});
+
 test('calibration updates with diary and weight, freezes across gaps, and preserves manual targets', () => {
   const data = input();
   const initial = M.engine(data, start);
@@ -252,6 +278,11 @@ test('calibration updates with diary and weight, freezes across gaps, and preser
   const calibrated = M.engine(data, day(28));
   assert(calibrated.base.calibrated);
   assert(calibrated.base.R < initial.base.R - 100);
+  const updated = energySummary.reference(data, M, day(28), calibrated);
+  assert(updated.calibrated && updated.lo < updated.R && updated.R < updated.hi);
+  assert.equal(updated.R, calibrated.base.R);
+  const adjustedWork = calibrated.base.k * 0.9 * calibrated.base.W * 40 / 7 / (1 - M.K.TEF);
+  assert(Math.abs(updated.routine.work.daily - adjustedWork) < 1e-8);
   for (let i = 29; i <= 43; i++) data.days[day(i)] = { weight: 72, wOk: true };
   const paused = M.engine(data, day(43));
   assert.equal(paused.calibration.status, 'diario_incompleto');
