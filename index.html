@@ -1627,15 +1627,23 @@ function reference(D,M,d,E,knownBy){
   if(!(R>0))return null;
   var sd=cfg.adaptive&&kh&&kh.method==='filtro'?kh.kSDlast:cfg.adaptive&&kh&&kh.lastCal?kh.lastCal.kSD:cfg.sd0;
   if(E&&E.base)sd=E.base.kSD;
-  var sdFactor=cfg.mode==='manuale_fisso'?null:finite(sd)?Math.abs(sd/k)*R:null;
-  /* dopo la calibrazione col filtro l'errore delle attività è già nel fattore */
-  var calibratedF=E&&E.base?!!E.base.calibrated:!!(kh&&kh.ready);
-  var sdActivity=hm&&!calibratedF?Math.abs(k)*(hm.hi-hm.lo)/4/(1-M.K.TEF):0;
-  var combined=sdFactor==null?null:Math.sqrt(sdFactor*sdFactor+sdActivity*sdActivity);
+  var calibrated=!!(kh&&kh.lastCal),scale=k/(1-M.K.TEF),rest=hm?M.rmrAt(ctx.profile,hm.W):null;
+  var lo=null,hi=null,rangeKind=null;
+  if(cfg.adaptive){
+    if(rest!=null&&R<rest)rangeKind='sotto_riposo';
+    else if(calibrated&&finite(sd)&&k>0){
+      /* Dopo la calibrazione il fattore include già l'incertezza delle attività. */
+      var margin=2*Math.abs(sd/k)*R;
+      lo=Math.max(rest||0,R-margin);hi=R+margin;rangeKind='diario';
+    }else if(hm){
+      /* Prima del diario usiamo gli scenari della settimana tipo. Il prior rimane nel filtro. */
+      lo=Math.max(rest||0,Math.min(R,hm.lo*scale));hi=Math.max(R,hm.hi*scale);rangeKind='routine';
+    }
+  }
   var job=null;(ctx.jobs||[]).forEach(function(j){if(j.from<=d)job=j;});
   var work=null;
   if(hm&&cfg.adaptive){
-    var scale=k/(1-M.K.TEF), daily=mean(hm.days.map(function(x){return x.parts.job;}))*scale;
+    var daily=mean(hm.days.map(function(x){return x.parts.job;}))*scale;
     if(daily>0)work={daily:daily,lo:mean(hm.days.map(function(x){return x.job.lo;}))*scale,hi:mean(hm.days.map(function(x){return x.job.hi;}))*scale};
   }
   var steps=hm?mean(hm.days.map(function(x){return x.steps;})):null;
@@ -1643,9 +1651,9 @@ function reference(D,M,d,E,knownBy){
   var habits=ctx.habitsAt(d),unknown=[];
   if(hm&&hm.days.some(function(x){return x.stepsUnknown;}))unknown.push('Passi abituali non disponibili: il motore usa un riferimento generico, non passi registrati.');
   if(hm&&hm.days.some(function(x){return x.gym&&x.gym.unknown;}))unknown.push('Frequenza o durata degli allenamenti non disponibili: la palestra non è confermata come riposo.');
-  return{date:d,R:R,weekly:R*7,k:k,sd:sd,lo:combined==null?null:Math.max(0,R-2*combined),hi:combined==null?null:R+2*combined,
+  return{date:d,R:R,weekly:R*7,k:k,sd:sd,lo:lo,hi:hi,rangeKind:rangeKind,
     prior:cfg.mode==='manuale_fisso'?null:hm?cfg.k0*hm.A/(1-M.K.TEF):cfg.manual,hmA:hm&&hm.A,perKg:hm?k*hm.perKg:0,priorPerKg:hm?cfg.k0*hm.perKg:0,
-    calibrated:!!(kh&&kh.lastCal),verified:kh&&kh.lastCal?kh.lastCal.d:null,manual:cfg.mode==='manuale_fisso',
+    calibrated:calibrated,verified:kh&&kh.lastCal?kh.lastCal.d:null,manual:cfg.mode==='manuale_fisso',
     routine:{job:job,work:work,steps:steps,trainPerWeek:training?training.perWeek:habits.trainPerWeek,trainObserved:!!training,trainMin:training?null:habits.trainMin,trainCoverage:training?training.orig:null},unknown:unknown};
 }
 function validation(D,M,asOf){
@@ -12266,7 +12274,8 @@ function planNowHTML(){
   var R=E&&E.base&&E.base.ok?E.base.R:null,tm=(v.tdee||{}).mode,msum=z&&z.p!=null&&z.c!=null&&z.f!=null?4*z.p+4*z.c+9*z.f:null;
   var reference=R!=null?energyView().reference:null;
   var maintenanceNote=tm==='manuale_fisso'?'Valore impostato da te.':reference&&reference.calibrated?'Adattato con pesate e calorie registrate.':'Stima iniziale. Si adatta con pesate e calorie registrate.';
-  if(reference&&reference.lo!=null)maintenanceNote='<strong>Intervallo indicativo '+maintenanceSpan(reference)+'</strong><br>'+maintenanceNote;
+  if(reference&&reference.lo!=null)maintenanceNote='<strong>'+maintenanceRangeLabel(reference)+'</strong><br>'+maintenanceNote;
+  if(reference&&reference.rangeKind==='sotto_riposo')maintenanceNote+=' Il valore è sotto il consumo a riposo stimato. La fascia è sospesa.';
   if(reference&&reference.routine.work)maintenanceNote+='<br>Quota stimata del lavoro +'+fmt(reference.routine.work.daily,0)+' kcal/giorno.';
   h+='<div class="pf-plan-facts">'
     +pfMini('Calorie',man?'Scelte da te':'Calcolate dall’app',man?'L’app usa questo numero così com’è e non lo cambia: cambiano solo deficit e previsioni.':(v.kcal&&v.kcal.update==='automatico'?'Partono dal mantenimento e si aggiornano da sole quando cambia (al massimo una volta a settimana).':'Partono dal mantenimento: quando cambia ti propongo il nuovo valore e decidi tu.'))
@@ -12802,6 +12811,7 @@ function renderHistoricalNeed(date,box){
   box.innerHTML=needSummaryWrap(weekly.view,context.view,date,maintenanceHeroHTML(weekly.view,{historical:true,date:date,E:weekly.E,weekError:weekly.error})+dailyEnergyHTML(context.view,context)+'<div class="p2-tiles">'+rows.join('')+'</div>');
 }
 function maintenanceSpan(r) { return fmt(r.lo,0)+'–'+fmt(r.hi,0)+' kcal/giorno'; }
+function maintenanceRangeLabel(r) { return (r.rangeKind==='routine'?'Fascia iniziale della routine ':'Intervallo indicativo ')+maintenanceSpan(r); }
 function routineEnergyHTML(r) {
   var j=r.routine.job, a=[], R=r.routine;
   var hours=j&&j.days&&j.days.length?j.days.length+' giorni × '+fmt(j.hours,1)+' h · '+esc(j.days.map(function(x){return WD[x];}).join(', ')):
@@ -12850,7 +12860,7 @@ function maintenanceHeroHTML(view,options) {
   var latest=state.E&&state.E.asOf||todayStr(),cutoff=view.referenceAsOf||E&&E.asOf||latest,range=fmtShort(view.from)+' – '+fmtShort(view.to),current=view.referenceCurrent!=null?view.referenceCurrent:view.from<=latest&&view.to>=latest;
   var changeText=change?'Rispetto al riferimento di fine settimana scorsa: '+(change.total>=0?'+':'−')+fmt(Math.abs(change.total),0)+' kcal/giorno.':'Primo riferimento disponibile: non c’è ancora una settimana precedente confrontabile.';
   if(change&&change.routine!=null)changeText+=' Routine e peso di riferimento: '+sgn(change.routine,0)+'; aggiornamento della calibrazione: '+sgn(change.calibration,0)+' kcal/giorno. È una scomposizione del modello, non una misura delle cause fisiologiche.';
-  var interval=r.lo!=null?'<p class="maintenance-range"><strong>Intervallo indicativo '+maintenanceSpan(r)+'</strong><br>'+(r.calibrated?'Aggiornato con pesate e calorie registrate.':'Può essere ampio all’inizio. Si aggiorna con pesate e calorie registrate.')+'</p>':'';
+  var interval=r.lo!=null?'<p class="maintenance-range"><strong>'+maintenanceRangeLabel(r)+'</strong><br>'+(r.rangeKind==='diario'?'Aggiornato con pesate e calorie registrate.':'Scenari della tua settimana tipo, con stime diverse per riposo, passi, allenamento e lavoro. La fascia si aggiorna quando ci sono abbastanza pesate e giornate complete.')+'</p>':r.rangeKind==='sotto_riposo'?'<p class="maintenance-range">Il valore è sotto il consumo a riposo stimato. La fascia è sospesa.</p>':'';
   return '<section class="maintenance-hero" aria-label="Mantenimento medio stimato della settimana selezionata"><div class="maintenance-top"><span>SETTIMANA '+range+'</span><button type="button" class="rq" data-rule="fabbisogno" aria-label="Spiega il mantenimento">?</button></div><h3>Mantenimento medio della settimana</h3><div class="maintenance-value"><b>'+fmt(r.R,0)+'</b><span>kcal al giorno<br><small>media giornaliera della routine</small></span></div>'+interval+'<p class="maintenance-cutoff">'+(current?'Aggiornato':'Ricostruito')+' al <b>'+fmtDay(cutoff)+'</b> · vale per tutta la settimana.</p><div class="maintenance-bottom"><span><small>Mantenimento × 7 giorni</small><b>'+kc(r.weekly)+'</b></span><span><small>Stato della stima</small><b>'+(r.manual?'Valore manuale':r.calibrated?'Adattata al diario':'Stima iniziale')+'</b></span><span><small>Fiducia nella stima</small><b>'+esc(confLabel({confidence:view.confidence||E&&E.confidence}))+'</b></span></div>'+routineEnergyHTML(r)
     +(r.routine.work?'<p class="maintenance-work-note">La quota del lavoro è una media su 7 giorni. Stima lo sforzo e il tempo in piedi oltre ai passi già contati. La sua fascia varia con l’intensità del turno.</p>':'')
     +(r.unknown.length?'<div class="maintenance-missing"><b>Stima da completare</b><p>'+r.unknown.map(esc).join(' ')+'</p></div>':'')
