@@ -2623,7 +2623,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       <div class="panel stack" id="hevy-panel">
         <h2>Importa da Hevy</h2>
         <div class="row" style="align-items:end">
-          <label class="f"><span>Importa le sedute Hevy dal</span><input id="hevy-from" type="date" disabled><small class="muted">Lascia vuoto per importare tutte le date. Il limite vale per i prossimi CSV di questo profilo.</small></label>
+          <label class="f"><span>Importa le sedute Hevy dal</span><input id="hevy-from" type="text" placeholder="GG/MM/AAAA" maxlength="10" autocomplete="off" disabled><small class="muted">Lascia vuoto per importare tutte le date. Il limite vale per i prossimi CSV di questo profilo.</small></label>
           <button type="button" class="btn fit" id="hevy-from-save" disabled>Salva data</button>
         </div>
         <p id="hevy-from-msg" class="muted small" role="status" hidden></p>
@@ -9988,6 +9988,14 @@ function findCol(headers, pats) {
   for (var i = 0; i < headers.length; i++) for (var j = 0; j < pats.length; j++) if (headers[i].indexOf(pats[j]) >= 0) return i;
   return -1;
 }
+function parseHevyImportDate(value) {
+  var text = value.trim();
+  if (!text) return '';
+  var parts = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!parts || !validYMD(parts[3], parts[2], parts[1])) return null;
+  return parts[3] + '-' + pad(+parts[2]) + '-' + pad(+parts[1]);
+}
+function formatHevyImportDate(iso) { return iso ? iso.split('-').reverse().join('/') : ''; }
 function planImport(text, ov, hevyFrom) {
   ov = ov || {};
   var rows = parseCSV(text);
@@ -10942,11 +10950,19 @@ function bind() {
   });
   $('#hevy-from-save').addEventListener('click', async function () {
     var button = this, field = $('#hevy-from'), msg = $('#hevy-from-msg');
-    if (state.hevyImportFrom === undefined || !db || !field.reportValidity()) return;
+    if (state.hevyImportFrom === undefined || !db) return;
+    var from = parseHevyImportDate(field.value);
+    msg.hidden = false;
+    field.setAttribute('aria-invalid', from === null ? 'true' : 'false');
+    if (from === null) {
+      msg.textContent = 'Inserisci una data valida nel formato GG/MM/AAAA.';
+      field.focus();
+      return;
+    }
     button.disabled = true; field.disabled = true;
-    msg.hidden = false; msg.textContent = 'Salvataggio…';
+    msg.textContent = 'Salvataggio…';
     try {
-      await saveDoc('settings/hevy-import', { from: field.value });
+      await saveDoc('settings/hevy-import', { from: from });
       msg.textContent = 'Data salvata.';
     } catch (e) {
       msg.textContent = e && e.code === 'queued' ? 'Salvataggio in coda.' : 'Salvataggio non riuscito.';
@@ -10989,7 +11005,7 @@ function subscribe() {
     var parts = typeof raw === 'string' && raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     state.hevyImportFrom = parts && validYMD(parts[1], parts[2], parts[3]) ? raw : '';
     var field = $('#hevy-from');
-    field.value = state.hevyImportFrom;
+    field.value = formatHevyImportDate(state.hevyImportFrom);
     if ($('#hevy-from-msg').hidden) {
       field.disabled = false;
       $('#hevy-from-save').disabled = false;
@@ -13091,7 +13107,11 @@ function renderTodayRings() {
     var has = m.v > 0 || (fast && m.k !== 'steps'), st = htState(m), rg2 = m.k === 'kcal' && rg;
     var lab = m.n + ' ' + (has ? m.f(m.v) : 'nessun dato') + ' su ' + (rg2 ? kRange(day).label : m.f(m.g)) + m.u + (st === 'ok' ? ', nel target' : st === 'over' ? ', sopra il target' : '') + '. Apri il giorno in Progressi';
     return '<button type="button" class="ht-row" data-htk="' + m.k + '" aria-label="' + esc(lab) + '"><i style="background:' + m.c + '"></i><span class="v">' + (has ? m.f(m.v || 0) : '–') + '</span><span class="n">/ ' + (rg2 ? kRange(day).label : m.g > 0 ? m.f(m.g) : '—') + (m.k === 'kcal' ? ' kcal' : m.k === 'protein' ? ' g proteine' : ' passi') + '</span>' + (st === 'ok' ? '<em aria-hidden="true">✓</em>' : st === 'over' ? '<em class="over" aria-hidden="true">▲</em>' : '') + '</button>';
-  }).join('');
+  }).join('') + (d.weight > 0
+    ? '<button type="button" class="ht-row" data-htk="weight" aria-label="Peso registrato: ' + fmt(d.weight, 1)
+      + ' kg. Apri il giorno in Progressi"><i style="background:' + HEX.accent + '"></i><span class="v">'
+      + fmt(d.weight, 1) + ' kg</span><span class="n">peso</span></button>'
+    : '');
   $('#ht-macros').innerHTML = [M[1], M[2], M[3]].map(function (m) {
     var f = m.g > 0 && m.v > 0 ? Math.min(1, m.v / m.g) : 0, st = htState(m);
     return '<div class="htm' + (st === 'over' ? ' is-over' : '') + '"><small>' + m.n + '</small><b>' + (m.v > 0 ? m.f(m.v) : fast ? '0' : '–') + '<em> / ' + (m.g > 0 ? m.f(m.g) : '—') + ' g</em></b><span class="htm-bar"><i style="width:' + (f * 100).toFixed(1) + '%;background:' + m.c + '"></i></span></div>';
