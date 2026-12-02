@@ -188,6 +188,32 @@ test('the Today summary renders before the first weigh-in', () => {
   assert.match(box.innerHTML, /Dati insufficienti/);
 });
 
+test('the Today rings legend shows only the selected day’s registered weight', () => {
+  const elements = new Map();
+  const element = (selector) => {
+    if (!elements.has(selector)) elements.set(selector, { dataset: { init: '3' }, classList: { toggle() {} }, querySelector: element });
+    return elements.get(selector);
+  };
+  const days = new Map([['2026-12-01', { weight: 69.2 }]]);
+  const context = {
+    $: element, state: { days }, ringDay: () => '2026-12-02', todayStr: () => '2026-12-02',
+    diffDays: () => 0, parseD: (day) => new Date(day), htMetrics: () =>
+      ['kcal', 'protein', 'carbs', 'fat', 'steps'].map((k) => ({ k, n: k, c: '#000', v: 0, g: 100, f: String, u: '' })),
+    dayTarget: () => null, kRange: () => ({ fixed: true }), isFast: () => false,
+    htState: () => '', HEX: {}, fmt: (n, d) => n.toFixed(d).replace('.', ','), esc: String,
+    requestAnimationFrame() {}, ringFirst: () => '2026-12-01', renderStreakCard() {}
+  };
+  const begin = html.indexOf('function renderTodayRings()');
+  const end = html.indexOf('function renderStreakCard()', begin);
+  vm.runInNewContext(html.slice(begin, end), context);
+  context.renderTodayRings();
+  assert.doesNotMatch(element('#ht-legend').innerHTML, /data-htk="weight"/);
+  days.set('2026-12-02', { weight: 68.9 });
+  context.renderTodayRings();
+  assert.match(element('#ht-legend').innerHTML, /68,9 kg/);
+  assert.doesNotMatch(element('#ht-legend').innerHTML, /69,2 kg/);
+});
+
 test('workout energy uses the full session once and keeps cardio separate from strength', () => {
   const data = input();
   const session = { id: 'w1', date: start, title: 'Mixed workout', durMin: 75,
@@ -259,6 +285,11 @@ test('Hevy uses the profile cutoff inclusively and keeps full history without it
     'Next,02 Dec 2026 10:00,02 Dec 2026 11:00,Squat,50,5'
   ].join('\n');
 
+  assert.equal(context.formatHevyImportDate('2026-12-01'), '01/12/2026');
+  assert.equal(context.parseHevyImportDate('01/12/2026'), '2026-12-01');
+  assert.equal(context.parseHevyImportDate('12/31/2026'), null);
+  assert.equal(context.parseHevyImportDate('29/02/2026'), null);
+  assert.equal(context.parseHevyImportDate(''), '');
   assert.equal(context.planImport(csv, {}).items.length, 4);
   const filtered = context.planImport(csv, {}, '2026-12-01');
   assert.deepEqual(Array.from(filtered.items, (item) => item.data.date), ['2026-12-01', '2026-12-02']);
