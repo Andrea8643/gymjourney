@@ -2623,10 +2623,11 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       <div class="panel stack" id="hevy-panel">
         <h2>Importa da Hevy</h2>
         <div class="row" style="align-items:end">
-          <label class="f"><span>Importa le sedute Hevy dal</span><input id="hevy-from" type="text" placeholder="GG/MM/AAAA" maxlength="10" autocomplete="off" disabled><small class="muted">Lascia vuoto per importare tutte le date. Il limite vale per i prossimi CSV di questo profilo.</small></label>
+          <label class="f"><span>Importa le sedute Hevy dal</span><input id="hevy-from" type="text" inputmode="numeric" placeholder="GG/MM/AAAA" maxlength="10" enterkeyhint="done" autocomplete="off" disabled><small class="muted">La data resta salvata nel tuo profilo e vale per tutti i prossimi file, finché non la cambi tu. Lascia vuoto per importare tutte le date.</small></label>
           <button type="button" class="btn fit" id="hevy-from-save" disabled>Salva data</button>
         </div>
         <p id="hevy-from-msg" class="muted small" role="status" hidden></p>
+        <p id="hevy-filter" class="hevy-filter" role="status" hidden></p>
         <div class="row" style="align-items:center"><label class="btn fit imp-pick">Scegli il file di Hevy<input id="imp-file" type="file" accept=".csv,text/csv,.txt"></label><span class="muted small imp-name" id="imp-name"></span></div>
         <details class="more" data-ibfold><summary>Come esportare il file da Hevy</summary><div class="in"><p class="muted" style="margin:0">Nell'app Hevy vai su <b>Profilo → Impostazioni (⚙️) → Esporta e importa dati → Esporta allenamenti</b> e salva il file. Poi sceglilo qui. Puoi caricare ogni volta l'export completo: le sedute già presenti non si duplicano.</p></div></details>
         <pre class="prev" id="imp-prev" hidden></pre>
@@ -9991,11 +9992,22 @@ function findCol(headers, pats) {
 function parseHevyImportDate(value) {
   var text = value.trim();
   if (!text) return '';
-  var parts = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  var parts = text.match(/^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})$/) || text.match(/^(\d{2})(\d{2})(\d{4})$/);
   if (!parts || !validYMD(parts[3], parts[2], parts[1])) return null;
   return parts[3] + '-' + pad(+parts[2]) + '-' + pad(+parts[1]);
 }
 function formatHevyImportDate(iso) { return iso ? iso.split('-').reverse().join('/') : ''; }
+/* mostra quale filtro di data è attivo per i prossimi file di Hevy (quello salvato nel profilo) */
+function renderHevyFilter() {
+  var el = $('#hevy-filter'); if (!el) return;
+  var from = state.hevyImportFrom;
+  if (from === undefined) { el.hidden = false; el.className = 'hevy-filter off'; el.textContent = db ? 'Carico la data salvata nel profilo…' : 'Accedi al tuo account per impostare la data: viene salvata nel profilo e resta fissa finché non la cambi.'; return; }
+  el.hidden = false;
+  if (!from) { el.className = 'hevy-filter off'; el.innerHTML = '<b>Nessun filtro</b> · importa tutte le sedute del file'; return; }
+  var mesi = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'], d = from.split('-');
+  el.className = 'hevy-filter on';
+  el.innerHTML = '<b>Filtro attivo</b> · importa le sedute dal ' + (+d[2] === 1 ? '1°' : +d[2]) + ' ' + mesi[+d[1] - 1] + ' ' + d[0];
+}
 function planImport(text, ov, hevyFrom) {
   ov = ov || {};
   var rows = parseCSV(text);
@@ -10963,13 +10975,19 @@ function bind() {
     msg.textContent = 'Salvataggio…';
     try {
       await saveDoc('settings/hevy-import', { from: from });
-      msg.textContent = 'Data salvata.';
+      msg.textContent = from ? 'Data salvata: resta fissa per tutti i prossimi file finché non la cambi.' : 'Filtro tolto: i prossimi file importeranno tutte le date.';
     } catch (e) {
       msg.textContent = e && e.code === 'queued' ? 'Salvataggio in coda.' : 'Salvataggio non riuscito.';
     } finally {
       field.disabled = false; button.disabled = false;
     }
   });
+  $('#hevy-from').addEventListener('change', function () {
+    var v = parseHevyImportDate(this.value);
+    if (v !== null && v !== state.hevyImportFrom && !$('#hevy-from-save').disabled) $('#hevy-from-save').click();
+  });
+  $('#hevy-from').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } });
+  renderHevyFilter();
   $('#imp-go').addEventListener('click', function () {
     var plan = state.importPlan;
     if (!plan) return;
@@ -11006,6 +11024,7 @@ function subscribe() {
     state.hevyImportFrom = parts && validYMD(parts[1], parts[2], parts[3]) ? raw : '';
     var field = $('#hevy-from');
     field.value = formatHevyImportDate(state.hevyImportFrom);
+    renderHevyFilter();
     if ($('#hevy-from-msg').hidden) {
       field.disabled = false;
       $('#hevy-from-save').disabled = false;
@@ -17086,7 +17105,19 @@ html body #tab-amici .fz-goal>small:not(#a):not(#b):not(#c):not(#d):not(#e):not(
 html body #tab-amici .fz-goal>b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){font-size:1.05rem;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
 html body #tab-amici .fz-goal.is-me>b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){color:#FFD2BD}
 html body #tab-amici .fz-goal.is-pe>b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){color:#CFE5FF}
-html body .qa-grid:not(#a):not(#b):not(#c){grid-template-columns:repeat(3,minmax(0,1fr))}
+html body .qa-grid:not(#a):not(#b):not(#c){grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .qa-grid[hidden]:not(#a):not(#b):not(#c),html body .qa-all[hidden]:not(#a):not(#b):not(#c){display:none}
+@media (min-width:480px){html body .qa-grid:not(#a):not(#b):not(#c){grid-template-columns:repeat(4,minmax(0,1fr))}}
+.qa-panel{max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+.qa-head{gap:10px}.qa-head h2{flex:1 1 auto}
+.qa-backbtn[hidden]{display:none}
+html body #qa-hevy #hevy-panel:not(#a):not(#b):not(#c){background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;display:flex!important;flex-direction:column!important;gap:12px!important;width:100%!important;max-width:none!important}
+html body #qa-hevy #hevy-panel>.row:not(#a):not(#b):not(#c){display:flex;flex-wrap:wrap;gap:10px;width:100%}
+html body #qa-hevy #hevy-panel>h2:not(#a):not(#b):not(#c){display:none!important}
+.hevy-filter{margin:0;padding:10px 12px;border-radius:12px;font-size:.9rem;line-height:1.35}
+.hevy-filter.on{background:#30D1581A;color:#E8FFF0;border:1px solid #30D15840}
+.hevy-filter.off{background:#FFFFFF0A;color:#D1D1D6;border:1px solid #FFFFFF14}
+.hevy-filter[hidden]{display:none}
 html body .qa-item:not(#a):not(#b):not(#c){flex-direction:column;justify-content:flex-start;text-align:center;gap:10px;padding:18px 8px 16px;min-height:118px}
 html body .qa-item b:not(#a):not(#b):not(#c){font-size:.9rem}
 html body #dayform .df-rest:not(#a):not(#b):not(#c):not(#d){grid-column:1/-1;display:flex!important;align-items:center!important;gap:12px!important;margin:4px 0 0!important;padding:12px 14px!important;border-radius:16px!important;background:#2C2C2E!important;border:1px solid #3A3A3C!important;cursor:pointer;color:#fff!important}
@@ -17116,9 +17147,10 @@ html body #tab-amici .fz-h:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f)::afte
   <div class="qa-back" data-qa-close></div>
   <div class="qa-panel">
     <span class="qa-grab" aria-hidden="true"></span>
-    <div class="qa-head"><h2 id="qa-title">Registra oggi</h2><button type="button" class="qa-x" data-qa-close aria-label="Chiudi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <div class="qa-grid"><button type="button" class="qa-item" data-qa-field="weight" style="--c:#0A84FF"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 0 1 6 0M12 10l1.5-2"/></svg></span><b>Peso</b></button><button type="button" class="qa-item" data-qa-field="kcal" style="--c:#FA114F"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.6 2.4-5 .4 1.5 1.1 2.3 2.1 2.6C11.4 8 11 5.6 12 3z"/></svg></span><b>Calorie e macro</b></button><button type="button" class="qa-item" data-qa-field="steps" style="--c:#00E0FF"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3c2 0 3 2.5 3 5s-1 4-3 4-3-1.5-3-4 1-5 3-5zM6 15h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2.5 3 5s-1 4-3 4-3-1.5-3-4 1-5 3-5zM14 19h4v.5a2 2 0 0 1-4 0z"/></svg></span><b>Passi</b></button></div>
+    <div class="qa-head"><button type="button" class="qa-x qa-backbtn" data-qa-back aria-label="Indietro" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="qa-title">Registra oggi</h2><button type="button" class="qa-x" data-qa-close aria-label="Chiudi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="qa-grid"><button type="button" class="qa-item" data-qa-field="weight" style="--c:#0A84FF"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 0 1 6 0M12 10l1.5-2"/></svg></span><b>Peso</b></button><button type="button" class="qa-item" data-qa-field="kcal" style="--c:#FA114F"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.6 2.4-5 .4 1.5 1.1 2.3 2.1 2.6C11.4 8 11 5.6 12 3z"/></svg></span><b>Calorie e macro</b></button><button type="button" class="qa-item" data-qa-field="steps" style="--c:#00E0FF"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3c2 0 3 2.5 3 5s-1 4-3 4-3-1.5-3-4 1-5 3-5zM6 15h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2.5 3 5s-1 4-3 4-3-1.5-3-4 1-5 3-5zM14 19h4v.5a2 2 0 0 1-4 0z"/></svg></span><b>Passi</b></button><button type="button" class="qa-item" data-qa-hevy style="--c:#30D158"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><b>Allenamenti</b></button></div>
     <button type="button" class="qa-all" data-qa-field="">Tutti i dati di oggi</button>
+    <div class="qa-hevy" id="qa-hevy" hidden></div>
   </div>
 </div>
 <script>
@@ -17127,11 +17159,26 @@ html body #tab-amici .fz-h:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f)::afte
   var fab = document.getElementById('qa-fab'), sheet = document.getElementById('qa-sheet'); if (!fab || !sheet) return;
   var last = null;
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function open() { last = document.activeElement; sheet.hidden = false; fab.setAttribute('aria-expanded', 'true'); document.documentElement.classList.add('qa-open'); requestAnimationFrame(function () { sheet.classList.add('on'); var b = sheet.querySelector('.qa-item'); if (b) b.focus({ preventScroll: true }); }); }
-  function close(back) { sheet.classList.remove('on'); fab.setAttribute('aria-expanded', 'false'); document.documentElement.classList.remove('qa-open'); setTimeout(function () { if (!sheet.classList.contains('on')) sheet.hidden = true; }, 220); if (back !== false && last && last.isConnected) last.focus({ preventScroll: true }); }
+  function open() { if (mark) hideHevy(); last = document.activeElement; sheet.hidden = false; fab.setAttribute('aria-expanded', 'true'); document.documentElement.classList.add('qa-open'); requestAnimationFrame(function () { sheet.classList.add('on'); var b = sheet.querySelector('.qa-item'); if (b) b.focus({ preventScroll: true }); }); }
+  var grid = sheet.querySelector('.qa-grid'), all = sheet.querySelector('.qa-all'), title = document.getElementById('qa-title'), backBtn = sheet.querySelector('[data-qa-back]'), slot = document.getElementById('qa-hevy'), mark = null;
+  /* «Allenamenti»: porta qui il pannello di importazione di Hevy (stesso filtro, stessa anteprima, stesso salvataggio) e lo rimette al suo posto quando si torna indietro o si chiude */
+  function showHevy() {
+    var hp = document.getElementById('hevy-panel'); if (!hp || !slot) return;
+    if (!mark) { mark = document.createComment('hevy-panel'); hp.parentNode.insertBefore(mark, hp); }
+    slot.appendChild(hp); slot.hidden = false; grid.hidden = true; all.hidden = true; backBtn.hidden = false; title.textContent = 'Importa allenamenti';
+    var pick = hp.querySelector('#imp-file'); if (pick) pick.focus({ preventScroll: true });
+  }
+  function hideHevy() {
+    var hp = document.getElementById('hevy-panel');
+    if (mark && hp && mark.parentNode) { mark.parentNode.insertBefore(hp, mark); mark.remove(); }
+    mark = null; if (slot) slot.hidden = true; grid.hidden = false; all.hidden = false; backBtn.hidden = true; title.textContent = 'Registra oggi';
+  }
+  function close(back) { setTimeout(hideHevy, 230); sheet.classList.remove('on'); fab.setAttribute('aria-expanded', 'false'); document.documentElement.classList.remove('qa-open'); setTimeout(function () { if (!sheet.classList.contains('on')) sheet.hidden = true; }, 220); if (back !== false && last && last.isConnected) last.focus({ preventScroll: true }); }
   fab.addEventListener('click', function () { if (sheet.hidden) open(); else close(); });
   sheet.addEventListener('click', function (e) {
     if (e.target.closest('[data-qa-close]')) { close(); return; }
+    if (e.target.closest('[data-qa-back]')) { hideHevy(); var f = sheet.querySelector('[data-qa-hevy]'); if (f) f.focus({ preventScroll: true }); return; }
+    if (e.target.closest('[data-qa-hevy]')) { showHevy(); return; }
     var b = e.target.closest('[data-qa-field]'); if (!b) return;
     close(false);
     if (window.openDayForm) window.openDayForm(today(), b.dataset.qaField || null);
@@ -17140,7 +17187,7 @@ html body #tab-amici .fz-h:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f)::afte
     if (sheet.hidden) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if (e.key !== 'Tab') return;
-    var items = Array.from(sheet.querySelectorAll('button')), first = items[0], lastB = items[items.length - 1];
+    var items = Array.from(sheet.querySelectorAll('button,input,select,summary')).filter(function (x) { return !x.disabled && x.getClientRects().length; }), first = items[0], lastB = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastB.focus(); } else if (!e.shiftKey && document.activeElement === lastB) { e.preventDefault(); first.focus(); }
   });
 })();
