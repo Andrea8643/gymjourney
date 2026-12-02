@@ -2622,6 +2622,11 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
 
       <div class="panel stack" id="hevy-panel">
         <h2>Importa da Hevy</h2>
+        <div class="row" style="align-items:end">
+          <label class="f"><span>Importa le sedute Hevy dal</span><input id="hevy-from" type="date" disabled><small class="muted">Lascia vuoto per importare tutte le date. Il limite vale per i prossimi CSV di questo profilo.</small></label>
+          <button type="button" class="btn fit" id="hevy-from-save" disabled>Salva data</button>
+        </div>
+        <p id="hevy-from-msg" class="muted small" role="status" hidden></p>
         <div class="row" style="align-items:center"><label class="btn fit imp-pick">Scegli il file di Hevy<input id="imp-file" type="file" accept=".csv,text/csv,.txt"></label><span class="muted small imp-name" id="imp-name"></span></div>
         <details class="more" data-ibfold><summary>Come esportare il file da Hevy</summary><div class="in"><p class="muted" style="margin:0">Nell'app Hevy vai su <b>Profilo → Impostazioni (⚙️) → Esporta e importa dati → Esporta allenamenti</b> e salva il file. Poi sceglilo qui. Puoi caricare ogni volta l'export completo: le sedute già presenti non si duplicano.</p></div></details>
         <pre class="prev" id="imp-prev" hidden></pre>
@@ -9983,14 +9988,14 @@ function findCol(headers, pats) {
   for (var i = 0; i < headers.length; i++) for (var j = 0; j < pats.length; j++) if (headers[i].indexOf(pats[j]) >= 0) return i;
   return -1;
 }
-function planImport(text, ov) {
+function planImport(text, ov, hevyFrom) {
   ov = ov || {};
   var rows = parseCSV(text);
   if (!rows.length) return { error: 'Il file è vuoto.' };
   if (parseAnyDate(rows[0][0])) return planHealth(rows, { d: 0, s: 1, sl: 2, b: 3 }, ov, ['passi', 'sonno', 'a letto']);
   if (rows.length < 2) return { error: 'Il file ha una sola riga.' };
   var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
-  if (head.indexOf('exercise_title') >= 0) return planHevy(head, rows.slice(1), ov);
+  if (head.indexOf('exercise_title') >= 0) return planHevy(head, rows.slice(1), ov, hevyFrom);
   var cSl = findCol(head, ['sonno', 'sleep']);
   if (cSl >= 0 && findCol(head, ['calor', 'kcal', 'energ']) < 0) { var hc = { d: findCol(head, ['data', 'date', 'giorno']), s: findCol(head, ['passi', 'steps']), sl: cSl, b: findCol(head, ['letto', 'bed']) }; return planHealth(rows.slice(1), hc, ov, [rows[0][hc.s], rows[0][hc.sl], rows[0][hc.b]]); }
   return planYazio(head, rows.slice(1), ov, rows[0]);
@@ -10020,15 +10025,19 @@ function planHealth(rows, c, ov, names) {
   var plan = { kind: 'Salute', items: items, amb: info.amb, text: 'Riconosciuto: file di Apple Salute.\n' + items.length + ' giorni dal ' + fmtShort(items[0].date) + ' al ' + fmtShort(items[items.length - 1].date) + '.\n' + nS + ' con i passi, ' + nSl + ' con il sonno.' + (onlyBed ? '\n' + onlyBed + ' notti hanno solo il tempo «a letto»: lo salvo come ore a letto, il sonno resta vuoto.' : '') + (bad ? '\n' + bad + ' righe ignorate (data non leggibile).' : '') };
   return importPreview(plan, info.lines);
 }
-function planHevy(head, rows, ov) {
+function planHevy(head, rows, ov, from) {
   ov = ov || {};
   var ix = function (n) { return head.indexOf(n); };
   var cT = ix('title'), cS = ix('start_time'), cE = ix('exercise_title'), cK = ix('weight_kg'), cL = ix('weight_lbs'), cR = ix('reps'), cY = ix('set_type'), cEnd = ix('end_time'), cSec = ix('duration_seconds'), cKm = ix('distance_km'), cMi = ix('distance_miles');
+  var dated = rows.map(function (row) { return { row: row, start: parseAnyDate(row[cS]) }; });
+  var bad = dated.filter(function (entry) { return !entry.start; }).length;
+  var included = dated.filter(function (entry) { return !entry.start || !from || entry.start.d >= from; });
+  rows = included.map(function (entry) { return entry.row; });
   var nK = numCol(rows, cK, 'kg', 'weight_kg', ov.kg), nL = numCol(rows, cL, 'lbs', 'weight_lbs', ov.lbs), nR = numCol(rows, cR, 'reps', 'reps', ov.reps), nSec = numCol(rows, cSec, 'sec', 'duration_seconds', ov.sec), nKm = numCol(rows, cKm, 'km', 'distance_km', ov.km), nMi = numCol(rows, cMi, 'km', 'distance_miles', ov.mi);
   [[nK, 'kg'], [nL, 'lbs'], [nR, 'reps'], [nSec, 'sec'], [nKm, 'km'], [nMi, 'mi']].forEach(function (x) { if (x[0]) x[0].key = x[1]; });
-  var map = new Map(), bad = 0;
-  rows.forEach(function (r) {
-    var dt = parseAnyDate(r[cS]); if (!dt) { bad++; return; }
+  var map = new Map();
+  included.forEach(function (entry) {
+    var r = entry.row, dt = entry.start; if (!dt) return;
     var title = (r[cT] || '').trim() || 'Allenamento', id = dt.d + '_' + dt.t + '\u0001' + title;
     if (!map.has(id)) {
       /* durata vera della seduta: fine − inizio (se l'orario c'è ed è fra 5 minuti e 5 ore) */
@@ -10060,10 +10069,14 @@ function planHevy(head, rows, ov) {
       used.add(path); delete v._idx; items.push({ path: path, data: v });
     });
   });
-  if (!items.length) return { error: 'Non riesco a leggere le date delle sedute (colonna start_time).' };
+  if (!items.length) return { error: dated.length > included.length
+    ? 'Nessuna seduta da importare a partire dal ' + fmtDay(from) + '.'
+    : 'Non riesco a leggere le date delle sedute (colonna start_time).' };
   var dates = items.map(function (i) { return i.data.date; }).sort(); items.sort(function (a, b) { return a.path < b.path ? -1 : 1; });
   var info = numColsInfo([nK, nL, nR, nSec, nKm, nMi]);
   var plan = { kind: 'Hevy', items: items, amb: info.amb, text: 'Riconosciuto: export di Hevy.\n' + items.length + ' sedute dal ' + fmtShort(dates[0]) + ' al ' + fmtShort(dates[dates.length - 1]) + '.' + (split ? '\n' + split + (split === 1 ? ' seduta iniziata' : ' sedute iniziate') + ' nello stesso minuto di un\'altra con titolo diverso: salvate separatamente.' : '') + (bad ? '\n' + bad + ' righe ignorate (data non leggibile).' : '') + (cK < 0 && cL >= 0 ? '\nI carichi sono in libbre: li converto in kg.' : cK < 0 ? '\nAttenzione: il file non ha la colonna dei carichi, i pesi resteranno a 0.' : '') + '\nUltima seduta: ' + items[items.length - 1].data.title + '.' };
+  plan.from = from || '';
+  if (from) plan.text += '\nLimite del profilo: ' + fmtDay(from) + ' (incluso).';
   return importPreview(plan, info.lines);
 }
 var NUTR = ['kcal', 'protein', 'carbs', 'fat'];
@@ -10163,8 +10176,9 @@ function importPreview(plan, colLines) {
 /* anteprima dell'import; con i casi ambigui il pulsante resta spento finché non si sceglie come leggerli */
 function showImportPlan() {
   var prev = $('#imp-prev'), go = $('#imp-go'), amb = $('#imp-amb');
-  var plan; try { plan = planImport(state.importText, state.importOv); } catch (err) { plan = { error: 'Non riesco a leggere questo file.' }; }
+  var plan; try { plan = planImport(state.importText, state.importOv, state.hevyImportFrom); } catch (err) { plan = { error: 'Non riesco a leggere questo file.' }; }
   prev.hidden = false; amb.hidden = true; amb.innerHTML = '';
+  if (plan.kind === 'Hevy' && db && state.hevyImportFrom === undefined) plan = { error: 'Attendi il caricamento delle impostazioni del profilo, poi seleziona di nuovo il file.' };
   if (plan.error) { prev.textContent = plan.error; go.hidden = true; state.importPlan = null; return; }
   prev.textContent = plan.text; state.importPlan = plan; go.hidden = false;
   go.textContent = 'Importa ' + (plan.kind === 'Hevy' ? plan.items.length + ' sedute' : plan.items.length + ' giorni');
@@ -10926,7 +10940,29 @@ function bind() {
     rd.onerror = function () { var pv = $('#imp-prev'); pv.hidden = false; pv.textContent = 'Non riesco ad aprire il file.'; };
     rd.readAsText(f);
   });
-  $('#imp-go').addEventListener('click', function () { if (state.importPlan) runImport(state.importPlan); });
+  $('#hevy-from-save').addEventListener('click', async function () {
+    var button = this, field = $('#hevy-from'), msg = $('#hevy-from-msg');
+    if (state.hevyImportFrom === undefined || !db || !field.reportValidity()) return;
+    button.disabled = true; field.disabled = true;
+    msg.hidden = false; msg.textContent = 'Salvataggio…';
+    try {
+      await saveDoc('settings/hevy-import', { from: field.value });
+      msg.textContent = 'Data salvata.';
+    } catch (e) {
+      msg.textContent = e && e.code === 'queued' ? 'Salvataggio in coda.' : 'Salvataggio non riuscito.';
+    } finally {
+      field.disabled = false; button.disabled = false;
+    }
+  });
+  $('#imp-go').addEventListener('click', function () {
+    var plan = state.importPlan;
+    if (!plan) return;
+    if (plan.kind === 'Hevy' && db && (plan.from !== state.hevyImportFrom || $('#hevy-from-save').disabled)) {
+      showImportPlan();
+      return;
+    }
+    runImport(plan);
+  });
   $('#imp-amb').addEventListener('change', function (e) { var s = e.target.closest('select[data-amb]'); if (!s || !s.value) return; state.importOv[s.dataset.amb] = s.value; showImportPlan(); });
   $('#sync-btn').addEventListener('click', function () { window.GJ_importOld(); });
   
@@ -10948,6 +10984,17 @@ function subscribe() {
   db.doc('settings/piano').onSnapshot(function (s) { state.piano = s.exists ? s.data() : null; loaded2.piano = true; maybeMigrate(); renderAll(); }, fail);
   db.doc('settings/migrazioni').onSnapshot(function (s) { state.migr = s.exists ? s.data() : null; loaded2.migr = true; maybeMigrate(); renderAll(); }, fail);
   db.collection('previsioni').onSnapshot(function (q) { var m = new Map(); q.docs.forEach(function (d) { m.set(d.id, d.data()); }); state.prev = m; loaded2.prev = true; renderAll(); }, fail);
+  db.doc('settings/hevy-import').onSnapshot(function (s) {
+    var raw = s.exists && s.data().from;
+    var parts = typeof raw === 'string' && raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    state.hevyImportFrom = parts && validYMD(parts[1], parts[2], parts[3]) ? raw : '';
+    var field = $('#hevy-from');
+    field.value = state.hevyImportFrom;
+    if ($('#hevy-from-msg').hidden) {
+      field.disabled = false;
+      $('#hevy-from-save').disabled = false;
+    }
+  }, fail);
   db.doc('settings/avatar').onSnapshot(function (s) { var d = s.exists ? s.data() : null; state.avatar = d && d.img ? d.img : null; state.avatarUid = window.GJ_user && GJ_user.uid || null; renderAll(); }, fail);
   db.collection('days').onSnapshot(function (q) {
     var m = new Map(); q.docs.forEach(function (d) { m.set(d.id, d.data()); }); state.days = m; loaded2.days = true; maybeMigrate(); renderAll();
