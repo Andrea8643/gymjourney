@@ -246,6 +246,25 @@ test('Hevy imports midnight, mixed units, and colliding session names without lo
   assert.equal(set('Upper?').kg, 0);
 });
 
+test('Hevy uses the profile cutoff inclusively and keeps full history without it', () => {
+  const begin = html.indexOf('function parseCSV(');
+  const end = html.indexOf('function showImportPlan()', begin);
+  const context = { GJM: M, pad: (n) => String(n).padStart(2, '0'), fmt: String, fmtShort: String, fmtDay: String };
+  vm.runInNewContext(html.slice(begin, end), context);
+  const csv = [
+    'title,start_time,end_time,exercise_title,weight_kg,reps',
+    'Old,2024-12-01 09:00,2024-12-01 10:00,Squat,50,5',
+    'Overnight,2026-11-30 23:30,2026-12-01 00:30,Squat,50,5',
+    'First,2026-12-01 00:00,2026-12-01 01:00,Squat,50,5',
+    'Next,02 Dec 2026 10:00,02 Dec 2026 11:00,Squat,50,5'
+  ].join('\n');
+
+  assert.equal(context.planImport(csv, {}).items.length, 4);
+  const filtered = context.planImport(csv, {}, '2026-12-01');
+  assert.deepEqual(Array.from(filtered.items, (item) => item.data.date), ['2026-12-01', '2026-12-02']);
+  assert.match(context.planImport(csv, {}, '2026-12-03').error, /Nessuna seduta da importare/);
+});
+
 test('a cancelled earlier plan cannot make a new profile forecast stale', () => {
   const data = input();
   data.plan.versions.unshift({ id: 'cancelled', status: 'annullata', from: day(-28) });
