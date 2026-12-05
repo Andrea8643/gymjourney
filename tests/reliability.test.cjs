@@ -272,6 +272,36 @@ test('Hevy imports midnight, mixed units, and colliding session names without lo
   assert.equal(set('Upper?').kg, 0);
 });
 
+test('the weekly workout card counts repeated sessions as separate workouts', () => {
+  const box = {};
+  const week = '2026-11-30';
+  const list = [
+    { date: '2026-12-01', title: 'Petto e Spalle' },
+    { date: '2026-12-02', title: 'Braccia' },
+    { date: '2026-12-04', title: 'Petto e Spalle' }
+  ];
+  const initials = (title) => title === 'Braccia' ? 'B' : 'PS';
+  const context = {
+    $: () => box, todayStr: () => '2026-12-05', weekStart: () => week,
+    splitPlan: () => ({
+      sw: { ws: week, we: '2026-12-06', list, n: list.length },
+      slots: list.slice(0, 2).map((w, i) => ({ g: w.title, k: initials(w.title), i, w })),
+      extra: [list[2]], custom: false
+    }),
+    splitWeek: () => ({ n: 0 }), addDays: () => '2026-11-23', lastWorkoutDate: () => list[2].date,
+    allTitles: () => [], diffDays: () => 1, groupInfo: () => ({ c: '#000' }),
+    parseD: (date) => new Date(date + 'T12:00:00'), DOW: ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'],
+    esc: String, pad: String, fmtShort: String, wGroup: (w) => w.title, initials
+  };
+  const begin = html.indexOf('function renderSplitBox(');
+  const end = html.indexOf('/* finestra per scegliere', begin);
+  vm.runInNewContext(html.slice(begin, end), context);
+  context.renderSplitBox('split-all');
+  assert.match(box.innerHTML, /3 di 3 sedute/);
+  assert.match(box.innerHTML, /mar 1.*mer 2.*ven 4/);
+  assert.doesNotMatch(box.innerHTML, /In più:/);
+});
+
 test('Hevy uses the profile cutoff inclusively and keeps full history without it', () => {
   const begin = html.indexOf('function parseCSV(');
   const end = html.indexOf('function showImportPlan()', begin);
