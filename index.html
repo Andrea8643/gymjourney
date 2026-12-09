@@ -1527,7 +1527,11 @@ html body .gj-toast .btn:not(#a):not(#b):not(#c){flex:none;background:#E00D46!im
 .gj-toast-x:focus-visible,.gj-toast .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.gj-toast{transition:none}}
 </style><style id="friend-goals-style">
-</style></head><body>
+</style><style>
+.wk-nav{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.wk-nav .ht-nav{color:inherit}
+</style>
+</head><body>
 <div id="intro" class="intro" role="dialog" aria-label="Benvenuto">
   <button type="button" class="in-skip">Salta</button>
   <div class="intro-content">
@@ -7098,7 +7102,15 @@ function weekCardEl() {
   var c = $('#week-card'), host = $('.dsec[data-dsec="settimana"]');
   if (!c) {
     c = document.createElement('div'); c.className = 'panel p2-week'; c.id = 'week-card'; c.setAttribute('data-cat', 'energia');
-    c.innerHTML = '<div class="panel-head"><div class="ph-t"><h2>La settimana in corso</h2><button type="button" class="rq" data-rule="settimana" aria-label="Come si calcola" title="Come si calcola">?</button></div><span class="hint" id="wk-range"></span></div><div id="wk-body"></div>';
+    c.innerHTML = '<div class="panel-head"><div class="ph-t"><h2 id="wk-title">La settimana in corso</h2><button type="button" class="rq" data-rule="settimana" aria-label="Come si calcola" title="Come si calcola">?</button></div><div class="wk-nav" role="group" aria-label="Navigazione delle settimane"><button type="button" class="ht-nav" data-wk-step="-1" aria-label="Settimana precedente">‹</button><span class="hint" id="wk-range" aria-live="polite"></span><button type="button" class="ht-nav" data-wk-step="1" aria-label="Settimana successiva">›</button></div></div><div id="wk-body"></div>';
+    c.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-wk-step]');
+      if (!button || button.disabled) return;
+      var current = weekStart(todayStr());
+      var next = addDays(state.weekCardFrom || current, 7 * Number(button.dataset.wkStep));
+      state.weekCardFrom = next < current ? next : null;
+      renderWeekCard();
+    });
   }
   if (host && c.parentNode !== host) host.appendChild(c);
   return c;
@@ -7116,17 +7128,29 @@ function weeklyDeficitBanner(W) {
 }
 function renderWeekCard() {
   var c = weekCardEl(), box = $('#wk-body', c), E = state.E; if (!box) return;
-  if (!E || !E.week) { box.innerHTML = '<p class="p2-empty">Serve un piano attivo.</p>'; $('#wk-range').textContent = ''; return; }
+  var current = weekStart(todayStr()), from = state.weekCardFrom || current;
+  var historical = from < current;
+  $('#wk-title', c).textContent = historical ? 'Riepilogo della settimana' : 'La settimana in corso';
+  $('#wk-range', c).textContent = fmtShort(from) + ' – ' + fmtShort(addDays(from, 6));
+  $('[data-wk-step="1"]', c).disabled = !historical;
+  if (historical && E) E = needWeekContext(from).E;
+  if (!E || !E.week) { box.innerHTML = '<p class="p2-empty">Riepilogo non disponibile per questa settimana.</p>'; return; }
   var W = E.week, k = W.counts;
-  $('#wk-range').textContent = fmtShort(W.from) + ' – ' + fmtShort(W.to);
+  if (historical) {
+    // Il motore storico si ferma a domenica, che nel suo risultato è ancora «oggi».
+    var sunday = W.days[6];
+    k = Object.assign({}, k);
+    k[sunday.usable ? 'completi' : sunday.intake != null ? 'parziali' : 'vuoti']++;
+  }
   var st = function (x) { return x.kind === 'futuro' ? 'previsto' : x.usable ? (x.state === 'zero_confermato' ? 'digiuno confermato' : 'completo') : x.kind === 'oggi' ? 'in corso' : x.intake != null ? lb('fstate', x.state).toLowerCase() : 'senza calorie'; };
   var top = 1; W.days.forEach(function (x) { top = Math.max(top, x.target || 0, x.kind !== 'futuro' && x.intake || 0); }); top *= 1.12;
   var days = W.days.map(function (x) {
     var pd = parseD(x.d), eat = x.intake != null && x.kind !== 'futuro' ? x.intake : null;
     var tone = eat == null ? 'none' : x.target != null && eat > x.target + 50 ? 'over' : x.target != null && eat >= x.target - 50 ? 'ok' : 'under';
-    return '<div class="wk-day wk-' + x.kind + ' t-' + tone + '"><span class="wk-dn">' + DOWL[(pd.getDay() + 6) % 7].slice(0, 3) + '<b>' + pd.getDate() + '</b></span>'
+    var kind = historical && x.kind === 'oggi' ? 'trascorso' : x.kind;
+    return '<div class="wk-day wk-' + kind + ' t-' + tone + '"><span class="wk-dn">' + DOWL[(pd.getDay() + 6) % 7].slice(0, 3) + '<b>' + pd.getDate() + '</b></span>'
       + '<div class="wk-mid"><div class="wk-bar">' + (eat != null ? '<i style="width:' + (eat / top * 100).toFixed(1) + '%"></i>' : '') + (x.target != null ? '<em style="left:' + (x.target / top * 100).toFixed(1) + '%"></em>' : '') + '</div>'
-      + '<small><span class="wk-st">' + st(x) + '</span>' + (x.C != null ? ' · consumo ' + fmt(x.C, 0) : '') + '</small></div>'
+      + '<small><span class="wk-st">' + st(kind === x.kind ? x : Object.assign({}, x, { kind: kind })) + '</span>' + (x.C != null ? ' · consumo ' + fmt(x.C, 0) : '') + '</small></div>'
       + '<span class="wk-num"><b>' + (eat != null ? fmt(eat, 0) : '—') + '</b><small>/ ' + (x.target != null ? fmt(x.target, 0) : '—') + '</small></span></div>';
   }).join('');
   var pct = W.target > 0 ? Math.max(0, Math.min(1, W.logged / W.target)) : 0;
@@ -7134,12 +7158,12 @@ function renderWeekCard() {
     + '<div class="wk-prog"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div><div class="wk-hero-foot"><span>Registrato ' + kc(W.logged) + '</span><span>su ' + (W.target != null ? kc(W.target) : '—') + '</span></div></div>'
     + '<div class="wk-tiles"><div class="wk-t t-goal"><small>Obiettivo settimanale</small><b>' + (W.target != null ? kc(W.target) : '—') + '</b></div>'
     + '<div class="wk-t t-eat"><small>Registrato finora</small><b>' + kc(W.logged) + '</b></div>'
-    + '<div class="wk-t t-need"><small>Consumo previsto, 7 giorni</small><b>' + (W.consumption != null ? kc(W.consumption) : '—') + '</b><span>media ' + (W.mean7 != null ? kc(W.mean7) : '—') + ' al giorno</span></div>'
+    + '<div class="wk-t t-need"><small>' + (historical ? 'Consumo stimato, 7 giorni' : 'Consumo previsto, 7 giorni') + '</small><b>' + (W.consumption != null ? kc(W.consumption) : '—') + '</b><span>media ' + (W.mean7 != null ? kc(W.mean7) : '—') + ' al giorno</span></div>'
     + '<div class="wk-t t-days"><small>Giorni passati completi</small><b>' + k.completi + ' su ' + (k.completi + k.parziali + k.vuoti) + '</b><span>' + wkRest(k) + '</span></div></div>'
     + weeklyDeficitBanner(W)
     + '<div class="wk-days">' + days + '</div>'
     + '<div class="wk-key"><span class="t-ok">nell\'obiettivo</span><span class="t-over">sopra</span><span class="t-under">sotto</span><span class="t-mark">obiettivo del giorno</span></div>'
-    + '<p class="muted small ib-note">Giorni passati: ' + k.completi + ' completi, ' + k.parziali + ' parziali o da confermare, ' + k.vuoti + ' senza calorie; ' + k.futuri + (k.completi + k.parziali + k.vuoti + k.futuri < 7 ? ' giorni ancora da venire più oggi, ancora in corso: sono stimati da abitudini e calendario. ' : ' giorni ancora da venire, stimati da abitudini e calendario. ')
+    + '<p class="muted small ib-note">Giorni passati: ' + k.completi + ' completi, ' + k.parziali + ' parziali o da confermare, ' + k.vuoti + ' senza calorie. ' + (historical ? '' : k.futuri + (k.completi + k.parziali + k.vuoti + k.futuri < 7 ? ' giorni ancora da venire più oggi, ancora in corso: sono stimati da abitudini e calendario. ' : ' giorni ancora da venire, stimati da abitudini e calendario. '))
     + (W.nReconstructed ? 'Media dei soli giorni ricostruiti con dati completi: ' + kc(W.meanReconstructed) + ' (' + W.nReconstructed + (W.nReconstructed === 1 ? ' giorno' : ' giorni') + '): non è il consumo della settimana. ' : '')
     + 'Ogni barra sono le calorie registrate quel giorno; la tacca è l\'obiettivo del giorno. Il consumo dei giorni passati è ricostruito con i loro dati, quello dei giorni che vengono è previsto. Un giorno sopra l\'obiettivo riduce solo aritmeticamente il residuo: il piano non toglie calorie ai giorni dopo.</p>';
 }
