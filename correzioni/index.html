@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1114">
+<title>Le mie correzioni</title>
+<link rel="icon" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f1114;--s1:#171a1f;--s2:#1f232a;--ink:#f3f4f6;--mute:#9aa1ab;--line:#2f353e;--body:#2a3038;--limb:#5b6573;--metal:#cfd4db;--good:#2ee6a6;--bad:#ff5d5d;--scap:#ffd166}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3,h4{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;margin:0}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--scap);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:10;background:rgba(15,17,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar .wrap{display:flex;align-items:center;gap:12px;min-height:56px}
+.bar a.back{display:none;text-decoration:none;font-weight:600;font-size:15px;color:var(--mute);padding:10px 0}
+.bar b{font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.2px}
+body.ex .bar a.back{display:block}
+</style>
+<div class="bar"><div class="wrap"><a class="back" href="#">‹ Tutte</a><b id="bart">Le mie correzioni</b></div></div>
+
+<main id="app"><div class="wrap" style="padding:40px 16px;color:var(--mute)">Caricamento…</div></main>
+
+<style>
+/* home */
+.home h1{font-size:clamp(44px,9vw,72px);font-weight:800;margin:28px 0 8px}
+.home .lead{color:var(--mute);font-size:17px;max-width:60ch;margin:0}
+.note{margin:18px 0 0;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.note b{color:var(--scap);display:block;margin-bottom:2px}
+.list{display:grid;gap:14px;margin:22px 0 40px}
+@media(min-width:760px){.list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;text-decoration:none;background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:12px}
+@media(min-width:760px){.card{grid-template-columns:1fr;padding:14px}}
+.card:hover{border-color:var(--good)}
+.card .th{background:var(--s2);border-radius:14px;aspect-ratio:1/1;display:grid;place-items:center;overflow:hidden}
+.card .th svg{width:100%;height:100%}
+.card h2{font-size:30px;font-weight:800}
+.card p{margin:4px 0 0;color:var(--good);font-weight:600;font-size:15px;line-height:1.35}
+.card small{display:block;color:var(--mute);margin-top:6px;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+/* pagina esercizio */
+.hero{padding:22px 0 6px}
+.hero h1{font-size:clamp(46px,10vw,80px);font-weight:800}
+.hero .fix{font-size:clamp(19px,3vw,24px);font-weight:700;color:var(--good);margin:8px 0 0;line-height:1.3}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips span{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.sec{margin-top:26px}
+.sec>h2{font-size:28px;font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.sec>h2 em{font-style:normal;font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:var(--mute);background:var(--s2);border-radius:999px;padding:3px 10px}
+.box{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:16px}
+.key{font:700 clamp(24px,4.4vw,32px)/1.15 "Barlow Condensed",sans-serif;margin:0}
+.quotes{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.quotes li{background:var(--s2);border-radius:14px;padding:12px 14px;font-size:15.5px}
+.quotes li small{display:block;color:var(--mute);font-size:12.5px;margin-top:4px}
+.photo{display:grid;gap:14px}
+@media(min-width:760px){.photo{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
+.photo img{width:100%;border-radius:16px;display:block}
+.photo ul{margin:0;padding-left:20px}.photo li{margin-bottom:8px}
+.photo .r{color:var(--bad);font-weight:700}.photo .g{color:var(--good);font-weight:700}
+/* viewer */
+.tabs{display:flex;gap:6px;background:var(--s2);border-radius:14px;padding:4px;margin-bottom:12px;overflow-x:auto}
+.tabs button{flex:1 0 auto;border:0;background:transparent;min-height:40px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.steps button{min-height:38px;font-size:14px;padding:0 12px}
+.stage{display:grid;gap:12px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+@media(min-width:700px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.stage::after{content:"In pausa · tocca per ripartire";position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(15,17,20,.94);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:600 13px Inter,sans-serif;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;z-index:2}
+.stage.paused::after{opacity:1}
+.pane{background:var(--s2);border-radius:18px;padding:12px;border:3px solid}
+.pane.bad{border-color:var(--bad)}.pane.good{border-color:var(--good)}
+.pane h3{font-size:24px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline}
+.pane.bad h3{color:var(--bad)}.pane.good h3{color:var(--good)}
+.pane .cap{font-weight:700;font-size:16.5px;line-height:1.3;min-height:2.6em;margin:6px 0 2px}
+.pane .feel{font-size:14px;color:var(--mute);margin:0;min-height:1.5em}.pane .feel b{color:var(--ink)}
+.pane svg{display:block;width:100%;height:auto;max-height:62vh;margin:4px auto}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12.5px;color:var(--mute)}
+.bars span{display:block;height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:3px}
+.bars i{display:block;height:100%;border-radius:5px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pair{display:grid;gap:12px}
+@media(min-width:700px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pair .pane p{margin:6px 0 0;font-size:14.5px}
+.cues{display:grid;gap:12px}
+@media(min-width:760px){.cues{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.cues ol{margin:0;padding:0;list-style:none;counter-reset:c;display:grid;gap:10px}
+.cues ol li{counter-increment:c;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start}
+.cues ol li::before{content:counter(c);width:34px;height:34px;border-radius:50%;background:var(--good);color:var(--bg);font:800 18px/34px "Barlow Condensed",sans-serif;text-align:center}
+.cues ol b{color:var(--good)}
+.side{display:grid;gap:12px;align-content:start}
+.side .box h3{font-size:22px;margin-bottom:6px}
+.side .box p{margin:0 0 6px}.side .box p:last-child{margin:0}
+.side .ask{border-color:var(--scap)}
+.next{display:flex;justify-content:space-between;gap:10px;margin:30px 0 40px}
+.next a{flex:1;text-decoration:none;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:13px;color:var(--mute)}
+.next a b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
+.next a.r{text-align:right}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:13.5px;padding:16px 0 28px}
+</style>
+
+<footer class="wrap">Animazioni e disegni schematici fatti per spiegare le correzioni di Bobo (La Bobcaverna). Per il tuo caso decide lui guardando i video.</footer>
+
+<script>
+{
+/* ---------- utilità ---------- */
+const $=s=>document.querySelector(s);
+const lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t<0?0:t>1?1:t*t*(3-2*t), seg=(t,a,b)=>ease((t-a)/(b-a));
+const P=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
+const f=n=>(+n).toFixed(1), pts=a=>a.map(p=>f(p[0])+','+f(p[1])).join(' '), mir=a=>a.map(([x,y])=>[300-x,y]);
+const C={good:'#2ee6a6',bad:'#ff5d5d',body:'#2a3038',limb:'#5b6573',line:'#2f353e',metal:'#cfd4db',scap:'#ffd166',mute:'#9aa1ab',ink:'#f3f4f6',bg:'#0f1114'};
+const SK={s:'#d8a282',d:'#9c6a50',l:'#eab99b',h:'#2a201b'};
+function ik(S,H,L1,L2,pick){const dx=H[0]-S[0],dy=H[1]-S[1],d=Math.max(1,Math.hypot(dx,dy)),dd=Math.min(d,L1+L2-0.5),a=(L1*L1-L2*L2+dd*dd)/(2*dd),h=Math.sqrt(Math.max(0,L1*L1-a*a)),ux=dx/d,uy=dy/d,px=S[0]+a*ux,py=S[1]+a*uy,e1=[px-h*uy,py+h*ux],e2=[px+h*uy,py-h*ux];return pick(e1,e2)?e1:e2;}
+const down=(a,b)=>a[1]>b[1], back=(a,b)=>a[0]<b[0];
+const defs=uid=>`<defs><filter id="${uid}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6"/></filter></defs>`;
+const glow=(uid,sh,col,op)=>op<0.02?'':`<g filter="url(#${uid})" opacity="${f(Math.min(1,op))}">${sh(col)}</g><g opacity="${f(Math.min(1,op*0.9))}">${sh(col)}</g>`;
+const arrow=(x,y1,y2,col)=>{const d=y2>y1?1:-1;return `<line x1="${f(x)}" y1="${f(y1)}" x2="${f(x)}" y2="${f(y2-d*10)}" stroke="${col}" stroke-width="6" stroke-linecap="round"/><polygon points="${f(x-11)},${f(y2-d*12)} ${f(x+11)},${f(y2-d*12)} ${f(x)},${f(y2+d*4)}" fill="${col}"/>`;};
+const harrow=(y,x1,x2,col)=>{const d=x2>x1?1:-1;return `<line x1="${f(x1)}" y1="${f(y)}" x2="${f(x2-d*10)}" y2="${f(y)}" stroke="${col}" stroke-width="6" stroke-linecap="round"/><polygon points="${f(x2-d*12)},${f(y-11)} ${f(x2-d*12)},${f(y+11)} ${f(x2+d*4)},${f(y)}" fill="${col}"/>`;};
+const seg2=(a,b,w,c)=>`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const txt=(x,y,s,c,o={})=>`<text x="${f(x)}" y="${f(y)}" fill="${c}" font-size="${o.size||15}" font-weight="${o.w||600}" font-family="Inter" text-anchor="${o.a||'start'}">${s}</text>`;
+
+/* ---------- lat machine e trazioni: vista da dietro / di fronte ---------- */
+function backView(s,pu,front,uid){
+  const ys=136+26*s.dep-14*s.shrug, L=[100,ys], R=[200,ys];
+  const base=16+26*s.dep, hy=base+s.pull*(152-base), dy=pu?16-hy:0;
+  const HL=[50,hy],HR=[250,hy], EL=ik(L,HL,74,72,down), ER=ik(R,HR,74,72,down);
+  const lat=front?[[100,ys+22],[114,ys+40],[122,248],[110,254],[98,ys+50]]:[[106,ys+20],[136,ys+58],[146,252],[118,260],[102,ys+48]];
+  const trap=[[141,116],[147,ys-1],[102,ys-3],[122,ys-14]];
+  const sc=[[112,ys+6],[138-5*s.pull,ys+10],[131-4*s.pull,ys+62]];
+  const two=a=>c=>`<polygon points="${pts(a)}" fill="${c}"/><polygon points="${pts(mir(a))}" fill="${c}"/>`;
+  const arm=(S,E,H)=>seg2(S,E,17,C.limb)+seg2(E,H,13,C.limb);
+  const neckLen=ys-6-110, nc=neckLen>34?C.good:neckLen>20?C.scap:C.bad;
+  let ar='';
+  if(s.down)ar+=arrow(126,ys+24,ys+72,C.good)+arrow(174,ys+24,ys+72,C.good);
+  if(s.up)ar+=arrow(90,ys+4,ys-32,C.bad)+arrow(210,ys+4,ys-32,C.bad);
+  const legs=pu?seg2([136,262],[132,390],22,C.limb)+seg2([164,262],[168,390],22,C.limb):'';
+  const top=pu?`<line x1="16" y1="16" x2="284" y2="16" stroke="${C.metal}" stroke-width="9" stroke-linecap="round"/>${seg2([16,16],[16,-70],7,C.line)}${seg2([284,16],[284,-70],7,C.line)}`:seg2([150,0],[150,hy],3,C.line);
+  const face=front?`<circle cx="142" cy="90" r="2.6" fill="${C.bg}"/><circle cx="158" cy="90" r="2.6" fill="${C.bg}"/><path d="M143,102 Q150,106 157,102" stroke="${C.bg}" stroke-width="2" fill="none"/><path d="M129,84 Q150,60 171,84 Q166,70 150,68 Q134,70 129,84 Z" fill="#2a201b"/>`:'';
+  const chest=front?`<path d="M106,${f(ys+30)} Q128,${f(ys+46)} 150,${f(ys+36)} Q172,${f(ys+46)} 194,${f(ys+30)}" stroke="${C.line}" stroke-width="2" fill="none"/><line x1="150" y1="${f(ys+46)}" x2="150" y2="250" stroke="${C.line}" stroke-width="2"/>`
+    :`<polygon points="${pts(sc)}" fill="${C.scap}" fill-opacity=".28" stroke="${C.scap}" stroke-width="2.5" stroke-linejoin="round"/><polygon points="${pts(mir(sc))}" fill="${C.scap}" fill-opacity=".28" stroke="${C.scap}" stroke-width="2.5" stroke-linejoin="round"/><line x1="150" y1="${f(ys)}" x2="150" y2="262" stroke="${C.line}" stroke-width="2" stroke-dasharray="4 5"/>`;
+  return defs(uid)+(pu?'':top)+`<g transform="translate(0,${f(dy)})">${legs}
+  <path d="M${L[0]},${f(ys)} Q150,${f(ys-10)} ${R[0]},${f(ys)} L188,264 Q150,276 112,264 Z" fill="${C.body}" stroke="${C.line}" stroke-width="2"/>
+  ${glow(uid,two(lat),C.good,s.lat)}${glow(uid,two(trap),C.bad,s.trap)}${chest}
+  <line x1="92" y1="136" x2="208" y2="136" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="5 5" opacity=".5"/>${txt(212,132,'partenza',C.mute,{size:13,w:500})}
+  <rect x="141" y="108" width="18" height="${f(Math.max(4,ys-104))}" rx="7" fill="${C.body}"/>
+  <ellipse cx="128" cy="96" rx="5" ry="9" fill="${C.limb}"/><ellipse cx="172" cy="96" rx="5" ry="9" fill="${C.limb}"/><circle cx="150" cy="92" r="21" fill="${C.limb}"/>${face}
+  ${seg2([118,110],[118,ys-6],4,nc)}${seg2([112,110],[124,110],3,nc)}${seg2([112,ys-6],[124,ys-6],3,nc)}
+  ${pu?'':seg2([20,hy],[280,hy],7,C.metal)}
+  ${arm(L,EL,HL)}${arm(R,ER,HR)}${seg2(L,EL,12,C.bad).replace('/>',` opacity="${f(s.arm*0.85)}"/>`)}${seg2(R,ER,12,C.bad).replace('/>',` opacity="${f(s.arm*0.85)}"/>`)}
+  <circle cx="50" cy="${f(hy)}" r="8" fill="${C.limb}"/><circle cx="250" cy="${f(hy)}" r="8" fill="${C.limb}"/>
+  ${ar}${txt(24,236,'dorsale',C.ink,{size:16})}${seg2([90,231],[112,226],1.5,C.ink)}
+  </g>`+(pu?top:'');
+}
+
+/* ---------- lat machine e trazioni: vista di lato ---------- */
+function sideView(s,pu,uid){
+  const lean=(8+(s.bad?-7*s.pull:7*s.pull))*Math.PI/180, Hp=[118,262], TL=104;
+  const N=[Hp[0]-TL*Math.sin(lean),Hp[1]-TL*Math.cos(lean)];
+  const S=[N[0]+6+5*s.shrug-3*s.dep,N[1]+14+10*s.dep-12*s.shrug];
+  const head=[N[0]+12,N[1]-30], ear=[head[0]-3,head[1]+3];
+  const Ht=[174,24+14*s.dep], He=[154,S[1]+(s.bad?22:4)], H=P(Ht,He,s.pull);
+  const E=ik(S,H,68,64,down);
+  const dx=pu?174-H[0]:0, dy=pu?24-H[1]:0;
+  const lat=[[S[0]-12,S[1]+16],[S[0]+8,S[1]+20],[Hp[0]+8,Hp[1]-28],[Hp[0]-12,Hp[1]-18]];
+  const trap=[[N[0]-6,N[1]+2],[N[0]+8,N[1]-2],[S[0]+8,S[1]-4],[S[0]-8,S[1]+2]];
+  const chestX=N[0]+22+(s.bad?-4*s.pull:6*s.pull);
+  const torso=`M${f(Hp[0]-16)},${Hp[1]} L${f(N[0]-12)},${f(N[1]+8)} Q${f(N[0])},${f(N[1]-6)} ${f(N[0]+14)},${f(N[1]+6)} L${f(chestX)},${f(N[1]+30)} L${f(Hp[0]+22)},${f(Hp[1]-6)} Z`;
+  const bl=S[1]-6-(ear[1]+7), nc=bl>33?C.good:bl>24?C.scap:C.bad;
+  let ar='';
+  if(s.down)ar+=arrow(S[0]-26,S[1]-10,S[1]+34,C.good);
+  if(s.up)ar+=arrow(S[0]-26,S[1]+10,S[1]-32,C.bad);
+  const legs=pu?seg2(Hp,[124,350],24,C.limb)+seg2([124,350],[112,420],20,C.limb):seg2(Hp,[192,262],24,C.limb)+seg2([192,262],[198,322],20,C.limb)+`<rect x="176" y="234" width="34" height="13" rx="5" fill="${C.line}"/><rect x="84" y="268" width="80" height="12" rx="5" fill="${C.line}"/>`;
+  const machine=pu?`<line x1="174" y1="-60" x2="174" y2="14" stroke="${C.line}" stroke-width="6"/><circle cx="174" cy="24" r="9" fill="${C.metal}"/>`:seg2([174,0],H,3,C.line)+`<circle cx="${f(H[0])}" cy="${f(H[1])}" r="8" fill="${C.metal}"/>`;
+  const body=`${legs}<path d="${torso}" fill="${C.body}" stroke="${C.line}" stroke-width="2"/>
+   ${glow(uid,c=>`<polygon points="${pts(lat)}" fill="${c}"/>`,C.good,s.lat)}${glow(uid,c=>`<polygon points="${pts(trap)}" fill="${c}"/>`,C.bad,s.trap)}
+   ${seg2([N[0]+2,N[1]+2],[head[0]-2,head[1]+16],15,C.body)}
+   <circle cx="${f(head[0])}" cy="${f(head[1])}" r="19" fill="${C.limb}"/><path d="M${f(head[0]-18)},${f(head[1]-4)} Q${f(head[0]-6)},${f(head[1]-26)} ${f(head[0]+14)},${f(head[1]-14)}" stroke="#2a201b" stroke-width="10" fill="none" stroke-linecap="round"/>
+   <circle cx="${f(head[0]+9)}" cy="${f(head[1]-3)}" r="2.4" fill="${C.bg}"/><ellipse cx="${f(ear[0])}" cy="${f(ear[1])}" rx="4.5" ry="7" fill="${C.body}"/>
+   ${seg2([N[0]-22,ear[1]+7],[N[0]-22,S[1]-6],4,nc)}${seg2([N[0]-28,ear[1]+7],[N[0]-16,ear[1]+7],3,nc)}${seg2([N[0]-28,S[1]-6],[N[0]-16,S[1]-6],3,nc)}
+   ${seg2(S,E,17,C.limb)}${seg2(E,H,13,C.limb)}${seg2(S,E,12,C.bad).replace('/>',` opacity="${f(s.arm*0.85)}"/>`)}
+   <circle cx="${f(S[0])}" cy="${f(S[1])}" r="11" fill="${C.limb}"/>${ar}
+   ${txt(12,206,'dorsale',C.ink,{size:16})}${seg2([72,202],[Hp[0]-6,Hp[1]-46],1.5,C.ink)}`;
+  return defs(uid)+(pu?`<g transform="translate(${f(dx)},${f(dy)})">${body}</g>${machine}`:machine+body);
+}
+
+/* ---------- rematore: vista di lato ---------- */
+function rowSide(p,bad,uid){
+  const Hp=[96,232], N=[94,120], S=[100,134], head=[106,94], cy=190;
+  const Ht=[214,cy], He=bad?[128,150]:[120,cy], H=P(Ht,He,p);
+  const E=ik(S,H,70,60,bad?down:back);
+  const lean=0;
+  const torso=`M${Hp[0]-16},${Hp[1]} L${N[0]-12},${N[1]+8} Q${N[0]},${N[1]-6} ${N[0]+14},${N[1]+6} L${N[0]+28},${N[1]+34} L${Hp[0]+24},${Hp[1]-6} Z`;
+  const lo=bad?0.12+0.25*p:0.15+0.8*p, ao=bad?0.2+0.7*p:0.08+0.15*p;
+  const ok=!bad, cab=ok?C.good:C.bad;
+  return defs(uid)+`
+  <rect x="300" y="150" width="26" height="100" rx="6" fill="${C.line}"/><circle cx="310" cy="${cy}" r="8" fill="${C.limb}"/>
+  <line x1="76" y1="96" x2="76" y2="250" stroke="${C.good}" stroke-width="3" stroke-dasharray="7 6" opacity=".7"/>
+  <line x1="76" y1="${cy}" x2="310" y2="${cy}" stroke="${C.good}" stroke-width="3" stroke-dasharray="7 6" opacity=".7"/>
+  ${txt(292,cy-10,'linea del cavo',C.good,{size:13,a:'end'})}${txt(4,70,'busto dritto',C.good,{size:13})}
+  <rect x="40" y="238" width="96" height="12" rx="5" fill="${C.line}"/><rect x="236" y="214" width="12" height="44" rx="4" fill="${C.line}"/>
+  ${seg2(Hp,[168,212],24,C.limb)}${seg2([168,212],[232,236],20,C.limb)}
+  <line x1="310" y1="${cy}" x2="${f(H[0])}" y2="${f(H[1])}" stroke="${cab}" stroke-width="4"/>
+  <path d="${torso}" fill="${C.body}" stroke="${C.line}" stroke-width="2"/>
+  ${glow(uid,c=>`<polygon points="${pts([[N[0]-14,N[1]+20],[N[0]+2,N[1]+24],[Hp[0]+2,Hp[1]-40],[Hp[0]-14,Hp[1]-30]])}" fill="${c}"/>`,C.good,lo)}
+  ${seg2([N[0]+2,N[1]+2],[head[0]-2,head[1]+16],15,C.body)}
+  <circle cx="${head[0]}" cy="${head[1]}" r="19" fill="${C.limb}"/><path d="M${head[0]-18},${head[1]-4} Q${head[0]-6},${head[1]-26} ${head[0]+14},${head[1]-14}" stroke="#2a201b" stroke-width="10" fill="none" stroke-linecap="round"/><circle cx="${head[0]+9}" cy="${head[1]-3}" r="2.4" fill="${C.bg}"/>
+  ${seg2(S,E,17,C.limb)}${seg2(E,H,13,C.limb)}
+  ${seg2(S,E,12,C.bad).replace('/>',` opacity="${f(ao*0.85)}"/>`)}
+  <circle cx="${S[0]}" cy="${S[1]}" r="11" fill="${C.limb}"/>
+  <circle cx="${f(H[0])}" cy="${f(H[1])}" r="8" fill="${C.metal}"/>
+  <circle cx="${f(E[0])}" cy="${f(E[1])}" r="7" fill="${C.scap}"/>
+  ${p>0.6?txt(bad?E[0]+14:E[0]-6,E[1]+(bad?20:26),bad?'gomito davanti':'gomito dietro',C.scap,{size:14}):''}
+  ${p>0.6&&bad?txt(H[0]+16,H[1]-8,'mano al petto',C.bad,{size:14}):''}`;
+}
+
+/* ---------- rematore: vista dall'alto ---------- */
+function rowPos(p,bad){
+  if(!bad){const H=P([150,108],[154,284],p),E=p<0.5?P([151,182],[150,250],p/0.5):P([150,250],[157,330],(p-0.5)/0.5);return [H,E];}
+  const H=P([150,108],[198,276],p);H[0]+=24*Math.sin(Math.PI*p);
+  const E=p<0.5?P([166,182],[212,248],p/0.5):P([212,248],[244,308],(p-0.5)/0.5);return [H,E];
+}
+const trail=(bad,k)=>{const a=[];for(let i=0;i<=24;i++)a.push(rowPos(i/24,bad)[k]);return pts(a);};
+const TR={g0:trail(false,0),g1:trail(false,1),b0:trail(true,0),b1:trail(true,1)};
+function rowTop(p,bad,uid){
+  const cx=bad?122:106,S=[cx+44,250],[H,E]=rowPos(p,bad);
+  const ang=Math.round(Math.atan2(Math.abs(H[0]-150),Math.max(1,H[1]-28))*180/Math.PI), cc=ang<5?C.good:C.bad, tc=bad?C.bad:C.good;
+  const lo=bad?0.12+0.3*p:0.15+0.8*p, ao=bad?0.15+0.8*p:0.1+0.15*p;
+  const lab=(q,s,c)=>{const r=q[0]>215;return txt(q[0]+(r?-12:12),q[1]+(r?22:5),s,c,{a:r?'end':'start'});};
+  return defs(uid)+`<rect x="134" y="6" width="32" height="22" rx="5" fill="${C.limb}"/>${txt(172,22,'carrucola',C.mute,{size:14,w:500})}
+  <line x1="150" y1="30" x2="150" y2="345" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="5 6" opacity=".4"/>
+  <polyline points="${bad?TR.b0:TR.g0}" fill="none" stroke="${tc}" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>
+  <polyline points="${bad?TR.b1:TR.g1}" fill="none" stroke="${C.scap}" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>
+  <rect x="${cx-42}" y="222" width="84" height="80" rx="10" fill="${C.line}"/>
+  ${seg2([150,28],H,4,cc)}${txt(16,70,ang<5?'cavo dritto':'cavo storto '+ang+'°',cc,{w:700})}
+  <ellipse cx="${cx}" cy="250" rx="47" ry="22" fill="${C.body}" stroke="${C.line}" stroke-width="2"/>
+  ${glow(uid,c=>`<polygon points="${pts([[cx+6,256],[cx+44,254],[cx+34,272],[cx+8,272]])}" fill="${c}"/>`,C.good,lo)}
+  ${seg2([cx-44,250],[cx-52,300],13,C.limb)}${seg2(S,E,16,C.limb)}${seg2(E,H,13,C.limb)}
+  ${glow(uid,c=>`<circle cx="${S[0]}" cy="${S[1]}" r="12" fill="${c}"/>`,C.bad,ao)}
+  <circle cx="${cx}" cy="248" r="16" fill="${C.limb}"/>
+  <circle cx="${f(H[0])}" cy="${f(H[1])}" r="8" fill="${tc}"/><circle cx="${f(E[0])}" cy="${f(E[1])}" r="8" fill="${C.scap}"/>
+  ${lab(H,'mano',tc)}${lab(E,'gomito',C.scap)}`;
+}
+
+/* ---------- disegni realistici ---------- */
+function human(id,w,pu){
+  const ys=w?106:130, fl=w?214:230, m=([x,y])=>[300-x,y];
+  const E=w?[54,ys+44]:[68,ys+76], H=[60,ys-14], Sh=[92,ys+14];
+  const sc=w?[[102,ys+4],[130,ys+8],[110,ys+56]]:[[110,ys+12],[137,ys+16],[133,ys+66]];
+  const lat=[[98,ys+28],[134,ys+66],[146,250],[118,256],[96,ys+60]];
+  const limb=(a,b,w1,w2)=>seg2(a,b,w1,SK.d)+seg2(a,b,w2,`url(#sk${id})`);
+  const arms=[[Sh,E,H],[m(Sh),m(E),m(H)]].map(([a,e,h])=>limb(a,e,30,26)+limb(e,h,23,19)+`<circle cx="${f(h[0])}" cy="${f(h[1])}" r="11" fill="${SK.s}" stroke="${SK.d}" stroke-width="2"/>`).join('');
+  const torso=`M96,${ys-2} C120,${ys-12} 180,${ys-12} 204,${ys-2} C216,${ys+6} 222,${ys+24} ${fl},${ys+52} C${fl-4},${ys+100} 202,232 192,280 L108,280 C98,232 ${304-fl},${ys+100} ${300-fl},${ys+52} C78,${ys+24} 84,${ys+6} 96,${ys-2} Z`;
+  const trapB=`M141,92 Q116,${ys-18} 96,${ys-2} L112,${ys+8} Q132,${ys-6} 147,100 Z`;
+  const ctx=pu?seg2([14,0],[14,H[1]],6,C.line)+seg2([286,0],[286,H[1]],6,C.line):seg2([150,0],[150,H[1]],3,C.line);
+  const nc=w?C.bad:C.good;
+  return `<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SK.l}"/><stop offset="1" stop-color="${SK.s}"/></linearGradient><radialGradient id="tg${id}" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="${SK.l}"/><stop offset=".7" stop-color="${SK.s}"/><stop offset="1" stop-color="${SK.d}"/></radialGradient><filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+  ${ctx}${seg2([24,H[1]],[276,H[1]],8,C.metal)}
+  <path d="${torso}" fill="url(#tg${id})" stroke="${SK.d}" stroke-width="2"/>
+  ${w?'':glow(id,c=>`<polygon points="${pts(lat)}" fill="${c}"/><polygon points="${pts(mir(lat))}" fill="${c}"/>`,C.good,0.55)}
+  <path d="M92,${ys+34} C104,${ys+90} 120,205 140,245 M208,${ys+34} C196,${ys+90} 180,205 160,245" fill="none" stroke="${SK.d}" stroke-width="2" opacity=".75"/>
+  <path d="M150,90 L196,${ys-1} L150,${ys+96} L104,${ys-1} Z" fill="none" stroke="${SK.d}" stroke-width="1.6" opacity=".5"/>
+  ${seg2([150,ys+4],[150,270],3,SK.d).replace('/>',' opacity=".45"/>')}
+  ${w?`<path d="${trapB}" fill="${SK.l}" stroke="${SK.d}" stroke-width="1.6"/><path d="${trapB}" fill="${SK.l}" stroke="${SK.d}" stroke-width="1.6" transform="translate(300,0) scale(-1,1)"/>`+glow(id,c=>`<path d="${trapB}" fill="${c}"/><path d="${trapB}" fill="${c}" transform="translate(300,0) scale(-1,1)"/>`,C.bad,0.5):''}
+  <polygon points="${pts(sc)}" fill="${SK.d}" fill-opacity=".12" stroke="${C.scap}" stroke-width="2.5" stroke-dasharray="6 4"/><polygon points="${pts(mir(sc))}" fill="${SK.d}" fill-opacity=".12" stroke="${C.scap}" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <path d="M138,84 L138,${ys-2} Q150,${ys+4} 162,${ys-2} L162,84 Z" fill="url(#sk${id})" stroke="${SK.d}" stroke-width="1.5"/>
+  <ellipse cx="127" cy="64" rx="5.5" ry="10" fill="${SK.s}" stroke="${SK.d}" stroke-width="1.5"/><ellipse cx="173" cy="64" rx="5.5" ry="10" fill="${SK.s}" stroke="${SK.d}" stroke-width="1.5"/><ellipse cx="150" cy="58" rx="24" ry="28" fill="${SK.h}"/>
+  <ellipse cx="94" cy="${ys+12}" rx="21" ry="23" fill="url(#sk${id})" stroke="${SK.d}" stroke-width="2"/><ellipse cx="206" cy="${ys+12}" rx="21" ry="23" fill="url(#sk${id})" stroke="${SK.d}" stroke-width="2"/>
+  ${arms}
+  ${seg2([131,78],[131,ys-4],4,nc)}${seg2([125,78],[137,78],3,nc)}${seg2([125,ys-4],[137,ys-4],3,nc)}
+  ${txt(12,30,w?'collo corto':'collo lungo',nc,{w:700})}${seg2([98,34],[127,(78+ys)/2],1.5,nc)}
+  ${w?arrow(112,ys+18,ys-24,C.bad)+arrow(188,ys+18,ys-24,C.bad)+txt(196,30,'trapezio',C.bad,{w:700})+seg2([210,34],[176,ys-8],1.5,C.bad)
+     :arrow(122,ys+24,ys+66,C.good)+arrow(178,ys+24,ys+66,C.good)+txt(214,232,'dorsale',C.good,{w:700})+seg2([226,220],[194,200],1.5,C.good)}`;
+}
+
+function humanTop(id,w){
+  const cx=w?120:98, S=[cx+52,236];
+  const E=w?[216,286]:[151,300], H=w?[192,262]:[152,268];
+  const ang=Math.round(Math.atan2(Math.abs(H[0]-150),H[1]-22)*180/Math.PI);
+  const cc=w?C.bad:C.good;
+  const limb=(a,b,w1,w2)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${SK.d}" stroke-width="${w1}" stroke-linecap="round"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="url(#sk${id})" stroke-width="${w2}" stroke-linecap="round"/>`;
+  const leg=(x1,x2)=>`<line x1="${x1}" y1="252" x2="${x2}" y2="170" stroke="#2f343c" stroke-width="30" stroke-linecap="round"/><line x1="${x2}" y1="170" x2="${x2}" y2="150" stroke="${SK.s}" stroke-width="20" stroke-linecap="round"/>`;
+  return `<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SK.l}"/><stop offset="1" stop-color="${SK.s}"/></linearGradient>
+  <radialGradient id="tg${id}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="${SK.l}"/><stop offset=".7" stop-color="${SK.s}"/><stop offset="1" stop-color="${SK.d}"/></radialGradient>
+  <filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter></defs>
+  <rect x="120" y="4" width="60" height="22" rx="6" fill="${C.limb}"/><text x="186" y="20" fill="${C.mute}" font-size="14" font-family="Inter">carrucola</text>
+  <rect x="100" y="140" width="100" height="16" rx="5" fill="${C.line}"/>
+  <line x1="150" y1="26" x2="150" y2="326" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="5 6" opacity=".45"/>
+  <rect x="${cx-46}" y="212" width="92" height="96" rx="12" fill="${C.line}" opacity=".7"/>
+  ${leg(cx-20,cx-24)}${leg(cx+20,cx+24)}
+  <line x1="150" y1="24" x2="${H[0]}" y2="${H[1]}" stroke="${cc}" stroke-width="4"/>
+  <ellipse cx="${cx}" cy="236" rx="60" ry="27" fill="url(#tg${id})" stroke="${SK.d}" stroke-width="2"/>
+  ${w?glow(id,c=>`<circle cx="${S[0]+4}" cy="${S[1]+6}" r="16" fill="${c}"/>`,C.bad,0.75):glow(id,c=>`<path d="M${cx+8},246 Q${cx+40},236 ${cx+56},250 Q${cx+40},266 ${cx+10},262 Z" fill="${c}"/>`,C.good,0.75)}
+  ${limb([cx-52,236],[cx-58,262],26,22)}${limb([cx-58,262],[cx-40,196],22,18)}
+  <ellipse cx="${cx-52}" cy="236" rx="15" ry="17" fill="url(#sk${id})" stroke="${SK.d}" stroke-width="2"/>
+  ${limb(S,E,28,24)}${limb(E,H,22,18)}
+  <ellipse cx="${S[0]}" cy="${S[1]}" rx="15" ry="17" fill="url(#sk${id})" stroke="${SK.d}" stroke-width="2"/>
+  <circle cx="${H[0]}" cy="${H[1]}" r="11" fill="${SK.s}" stroke="${SK.d}" stroke-width="2"/>
+  <ellipse cx="${cx}" cy="232" rx="20" ry="22" fill="${SK.h}"/><ellipse cx="${cx}" cy="214" rx="6" ry="4" fill="${SK.s}"/>
+  <circle cx="${H[0]}" cy="${H[1]}" r="5" fill="${cc}"/><circle cx="${E[0]}" cy="${E[1]}" r="6" fill="${C.scap}"/>
+  <text x="14" y="74" fill="${cc}" font-size="15" font-weight="700" font-family="Inter">${w?'cavo storto '+ang+'°':'cavo dritto'}</text>
+  <text x="${w?184:166}" y="${w?318:312}" fill="${C.scap}" font-size="15" font-weight="700" font-family="Inter" text-anchor="${w?'end':'start'}">${w?'gomito aperto':'gomito in linea'}</text>
+  <text x="292" y="${w?196:200}" text-anchor="end" fill="${w?C.bad:C.good}" font-size="14" font-weight="600" font-family="Inter">${w?'spalla e braccio':'dorsale'}</text>`;
+}
+
+
+/* ---------- tempi delle animazioni ---------- */
+function tlBack(t){
+  const dep=seg(t,1,2)-seg(t,5.6,6.4), pull=seg(t,2,3.4)-seg(t,4,5.6), bp=seg(t,1,2.6)-seg(t,4,5.6);
+  return {g:{dep,pull,shrug:0,lat:.12+.4*dep+.48*pull,trap:.04,arm:.12*pull,down:t>0.9&&t<2.1,up:false,bad:false},
+          b:{dep:0,pull:bp,shrug:bp,lat:.1+.2*bp,trap:.15+.85*bp,arm:.25+.65*bp,down:false,up:t>1&&t<3,bad:true},
+          gi:t<1?0:t<2?1:t<3.4?2:t<4?3:t<5.6?4:t<6.4?5:0, bi:t<1?0:t<2.6?1:t<4?2:t<5.6?3:0};
+}
+function tlDrill(t){const tt=t%3,dep=0.5-0.5*Math.cos(2*Math.PI*tt/3),dir=Math.sin(2*Math.PI*tt/3)>0;return {dep,pull:0,shrug:0,lat:.15+.75*dep,trap:.04,arm:0,down:dir,up:false,bad:false,dir};}
+function tlRow(t){const p=seg(t,.8,2.4)-seg(t,3.2,4.8);return {p,i:t<.8?0:t<2.4?1:t<3.2?2:t<4.8?3:0};}
+
+/* ---------- contenuti ---------- */
+const BOBO_LAT='Nelle trazioni e anche nella lat machine fatichi ad abbassare le scapole per poi portare la sbarra verso di te: tieni le scapole un pochetto troppo incassate e non ti permette di lavorare bene con il dorsale.';
+const EX=[
+{id:'lat',name:'Lat machine',fix:'Prima le scapole giù, poi tiri',tags:['Schiena','Dorsale','12 dicembre 2026'],
+ key:'Prima abbassi le spalle a braccia tese, poi tiri i gomiti verso i fianchi.',
+ quotes:[[BOBO_LAT,'Commento al video di schiena']],
+ kind:'back',pu:false,T:7.2,steps:[[0.5,'Partenza'],[1.95,'Scapole giù'],[3.7,'Tirata'],[4.9,'Ritorno']],
+ views:[['dietro','Da dietro','0 0 300 290',(s,u)=>backView(s,false,false,u)],['lato','Di lato','0 0 300 330',(s,u)=>sideView(s,false,u)],['fronte','Di fronte','0 0 300 290',(s,u)=>backView(s,false,true,u)]],
+ cg:['Partenza: braccia tese, spalle tirate su dal peso','Prima abbassi le spalle, gomiti ancora dritti','Poi tiri, con le spalle che restano giù','Fermo 1 secondo: dorsale acceso','Risali controllato','Solo alla fine le scapole risalgono'],
+ cb:['Partenza: braccia tese','Tiri subito con le braccia e le spalle salgono','Collo sparito: lavorano trapezio e braccia','Risali'],
+ drill:['Solo il movimento delle scapole','Spalle giù, braccia tese: la sbarra scende di poco','Spalle su, sempre a braccia tese'],
+ realTxt:['Vista da dietro, seduto alla lat machine, a fine tirata.','Spalle tirate su verso le orecchie, collo corto, trapezio gonfio, scapole alte e aperte. Il dorsale resta piatto.','Spalle basse e lontane dalle orecchie, collo lungo, scapole giù e vicine alla colonna. Il dorsale si allarga e lavora.'],
+ cues:['Braccia tese in alto: il peso ti tira le spalle verso le orecchie. È la partenza.','<b>Senza piegare i gomiti</b>, spingi le spalle giù e lontano dalle orecchie, come per infilare le scapole nelle tasche dietro dei pantaloni. La sbarra scende di 3-5 cm.','<b>Solo ora tiri</b>: porta i gomiti verso i fianchi, non la sbarra verso il petto. Le spalle restano giù per tutta la tirata.','Fermo 1 secondo in basso, risali controllato. Le scapole risalgono solo alla fine, a braccia tese.'],
+ test:'Se durante la tirata le spalle <b>salgono</b> e il collo sparisce, sei sulla versione rossa. Se il collo resta lungo dall\'inizio alla fine, sei sulla verde.',
+ learn:'Peso leggero, braccia sempre tese, fai solo il punto 2 (spalle giù, poi su) per 10 volte. Si chiama <i>scapular pulldown</i>: premi "Solo il movimento delle scapole".'},
+{id:'trazioni',name:'Trazioni',fix:'Prima le scapole giù, poi ti tiri su',tags:['Schiena','Dorsale','12 dicembre 2026'],
+ key:'Da appeso, prima abbassi spalle e scapole, poi ti tiri su.',
+ quotes:[['Nelle trazioni prima devi abbassare le spalle e le scapole, poi devi tirarti su.','Risposta alla tua domanda'],[BOBO_LAT,'Commento al video di schiena']],
+ kind:'back',pu:true,T:7.2,steps:[[0.5,'Partenza'],[1.95,'Scapole giù'],[3.7,'Salita'],[4.9,'Discesa']],
+ views:[['dietro','Da dietro','0 -70 300 470',(s,u)=>backView(s,true,false,u)],['lato','Di lato','0 -40 300 470',(s,u)=>sideView(s,true,u)],['fronte','Di fronte','0 -70 300 470',(s,u)=>backView(s,true,true,u)]],
+ cg:['Partenza: appeso, spalle vicino alle orecchie','Prima abbassi le spalle: il corpo sale un po\', gomiti dritti','Poi tiri: gomiti verso i fianchi, spalle sempre giù','In cima: collo lungo, dorsale acceso','Scendi controllato','Solo alla fine le spalle risalgono'],
+ cb:['Partenza: appeso','Tiri subito con le braccia e le spalle salgono','In cima il collo è sparito: lavorano trapezio e braccia','Scendi'],
+ drill:['Solo il movimento delle scapole','Spalle giù, braccia tese: il corpo sale di qualche cm','Spalle su, sempre a braccia tese'],
+ realTxt:['Vista da dietro, appeso alla sbarra, in cima alla trazione.','Spalle tirate su verso le orecchie, collo corto, trapezio gonfio, scapole alte e aperte. Il dorsale resta piatto.','Spalle basse e lontane dalle orecchie, collo lungo, scapole giù e vicine alla colonna. Il dorsale si allarga e lavora.'],
+ cues:['Appeso a braccia tese: le spalle sono vicino alle orecchie. È la partenza.','<b>Senza piegare i gomiti</b>, spingi le spalle giù e lontano dalle orecchie: il corpo sale di qualche centimetro e il collo si allunga.','<b>Solo ora tiri</b>: porta i gomiti verso i fianchi e il petto verso la sbarra. Le spalle restano giù per tutta la salita.','Scendi controllato fino a braccia tese. Le spalle risalgono solo alla fine.'],
+ test:'Se mentre sali le spalle <b>salgono</b> verso le orecchie e il collo sparisce, sei sulla versione rossa. Se il collo resta lungo fino in cima, sei sulla verde.',
+ learn:'Appeso, braccia sempre tese, fai solo il punto 2 (spalle giù, poi su) per 8-10 volte: <i>scapular pull-up</i>. Se è troppo duro tieni i piedi su una panca.'},
+{id:'rematore',name:'Rematore a un braccio al cavo',fix:'Mano all\'altezza del cavo, gomito indietro sulla stessa linea',tags:['Schiena','Dorsale','Braccio destro','12 dicembre 2026'],
+ key:'Busto dritto, la mano resta all\'altezza del cavo e il gomito va indietro, oltre la schiena, lungo la stessa linea.',
+ quotes:[['Questo è ciò che intendo con il pulley, in verde ciò che dovresti fare.','Risposta con il fotogramma del tuo video'],['Nel rematore braccio singolo al pulley non sei in linea con il cavo, con la mano e con il gomito, sei un bel po\' fuori traiettoria.','Commento al video di schiena']],
+ photo:{src:'img/pulley-bobo.jpg',caption:'Il fotogramma del tuo video con i segni di Bobo'},
+ kind:'row',T:6,steps:[[0.4,'Partenza'],[1.6,'A metà'],[2.8,'Fine tirata']],
+ views:[['lato','Di lato','0 0 330 300',(p,u,b)=>rowSide(p,b,u)],['alto','Dall\'alto','0 0 300 350',(p,u,b)=>rowTop(p,b,u)]],
+ cg:['Partenza: braccio teso, cavo dritto','Il gomito va indietro sulla linea del cavo','Fine: gomito dietro la schiena, mano all\'altezza del cavo','Torna avanti controllato'],
+ cb:['Partenza','La mano sale verso il petto','Gomito basso e davanti al corpo: cavo storto','Torni avanti'],
+ realTxt:['Vista dall\'alto, seduto al cavo, a fine tirata.','Busto spostato rispetto al cavo, cavo storto, gomito che si apre di lato. Lavorano di più spalla e braccio.','Spalla del braccio che tira davanti al cavo, cavo dritto, gomito dietro la mano sulla stessa linea. Lavora il dorsale.'],
+ cues:['<b>Busto dritto</b> per tutta la ripetizione: è la linea verde verticale di Bobo. Non ti inclini indietro.','<b>La mano resta all\'altezza del cavo</b>: non la porti su verso il petto.','Tira portando <b>il gomito indietro, oltre la schiena</b>, lungo la linea del cavo (la linea verde orizzontale).','Avambraccio in linea con il cavo e polso dritto. Torna avanti controllato. Visto dall\'alto: la spalla del braccio che tira sta davanti al cavo.'],
+ test:'Guardati di lato: se a fine tirata il gomito è ancora davanti al busto e la mano è al petto, sei sulla versione rossa.',
+ learn:'Non è nella scheda nuova, ma vale per ogni tirata al cavo a un braccio.'}
+];
+
+/* ---------- pagine ---------- */
+const app=$('#app');
+let cur=null,anim=null;
+function home(){
+  document.body.classList.remove('ex');$('#bart').textContent='Le mie correzioni';document.title='Le mie correzioni';
+  app.innerHTML=`<section class="home wrap"><h1>Le mie correzioni</h1><p class="lead">Le correzioni di Bobo, esercizio per esercizio. Apri una scheda per vedere cosa sbagli e come correggerti, da più angolazioni.</p>
+  <div class="note"><b>Nota di Bobo</b><span>Sul cedimento ci lavoreremo: prima esecuzioni pulite che senti tue, poi il resto.</span></div>
+  <div class="list">${EX.map(e=>`<a class="card" href="#${e.id}"><div class="th">${thumb(e)}</div><div><h2>${e.name}</h2><p>${e.fix}</p><small>${e.tags.filter(t=>/2026/.test(t))[0]} · ${e.views.length} angolazioni</small></div></a>`).join('')}</div>
+  <div class="legend"><span style="--c:var(--good)">muscolo che deve lavorare</span><span style="--c:var(--bad)">muscolo che lavora al posto suo</span><span style="--c:var(--scap)">scapole e gomito</span></div></section>`;
+  window.scrollTo(0,0);
+}
+function thumb(e){
+  const v=e.views[0];
+  if(e.kind==='row')return `<svg viewBox="${v[2]}">${v[3](1,'th'+e.id,false)}</svg>`;
+  const s=tlBack(3.7).g;return `<svg viewBox="${v[2]}">${v[3](s,'th'+e.id)}</svg>`;
+}
+function page(e){
+  document.body.classList.add('ex');$('#bart').textContent=e.name;document.title=e.name+' · Le mie correzioni';
+  const i=EX.indexOf(e),prev=EX[i-1],next=EX[i+1];
+  app.innerHTML=`<article class="wrap">
+  <header class="hero"><h1>${e.name}</h1><p class="fix">${e.fix}</p><div class="chips">${e.tags.map(t=>`<span>${t}</span>`).join('')}</div></header>
+  <section class="sec"><h2>Il punto chiave</h2><div class="box"><p class="key">${e.key}</p><ul class="quotes">${e.quotes.map(q=>`<li>"${q[0]}"<small>Bobo · ${q[1]}</small></li>`).join('')}</ul></div></section>
+  ${e.photo?`<section class="sec"><h2>Il tuo video, corretto da Bobo</h2><div class="box photo"><img src="${e.photo.src}" alt="${e.photo.caption}" onerror="this.closest('section').remove()"><div><p style="margin:0 0 10px">${e.photo.caption}.</p><ul><li><span class="r">In rosso</span>: come tiri ora. Il gomito resta basso e davanti al corpo e la mano sale verso il petto.</li><li><span class="g">In verde</span>: come dovresti tirare. Busto dritto (linea verticale) e la mano che resta all'altezza del cavo, con il gomito che va indietro lungo la linea orizzontale.</li></ul></div></div></section>`:''}
+  <section class="sec"><h2>Come lo fai e come va fatto <em>${e.views.length} angolazioni</em></h2>
+   <div class="tabs" id="tabs">${e.views.map((v,j)=>`<button data-v="${j}" aria-pressed="${j===0}">${v[1]}</button>`).join('')}</div>
+   <div class="steps" id="steps"><button data-s="-1" aria-pressed="true">Animazione</button>${e.steps.map((s,j)=>`<button data-s="${j}" aria-pressed="false">${s[1]}</button>`).join('')}</div>
+   <div class="stage" id="stage">
+    <div class="pane bad"><h3>Come lo fai ora</h3><p class="cap" id="cb"></p><p class="feel" id="fb"></p><svg id="sb" viewBox="${e.views[0][2]}"></svg><div class="bars" id="mb"></div></div>
+    <div class="pane good"><h3>Come va fatto</h3><p class="cap" id="cg"></p><p class="feel" id="fg"></p><svg id="sg" viewBox="${e.views[0][2]}"></svg><div class="bars" id="mg"></div></div>
+   </div>
+   <div class="ctrl"><button id="play">Pausa</button><button id="slow" aria-pressed="false">Rallenta</button>${e.drill?`<button id="drill" aria-pressed="false">${e.drill[0]}</button>`:''}</div>
+  </section>
+  <section class="sec"><h2>Com'è il corpo nella realtà</h2><p style="color:var(--mute);margin:-4px 0 12px">${e.realTxt[0]} Lo stesso istante nei due modi.</p>
+   <div class="pair"><div class="pane bad"><h3>Come sei ora</h3><svg viewBox="${e.kind==='row'?'0 0 300 330':'0 0 300 280'}">${e.kind==='row'?humanTop('rb'+e.id,true):human('rb'+e.id,true,e.pu)}</svg><p>${e.realTxt[1]}</p></div>
+   <div class="pane good"><h3>Come dovresti essere</h3><svg viewBox="${e.kind==='row'?'0 0 300 330':'0 0 300 280'}">${e.kind==='row'?humanTop('rg'+e.id,false):human('rg'+e.id,false,e.pu)}</svg><p>${e.realTxt[2]}</p></div></div>
+  </section>
+  <section class="sec"><h2>Come correggerti in palestra</h2><div class="cues"><div class="box"><ol>${e.cues.map(c=>`<li><span>${c}</span></li>`).join('')}</ol></div>
+   <div class="side"><div class="box"><h3>Il test</h3><p>${e.test}</p></div><div class="box${e.kind==='row'?' ask':''}"><h3>${e.kind==='row'?'Da sapere':'Per impararlo'}</h3><p>${e.learn}</p></div></div></div></section>
+  <nav class="next">${prev?`<a href="#${prev.id}">‹ Precedente<b>${prev.name}</b></a>`:'<span></span>'}${next?`<a class="r" href="#${next.id}">Successivo ›<b>${next.name}</b></a>`:'<a class="r" href="#">Torna a<b>Tutte le correzioni</b></a>'}</nav>
+  </article>`;
+  window.scrollTo(0,0);
+  start(e);
+}
+
+/* ---------- animazione ---------- */
+function start(e){
+  const st={e,t:0,play:true,slow:false,drill:false,step:-1,view:0};
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){st.play=false;st.step=e.steps.length-1;st.t=e.steps[st.step][0];}
+  const bars=(rows)=>rows.map(([l,v,c])=>`<div>${l}<span><i style="width:${Math.round(Math.max(0,Math.min(1,v))*100)}%;background:${c}"></i></span></div>`).join('');
+  function draw(){
+    const v=e.views[st.view],t=st.t%e.T;
+    let G,B,cg,cb,fg='',fb='',mg,mb;
+    if(e.kind==='row'){
+      const r=tlRow(t);G=v[3](r.p,'ug',false);B=v[3](r.p,'ub',true);cg=e.cg[r.i];cb=e.cb[r.i];
+      if(r.p>0.1){fg='<b>Senti:</b> in mezzo alla schiena e il dorsale';fb='<b>Senti:</b> bicipite e spalla davanti';}
+      mg=[['Dorsale',.15+.8*r.p,C.good],['Braccio e spalla',.1+.15*r.p,C.bad]];mb=[['Dorsale',.12+.25*r.p,C.good],['Braccio e spalla',.2+.7*r.p,C.bad]];
+    }else{
+      const s=tlBack(t);let g=s.g;
+      if(st.drill){g=tlDrill(st.t);cg=g.dir?e.drill[1]:e.drill[2];}else cg=e.cg[s.gi];
+      cb=e.cb[s.bi];G=v[3](g,'ug');B=v[3](s.b,'ub');
+      fg=st.drill||t>=1&&t<5.6?'<b>Senti:</b> i lati della schiena, sotto le ascelle':'<b>Senti:</b> l\'allungamento sotto le ascelle';
+      fb=t>=1&&t<5.6?'<b>Senti:</b> collo, spalle e braccia':'';
+      mg=[['Dorsale',g.lat,C.good],['Trapezio e braccia',Math.max(g.trap,g.arm),C.bad]];mb=[['Dorsale',s.b.lat,C.good],['Trapezio e braccia',Math.max(s.b.trap,s.b.arm),C.bad]];
+    }
+    $('#sg').innerHTML=G;$('#sb').innerHTML=B;$('#cg').textContent=cg;$('#cb').textContent=cb;$('#fg').innerHTML=fg;$('#fb').innerHTML=fb;$('#mg').innerHTML=bars(mg);$('#mb').innerHTML=bars(mb);
+  }
+  function sync(){
+    $('#play').textContent=st.play?'Pausa':'Play';$('#slow').setAttribute('aria-pressed',String(st.slow));
+    if($('#drill'))$('#drill').setAttribute('aria-pressed',String(st.drill));
+    for(const b of $('#steps').children)b.setAttribute('aria-pressed',String(+b.dataset.s===st.step));
+    for(const b of $('#tabs').children)b.setAttribute('aria-pressed',String(+b.dataset.v===st.view));
+    $('#stage').classList.toggle('paused',!st.play&&st.step<0);
+  }
+  $('#tabs').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;st.view=+b.dataset.v;const vb=e.views[st.view][2];$('#sg').setAttribute('viewBox',vb);$('#sb').setAttribute('viewBox',vb);sync();draw();};
+  $('#steps').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;st.step=+b.dataset.s;st.drill=false;if(st.step<0)st.play=true;else{st.play=false;st.t=e.steps[st.step][0];}sync();draw();};
+  $('#stage').onclick=()=>{st.play=!st.play;if(st.play)st.step=-1;sync();draw();};
+  $('#play').onclick=()=>{st.play=!st.play;if(st.play)st.step=-1;sync();draw();};
+  $('#slow').onclick=()=>{st.slow=!st.slow;sync();};
+  if($('#drill'))$('#drill').onclick=()=>{st.drill=!st.drill;st.t=0;st.play=true;st.step=-1;sync();draw();};
+  sync();draw();
+  anim={st,draw};
+}
+let last=0,acc=0;
+function frame(ts){
+  const dt=last?Math.min(0.1,(ts-last)/1000):0;last=ts;
+  if(anim&&anim.st.play&&document.body.classList.contains('ex')){anim.st.t+=dt*(anim.st.slow?0.4:1);acc+=dt;if(acc>=1/30){acc=0;anim.draw();}}
+  requestAnimationFrame(frame);
+}
+function route(){const id=location.hash.slice(1),e=EX.find(x=>x.id===id);anim=null;if(e)page(e);else home();}
+window.addEventListener('hashchange',route);
+route();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
