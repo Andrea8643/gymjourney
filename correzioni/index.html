@@ -112,6 +112,13 @@ body.ex .bar a.back{display:block}
 .next a b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
 .next a.r{text-align:right}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:13.5px;padding:16px 0 28px}
+html:has(body.embed),body.embed{background:transparent}
+body.embed .bar{position:static;background:transparent;border:0;backdrop-filter:none}
+body.embed .bar .wrap{padding:0}
+body.embed .wrap{padding-left:0;padding-right:0}
+body.embed:not(.ex) .bar{display:none}
+body.embed .home h1,body.embed .home .lead{display:none}
+body.embed .note{margin-top:0}
 </style>
 
 <footer class="wrap">Animazioni e disegni schematici fatti per spiegare le correzioni di Bobo (La Bobcaverna). Per il tuo caso decide lui guardando i video.</footer>
@@ -370,6 +377,8 @@ const EX=[
 ];
 
 /* ---------- pagine ---------- */
+const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==window;
+if(EMB){document.body.classList.add('embed');const send=()=>{try{parent.postMessage({gjCorr:'h',h:document.documentElement.scrollHeight},location.origin)}catch(e){}};new ResizeObserver(send).observe(document.body);addEventListener('load',send);setTimeout(send,300);}
 const app=$('#app');
 let cur=null,anim=null;
 function home(){
@@ -458,7 +467,7 @@ function frame(ts){
   if(anim&&anim.st.play&&document.body.classList.contains('ex')){anim.st.t+=dt*(anim.st.slow?0.4:1);acc+=dt;if(acc>=1/30){acc=0;anim.draw();}}
   requestAnimationFrame(frame);
 }
-function route(){const id=location.hash.slice(1),e=EX.find(x=>x.id===id);anim=null;if(e)page(e);else home();}
+function route(){const id=location.hash.slice(1),e=EX.find(x=>x.id===id);anim=null;if(e)page(e);else home();if(EMB){try{parent.postMessage({gjCorr:'nav'},location.origin)}catch(er){}}}
 window.addEventListener('hashchange',route);
 route();requestAnimationFrame(frame);
 }
