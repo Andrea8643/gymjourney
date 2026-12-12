@@ -111,6 +111,25 @@ body.embed .top{display:none}
 .nav a b{display:block;color:#fff;font:700 15px var(--fd);margin-top:2px}
 .nav a.r{text-align:right}
 .foot{color:var(--ink3);font-size:11.5px;text-align:center;margin-top:18px}
+@media(max-width:679px){
+ .panel.cmp{padding:14px 10px}
+ .panel.cmp .ph{padding:0 4px}
+ .panel.cmp .ctrls{padding:0 2px}
+ .stage,.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+ .stage .card,.pair .card{padding:10px 7px 10px;border-radius:16px}
+ .card .lab{font-size:11.5px}
+ .card .cap{font-size:12.5px;line-height:1.3;min-height:4em;margin-top:4px}
+ .card .feel{font-size:11px;line-height:1.3;min-height:2.7em}
+ .card svg{margin:2px auto;max-height:none;overflow:visible}
+ .steps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}
+ .steps::-webkit-scrollbar{display:none}
+ .steps button{flex:none}
+ .bars{grid-template-columns:1fr;gap:5px;font-size:10.5px}
+ .pair p{font-size:12px;line-height:1.4}
+ .act{display:grid;grid-template-columns:1fr 1fr}
+ .act #drill{grid-column:1/-1}
+ .stage::after{top:auto;bottom:8px;font-size:11px}
+}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -312,7 +331,7 @@ function humanTop(id,w){
   <ellipse cx="${cx}" cy="232" rx="20" ry="22" fill="${SK.h}"/><ellipse cx="${cx}" cy="214" rx="6" ry="4" fill="${SK.s}"/>
   <circle cx="${H[0]}" cy="${H[1]}" r="5" fill="${cc}"/><circle cx="${E[0]}" cy="${E[1]}" r="6" fill="${C.scap}"/>
   <text x="14" y="74" fill="${cc}" font-size="15" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,Figtree,Segoe UI,sans-serif">${w?'cavo storto '+ang+'°':'cavo dritto'}</text>
-  <text x="${w?184:166}" y="${w?318:312}" fill="${C.scap}" font-size="15" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,Figtree,Segoe UI,sans-serif" text-anchor="${w?'end':'start'}">${w?'gomito aperto':'gomito in linea'}</text>
+  <text x="${w?184:292}" y="${w?318:312}" fill="${C.scap}" font-size="15" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,Figtree,Segoe UI,sans-serif" text-anchor="end">${w?'gomito aperto':'gomito in linea'}</text>
   <text x="292" y="${w?196:200}" text-anchor="end" fill="${w?C.bad:C.good}" font-size="14" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Figtree,Segoe UI,sans-serif">${w?'spalla e braccio':'dorsale'}</text>`;
 }
 
@@ -369,6 +388,8 @@ const EX=[
 ];
 
 /* ---------- pagine ---------- */
+const MOB=matchMedia('(max-width:679px)');
+const fit=svg=>MOB.matches?svg.replace(/font-size="(\d+(?:\.\d+)?)"/g,(m,n)=>`font-size="${Math.round(n*1.35)}"`):svg;
 const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==window;
 if(EMB){document.body.classList.add('embed');const send=()=>{try{parent.postMessage({gjCorr:'h',h:document.documentElement.scrollHeight},location.origin)}catch(e){}};new ResizeObserver(send).observe(document.body);addEventListener('load',send);setTimeout(send,300);}
 const app=$('#app');
@@ -397,7 +418,7 @@ function page(e){
   <header class="exh"><a class="pill" href="#" style="align-self:flex-start">‹ Tutte le correzioni</a><h2>${e.name}</h2><p class="fix">${e.fix}</p><div class="chips">${e.tags.map(t=>`<span>${t}</span>`).join('')}</div></header>
   <section class="panel"><div class="ph"><h2>Il punto chiave</h2></div><p class="key">${e.key}</p><ul class="quotes">${e.quotes.map(q=>`<li>"${q[0]}"<small>Bobo · ${q[1]}</small></li>`).join('')}</ul></section>
   ${e.photo?`<section class="panel"><div class="ph"><h2>Il fotogramma corretto dal coach</h2></div><div class="photo"><img src="${e.photo.src}" alt="Fotogramma di ${e.name.toLowerCase()} con i segni del coach: in rosso l'errore, in verde il movimento giusto" loading="lazy" onerror="this.closest('section').remove()"><div class="lg"><div class="r"><b>IN ROSSO · ERRORE</b>${e.photo.bad}</div><div class="g"><b>IN VERDE · CORRETTO</b>${e.photo.good}</div></div></div></section>`:''}
-  <section class="panel"><div class="ph"><h2>Sbagliato e corretto</h2><span class="hint opt">Tocca per mettere in pausa</span></div>
+  <section class="panel cmp"><div class="ph"><h2>Sbagliato e corretto</h2><span class="hint opt">Tocca per mettere in pausa</span></div>
    <div class="ctrls"><div class="seg" id="tabs">${e.views.map((v,j)=>`<button data-v="${j}" aria-pressed="${j===0}">${v[1]}</button>`).join('')}</div>
    <div class="steps" id="steps"><button data-s="-1" aria-pressed="true">Animazione</button>${e.steps.map((s,j)=>`<button data-s="${j}" aria-pressed="false">${s[1]}</button>`).join('')}</div></div>
    <div class="stage" id="stage">
@@ -406,9 +427,9 @@ function page(e){
    </div>
    <div class="act"><button id="play">Pausa</button><button id="slow" aria-pressed="false">Rallenta</button>${e.drill?`<button id="drill" aria-pressed="false">${e.drill[0]}</button>`:''}</div>
   </section>
-  <section class="panel"><div class="ph"><h2>Il corpo nella realtà</h2></div><p class="muted" style="margin:-6px 0 12px">${e.realTxt[0]} Lo stesso istante nei due modi.</p>
-   <div class="pair"><div class="card bad"><span class="lab">Così no</span><svg viewBox="${vb}">${row?humanTop('rb'+e.id,true):human('rb'+e.id,true,e.pu)}</svg><p>${e.realTxt[1]}</p></div>
-   <div class="card good"><span class="lab">Così sì</span><svg viewBox="${vb}">${row?humanTop('rg'+e.id,false):human('rg'+e.id,false,e.pu)}</svg><p>${e.realTxt[2]}</p></div></div>
+  <section class="panel cmp"><div class="ph"><h2>Il corpo nella realtà</h2></div><p class="muted" style="margin:-6px 0 12px">${e.realTxt[0]} Lo stesso istante nei due modi.</p>
+   <div class="pair"><div class="card bad"><span class="lab">Così no</span><svg viewBox="${vb}">${fit(row?humanTop('rb'+e.id,true):human('rb'+e.id,true,e.pu))}</svg><p>${e.realTxt[1]}</p></div>
+   <div class="card good"><span class="lab">Così sì</span><svg viewBox="${vb}">${fit(row?humanTop('rg'+e.id,false):human('rg'+e.id,false,e.pu))}</svg><p>${e.realTxt[2]}</p></div></div>
   </section>
   <section class="panel"><div class="ph"><h2>Come correggerti in palestra</h2></div><ol class="steps-list">${e.cues.map(c=>`<li><span>${c}</span></li>`).join('')}</ol>
    <div class="two"><div><h3>Il test</h3>${e.test}</div><div><h3>${row?'Da sapere':'Per impararlo'}</h3>${e.learn}</div></div></section>
@@ -438,7 +459,7 @@ function start(e){
       fb=t>=1&&t<5.6?'<b>Senti:</b> collo, spalle e braccia':'';
       mg=[['Dorsale',g.lat,C.good],['Trapezio e braccia',Math.max(g.trap,g.arm),C.bad]];mb=[['Dorsale',s.b.lat,C.good],['Trapezio e braccia',Math.max(s.b.trap,s.b.arm),C.bad]];
     }
-    $('#sg').innerHTML=G;$('#sb').innerHTML=B;$('#cg').textContent=cg;$('#cb').textContent=cb;$('#fg').innerHTML=fg;$('#fb').innerHTML=fb;$('#mg').innerHTML=bars(mg);$('#mb').innerHTML=bars(mb);
+    $('#sg').innerHTML=fit(G);$('#sb').innerHTML=fit(B);$('#cg').textContent=cg;$('#cb').textContent=cb;$('#fg').innerHTML=fg;$('#fb').innerHTML=fb;$('#mg').innerHTML=bars(mg);$('#mb').innerHTML=bars(mb);
   }
   function sync(){
     $('#play').textContent=st.play?'Pausa':'Play';$('#slow').setAttribute('aria-pressed',String(st.slow));
@@ -456,10 +477,11 @@ function start(e){
   sync();draw();
   anim={st,draw};
 }
+const BASE=0.6,SLOW=0.3; /* velocità animazioni: di base più lente, Rallenta dimezza */
 let last=0,acc=0;
 function frame(ts){
   const dt=last?Math.min(0.1,(ts-last)/1000):0;last=ts;
-  if(anim&&anim.st.play&&document.body.classList.contains('ex')){anim.st.t+=dt*(anim.st.slow?0.4:1);acc+=dt;if(acc>=1/30){acc=0;anim.draw();}}
+  if(anim&&anim.st.play&&document.body.classList.contains('ex')){anim.st.t+=dt*(anim.st.slow?SLOW:BASE);acc+=dt;if(acc>=1/30){acc=0;anim.draw();}}
   requestAnimationFrame(frame);
 }
 function route(){const id=location.hash.slice(1),e=EX.find(x=>x.id===id);anim=null;if(e)page(e);else home();if(EMB){try{parent.postMessage({gjCorr:'nav'},location.origin)}catch(er){}}}
