@@ -3,125 +3,117 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1114">
-<title>Le mie correzioni</title>
+<meta name="theme-color" content="#000000">
+<title>Correzioni · GymJourney</title>
 <link rel="icon" href="../favicon-32.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0f1114;--s1:#171a1f;--s2:#1f232a;--ink:#f3f4f6;--mute:#9aa1ab;--line:#2f353e;--body:#2a3038;--limb:#5b6573;--metal:#cfd4db;--good:#2ee6a6;--bad:#ff5d5d;--scap:#ffd166}
+:root{color-scheme:dark;--f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Figtree","Segoe UI",system-ui,sans-serif;--fd:-apple-system,BlinkMacSystemFont,"SF Pro Display","Figtree","Segoe UI",system-ui,sans-serif;
+--bg:#000;--s1:#1C1C1E;--s2:#2C2C2E;--s3:#3A3A3C;--ink:#fff;--ink2:#AEAEB2;--ink3:#8E8E93;--line:#2C2C2E;--good:#30D158;--bad:#FF453A;--scap:#FFD60A;--area:#30D158}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:70px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
-h1,h2,h3,h4{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;margin:0}
-a{color:inherit}
-.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
-button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
-button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-button:focus-visible,a:focus-visible{outline:3px solid var(--scap);outline-offset:2px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--f);-webkit-font-smoothing:antialiased;overflow-x:clip}
+html:has(body.embed),body.embed{background:transparent}
+h1,h2,h3{font-family:var(--fd);margin:0;letter-spacing:-.015em;line-height:1.15}
+a{color:inherit;text-decoration:none}
+button{font:600 12.5px var(--f);color:#C7C7CC;background:transparent;border:0;border-radius:999px;min-height:40px;padding:8px 12px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid var(--area);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:12px 16px 28px}
+body.embed .wrap{padding:14px 0 8px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-
 <style>
-.bar{position:sticky;top:0;z-index:10;background:rgba(15,17,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
-.bar .wrap{display:flex;align-items:center;gap:12px;min-height:56px}
-.bar a.back{display:none;text-decoration:none;font-weight:600;font-size:15px;color:var(--mute);padding:10px 0}
-.bar b{font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.2px}
-body.ex .bar a.back{display:block}
-</style>
-<div class="bar"><div class="wrap"><a class="back" href="#">‹ Tutte</a><b id="bart">Le mie correzioni</b></div></div>
-
-<main id="app"><div class="wrap" style="padding:40px 16px;color:var(--mute)">Caricamento…</div></main>
-
-<style>
-/* home */
-.home h1{font-size:clamp(44px,9vw,72px);font-weight:800;margin:28px 0 8px}
-.home .lead{color:var(--mute);font-size:17px;max-width:60ch;margin:0}
-.note{margin:18px 0 0;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.note b{color:var(--scap);display:block;margin-bottom:2px}
-.list{display:grid;gap:14px;margin:22px 0 40px}
-@media(min-width:760px){.list{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.card{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center;text-decoration:none;background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:12px}
-@media(min-width:760px){.card{grid-template-columns:1fr;padding:14px}}
-.card:hover{border-color:var(--good)}
-.card .th{background:var(--s2);border-radius:14px;aspect-ratio:1/1;display:grid;place-items:center;overflow:hidden}
-.card .th svg{width:100%;height:100%}
-.card h2{font-size:30px;font-weight:800}
-.card p{margin:4px 0 0;color:var(--good);font-weight:600;font-size:15px;line-height:1.35}
-.card small{display:block;color:var(--mute);margin-top:6px;font-size:13px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin-top:14px}
-.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.panel{background:radial-gradient(at 0 0,rgba(48,209,88,.07),transparent 65%),var(--s1);border:.8px solid rgba(48,209,88,.14);border-radius:25px;padding:22px;margin-top:14px}
+@media(max-width:560px){.panel{padding:16px;border-radius:22px}}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.ph h2{font-size:20.8px;font-weight:700}
+.ph .hint{color:var(--ink3);font-size:12.5px}
+@media(max-width:560px){.ph .hint.opt{display:none}}
+.muted{color:var(--ink3)}
+.seg{display:flex;gap:3px;padding:4px;background:var(--s1);border:.8px solid rgba(255,255,255,.08);border-radius:999px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1 0 auto}
+.seg button[aria-pressed=true]{background:#F2F2F7;color:#141216;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{background:var(--s2);color:var(--ink2);border-radius:999px;font-size:11px;font-weight:600;padding:5px 10px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--s2);color:#fff;border-radius:999px;font-weight:600;font-size:13px;padding:9px 14px}
+/* intestazione (solo fuori dall'app) */
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 0 4px}
+.top small{display:block;color:var(--ink3);font-size:11px;font-weight:700;letter-spacing:.06em}
+.top h1{font-size:34px;font-weight:800;letter-spacing:-.03em}
+body.embed .top{display:none}
+/* elenco */
+.coach{display:flex;gap:12px;align-items:flex-start}
+.coach i{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,214,10,.14);color:var(--scap);display:grid;place-items:center;font:800 15px var(--fd);font-style:normal}
+.coach b{display:block;font-size:13px;color:var(--scap)}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--s2);border-radius:20px;padding:10px 14px 10px 10px}
+.row:hover{background:#333336}
+.row .th{width:92px;height:92px;border-radius:16px;background:var(--s1);overflow:hidden}
+.row .th svg{width:100%;height:100%}
+.row h3{font-size:17px;font-weight:700}
+.row p{margin:3px 0 0;color:var(--good);font-weight:600;font-size:13px;line-height:1.35}
+.row small{display:block;margin-top:4px;color:var(--ink3);font-size:11.5px}
+.row .go{color:var(--ink3);font-size:22px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--ink3);font-size:12px;margin-top:14px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--c)}
 /* pagina esercizio */
-.hero{padding:22px 0 6px}
-.hero h1{font-size:clamp(46px,10vw,80px);font-weight:800}
-.hero .fix{font-size:clamp(19px,3vw,24px);font-weight:700;color:var(--good);margin:8px 0 0;line-height:1.3}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.chips span{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
-.sec{margin-top:26px}
-.sec>h2{font-size:28px;font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:10px}
-.sec>h2 em{font-style:normal;font-family:Inter,sans-serif;font-size:13px;font-weight:600;color:var(--mute);background:var(--s2);border-radius:999px;padding:3px 10px}
-.box{background:var(--s1);border:1px solid var(--line);border-radius:20px;padding:16px}
-.key{font:700 clamp(24px,4.4vw,32px)/1.15 "Barlow Condensed",sans-serif;margin:0}
-.quotes{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:10px}
-.quotes li{background:var(--s2);border-radius:14px;padding:12px 14px;font-size:15.5px}
-.quotes li small{display:block;color:var(--mute);font-size:12.5px;margin-top:4px}
+.exh{display:flex;flex-direction:column;gap:8px;padding-top:4px}
+.exh h2{font-size:clamp(28px,6vw,40px);font-weight:800;letter-spacing:-.03em}
+.exh .fix{margin:0;color:var(--good);font-size:15px;font-weight:700;line-height:1.35}
+.key{font:700 clamp(19px,3.6vw,24px)/1.25 var(--fd);margin:0;letter-spacing:-.01em}
+.quotes{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.quotes li{background:var(--s2);border-radius:16px;padding:12px 14px;font-size:14px}
+.quotes li small{display:block;color:var(--ink3);font-size:11.5px;margin-top:4px}
 .photo{display:grid;gap:14px}
-@media(min-width:760px){.photo{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
-.photo img{width:100%;border-radius:16px;display:block}
-.photo ul{margin:0;padding-left:20px}.photo li{margin-bottom:8px}
-.photo .r{color:var(--bad);font-weight:700}.photo .g{color:var(--good);font-weight:700}
-/* viewer */
-.tabs{display:flex;gap:6px;background:var(--s2);border-radius:14px;padding:4px;margin-bottom:12px;overflow-x:auto}
-.tabs button{flex:1 0 auto;border:0;background:transparent;min-height:40px}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.steps button{min-height:38px;font-size:14px;padding:0 12px}
-.stage{display:grid;gap:12px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
-@media(min-width:700px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.stage::after{content:"In pausa · tocca per ripartire";position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(15,17,20,.94);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:600 13px Inter,sans-serif;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;z-index:2}
+@media(min-width:720px){.photo{grid-template-columns:minmax(0,5fr) minmax(0,4fr);align-items:center}}
+.photo img{width:100%;max-height:72vh;object-fit:contain;border-radius:18px;display:block;background:#000}
+.photo .lg{display:grid;gap:10px}
+.photo .lg div{background:var(--s2);border-radius:16px;padding:12px 14px;font-size:14px}
+.photo .lg b{display:block;font-size:12px;letter-spacing:.02em;margin-bottom:2px}
+.photo .r b{color:var(--bad)}.photo .g b{color:var(--good)}
+.ctrls{display:grid;gap:8px;margin-bottom:12px}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.steps button{background:var(--s2);min-height:34px;padding:6px 12px;font-size:12px}
+.steps button[aria-pressed=true]{background:#F2F2F7;color:#141216}
+.stage{display:grid;gap:10px;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+@media(min-width:680px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.stage::after{content:"In pausa · tocca per ripartire";position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(28,28,30,.95);border:.8px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;font:600 12px var(--f);pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;z-index:2}
 .stage.paused::after{opacity:1}
-.pane{background:var(--s2);border-radius:18px;padding:12px;border:3px solid}
-.pane.bad{border-color:var(--bad)}.pane.good{border-color:var(--good)}
-.pane h3{font-size:24px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline}
-.pane.bad h3{color:var(--bad)}.pane.good h3{color:var(--good)}
-.pane .cap{font-weight:700;font-size:16.5px;line-height:1.3;min-height:2.6em;margin:6px 0 2px}
-.pane .feel{font-size:14px;color:var(--mute);margin:0;min-height:1.5em}.pane .feel b{color:var(--ink)}
-.pane svg{display:block;width:100%;height:auto;max-height:62vh;margin:4px auto}
-.bars{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12.5px;color:var(--mute)}
-.bars span{display:block;height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:3px}
-.bars i{display:block;height:100%;border-radius:5px}
-.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.pair{display:grid;gap:12px}
-@media(min-width:700px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.pair .pane p{margin:6px 0 0;font-size:14.5px}
-.cues{display:grid;gap:12px}
-@media(min-width:760px){.cues{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
-.cues ol{margin:0;padding:0;list-style:none;counter-reset:c;display:grid;gap:10px}
-.cues ol li{counter-increment:c;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start}
-.cues ol li::before{content:counter(c);width:34px;height:34px;border-radius:50%;background:var(--good);color:var(--bg);font:800 18px/34px "Barlow Condensed",sans-serif;text-align:center}
-.cues ol b{color:var(--good)}
-.side{display:grid;gap:12px;align-content:start}
-.side .box h3{font-size:22px;margin-bottom:6px}
-.side .box p{margin:0 0 6px}.side .box p:last-child{margin:0}
-.side .ask{border-color:var(--scap)}
-.next{display:flex;justify-content:space-between;gap:10px;margin:30px 0 40px}
-.next a{flex:1;text-decoration:none;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:13px;color:var(--mute)}
-.next a b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
-.next a.r{text-align:right}
-footer{border-top:1px solid var(--line);color:var(--mute);font-size:13.5px;padding:16px 0 28px}
-html:has(body.embed),body.embed{background:transparent}
-body.embed .bar{position:static;background:transparent;border:0;backdrop-filter:none}
-body.embed .bar .wrap{padding:0}
-body.embed .wrap{padding-left:0;padding-right:0}
-body.embed:not(.ex) .bar{display:none}
-body.embed .home h1,body.embed .home .lead{display:none}
-body.embed .note{margin-top:0}
+.card{background:var(--s2);border-radius:20px;padding:14px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--k)}
+.card.bad{--k:var(--bad)}.card.good{--k:var(--good)}
+.card .lab{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--k)}
+.card .lab::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--k)}
+.card .cap{font:700 15.5px/1.3 var(--fd);margin:6px 0 2px;min-height:2.6em}
+.card .feel{font-size:12.5px;color:var(--ink3);margin:0;min-height:1.4em}.card .feel b{color:var(--ink2)}
+.card svg{display:block;width:100%;height:auto;max-height:60vh;margin:6px auto}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:11.5px;color:var(--ink3)}
+.bars span{display:block;height:6px;border-radius:4px;background:var(--s3);overflow:hidden;margin-top:4px}
+.bars i{display:block;height:100%;border-radius:4px}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.act button{background:var(--s2);color:#fff}
+.act button[aria-pressed=true]{background:#F2F2F7;color:#141216}
+.pair{display:grid;gap:10px}
+@media(min-width:680px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pair p{margin:6px 0 0;font-size:13.5px;color:var(--ink2)}
+.steps-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:c}
+.steps-list li{counter-increment:c;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;background:var(--s2);border-radius:16px;padding:12px 14px;font-size:14px}
+.steps-list li::before{content:counter(c);width:30px;height:30px;border-radius:50%;background:rgba(48,209,88,.16);color:var(--good);font:800 14px/30px var(--fd);text-align:center}
+.steps-list b{color:var(--good)}
+.two{display:grid;gap:10px;margin-top:10px}
+@media(min-width:680px){.two{grid-template-columns:1fr 1fr}}
+.two div{background:var(--s2);border-radius:16px;padding:12px 14px;font-size:14px}
+.two h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.nav{display:flex;gap:10px;margin-top:14px}
+.nav a{flex:1;background:var(--s1);border:.8px solid rgba(255,255,255,.08);border-radius:20px;padding:12px 14px;color:var(--ink3);font-size:12px}
+.nav a b{display:block;color:#fff;font:700 15px var(--fd);margin-top:2px}
+.nav a.r{text-align:right}
+.foot{color:var(--ink3);font-size:11.5px;text-align:center;margin-top:18px}
 </style>
 
-<footer class="wrap">Animazioni e disegni schematici fatti per spiegare le correzioni di Bobo (La Bobcaverna). Per il tuo caso decide lui guardando i video.</footer>
+<div class="wrap" id="app"></div>
 
 <script>
 {
@@ -130,7 +122,7 @@ const $=s=>document.querySelector(s);
 const lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t<0?0:t>1?1:t*t*(3-2*t), seg=(t,a,b)=>ease((t-a)/(b-a));
 const P=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
 const f=n=>(+n).toFixed(1), pts=a=>a.map(p=>f(p[0])+','+f(p[1])).join(' '), mir=a=>a.map(([x,y])=>[300-x,y]);
-const C={good:'#2ee6a6',bad:'#ff5d5d',body:'#2a3038',limb:'#5b6573',line:'#2f353e',metal:'#cfd4db',scap:'#ffd166',mute:'#9aa1ab',ink:'#f3f4f6',bg:'#0f1114'};
+const C={good:'#30D158',bad:'#FF453A',body:'#4B5069',limb:'#A3A9C2',line:'#3A3A3C',metal:'#E5E5EA',scap:'#FFD60A',mute:'#8E8E93',ink:'#FFFFFF',bg:'#1C1C1E'};
 const SK={s:'#d8a282',d:'#9c6a50',l:'#eab99b',h:'#2a201b'};
 function ik(S,H,L1,L2,pick){const dx=H[0]-S[0],dy=H[1]-S[1],d=Math.max(1,Math.hypot(dx,dy)),dd=Math.min(d,L1+L2-0.5),a=(L1*L1-L2*L2+dd*dd)/(2*dd),h=Math.sqrt(Math.max(0,L1*L1-a*a)),ux=dx/d,uy=dy/d,px=S[0]+a*ux,py=S[1]+a*uy,e1=[px-h*uy,py+h*ux],e2=[px+h*uy,py-h*ux];return pick(e1,e2)?e1:e2;}
 const down=(a,b)=>a[1]>b[1], back=(a,b)=>a[0]<b[0];
@@ -139,7 +131,7 @@ const glow=(uid,sh,col,op)=>op<0.02?'':`<g filter="url(#${uid})" opacity="${f(Ma
 const arrow=(x,y1,y2,col)=>{const d=y2>y1?1:-1;return `<line x1="${f(x)}" y1="${f(y1)}" x2="${f(x)}" y2="${f(y2-d*10)}" stroke="${col}" stroke-width="6" stroke-linecap="round"/><polygon points="${f(x-11)},${f(y2-d*12)} ${f(x+11)},${f(y2-d*12)} ${f(x)},${f(y2+d*4)}" fill="${col}"/>`;};
 const harrow=(y,x1,x2,col)=>{const d=x2>x1?1:-1;return `<line x1="${f(x1)}" y1="${f(y)}" x2="${f(x2-d*10)}" y2="${f(y)}" stroke="${col}" stroke-width="6" stroke-linecap="round"/><polygon points="${f(x2-d*12)},${f(y-11)} ${f(x2-d*12)},${f(y+11)} ${f(x2+d*4)},${f(y)}" fill="${col}"/>`;};
 const seg2=(a,b,w,c)=>`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-const txt=(x,y,s,c,o={})=>`<text x="${f(x)}" y="${f(y)}" fill="${c}" font-size="${o.size||15}" font-weight="${o.w||600}" font-family="Inter" text-anchor="${o.a||'start'}">${s}</text>`;
+const txt=(x,y,s,c,o={})=>`<text x="${f(x)}" y="${f(y)}" fill="${c}" font-size="${o.size||15}" font-weight="${o.w||600}" font-family="-apple-system,BlinkMacSystemFont,Figtree,Segoe UI,sans-serif" text-anchor="${o.a||'start'}">${s}</text>`;
 
 /* ---------- lat machine e trazioni: vista da dietro / di fronte ---------- */
 function backView(s,pu,front,uid){
@@ -304,7 +296,7 @@ function humanTop(id,w){
   return `<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${SK.l}"/><stop offset="1" stop-color="${SK.s}"/></linearGradient>
   <radialGradient id="tg${id}" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="${SK.l}"/><stop offset=".7" stop-color="${SK.s}"/><stop offset="1" stop-color="${SK.d}"/></radialGradient>
   <filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7"/></filter></defs>
-  <rect x="120" y="4" width="60" height="22" rx="6" fill="${C.limb}"/><text x="186" y="20" fill="${C.mute}" font-size="14" font-family="Inter">carrucola</text>
+  <rect x="120" y="4" width="60" height="22" rx="6" fill="${C.limb}"/><text x="186" y="20" fill="${C.mute}" font-size="14" font-family="-apple-system,BlinkMacSystemFont,Figtree,Segoe UI,sans-serif">carrucola</text>
   <rect x="100" y="140" width="100" height="16" rx="5" fill="${C.line}"/>
   <line x1="150" y1="26" x2="150" y2="326" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="5 6" opacity=".45"/>
   <rect x="${cx-46}" y="212" width="92" height="96" rx="12" fill="${C.line}" opacity=".7"/>
@@ -319,9 +311,9 @@ function humanTop(id,w){
   <circle cx="${H[0]}" cy="${H[1]}" r="11" fill="${SK.s}" stroke="${SK.d}" stroke-width="2"/>
   <ellipse cx="${cx}" cy="232" rx="20" ry="22" fill="${SK.h}"/><ellipse cx="${cx}" cy="214" rx="6" ry="4" fill="${SK.s}"/>
   <circle cx="${H[0]}" cy="${H[1]}" r="5" fill="${cc}"/><circle cx="${E[0]}" cy="${E[1]}" r="6" fill="${C.scap}"/>
-  <text x="14" y="74" fill="${cc}" font-size="15" font-weight="700" font-family="Inter">${w?'cavo storto '+ang+'°':'cavo dritto'}</text>
-  <text x="${w?184:166}" y="${w?318:312}" fill="${C.scap}" font-size="15" font-weight="700" font-family="Inter" text-anchor="${w?'end':'start'}">${w?'gomito aperto':'gomito in linea'}</text>
-  <text x="292" y="${w?196:200}" text-anchor="end" fill="${w?C.bad:C.good}" font-size="14" font-weight="600" font-family="Inter">${w?'spalla e braccio':'dorsale'}</text>`;
+  <text x="14" y="74" fill="${cc}" font-size="15" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,Figtree,Segoe UI,sans-serif">${w?'cavo storto '+ang+'°':'cavo dritto'}</text>
+  <text x="${w?184:166}" y="${w?318:312}" fill="${C.scap}" font-size="15" font-weight="700" font-family="-apple-system,BlinkMacSystemFont,Figtree,Segoe UI,sans-serif" text-anchor="${w?'end':'start'}">${w?'gomito aperto':'gomito in linea'}</text>
+  <text x="292" y="${w?196:200}" text-anchor="end" fill="${w?C.bad:C.good}" font-size="14" font-weight="600" font-family="-apple-system,BlinkMacSystemFont,Figtree,Segoe UI,sans-serif">${w?'spalla e braccio':'dorsale'}</text>`;
 }
 
 
@@ -340,7 +332,7 @@ const BOBO_LAT='Nelle trazioni e anche nella lat machine fatichi ad abbassare le
 const EX=[
 {id:'lat',name:'Lat machine',fix:'Prima le scapole giù, poi tiri',tags:['Schiena','Dorsale','12 dicembre 2026'],
  key:'Prima abbassi le spalle a braccia tese, poi tiri i gomiti verso i fianchi.',
- quotes:[[BOBO_LAT,'Commento al video di schiena']],
+ quotes:[[BOBO_LAT,'Commento a un video di schiena']],
  kind:'back',pu:false,T:7.2,steps:[[0.5,'Partenza'],[1.95,'Scapole giù'],[3.7,'Tirata'],[4.9,'Ritorno']],
  views:[['dietro','Da dietro','0 0 300 290',(s,u)=>backView(s,false,false,u)],['lato','Di lato','0 0 300 330',(s,u)=>sideView(s,false,u)],['fronte','Di fronte','0 0 300 290',(s,u)=>backView(s,false,true,u)]],
  cg:['Partenza: braccia tese, spalle tirate su dal peso','Prima abbassi le spalle, gomiti ancora dritti','Poi tiri, con le spalle che restano giù','Fermo 1 secondo: dorsale acceso','Risali controllato','Solo alla fine le scapole risalgono'],
@@ -352,7 +344,7 @@ const EX=[
  learn:'Peso leggero, braccia sempre tese, fai solo il punto 2 (spalle giù, poi su) per 10 volte. Si chiama <i>scapular pulldown</i>: premi "Solo il movimento delle scapole".'},
 {id:'trazioni',name:'Trazioni',fix:'Prima le scapole giù, poi ti tiri su',tags:['Schiena','Dorsale','12 dicembre 2026'],
  key:'Da appeso, prima abbassi spalle e scapole, poi ti tiri su.',
- quotes:[['Nelle trazioni prima devi abbassare le spalle e le scapole, poi devi tirarti su.','Risposta alla tua domanda'],[BOBO_LAT,'Commento al video di schiena']],
+ quotes:[['Nelle trazioni prima devi abbassare le spalle e le scapole, poi devi tirarti su.','Risposta a una domanda'],[BOBO_LAT,'Commento a un video di schiena']],
  kind:'back',pu:true,T:7.2,steps:[[0.5,'Partenza'],[1.95,'Scapole giù'],[3.7,'Salita'],[4.9,'Discesa']],
  views:[['dietro','Da dietro','0 -70 300 470',(s,u)=>backView(s,true,false,u)],['lato','Di lato','0 -40 300 470',(s,u)=>sideView(s,true,u)],['fronte','Di fronte','0 -70 300 470',(s,u)=>backView(s,true,true,u)]],
  cg:['Partenza: appeso, spalle vicino alle orecchie','Prima abbassi le spalle: il corpo sale un po\', gomiti dritti','Poi tiri: gomiti verso i fianchi, spalle sempre giù','In cima: collo lungo, dorsale acceso','Scendi controllato','Solo alla fine le spalle risalgono'],
@@ -364,8 +356,8 @@ const EX=[
  learn:'Appeso, braccia sempre tese, fai solo il punto 2 (spalle giù, poi su) per 8-10 volte: <i>scapular pull-up</i>. Se è troppo duro tieni i piedi su una panca.'},
 {id:'rematore',name:'Rematore a un braccio al cavo',fix:'Mano all\'altezza del cavo, gomito indietro sulla stessa linea',tags:['Schiena','Dorsale','Braccio destro','12 dicembre 2026'],
  key:'Busto dritto, la mano resta all\'altezza del cavo e il gomito va indietro, oltre la schiena, lungo la stessa linea.',
- quotes:[['Questo è ciò che intendo con il pulley, in verde ciò che dovresti fare.','Risposta con il fotogramma del tuo video'],['Nel rematore braccio singolo al pulley non sei in linea con il cavo, con la mano e con il gomito, sei un bel po\' fuori traiettoria.','Commento al video di schiena']],
- photo:{src:'img/pulley-bobo.jpg',caption:'Il fotogramma del tuo video con i segni di Bobo'},
+ quotes:[['Questo è ciò che intendo con il pulley, in verde ciò che dovresti fare.','Risposta con un fotogramma corretto'],['Nel rematore braccio singolo al pulley non sei in linea con il cavo, con la mano e con il gomito, sei un bel po\' fuori traiettoria.','Commento a un video di schiena']],
+ photo:{src:'img/pulley-bobo.jpg',bad:'Gomito basso e davanti al corpo, mano che sale verso il petto.',good:'Busto dritto (linea verticale) e mano all\'altezza del cavo, con il gomito che va indietro lungo la linea orizzontale.'},
  kind:'row',T:6,steps:[[0.4,'Partenza'],[1.6,'A metà'],[2.8,'Fine tirata']],
  views:[['lato','Di lato','0 0 330 300',(p,u,b)=>rowSide(p,b,u)],['alto','Dall\'alto','0 0 300 350',(p,u,b)=>rowTop(p,b,u)]],
  cg:['Partenza: braccio teso, cavo dritto','Il gomito va indietro sulla linea del cavo','Fine: gomito dietro la schiena, mano all\'altezza del cavo','Torna avanti controllato'],
@@ -373,7 +365,7 @@ const EX=[
  realTxt:['Vista dall\'alto, seduto al cavo, a fine tirata.','Busto spostato rispetto al cavo, cavo storto, gomito che si apre di lato. Lavorano di più spalla e braccio.','Spalla del braccio che tira davanti al cavo, cavo dritto, gomito dietro la mano sulla stessa linea. Lavora il dorsale.'],
  cues:['<b>Busto dritto</b> per tutta la ripetizione: è la linea verde verticale di Bobo. Non ti inclini indietro.','<b>La mano resta all\'altezza del cavo</b>: non la porti su verso il petto.','Tira portando <b>il gomito indietro, oltre la schiena</b>, lungo la linea del cavo (la linea verde orizzontale).','Avambraccio in linea con il cavo e polso dritto. Torna avanti controllato. Visto dall\'alto: la spalla del braccio che tira sta davanti al cavo.'],
  test:'Guardati di lato: se a fine tirata il gomito è ancora davanti al busto e la mano è al petto, sei sulla versione rossa.',
- learn:'Non è nella scheda nuova, ma vale per ogni tirata al cavo a un braccio.'}
+ learn:'Vale per ogni tirata al cavo a un braccio: rematore al pulley, rematore basso, tirate con la maniglia singola.'}
 ];
 
 /* ---------- pagine ---------- */
@@ -381,12 +373,15 @@ const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==win
 if(EMB){document.body.classList.add('embed');const send=()=>{try{parent.postMessage({gjCorr:'h',h:document.documentElement.scrollHeight},location.origin)}catch(e){}};new ResizeObserver(send).observe(document.body);addEventListener('load',send);setTimeout(send,300);}
 const app=$('#app');
 let cur=null,anim=null;
+const dateOf=e=>(e.tags.find(t=>/20\d\d/.test(t))||'');
 function home(){
-  document.body.classList.remove('ex');$('#bart').textContent='Le mie correzioni';document.title='Le mie correzioni';
-  app.innerHTML=`<section class="home wrap"><h1>Le mie correzioni</h1><p class="lead">Le correzioni di Bobo, esercizio per esercizio. Apri una scheda per vedere cosa sbagli e come correggerti, da più angolazioni.</p>
-  <div class="note"><b>Nota di Bobo</b><span>Sul cedimento ci lavoreremo: prima esecuzioni pulite che senti tue, poi il resto.</span></div>
-  <div class="list">${EX.map(e=>`<a class="card" href="#${e.id}"><div class="th">${thumb(e)}</div><div><h2>${e.name}</h2><p>${e.fix}</p><small>${e.tags.filter(t=>/2026/.test(t))[0]} · ${e.views.length} angolazioni</small></div></a>`).join('')}</div>
-  <div class="legend"><span style="--c:var(--good)">muscolo che deve lavorare</span><span style="--c:var(--bad)">muscolo che lavora al posto suo</span><span style="--c:var(--scap)">scapole e gomito</span></div></section>`;
+  document.body.classList.remove('ex');document.title='Correzioni · GymJourney';
+  app.innerHTML=`<div class="top"><div><small>GYMJOURNEY</small><h1>Correzioni</h1></div></div>
+  <section class="panel"><div class="coach"><i>B</i><div><b>Nota del coach</b>Sul cedimento ci lavoreremo: prima esecuzioni pulite che senti tue, poi il resto.</div></div></section>
+  <section class="panel"><div class="ph"><h2>Esercizi</h2><span class="hint">${EX.length} correzioni</span></div>
+   <div class="rows">${EX.map(e=>`<a class="row" href="#${e.id}"><div class="th">${thumb(e)}</div><div><h3>${e.name}</h3><p>${e.fix}</p><small>${dateOf(e)} · ${e.views.length} angolazioni${e.photo?' · foto del coach':''}</small></div><span class="go" aria-hidden="true">›</span></a>`).join('')}</div>
+   <div class="legend"><span style="--c:var(--good)">muscolo che deve lavorare</span><span style="--c:var(--bad)">muscolo che lavora al posto suo</span><span style="--c:var(--scap)">scapole e gomito</span></div>
+  </section>`;
   window.scrollTo(0,0);
 }
 function thumb(e){
@@ -395,33 +390,33 @@ function thumb(e){
   const s=tlBack(3.7).g;return `<svg viewBox="${v[2]}">${v[3](s,'th'+e.id)}</svg>`;
 }
 function page(e){
-  document.body.classList.add('ex');$('#bart').textContent=e.name;document.title=e.name+' · Le mie correzioni';
-  const i=EX.indexOf(e),prev=EX[i-1],next=EX[i+1];
-  app.innerHTML=`<article class="wrap">
-  <header class="hero"><h1>${e.name}</h1><p class="fix">${e.fix}</p><div class="chips">${e.tags.map(t=>`<span>${t}</span>`).join('')}</div></header>
-  <section class="sec"><h2>Il punto chiave</h2><div class="box"><p class="key">${e.key}</p><ul class="quotes">${e.quotes.map(q=>`<li>"${q[0]}"<small>Bobo · ${q[1]}</small></li>`).join('')}</ul></div></section>
-  ${e.photo?`<section class="sec"><h2>Il tuo video, corretto da Bobo</h2><div class="box photo"><img src="${e.photo.src}" alt="${e.photo.caption}" onerror="this.closest('section').remove()"><div><p style="margin:0 0 10px">${e.photo.caption}.</p><ul><li><span class="r">In rosso</span>: come tiri ora. Il gomito resta basso e davanti al corpo e la mano sale verso il petto.</li><li><span class="g">In verde</span>: come dovresti tirare. Busto dritto (linea verticale) e la mano che resta all'altezza del cavo, con il gomito che va indietro lungo la linea orizzontale.</li></ul></div></div></section>`:''}
-  <section class="sec"><h2>Come lo fai e come va fatto <em>${e.views.length} angolazioni</em></h2>
-   <div class="tabs" id="tabs">${e.views.map((v,j)=>`<button data-v="${j}" aria-pressed="${j===0}">${v[1]}</button>`).join('')}</div>
-   <div class="steps" id="steps"><button data-s="-1" aria-pressed="true">Animazione</button>${e.steps.map((s,j)=>`<button data-s="${j}" aria-pressed="false">${s[1]}</button>`).join('')}</div>
+  document.body.classList.add('ex');document.title=e.name+' · Correzioni';
+  const i=EX.indexOf(e),prev=EX[i-1],next=EX[i+1],row=e.kind==='row';
+  const vb=row?'0 0 300 330':'0 0 300 280';
+  app.innerHTML=`<article>
+  <header class="exh"><a class="pill" href="#" style="align-self:flex-start">‹ Tutte le correzioni</a><h2>${e.name}</h2><p class="fix">${e.fix}</p><div class="chips">${e.tags.map(t=>`<span>${t}</span>`).join('')}</div></header>
+  <section class="panel"><div class="ph"><h2>Il punto chiave</h2></div><p class="key">${e.key}</p><ul class="quotes">${e.quotes.map(q=>`<li>"${q[0]}"<small>Bobo · ${q[1]}</small></li>`).join('')}</ul></section>
+  ${e.photo?`<section class="panel"><div class="ph"><h2>Il fotogramma corretto dal coach</h2></div><div class="photo"><img src="${e.photo.src}" alt="Fotogramma di ${e.name.toLowerCase()} con i segni del coach: in rosso l'errore, in verde il movimento giusto" loading="lazy" onerror="this.closest('section').remove()"><div class="lg"><div class="r"><b>IN ROSSO · ERRORE</b>${e.photo.bad}</div><div class="g"><b>IN VERDE · CORRETTO</b>${e.photo.good}</div></div></div></section>`:''}
+  <section class="panel"><div class="ph"><h2>Sbagliato e corretto</h2><span class="hint opt">Tocca per mettere in pausa</span></div>
+   <div class="ctrls"><div class="seg" id="tabs">${e.views.map((v,j)=>`<button data-v="${j}" aria-pressed="${j===0}">${v[1]}</button>`).join('')}</div>
+   <div class="steps" id="steps"><button data-s="-1" aria-pressed="true">Animazione</button>${e.steps.map((s,j)=>`<button data-s="${j}" aria-pressed="false">${s[1]}</button>`).join('')}</div></div>
    <div class="stage" id="stage">
-    <div class="pane bad"><h3>Come lo fai ora</h3><p class="cap" id="cb"></p><p class="feel" id="fb"></p><svg id="sb" viewBox="${e.views[0][2]}"></svg><div class="bars" id="mb"></div></div>
-    <div class="pane good"><h3>Come va fatto</h3><p class="cap" id="cg"></p><p class="feel" id="fg"></p><svg id="sg" viewBox="${e.views[0][2]}"></svg><div class="bars" id="mg"></div></div>
+    <div class="card bad"><span class="lab">Sbagliato</span><p class="cap" id="cb"></p><p class="feel" id="fb"></p><svg id="sb" viewBox="${e.views[0][2]}"></svg><div class="bars" id="mb"></div></div>
+    <div class="card good"><span class="lab">Corretto</span><p class="cap" id="cg"></p><p class="feel" id="fg"></p><svg id="sg" viewBox="${e.views[0][2]}"></svg><div class="bars" id="mg"></div></div>
    </div>
-   <div class="ctrl"><button id="play">Pausa</button><button id="slow" aria-pressed="false">Rallenta</button>${e.drill?`<button id="drill" aria-pressed="false">${e.drill[0]}</button>`:''}</div>
+   <div class="act"><button id="play">Pausa</button><button id="slow" aria-pressed="false">Rallenta</button>${e.drill?`<button id="drill" aria-pressed="false">${e.drill[0]}</button>`:''}</div>
   </section>
-  <section class="sec"><h2>Com'è il corpo nella realtà</h2><p style="color:var(--mute);margin:-4px 0 12px">${e.realTxt[0]} Lo stesso istante nei due modi.</p>
-   <div class="pair"><div class="pane bad"><h3>Come sei ora</h3><svg viewBox="${e.kind==='row'?'0 0 300 330':'0 0 300 280'}">${e.kind==='row'?humanTop('rb'+e.id,true):human('rb'+e.id,true,e.pu)}</svg><p>${e.realTxt[1]}</p></div>
-   <div class="pane good"><h3>Come dovresti essere</h3><svg viewBox="${e.kind==='row'?'0 0 300 330':'0 0 300 280'}">${e.kind==='row'?humanTop('rg'+e.id,false):human('rg'+e.id,false,e.pu)}</svg><p>${e.realTxt[2]}</p></div></div>
+  <section class="panel"><div class="ph"><h2>Il corpo nella realtà</h2></div><p class="muted" style="margin:-6px 0 12px">${e.realTxt[0]} Lo stesso istante nei due modi.</p>
+   <div class="pair"><div class="card bad"><span class="lab">Così no</span><svg viewBox="${vb}">${row?humanTop('rb'+e.id,true):human('rb'+e.id,true,e.pu)}</svg><p>${e.realTxt[1]}</p></div>
+   <div class="card good"><span class="lab">Così sì</span><svg viewBox="${vb}">${row?humanTop('rg'+e.id,false):human('rg'+e.id,false,e.pu)}</svg><p>${e.realTxt[2]}</p></div></div>
   </section>
-  <section class="sec"><h2>Come correggerti in palestra</h2><div class="cues"><div class="box"><ol>${e.cues.map(c=>`<li><span>${c}</span></li>`).join('')}</ol></div>
-   <div class="side"><div class="box"><h3>Il test</h3><p>${e.test}</p></div><div class="box${e.kind==='row'?' ask':''}"><h3>${e.kind==='row'?'Da sapere':'Per impararlo'}</h3><p>${e.learn}</p></div></div></div></section>
-  <nav class="next">${prev?`<a href="#${prev.id}">‹ Precedente<b>${prev.name}</b></a>`:'<span></span>'}${next?`<a class="r" href="#${next.id}">Successivo ›<b>${next.name}</b></a>`:'<a class="r" href="#">Torna a<b>Tutte le correzioni</b></a>'}</nav>
+  <section class="panel"><div class="ph"><h2>Come correggerti in palestra</h2></div><ol class="steps-list">${e.cues.map(c=>`<li><span>${c}</span></li>`).join('')}</ol>
+   <div class="two"><div><h3>Il test</h3>${e.test}</div><div><h3>${row?'Da sapere':'Per impararlo'}</h3>${e.learn}</div></div></section>
+  <nav class="nav">${prev?`<a href="#${prev.id}">‹ Precedente<b>${prev.name}</b></a>`:`<a href="#">‹ Torna a<b>Tutte le correzioni</b></a>`}${next?`<a class="r" href="#${next.id}">Successivo ›<b>${next.name}</b></a>`:'<a class="r" href="#">Torna a ›<b>Tutte le correzioni</b></a>'}</nav>
   </article>`;
   window.scrollTo(0,0);
   start(e);
 }
-
 /* ---------- animazione ---------- */
 function start(e){
   const st={e,t:0,play:true,slow:false,drill:false,step:-1,view:0};
