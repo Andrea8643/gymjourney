@@ -344,7 +344,17 @@ function ik3(S,H,L1,L2,pole){const d=V3.sub(H,S),dl=Math.max(1,Math.min(V3.len(d
 function hull(P){const a=P.map(p=>[p[0],p[1]]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]);if(a.length<3)return a;const cr=(o,b,c)=>(b[0]-o[0])*(c[1]-o[1])-(b[1]-o[1])*(c[0]-o[0]);const lo=[],up=[];for(const p of a){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}for(const p of a.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}return lo.slice(0,-1).concat(up.slice(0,-1));}
 const boxPts=([a,b])=>[[a[0],a[1],a[2]],[b[0],a[1],a[2]],[a[0],b[1],a[2]],[b[0],b[1],a[2]],[a[0],a[1],b[2]],[b[0],a[1],b[2]],[a[0],b[1],b[2]],[b[0],b[1],b[2]]];
 /* x = lato (destra +), y = su, z = verso la testa (corretto, sdraiato) o in avanti (sbagliato, in piedi) */
-function flyModel(p,bad){
+function flyModel(p,bad,v){
+  if(!bad&&v==='piedi'){
+    const P0=[0,60,0],a=18*Math.PI/180,u=[0,Math.cos(a),Math.sin(a)],n=[0,-Math.sin(a),Math.cos(a)];
+    const SC=V3.add(P0,V3.mul(u,54)),sh=s=>V3.add(SC,[s*18,0,0]);
+    const torso=[];for(const s of [-1,1])for(const k of [-9,9]){torso.push(V3.add(sh(s),V3.mul(n,k)));torso.push(V3.add(V3.add(P0,[s*13,0,0]),V3.mul(n,k)));}
+    const chest=[V3.add(sh(-1),V3.mul(n,10)),V3.add(sh(1),V3.mul(n,10)),V3.add(V3.add(P0,V3.add(V3.mul(u,28),[10,0,0])),V3.mul(n,10)),V3.add(V3.add(P0,V3.add(V3.mul(u,28),[-10,0,0])),V3.mul(n,10))];
+    const arms=[-1,1].map(s=>{const S=sh(s),d0=V3.norm([s*50,-4,-12]),d1=V3.norm([-s*15,-29,33]),w=Math.sin(Math.PI*p)*0.35;
+      const d=V3.norm(V3.add(V3.mix(d0,d1,p),[s*w*0.6,0,w]));const H=V3.add(S,V3.mul(d,53.5));return {s,S,E:ik3(S,H,29,27,[s*0.35,-0.35,-1]),H,pul:[s*95,130,-10]};});
+    return {bad,arms,floor:0,torso,chest,head:V3.add(SC,[0,11,4]),hair:[0,3,-2],face:[0,-1,3],neck:[V3.add(SC,V3.mul(u,2)),V3.add(SC,[0,8,3])],
+      legs:[[[-10,60,0],[-11,31,16],[-11,0,18]],[[10,60,0],[11,31,-10],[11,0,-22]]]};
+  }
   if(!bad){
     const th=lerp(-14,104,p)*Math.PI/180;
     const arms=[-1,1].map(s=>{const S=[s*19,12,0],H=V3.add(S,V3.mul([s*Math.cos(th),Math.sin(th),0],53));return {s,S,E:ik3(S,H,29,28,[s*Math.sin(th),-Math.cos(th),0]),H,pul:[s*95,-45,-2]};});
@@ -368,17 +378,17 @@ function flyModel(p,bad){
 const cam=(yaw,pitch)=>{const a=yaw*Math.PI/180,e=pitch*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),ce=Math.cos(e),se=Math.sin(e);return q=>{const x1=q[0]*ca+q[2]*sa,z1=-q[0]*sa+q[2]*ca;return [x1,-(q[1]*ce+z1*se),z1*ce-q[1]*se];};};
 const FLYV={lato:{g:cam(-90,10),b:cam(90,8)},tq:{g:cam(-48,22),b:cam(140,14)},fronte:{g:cam(0,30),b:cam(180,10)}};
 const FLYFIT={};
-function fitFly(vk,bad){
-  const key=vk+(bad?'b':'g');if(FLYFIT[key])return FLYFIT[key];
-  const pr=FLYV[vk][bad?'b':'g'];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  for(const p of [0,.25,.5,.75,1]){const m=flyModel(p,bad);const all=[...m.torso,m.head,...m.legs.flat(),...m.arms.flatMap(a=>[a.S,a.E,a.H])];if(m.bench)all.push(...boxPts(m.bench));
+function fitFly(vk,bad,v){
+  const key=vk+(bad?'b':'g')+(v||'');if(FLYFIT[key])return FLYFIT[key];
+  const pr=FLYV[vk][bad||v==='piedi'?'b':'g'];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const p of [0,.25,.5,.75,1]){const m=flyModel(p,bad,v);const all=[...m.torso,m.head,...m.legs.flat(),...m.arms.flatMap(a=>[a.S,a.E,a.H])];if(m.bench)all.push(...boxPts(m.bench));
     for(const q of all){const r=pr(q);x0=Math.min(x0,r[0]);x1=Math.max(x1,r[0]);y0=Math.min(y0,r[1]);y1=Math.max(y1,r[1]);}}
   const W=300,H=300,mg=24,top=34,k=Math.min((W-2*mg)/(x1-x0||1),(H-top-mg)/(y1-y0||1),3);
   return FLYFIT[key]={k,ox:W/2-(x0+x1)/2*k,oy:top+(H-top-mg)/2-(y0+y1)/2*k};
 }
 function clip2(A,B){let t=1;for(const [i,lo,hi] of [[0,2,298],[1,2,298]]){const d=B[i]-A[i];if(B[i]<lo&&d)t=Math.min(t,(lo-A[i])/d);if(B[i]>hi&&d)t=Math.min(t,(hi-A[i])/d);}t=Math.max(0,t);return [A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];}
-function flyDraw(vk,p,bad,uid,real){
-  const m=flyModel(p,bad),pr=FLYV[vk][bad?'b':'g'],T=fitFly(vk,bad),k=T.k;
+function flyDraw(vk,p,bad,uid,real,v){
+  const m=flyModel(p,bad,v),pr=FLYV[vk][bad||v==='piedi'?'b':'g'],T=fitFly(vk,bad,v),k=T.k;
   const Q=q=>{const r=pr(q);return [T.ox+r[0]*k,T.oy+r[1]*k,r[2]];};
   const col=real?{limb:SK.s,out:SK.d,shirt:'#2c3038',pants:'#3a4252',face:SK.s,hair:SK.h}:{limb:C.limb,out:null,shirt:C.body,pants:'#5d6378',face:C.limb,hair:'#2a201b'};
   const tc=bad?C.bad:C.good, lo=bad?0.12+0.2*p:0.15+0.8*p, ao=bad?0.2+0.7*p:0.08+0.12*p;
@@ -388,11 +398,11 @@ function flyDraw(vk,p,bad,uid,real){
   /* pavimento, cavi e traiettoria delle mani */
   if(vk==='lato'){const F1=Q([-200,m.floor,-200]),F2=Q([200,m.floor,200]);const y=Math.min(296,Math.max(F1[1],F2[1]));back+=`<line x1="0" y1="${f(y)}" x2="300" y2="${f(y)}" stroke="${C.line}" stroke-width="3"/>`;}
   for(const a of m.arms){const H=Q(a.H),Pl=clip2(H,Q(a.pul));back+=`<line x1="${f(H[0])}" y1="${f(H[1])}" x2="${f(Pl[0])}" y2="${f(Pl[1])}" stroke="${C.metal}" stroke-width="2" opacity=".55"/>`;
-    const tr=[];for(let i=0;i<=20;i++)tr.push(Q(flyModel(i/20,bad).arms[a.s<0?0:1].H));back+=`<polyline points="${pts(tr)}" fill="none" stroke="${tc}" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round" opacity=".8"/>`;}
+    const tr=[];for(let i=0;i<=20;i++)tr.push(Q(flyModel(i/20,bad,v).arms[a.s<0?0:1].H));back+=`<polyline points="${pts(tr)}" fill="none" stroke="${tc}" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round" opacity=".8"/>`;}
   /* panca */
   if(m.bench){const B=boxPts(m.bench).map(Q),cd=B.reduce((s,q)=>s+q[2],0)/8;add(cd+6,`<polygon points="${pts(hull(B))}" fill="${C.line}" stroke="#48484a" stroke-width="2" stroke-linejoin="round"/>`);for(const [a,b] of m.posts)limb(a,b,4,'#48484a');}
   /* gambe */
-  const legOp=(!bad&&vk==='fronte')?0.35:null;
+  const legOp=(!bad&&v!=='piedi'&&vk==='fronte')?0.35:null;
   for(const L of m.legs){limb(L[0],L[1],13,col.pants,real?'#22262d':null,legOp);limb(L[1],L[2],10,col.pants,real?'#22262d':null,legOp);}
   /* busto + muscoli */
   const TP=m.torso.map(Q),td=TP.reduce((s,q)=>s+q[2],0)/TP.length,H=hull(TP);
@@ -412,9 +422,13 @@ function flyDraw(vk,p,bad,uid,real){
   it.sort((x,y)=>y.d-x.d);
   /* etichette */
   const near=m.arms.reduce((b,a)=>Q(a.S)[2]<Q(b.S)[2]?a:b),NH=Q(near.H),NE=Q(near.E),NS=Q(near.S);
-  const lab=(q,s,c,dy=0)=>{const r=q[0]>150;return txt(q[0]+(r?-12:12),q[1]+dy,s,c,{a:r?'end':'start',w:700});};
+  const lab=(q,s,c,dy=0)=>{if(Math.abs(q[0]-150)<45)return txt(150,q[1]+dy,s,c,{a:'middle',w:700});const r=q[0]>150;return txt(q[0]+(r?-12:12),q[1]+dy,s,c,{a:r?'end':'start',w:700});};
   let L='';
-  if(!bad){
+  if(!bad&&v==='piedi'){
+    if(vk==='lato')L+=txt(8,24,'busto poco inclinato',C.good,{w:700});
+    if(p>0.6){L+=lab([NH[0],Math.min(290,NH[1]+26)],'mani davanti al petto',C.good);L+=lab([NE[0],NE[1]-14],'gomiti fermi',C.scap);}
+    if(p<0.25)L+=lab([NH[0],NH[1]+24],'allungamento',C.good);
+  }else if(!bad){
     if(p>0.6)L+=lab([NH[0],Math.max(16,NH[1]-14)],'mani sopra il petto',C.good);
     if(vk==='lato'&&p>0.6){const Ch=Q([0,22,-12]);L+=lab([Ch[0],Ch[1]+26],'petto alto',C.good);}
     if(p<0.25)L+=lab([NH[0],NH[1]+24],'allungamento',C.good);
@@ -487,7 +501,19 @@ const EX=[
  realTxt:['Vista di tre quarti, a fine chiusura.','In piedi in affondo con il busto piegato in avanti: le mani finiscono davanti alle ginocchia, i gomiti si piegano e le spalle vanno in avanti. Lavorano spalle davanti e tricipiti, il petto poco.','Sdraiato sulla panca tra i cavi: petto alto, mani che si chiudono sopra il petto con i gomiti leggermente piegati e fermi. Il petto si stringe e lavora.'],
  cues:['Panca piana in mezzo ai due cavi, carrucole in basso. Ti sdrai con le maniglie in mano e i piedi ben piantati a terra.','<b>Setting attivo</b>, non ti sdrai e basta: mentre scendi stringi le scapole e portale giù, con un leggero arco lombare e toracico. Il petto resta sempre alto.','Scendi ad arco con i gomiti leggermente piegati e fermi, fino a sentire il petto allungato. <b>Fermo 1 secondo</b>.','Risali chiudendo le braccia sopra il petto: le scapole qui sono libere, così stringi bene il petto. <b>Fermo 1 secondo</b> in chiusura, poi scendi controllato.'],
  test:'Se a fine ripetizione le mani sono davanti alle ginocchia e le spalle vanno in avanti, sei sulla versione rossa. Se le mani si chiudono sopra il petto e il petto resta alto, sei sulla verde.',
- learn:'Nella scheda Bobo lascia anche il macchinario (pec fly) come alternativa alle croci ai cavi. Valgono le stesse regole: schiena e spalle appoggiate, petto alto, gomiti leggermente piegati e fermi, 1 secondo di fermo in allungamento e in chiusura.'}
+ learn:'Nella scheda Bobo lascia anche il macchinario (pec fly) come alternativa alle croci ai cavi. Valgono le stesse regole: schiena e spalle appoggiate, petto alto, gomiti leggermente piegati e fermi, 1 secondo di fermo in allungamento e in chiusura.'},
+{id:'croci-piedi',name:'Croci ai cavi in piedi',fix:'Busto appena inclinato, gomiti fermi, mani che si chiudono davanti al petto',tags:['Petto','Cavi','In piedi','13 dicembre 2026'],
+ key:'In piedi tra i cavi, un piccolo passo avanti e il busto appena inclinato: apri e chiudi le braccia ad arco con i gomiti sempre leggermente piegati, fino a unire le mani davanti al petto.',
+ quotes:[['Le croci non vanno affatto bene, cambierei totalmente approccio. Se hai la possibilità di fare le croci ai cavi con una panca in mezzo, ti consiglio di fare la stessa cosa che sto facendo io per il petto.','Commento a un check con i video degli esercizi']],
+ kind:'fly',T:6.4,steps:[[0.4,'Allungamento'],[1.5,'A metà'],[2.7,'Chiusura']],
+ views:[['tq','Di tre quarti','0 0 300 300',(p,u,b)=>flyDraw('tq',p,b,u,false,'piedi')],['lato','Di lato','0 0 300 300',(p,u,b)=>flyDraw('lato',p,b,u,false,'piedi')],['fronte','Di fronte','0 0 300 300',(p,u,b)=>flyDraw('fronte',p,b,u,false,'piedi')]],
+ cg:['Allungamento: braccia aperte in linea con le spalle, petto alto','Chiudi ad arco, come per abbracciare un albero','Fermo 1 secondo: mani unite davanti al petto','Torna indietro lento e controllato','Fermo 1 secondo in allungamento'],
+ cb:['Partenza: in affondo, con il busto piegato in avanti','Le mani scendono verso le ginocchia e i gomiti si piegano','Fine: spalle in avanti e petto chiuso','Torni indietro','Riparti'],
+ real:(id,w)=>flyDraw('tq',1,w,id,true,'piedi'),realVB:'0 0 300 300',learnTitle:'Da sapere',
+ realTxt:['Vista di tre quarti, a fine chiusura.','In piedi in affondo con il busto piegato in avanti: le mani finiscono davanti alle ginocchia, i gomiti si piegano e le spalle vanno in avanti. Lavorano spalle davanti e tricipiti, il petto poco.','In piedi con un piccolo passo avanti e il busto appena inclinato: petto alto, spalle giù, gomiti leggermente piegati e fermi, mani unite davanti al petto. Il petto si stringe e lavora.'],
+ cues:['Carrucole all\'altezza delle spalle o poco sopra. Prendi le maniglie e fai 1-2 passi avanti: piedi alla larghezza delle spalle o uno leggermente avanti, <b>non un affondo profondo</b>.','Busto <b>appena inclinato</b> in avanti, schiena dritta, addome contratto, petto alto e spalle giù. Le braccia partono in linea con le spalle, senza andare troppo dietro.','Chiudi ad arco come per abbracciare un albero, con i <b>gomiti leggermente piegati e sempre uguali</b>: non spingi come in una panca.','Le mani si uniscono davanti al petto, più o meno all\'altezza del basso petto. <b>Fermo 1 secondo</b>, poi torna indietro lento fino all\'allungamento e fermati 1 secondo.'],
+ test:'Se le mani arrivano alle ginocchia, i gomiti si piegano e le spalle vanno in avanti, sei sulla versione rossa. Se le mani si uniscono davanti al petto con i gomiti fermi e il petto alto, sei sulla verde.',
+ learn:'Per il petto Bobo ti consiglia la versione sdraiato sulla panca in mezzo ai cavi (pagina "Croci ai cavi"). Questa è la versione corretta in piedi, per quando la panca non c\'è o vuoi farle in piedi.'}
 ];
 
 /* ---------- pagine ---------- */
