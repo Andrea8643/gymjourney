@@ -490,7 +490,7 @@ const EX=[
  cues:['<b>Busto dritto</b> per tutta la ripetizione: è la linea verde verticale di Bobo. Non ti inclini indietro.','<b>La mano resta all\'altezza del cavo</b>: non la porti su verso il petto.','Tira portando <b>il gomito indietro, oltre la schiena</b>, lungo la linea del cavo (la linea verde orizzontale).','Avambraccio in linea con il cavo e polso dritto. Torna avanti controllato. Visto dall\'alto: la spalla del braccio che tira sta davanti al cavo.'],
  test:'Guardati di lato: se a fine tirata il gomito è ancora davanti al busto e la mano è al petto, sei sulla versione rossa.',
  learn:'Vale per ogni tirata al cavo a un braccio: rematore al pulley, rematore basso, tirate con la maniglia singola.'},
-{id:'croci',name:'Croci ai cavi',fix:'Sdraiato sulla panca tra i cavi, le mani si chiudono sopra il petto',tags:['Petto','Cavi','13 dicembre 2026'],
+{id:'croci',name:'Croci ai cavi',group:'croci',vlabel:'Sdraiato sulla panca',fix:'Sdraiato sulla panca tra i cavi, le mani si chiudono sopra il petto',tags:['Petto','Cavi','13 dicembre 2026'],
  key:'Sdraiato su una panca in mezzo ai cavi, petto alto e scapole strette: apri e chiudi le braccia ad arco sopra il petto, con 1 secondo di fermo in allungamento e 1 in chiusura.',
  quotes:[['Le croci non vanno affatto bene, cambierei totalmente approccio. Se hai la possibilità di fare le croci ai cavi con una panca in mezzo, ti consiglio di fare la stessa cosa che sto facendo io per il petto.','Commento a un check con i video degli esercizi']],
  kind:'fly',T:6.4,steps:[[0.4,'Allungamento'],[1.5,'A metà'],[2.7,'Chiusura']],
@@ -502,7 +502,7 @@ const EX=[
  cues:['Panca piana in mezzo ai due cavi, carrucole in basso. Ti sdrai con le maniglie in mano e i piedi ben piantati a terra.','<b>Setting attivo</b>, non ti sdrai e basta: mentre scendi stringi le scapole e portale giù, con un leggero arco lombare e toracico. Il petto resta sempre alto.','Scendi ad arco con i gomiti leggermente piegati e fermi, fino a sentire il petto allungato. <b>Fermo 1 secondo</b>.','Risali chiudendo le braccia sopra il petto: le scapole qui sono libere, così stringi bene il petto. <b>Fermo 1 secondo</b> in chiusura, poi scendi controllato.'],
  test:'Se a fine ripetizione le mani sono davanti alle ginocchia e le spalle vanno in avanti, sei sulla versione rossa. Se le mani si chiudono sopra il petto e il petto resta alto, sei sulla verde.',
  learn:'Nella scheda Bobo lascia anche il macchinario (pec fly) come alternativa alle croci ai cavi. Valgono le stesse regole: schiena e spalle appoggiate, petto alto, gomiti leggermente piegati e fermi, 1 secondo di fermo in allungamento e in chiusura.'},
-{id:'croci-piedi',name:'Croci ai cavi in piedi',fix:'Busto appena inclinato, gomiti fermi, mani che si chiudono davanti al petto',tags:['Petto','Cavi','In piedi','13 dicembre 2026'],
+{id:'croci-piedi',name:'Croci ai cavi',group:'croci',vlabel:'In piedi',hide:true,fix:'Busto appena inclinato, gomiti fermi, mani che si chiudono davanti al petto',tags:['Petto','Cavi','In piedi','13 dicembre 2026'],
  key:'In piedi tra i cavi, un piccolo passo avanti e il busto appena inclinato: apri e chiudi le braccia ad arco con i gomiti sempre leggermente piegati, fino a unire le mani davanti al petto.',
  quotes:[['Le croci non vanno affatto bene, cambierei totalmente approccio. Se hai la possibilità di fare le croci ai cavi con una panca in mezzo, ti consiglio di fare la stessa cosa che sto facendo io per il petto.','Commento a un check con i video degli esercizi']],
  kind:'fly',T:6.4,steps:[[0.4,'Allungamento'],[1.5,'A metà'],[2.7,'Chiusura']],
@@ -534,13 +534,14 @@ const EMB=new URLSearchParams(location.search).has('embed')&&window.parent!==win
 if(EMB){document.body.classList.add('embed');const send=()=>{try{parent.postMessage({gjCorr:'h',h:document.documentElement.scrollHeight},location.origin)}catch(e){}};new ResizeObserver(send).observe(document.body);addEventListener('load',send);setTimeout(send,300);}
 const app=$('#app');
 let cur=null,anim=null;
+const VIS=()=>EX.filter(x=>!x.hide),GRP=e=>e.group?EX.filter(x=>x.group===e.group):[e];
 const dateOf=e=>(e.tags.find(t=>/20\d\d/.test(t))||'');
 function home(){
   document.body.classList.remove('ex');document.title='Correzioni · GymJourney';
   app.innerHTML=`<div class="top"><div><small>GYMJOURNEY</small><h1>Correzioni</h1></div></div>
   <section class="panel"><div class="coach"><i>B</i><div><b>Nota del coach</b>Sul cedimento ci lavoreremo: prima esecuzioni pulite che senti tue, poi il resto.</div></div></section>
-  <section class="panel"><div class="ph"><h2>Esercizi</h2><span class="hint">${EX.length} correzioni</span></div>
-   <div class="rows">${EX.map(e=>`<a class="row" href="#${e.id}"><div class="th">${thumb(e)}</div><div><h3>${e.name}</h3><p>${e.fix}</p><small>${dateOf(e)} · ${e.views.length} angolazioni${e.photo?' · foto del coach':''}</small></div><span class="go" aria-hidden="true">›</span></a>`).join('')}</div>
+  <section class="panel"><div class="ph"><h2>Esercizi</h2><span class="hint">${VIS().length} correzioni</span></div>
+   <div class="rows">${VIS().map(e=>`<a class="row" href="#${e.id}"><div class="th">${thumb(e)}</div><div><h3>${e.name}</h3><p>${e.fix}</p><small>${dateOf(e)} · ${GRP(e).length>1?GRP(e).length+' varianti · ':''}${e.views.length} angolazioni${e.photo?' · foto del coach':''}</small></div><span class="go" aria-hidden="true">›</span></a>`).join('')}</div>
    <div class="legend"><span style="--c:var(--good)">muscolo che deve lavorare</span><span style="--c:var(--bad)">muscolo che lavora al posto suo</span><span style="--c:var(--scap)">scapole e gomito</span></div>
   </section>`;
   window.scrollTo(0,0);
@@ -552,10 +553,10 @@ function thumb(e){
 }
 function page(e){
   document.body.classList.add('ex');document.title=e.name+' · Correzioni';
-  const i=EX.indexOf(e),prev=EX[i-1],next=EX[i+1],row=e.kind==='row';
+  const vis=VIS(),main=e.hide?EX.find(x=>x.group===e.group&&!x.hide):e,i=vis.indexOf(main),prev=vis[i-1],next=vis[i+1],row=e.kind==='row',G=GRP(e);
   const vb=e.realVB||(row?'0 0 300 330':'0 0 300 280'),R=(id,w)=>e.real?e.real(id,w):row?humanTop(id,w):human(id,w,e.pu);
   app.innerHTML=`<article>
-  <header class="exh"><a class="pill" href="#" style="align-self:flex-start">‹ Tutte le correzioni</a><h2>${e.name}</h2><p class="fix">${e.fix}</p><div class="chips">${e.tags.map(t=>`<span>${t}</span>`).join('')}</div></header>
+  <header class="exh"><a class="pill" href="#" style="align-self:flex-start">‹ Tutte le correzioni</a><h2>${e.name}</h2>${G.length>1?`<div class="seg" style="align-self:stretch">${G.map(x=>`<a href="#${x.id}" role="button" aria-pressed="${x===e}" style="flex:1;text-align:center;padding:10px 8px;border-radius:999px;font-weight:600;font-size:12.5px;${x===e?'background:#F2F2F7;color:#141216':'color:#C7C7CC'}">${x.vlabel}</a>`).join('')}</div>`:''}<p class="fix">${e.fix}</p><div class="chips">${e.tags.map(t=>`<span>${t}</span>`).join('')}</div></header>
   <section class="panel"><div class="ph"><h2>Il punto chiave</h2></div><p class="key">${e.key}</p><ul class="quotes">${e.quotes.map(q=>`<li>"${q[0]}"<small>Bobo · ${q[1]}</small></li>`).join('')}</ul></section>
   ${e.photo?`<section class="panel"><div class="ph"><h2>Il fotogramma corretto dal coach</h2></div><div class="photo"><img src="${e.photo.src}" alt="Fotogramma di ${e.name.toLowerCase()} con i segni del coach: in rosso l'errore, in verde il movimento giusto" loading="lazy" onerror="this.closest('section').remove()"><div class="lg"><div class="r"><b>IN ROSSO · ERRORE</b>${e.photo.bad}</div><div class="g"><b>IN VERDE · CORRETTO</b>${e.photo.good}</div></div></div></section>`:''}
   <section class="panel cmp"><div class="ph"><h2>Sbagliato e corretto</h2><span class="hint opt">Tocca per mettere in pausa</span></div>
