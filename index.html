@@ -17359,6 +17359,10 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
     border-radius: 14px !important;
     line-height: 1.25 !important;
     color: var(--sel-c, var(--progress-muted)) !important;
+    background: color-mix(in srgb, var(--sel-c, #acc8dd) 7%, transparent) !important;
+  }
+  #tab-diario .dviews button[data-dview]:not([aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--sel-c, #acc8dd) 16%, transparent) !important;
   }
   #tab-diario .dviews button[data-dview][aria-selected="true"] {
     color: #141622 !important;
@@ -17375,8 +17379,9 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
     :is(.panel, .cu-head, .cu-story, .cu-start, .cu-no-results) {
     border: 1px solid color-mix(in srgb, var(--progress-accent) 24%, var(--progress-edge)) !important;
     border-radius: 20px !important;
-    background: linear-gradient(145deg, var(--progress-glow), var(--progress-shade) 55%, var(--progress-surface)) !important;
-    box-shadow: none !important;
+    background: radial-gradient(ellipse at 4% 0%, var(--progress-glow), transparent 82%),
+      linear-gradient(155deg, var(--progress-shade), var(--progress-surface)) !important;
+    box-shadow: inset 0 1px #ffffff13, 0 9px 22px #080b141f !important;
     min-width: 0;
   }
   #tab-diario .dsec:is([data-dsec="giorno"], [data-dsec="peso"], [data-dsec="calorie"], [data-dsec="settimana"])
@@ -17411,9 +17416,15 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
     stroke-linecap: round;
   }
   #tab-diario .dsec:not([data-dsec="storico"]) .legend {
-    row-gap: 8px;
-    column-gap: 15px;
+    row-gap: 7px;
+    column-gap: 8px;
     line-height: 1.4;
+    margin-top: 10px;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) .legend > span:not([hidden]) {
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #10172452;
   }
   #tab-diario .dsec:not([data-dsec="storico"]) :is(.btn.ghost.icon, .ht-nav, .rq) {
     background: #303746 !important;
@@ -17508,6 +17519,19 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
     box-shadow: none !important;
   }
   #tab-diario #week-card .wk-bar { height: 6px !important; background: #ffffff22 !important; }
+  #tab-diario #week-card .wk-bar em {
+    top: -2px;
+    bottom: -2px;
+    background: #edf8ff;
+    box-shadow: 0 0 0 1px #20252f;
+  }
+  #tab-diario #week-card .wk-day.wk-futuro { opacity: .8; }
+  #tab-diario #week-card .wk-mid small { color: #b7c4ce; }
+  #tab-diario #week-card .wk-pct {
+    background: #15242b8f;
+    box-shadow: inset 0 0 0 1px #ffffff23;
+    font-variant-numeric: tabular-nums;
+  }
 
   /* Curiosità */
   #tab-diario [data-dsec="curiosita"] .cu-head,
@@ -17539,11 +17563,17 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
     padding: var(--progress-padding) !important;
   }
   #tab-diario [data-dsec="curiosita"] .cu-facts > div {
-    border-color: var(--progress-rule);
-    background: var(--progress-inset);
+    border-color: color-mix(in srgb, var(--c, #dac0ff) 23%, var(--progress-edge));
+    background: linear-gradient(140deg, color-mix(in srgb, var(--c, #dac0ff) 11%, #202339), #1b2030);
   }
   #tab-diario [data-dsec="curiosita"] .cu-story :is(.cu-a, .cu-story-meta, .cu-facts dt) {
     color: var(--progress-muted);
+  }
+  @media (max-width: 560px) {
+    #tab-diario .dviews { border-radius: 17px !important; }
+    #tab-diario .dviews button[data-dview] { border-radius: 11px !important; }
+    #tab-diario #week-card .wk-day { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 7px; }
+    #tab-diario #week-card .wk-hero-foot { gap: 4px 10px; }
   }
 }
 </style>
