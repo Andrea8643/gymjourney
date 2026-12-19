@@ -11433,7 +11433,7 @@ function curiositySnapshot(){
 function curiosityCard(x,i,featured){
   var facts=x.facts.length?'<dl class="cu-facts">'+x.facts.map(function(p){return '<div><dt>'+esc(p.label)+'</dt><dd>'+esc(p.value)+'</dd></div>';}).join('')+'</dl>':'';
   var recent=x.kind!=='guide'&&x.recent?'<span class="cu-recent">Recente</span>':'';
-  return '<details class="cu cu-story'+(featured?' cu-feature':'')+'" id="cu-'+esc(x.id)+'" style="--c:'+x.c+';--delay:'+Math.min(i,6)*35+'ms"'+(state.curOpen&&state.curOpen[x.id]?' open':'')+'><summary><span class="cu-index" aria-hidden="true">'+(x.kind==='guide'?'✦':String(i+1).padStart(2,'0'))+'</span><span class="cu-copy"><span class="cu-topic">'+esc(x.cat+' / '+x.eyebrow)+'</span><strong class="cu-q">'+esc(x.title)+'</strong>'+(x.kind!=='guide'?'<span class="cu-preview">'+esc(x.stat)+'</span>':'')+'<span class="cu-a">'+esc(x.lead)+'</span><span class="cu-story-meta">'+(x.date?'<time datetime="'+x.date+'">'+esc(fmtDay(x.date))+'</time>':'<span>Per leggere meglio i tuoi dati</span>')+recent+'</span></span><span class="disclosure-cue" aria-hidden="true"><span class="cue-open">Scopri</span><span class="cue-close">Chiudi</span><svg class="disclosure-arrow" viewBox="0 0 24 24" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="cu-b"><div class="cu-stat">'+esc(x.stat)+'</div>'+facts+x.paragraphs.map(function(p){return '<p>'+esc(p)+'</p>';}).join('')+(x.caveat?'<p class="cu-limit">'+esc(x.caveat)+'</p>':'')+'<div class="cu-source">'+esc(x.source)+'</div></div></details>';
+  return '<details class="cu cu-story'+(featured?' cu-feature':'')+'" id="cu-'+esc(x.id)+'" style="--c:'+x.c+';--delay:'+Math.min(i,6)*35+'ms"'+(state.curOpen&&state.curOpen[x.id]?' open':'')+'><summary><span class="cu-copy"><span class="cu-topic">'+esc(x.cat+' / '+x.eyebrow)+'</span><strong class="cu-q">'+esc(x.title)+'</strong>'+(x.kind!=='guide'?'<span class="cu-preview">'+esc(x.stat)+'</span>':'')+'<span class="cu-a">'+esc(x.lead)+'</span><span class="cu-story-meta">'+(x.date?'<time datetime="'+x.date+'">'+esc(fmtDay(x.date))+'</time>':'<span>Per leggere meglio i tuoi dati</span>')+recent+'</span></span><span class="disclosure-cue" aria-hidden="true"><span class="cue-open">Scopri</span><span class="cue-close">Chiudi</span><svg class="disclosure-arrow" viewBox="0 0 24 24" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="cu-b"><div class="cu-stat">'+esc(x.stat)+'</div>'+facts+x.paragraphs.map(function(p){return '<p>'+esc(p)+'</p>';}).join('')+(x.caveat?'<p class="cu-limit">'+esc(x.caveat)+'</p>':'')+'<div class="cu-source">'+esc(x.source)+'</div></div></details>';
 }
 function renderCurio(){
   var box=$('#curio-list');if(!box)return;var sec=box.closest('.dsec');if(sec.hidden||state.tab!=='diario')return;
@@ -17306,6 +17306,220 @@ html body #tab-dati .ped-v2 .ped-warn-t:not(#a):not(#b):not(#c):not(#d){display:
   .progress-secondary{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!important;background:#20242e;border:1px solid #383d4b!important}
+/* Progressi shares the surfaces of the period cards. The important layer takes
+   precedence over the older, unlayered theme overrides in this document. */
+@layer progress-theme {
+  #tab-diario {
+    --progress-edge: #383e4d;
+    --progress-rule: #ffffff19;
+    --progress-surface: #1f222b;
+    --progress-inset: #151923;
+    --progress-text: #f5f6fb;
+    --progress-muted: #bfc7d6;
+    --progress-padding: clamp(14px, 2.25vw, 26px);
+  }
+  #tab-diario [data-dsec="giorno"] { --progress-accent: #ffd39e; }
+  #tab-diario [data-dsec="peso"] { --progress-accent: #abddff; }
+  #tab-diario [data-dsec="calorie"] { --progress-accent: #ffacc2; }
+  #tab-diario [data-dsec="settimana"] { --progress-accent: #a9e8c1; }
+  #tab-diario [data-dsec="curiosita"] { --progress-accent: #dac0ff; }
+
+  #tab-diario .dviews {
+    gap: 5px !important;
+    padding: 5px !important;
+    border: 1px solid var(--progress-edge) !important;
+    background: var(--progress-inset) !important;
+    border-radius: 20px !important;
+  }
+  #tab-diario .dviews button[data-dview] {
+    min-height: 44px !important;
+    border: 1px solid transparent !important;
+    border-radius: 14px !important;
+    line-height: 1.25 !important;
+    color: var(--progress-muted) !important;
+  }
+  #tab-diario .dviews button[data-dview][aria-selected="true"] {
+    color: var(--sel-c) !important;
+    border-color: color-mix(in srgb, var(--sel-c) 37%, transparent) !important;
+    background: color-mix(in srgb, var(--sel-c) 13%, #222734) !important;
+    box-shadow: none !important;
+  }
+  #tab-diario :is(button, summary, input):focus-visible {
+    outline: 2px solid var(--progress-accent, #abddff) !important;
+    outline-offset: 2px !important;
+  }
+
+  #tab-diario .dsec:is([data-dsec="giorno"], [data-dsec="peso"], [data-dsec="calorie"], [data-dsec="settimana"], [data-dsec="curiosita"])
+    :is(.panel, .cu-head, .cu-story, .cu-start, .cu-no-results) {
+    border: 1px solid var(--progress-edge) !important;
+    border-radius: 20px !important;
+    background: var(--progress-surface) !important;
+    box-shadow: none !important;
+    min-width: 0;
+  }
+  #tab-diario .dsec:is([data-dsec="giorno"], [data-dsec="peso"], [data-dsec="calorie"], [data-dsec="settimana"])
+    :is(.panel-head, .dayhead, .cal-head) {
+    row-gap: 10px !important;
+    column-gap: 12px !important;
+    margin-bottom: 14px !important;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) :is(.panel-head, .dayhead, .cal-head) h2 {
+    color: var(--progress-text) !important;
+    letter-spacing: -.025em;
+    text-wrap: pretty;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) :is(.caption, .legend, .panel-head .hint) {
+    color: var(--progress-muted) !important;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) :is(.chart-box, .forecast-origin, .sw-row, details.more, details.g3-more) {
+    border: 1px solid var(--progress-rule) !important;
+    background: var(--progress-inset) !important;
+    border-radius: 15px !important;
+    box-shadow: none !important;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) .chart-box {
+    padding: clamp(5px, 1.2vw, 16px) !important;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) .chart line.grid {
+    stroke: #ffffff22 !important;
+    stroke-dasharray: none !important;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) .chart :is(path, polyline) {
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) .legend {
+    row-gap: 8px;
+    column-gap: 15px;
+    line-height: 1.4;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) :is(.btn.ghost.icon, .ht-nav, .rq) {
+    background: #303746 !important;
+    border: 1px solid var(--progress-rule) !important;
+    box-shadow: none !important;
+  }
+  #tab-diario .dsec:not([data-dsec="storico"]) :is(.btn.ghost.icon, .ht-nav, .rq):disabled {
+    opacity: .42;
+  }
+
+  /* Giorno */
+  #tab-diario [data-dsec="giorno"] :is(.daybar, .dayhead) { flex-wrap: wrap; }
+  #tab-diario [data-dsec="giorno"] .dp-btn {
+    background: var(--progress-inset) !important;
+    border: 1px solid var(--progress-edge) !important;
+    border-radius: 14px !important;
+  }
+  #tab-diario [data-dsec="giorno"] #d-stats .ds {
+    background: color-mix(in srgb, var(--c, #ffd39e) 8%, #191e29) !important;
+    border: 1px solid color-mix(in srgb, var(--c, #ffd39e) 23%, #333744) !important;
+    border-radius: 15px !important;
+    min-width: 0;
+  }
+  #tab-diario [data-dsec="giorno"] #d-stats .ds .v {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  #tab-diario [data-dsec="giorno"] #cal { gap: clamp(4px, .7vw, 9px) !important; }
+  #tab-diario [data-dsec="giorno"] #cal .cell {
+    border-radius: clamp(7px, 1vw, 13px) !important;
+    min-width: 0;
+  }
+  #tab-diario [data-dsec="giorno"] #cal .cell.today {
+    outline: 1px solid var(--progress-accent);
+    outline-offset: -2px;
+  }
+
+  /* Peso e calorie */
+  #tab-diario [data-dsec="peso"] .mcard,
+  #tab-diario [data-dsec="calorie"] :is(.mcard, #tot-panel) {
+    background: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--progress-accent) 15%, transparent), transparent 68%), var(--progress-surface) !important;
+  }
+  #tab-diario :is([data-dsec="peso"], [data-dsec="calorie"]) .big2 {
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+  }
+  #tab-diario :is([data-dsec="peso"], [data-dsec="calorie"]) :is(#fc-v, #td-v, #tot-v) {
+    color: var(--progress-accent) !important;
+    line-height: 1.08 !important;
+    letter-spacing: -.04em;
+  }
+  #tab-diario :is([data-dsec="peso"], [data-dsec="calorie"]) .forecast-origin:not(:empty) {
+    padding: 10px 12px;
+  }
+  #tab-diario [data-dsec="calorie"] .sw-row { padding: 9px 12px; }
+
+  /* Settimana in corso */
+  #tab-diario #week-card { padding: var(--progress-padding) !important; }
+  #tab-diario #week-card .panel-head { flex-wrap: wrap; }
+  #tab-diario #week-card .wk-nav { gap: 6px; }
+  #tab-diario #week-card .wk-hero {
+    padding: clamp(14px, 2.1vw, 23px) !important;
+    border: 1px solid #82ddb444 !important;
+    border-radius: 17px !important;
+    background: radial-gradient(ellipse at 0 0, #31524e, transparent 78%), #242e39 !important;
+  }
+  #tab-diario #week-card .wk-deficit {
+    background: radial-gradient(ellipse at 100% 0, #304a53, transparent 70%), #232c38 !important;
+    border-color: #73d8ff40 !important;
+  }
+  #tab-diario #week-card .wk-hero b { font-size: clamp(1.45rem, 3.4vw, 2.15rem); }
+  #tab-diario #week-card .wk-hero-foot { flex-wrap: wrap; }
+  #tab-diario #week-card .wk-prog { height: 6px !important; background: #141d27 !important; }
+  #tab-diario #week-card .wk-prog i { background: linear-gradient(90deg, #70dba4, #a5e9d8) !important; }
+  #tab-diario #week-card .wk-deficit .wk-prog i { background: linear-gradient(90deg, #67c8ed, #a9e8c1) !important; }
+  #tab-diario #week-card .wk-tiles { gap: 8px; margin-block: 10px 14px; }
+  #tab-diario #week-card .wk-t {
+    padding: clamp(10px, 1.4vw, 16px) !important;
+    border: 1px solid var(--progress-rule) !important;
+    border-radius: 14px !important;
+    background: color-mix(in srgb, var(--wc) 8%, #191e29) !important;
+  }
+  #tab-diario #week-card .wk-day {
+    background: #1a1f2a !important;
+    border: 1px solid var(--progress-rule) !important;
+    border-radius: 13px !important;
+  }
+  #tab-diario #week-card .wk-day.wk-oggi {
+    background: #24352f !important;
+    border-color: #83dcb370 !important;
+    box-shadow: none !important;
+  }
+  #tab-diario #week-card .wk-bar { height: 6px !important; background: #ffffff22 !important; }
+
+  /* Curiosità */
+  #tab-diario [data-dsec="curiosita"] .cu-head,
+  #tab-diario [data-dsec="curiosita"] .cu-story.cu-feature {
+    background: radial-gradient(ellipse at 0 0, #3c3250, transparent 72%), var(--progress-surface) !important;
+  }
+  #tab-diario [data-dsec="curiosita"] .cu-toolbar { gap: 10px; }
+  #tab-diario [data-dsec="curiosita"] .cu-search { min-width: 0; }
+  #tab-diario [data-dsec="curiosita"] .cu-search input {
+    background: var(--progress-inset) !important;
+    border: 1px solid var(--progress-edge) !important;
+    border-radius: 14px !important;
+  }
+  #tab-diario [data-dsec="curiosita"] .cu-story > summary {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 12px !important;
+    padding: var(--progress-padding) !important;
+  }
+  #tab-diario [data-dsec="curiosita"] .cu-story > summary > .disclosure-cue {
+    grid-column: 2 !important;
+    min-width: 0;
+  }
+  #tab-diario [data-dsec="curiosita"] .cu-story .cu-b {
+    border-color: var(--progress-rule) !important;
+    padding: var(--progress-padding) !important;
+  }
+  #tab-diario [data-dsec="curiosita"] .cu-facts > div {
+    border-color: var(--progress-rule);
+    background: var(--progress-inset);
+  }
+  #tab-diario [data-dsec="curiosita"] .cu-story :is(.cu-a, .cu-story-meta, .cu-facts dt) {
+    color: var(--progress-muted);
+  }
+}
 </style>
 <script>
 /* Correzioni: la pagina interna comunica la sua altezza e quando cambia esercizio */
