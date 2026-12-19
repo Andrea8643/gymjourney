@@ -17311,6 +17311,8 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
 @layer progress-theme {
   #tab-diario {
     --progress-edge: #383e4d;
+    --progress-glow: #325061;
+    --progress-shade: #25283e;
     --progress-rule: #ffffff19;
     --progress-surface: #1f222b;
     --progress-inset: #151923;
@@ -17318,11 +17320,31 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
     --progress-muted: #bfc7d6;
     --progress-padding: clamp(14px, 2.25vw, 26px);
   }
-  #tab-diario [data-dsec="giorno"] { --progress-accent: #ffd39e; }
-  #tab-diario [data-dsec="peso"] { --progress-accent: #abddff; }
-  #tab-diario [data-dsec="calorie"] { --progress-accent: #ffacc2; }
-  #tab-diario [data-dsec="settimana"] { --progress-accent: #a9e8c1; }
-  #tab-diario [data-dsec="curiosita"] { --progress-accent: #dac0ff; }
+  #tab-diario [data-dsec="giorno"] {
+    --progress-accent: #ffd39e;
+    --progress-glow: #674223;
+    --progress-shade: #39263c;
+  }
+  #tab-diario [data-dsec="peso"] {
+    --progress-accent: #abddff;
+    --progress-glow: #264d78;
+    --progress-shade: #2c2652;
+  }
+  #tab-diario [data-dsec="calorie"] {
+    --progress-accent: #ffacc2;
+    --progress-glow: #6a2c49;
+    --progress-shade: #432943;
+  }
+  #tab-diario [data-dsec="settimana"] {
+    --progress-accent: #a9e8c1;
+    --progress-glow: #285c42;
+    --progress-shade: #223e4d;
+  }
+  #tab-diario [data-dsec="curiosita"] {
+    --progress-accent: #dac0ff;
+    --progress-glow: #53386e;
+    --progress-shade: #302747;
+  }
 
   #tab-diario .dviews {
     gap: 5px !important;
@@ -17336,13 +17358,13 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
     border: 1px solid transparent !important;
     border-radius: 14px !important;
     line-height: 1.25 !important;
-    color: var(--progress-muted) !important;
+    color: var(--sel-c, var(--progress-muted)) !important;
   }
   #tab-diario .dviews button[data-dview][aria-selected="true"] {
-    color: var(--sel-c) !important;
-    border-color: color-mix(in srgb, var(--sel-c) 37%, transparent) !important;
-    background: color-mix(in srgb, var(--sel-c) 13%, #222734) !important;
-    box-shadow: none !important;
+    color: #141622 !important;
+    border-color: var(--sel-c) !important;
+    background: linear-gradient(135deg, var(--sel-c), var(--sel-a)) !important;
+    box-shadow: 0 2px 12px color-mix(in srgb, var(--sel-c) 28%, transparent) !important;
   }
   #tab-diario :is(button, summary, input):focus-visible {
     outline: 2px solid var(--progress-accent, #abddff) !important;
@@ -17351,9 +17373,9 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
 
   #tab-diario .dsec:is([data-dsec="giorno"], [data-dsec="peso"], [data-dsec="calorie"], [data-dsec="settimana"], [data-dsec="curiosita"])
     :is(.panel, .cu-head, .cu-story, .cu-start, .cu-no-results) {
-    border: 1px solid var(--progress-edge) !important;
+    border: 1px solid color-mix(in srgb, var(--progress-accent) 24%, var(--progress-edge)) !important;
     border-radius: 20px !important;
-    background: var(--progress-surface) !important;
+    background: linear-gradient(145deg, var(--progress-glow), var(--progress-shade) 55%, var(--progress-surface)) !important;
     box-shadow: none !important;
     min-width: 0;
   }
@@ -17373,7 +17395,7 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
   }
   #tab-diario .dsec:not([data-dsec="storico"]) :is(.chart-box, .forecast-origin, .sw-row, details.more, details.g3-more) {
     border: 1px solid var(--progress-rule) !important;
-    background: var(--progress-inset) !important;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--progress-glow) 57%, var(--progress-inset)), var(--progress-inset)) !important;
     border-radius: 15px !important;
     box-shadow: none !important;
   }
@@ -17410,8 +17432,8 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
     border-radius: 14px !important;
   }
   #tab-diario [data-dsec="giorno"] #d-stats .ds {
-    background: color-mix(in srgb, var(--c, #ffd39e) 8%, #191e29) !important;
-    border: 1px solid color-mix(in srgb, var(--c, #ffd39e) 23%, #333744) !important;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--c, #ffd39e) 25%, #222236), #242235) !important;
+    border: 1px solid color-mix(in srgb, var(--c, #ffd39e) 43%, #333744) !important;
     border-radius: 15px !important;
     min-width: 0;
   }
@@ -17433,7 +17455,7 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
   /* Peso e calorie */
   #tab-diario [data-dsec="peso"] .mcard,
   #tab-diario [data-dsec="calorie"] :is(.mcard, #tot-panel) {
-    background: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--progress-accent) 15%, transparent), transparent 68%), var(--progress-surface) !important;
+    background: linear-gradient(145deg, var(--progress-glow), var(--progress-shade) 70%) !important;
   }
   #tab-diario :is([data-dsec="peso"], [data-dsec="calorie"]) .big2 {
     flex-wrap: wrap;
@@ -17457,31 +17479,31 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
     padding: clamp(14px, 2.1vw, 23px) !important;
     border: 1px solid #82ddb444 !important;
     border-radius: 17px !important;
-    background: radial-gradient(ellipse at 0 0, #31524e, transparent 78%), #242e39 !important;
+    background: radial-gradient(ellipse at 0 0, #397458, transparent 82%), #28545b !important;
   }
   #tab-diario #week-card .wk-deficit {
-    background: radial-gradient(ellipse at 100% 0, #304a53, transparent 70%), #232c38 !important;
+    background: radial-gradient(ellipse at 100% 0, #345c79, transparent 80%), #284c50 !important;
     border-color: #73d8ff40 !important;
   }
   #tab-diario #week-card .wk-hero b { font-size: clamp(1.45rem, 3.4vw, 2.15rem); }
   #tab-diario #week-card .wk-hero-foot { flex-wrap: wrap; }
   #tab-diario #week-card .wk-prog { height: 6px !important; background: #141d27 !important; }
-  #tab-diario #week-card .wk-prog i { background: linear-gradient(90deg, #70dba4, #a5e9d8) !important; }
-  #tab-diario #week-card .wk-deficit .wk-prog i { background: linear-gradient(90deg, #67c8ed, #a9e8c1) !important; }
+  #tab-diario #week-card .wk-prog i { background: linear-gradient(90deg, #37d47d, #e1ef8d) !important; }
+  #tab-diario #week-card .wk-deficit .wk-prog i { background: linear-gradient(90deg, #68d0f4, #63e3a8) !important; }
   #tab-diario #week-card .wk-tiles { gap: 8px; margin-block: 10px 14px; }
   #tab-diario #week-card .wk-t {
     padding: clamp(10px, 1.4vw, 16px) !important;
     border: 1px solid var(--progress-rule) !important;
     border-radius: 14px !important;
-    background: color-mix(in srgb, var(--wc) 8%, #191e29) !important;
+    background: color-mix(in srgb, var(--wc) 25%, #252638) !important;
   }
   #tab-diario #week-card .wk-day {
-    background: #1a1f2a !important;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--bc, #8e9abb) 18%, #242b38), #232a37) !important;
     border: 1px solid var(--progress-rule) !important;
     border-radius: 13px !important;
   }
   #tab-diario #week-card .wk-day.wk-oggi {
-    background: #24352f !important;
+    background: linear-gradient(115deg, #345f49, #284536) !important;
     border-color: #83dcb370 !important;
     box-shadow: none !important;
   }
@@ -17490,7 +17512,11 @@ html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!im
   /* Curiosità */
   #tab-diario [data-dsec="curiosita"] .cu-head,
   #tab-diario [data-dsec="curiosita"] .cu-story.cu-feature {
-    background: radial-gradient(ellipse at 0 0, #3c3250, transparent 72%), var(--progress-surface) !important;
+    background: linear-gradient(135deg, #603d78, #3b2b58 66%, #282640) !important;
+  }
+  #tab-diario [data-dsec="curiosita"] .cu-story:not(.cu-feature) {
+    background: linear-gradient(140deg, color-mix(in srgb, var(--c, #dac0ff) 24%, #28253a), #29253d 76%) !important;
+    border-color: color-mix(in srgb, var(--c, #dac0ff) 43%, #383e4d) !important;
   }
   #tab-diario [data-dsec="curiosita"] .cu-toolbar { gap: 10px; }
   #tab-diario [data-dsec="curiosita"] .cu-search { min-width: 0; }
