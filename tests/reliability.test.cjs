@@ -272,6 +272,39 @@ test('Hevy imports midnight, mixed units, and colliding session names without lo
   assert.equal(set('Upper?').kg, 0);
 });
 
+test('progress summary cards retain metrics in weekly and monthly views', () => {
+  const elements = { '#summary': {}, '#summary-legend': {} };
+  const average = (values) => values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
+  const day = '2026-12-07';
+  const state = {
+    range: 'sett', workouts: [{ date: day }],
+    days: new Map([[day, { weight: 64, kcal: 1276, protein: 129, carbs: 135, fat: 17, steps: 6987 }]])
+  };
+  const context = {
+    state, $: (selector) => elements[selector], S: () => ({ startDate: day }),
+    todayStr: () => day, weekStart: () => day, addDays: (_, n) => '2026-12-' + String(7 + n).padStart(2, '0'),
+    diffDays: (a, b) => Number(b.slice(-2)) - Number(a.slice(-2)), fmtShort: String,
+    isOutlier: () => ({}), dayClosed: () => true, hasKcal: () => true, countable: () => true,
+    fastMacros: (x) => x, balOf: () => ({ v: -932 }), mean: average,
+    mmean: (rows, key) => average(rows.map((row) => row[key])), fmt: (n, d) => n.toFixed(d),
+    goalDir: () => -1, esc: String, sgn: String, cap: String, pad: String, MESI_L: Array(12).fill('Dicembre')
+  };
+  const begin = html.indexOf('function renderSummary()');
+  const end = html.indexOf('\n}', begin) + 2;
+  vm.runInNewContext(html.slice(begin, end), context);
+  for (const [range, title] of [['sett', 'Settimana 1'], ['mese', 'Dicembre 2026']]) {
+    state.range = range;
+    context.renderSummary();
+    const card = elements['#summary'].innerHTML;
+    assert(card.includes('<h3>' + title + '</h3>'));
+    assert.match(card, /progress-period is-current/);
+    for (const value of ['64.0', '1276', '-932', '129', '135', '17', '6987', '1/1', 'Bilancio su 1 giorno']) {
+      assert(card.includes(value));
+    }
+    assert.doesNotMatch(card, /<table/);
+  }
+});
+
 test('the weekly workout card counts repeated sessions as separate workouts', () => {
   const box = {};
   const week = '2026-11-30';

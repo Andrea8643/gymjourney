@@ -2444,8 +2444,8 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
             <button type="button" data-range="mese" aria-pressed="false">Mesi</button>
           </div>
         </div>
-        <p class="summary-scroll-hint">Scorri la tabella per vedere tutti i dati <span aria-hidden="true">↔</span></p><div class="tw" id="summary" tabindex="0" role="region" aria-label="Riepilogo settimane e mesi, scorrimento orizzontale"></div>
-        <details class="more" data-ibfold><summary>Cosa vogliono dire le colonne</summary><div class="sum-legend in" id="summary-legend"></div></details>
+        <div id="summary" role="region" aria-label="Riepilogo settimane e mesi"></div>
+        <details class="more" data-ibfold><summary>Come leggere i dati del riepilogo</summary><div class="sum-legend in" id="summary-legend"></div></details>
       </div>
 
       <div class="panel" data-cat="storico">
@@ -7856,23 +7856,36 @@ function renderSummary() {
   });
   rows.reverse();
   var dir = goalDir();
-  var body = rows.map(function (r) {
-    var dwCls = r.dw == null || !dir ? '' : (r.dw * dir > 0) ? 'neg' : 'pos', balCls = r.bal == null || !dir ? '' : (r.bal * dir > 0) ? 'neg' : 'pos';
-    return '<tr'+(r.label.indexOf('(in corso)')>=0?' class="summary-current"':'')+'><td><div class="summary-period">' + esc(r.label.replace(' (in corso)','')) + (r.label.indexOf('(in corso)')>=0?'<span class="summary-live">In corso</span>':'') + '</div>' + (r.sub ? '<div class="faint" style="font-size:.78rem">' + r.sub + '</div>' : '') + '</td><td>' + (r.w != null ? fmt(r.w, 1) : '—') + '</td><td class="' + dwCls + '">' + (r.dw != null ? sgn(r.dw, 1) : '—') + '</td><td>' + (r.k != null ? fmt(r.k, 0) : '—') + '</td><td class="' + balCls + '">' + (r.bal != null ? sgn(r.bal, 0) + '<small> su ' + r.nb + '</small>' : '—') + '</td><td>' + (r.p != null ? fmt(r.p, 0) : '—') + '</td><td>' + (r.c != null ? fmt(r.c, 0) : '—') + '</td><td>' + (r.f != null ? fmt(r.f, 0) : '—') + '</td><td>' + (r.st != null ? fmt(r.st, 0) : '—') + '</td><td>' + r.work + '</td><td>' + r.nd + '/' + r.span + '</td></tr>';
+  var value = function (v, precision) { return v == null ? '—' : fmt(v, precision); };
+  function metric(label, number, unit, tone) {
+    return '<div class="progress-metric"><dt>' + label + '</dt><dd class="' + (tone || '') + '">' + number
+      + (unit ? '<small>' + unit + '</small>' : '') + '</dd></div>';
+  }
+  $('#summary').innerHTML = rows.map(function (r) {
+    var live = r.label.endsWith(' (in corso)'), title = esc(r.label.replace(' (in corso)', ''));
+    var coverage = r.span > 0 ? Math.min(100, 100 * r.nd / r.span) : 0;
+    var changeTone = r.dw == null || !dir ? '' : r.dw * dir > 0 ? 'down' : 'up';
+    var balanceTone = r.bal == null || !dir ? '' : r.bal * dir > 0 ? 'down' : 'up';
+    return '<article class="progress-period' + (live ? ' is-current' : '') + '">'
+      + '<div class="progress-period-top"><header><h3>' + title + '</h3>'
+      + (r.sub ? '<p>' + esc(r.sub) + '</p>' : '') + (live ? '<span class="progress-live">In corso</span>' : '') + '</header>'
+      + '<dl class="progress-primary">'
+      + metric('Peso medio', value(r.w, 1), r.w != null ? 'kg' : '', 'weight')
+      + metric('Variazione', r.dw == null ? '—' : sgn(r.dw, 1), r.dw != null ? 'kg' : '', changeTone)
+      + metric('Calorie', value(r.k, 0), r.k != null ? 'kcal/giorno' : '', 'calories')
+      + metric('Bilancio stimato', r.bal == null ? '—' : sgn(r.bal, 0), r.bal != null ? 'kcal/giorno' : '', balanceTone)
+      + '</dl></div><div class="progress-period-details"><dl class="progress-secondary">'
+      + metric('Proteine', value(r.p, 0), r.p != null ? 'g/giorno' : '', 'protein')
+      + metric('Carboidrati', value(r.c, 0), r.c != null ? 'g/giorno' : '', 'carbs')
+      + metric('Grassi', value(r.f, 0), r.f != null ? 'g/giorno' : '', 'fat')
+      + metric('Passi', value(r.st, 0), r.st != null ? 'al giorno' : '', 'steps')
+      + metric('Allenamenti', fmt(r.work, 0), r.work === 1 ? 'seduta' : 'sedute')
+      + '</dl><div class="progress-coverage"><span>Giorni con calorie <b>' + r.nd + '/' + r.span + '</b></span>'
+      + '<div class="progress-coverage-track" aria-hidden="true"><i style="width:' + coverage.toFixed(1) + '%"></i></div>'
+      + (r.nb ? '<small>Bilancio su ' + r.nb + (r.nb === 1 ? ' giorno' : ' giorni') + '</small>' : '')
+      + '</div></div></article>';
   }).join('');
-  var th = function (a, b) { return '<th>' + a + (b ? '<small>' + b + '</small>' : '') + '</th>'; };
-  /* P2 · sul telefono ogni periodo è una scheda: niente tabella che scorre di lato */
-  var dash = function (v, d) { return v != null ? fmt(v, d) : '—'; };
-  var cardsHTML = '<div class="sum-cards">' + rows.map(function (r) {
-    var live = r.label.indexOf('(in corso)') >= 0, dwCls = r.dw == null || !dir ? '' : (r.dw * dir > 0) ? 'neg' : 'pos', balCls = r.bal == null || !dir ? '' : (r.bal * dir > 0) ? 'neg' : 'pos';
-    return '<article class="sum-card' + (live ? ' is-live' : '') + '"><header><div><b>' + esc(r.label.replace(' (in corso)', '')) + '</b>' + (r.sub ? '<span>' + r.sub + '</span>' : '') + '</div>' + (live ? '<span class="summary-live">In corso</span>' : '<span class="sum-days">' + r.nd + '/' + r.span + ' giorni con calorie</span>') + '</header>'
-      + '<div class="sum-kpi"><div><small>Peso medio</small><b>' + dash(r.w, 1) + '<em> kg</em></b>' + (r.dw != null ? '<span class="' + dwCls + '">' + sgn(r.dw, 1) + ' kg</span>' : '') + '</div>'
-      + '<div><small>Calorie</small><b>' + dash(r.k, 0) + '</b><span>al giorno</span></div>'
-      + '<div><small>Bilancio stimato</small><b class="' + balCls + '">' + (r.bal != null ? sgn(r.bal, 0) : '—') + '</b><span>' + (r.bal != null ? 'su ' + r.nb + ' giornate' : 'al giorno') + '</span></div></div>'
-      + '<div class="sum-mini"><span><i style="background:var(--prot)"></i>P ' + dash(r.p, 0) + '</span><span><i style="background:var(--carb)"></i>C ' + dash(r.c, 0) + '</span><span><i style="background:var(--fat)"></i>G ' + dash(r.f, 0) + '</span><span><i style="background:var(--steps)"></i>' + dash(r.st, 0) + ' passi</span><span><i style="background:#BF5AF2"></i>' + r.work + (r.work === 1 ? ' seduta' : ' sedute') + '</span></div></article>';
-  }).join('') + '</div>';
-  $('#summary').innerHTML = cardsHTML + '<table class="sum" aria-label="Riepilogo del percorso"><thead><tr>' + th(isWeek ? 'Settimana' : 'Mese') + th('Peso medio', 'kg') + th('Variazione', 'kg') + th('Calorie', 'media al giorno') + th('Bilancio stimato', 'kcal al giorno') + th('Proteine', 'g al giorno') + th('Carboidrati', 'g al giorno') + th('Grassi', 'g al giorno') + th('Passi', 'quotidiani') + th('Allenamenti', 'sedute') + th('Giorni', 'con calorie') + '</tr></thead><tbody>' + body + '</tbody></table>';
-  $('#summary-legend').innerHTML = '<p><b>Bilancio stimato</b>: calorie registrate meno consumo stimato di ciascun giorno, in media, solo sulle giornate dichiarate complete (il numero piccolo dice quante). Negativo = deficit stimato. Non è una misura.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
+  $('#summary-legend').innerHTML = '<p><b>Bilancio stimato</b>: calorie registrate meno consumo stimato di ciascun giorno, in media, solo sulle giornate dichiarate complete («Bilancio su» indica quante). Negativo = deficit stimato. Non è una misura.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
 }
 /* ora e condizione della pesata, quando le hai scritte (sezione 11): restano accanto al valore osservato */
 var WCOND = { mattino_digiuno: 'mattino, a digiuno', mattino: 'mattino', sera: 'sera', dopo_pasto: 'dopo mangiato', altro: 'altro momento' };
@@ -13327,12 +13340,12 @@ try { document.fonts.ready.then(moveInd); } catch (e) {}
   var sum = document.getElementById('summary'), rp = document.getElementById('rep-text'), rpPanel = rp && rp.closest('.panel');
   if (sum && rpPanel) {
     var host = sum.closest('.panel'), box = document.createElement('div'); box.className = 'rep-inline';
-    box.innerHTML = '<div class="rep-inline-top"><div><b>Resoconto da copiare</b><small>Testo della settimana da incollare</small></div></div>';
+    box.innerHTML = '<div class="rep-inline-top"><div><b>Resoconto settimanale</b></div></div>';
     var nav = rpPanel.querySelector('.weeknav'), copy = document.getElementById('rep-copy'), msg = document.getElementById('rep-msg');
     var act = document.createElement('div'); act.className = 'rep-inline-act'; if (copy) { copy.textContent = 'Copia'; copy.setAttribute('aria-label', 'Copia il resoconto della settimana'); act.appendChild(copy); } box.firstChild.appendChild(act);
     if (nav) box.appendChild(nav); if (msg) box.appendChild(msg);
     var see = document.createElement('details'); see.className = 'g3-more rep-see'; see.innerHTML = '<summary>Vedi il testo</summary><div class="g3-more-body"></div>'; see.lastChild.appendChild(rp); box.appendChild(see);
-    var hint = host.querySelector('.summary-scroll-hint'); if (hint) host.insertBefore(box, hint); else host.appendChild(box); rpPanel.classList.add('gj-dup');
+    var explanation = host.querySelector('#summary-legend').closest('details'); explanation.after(box); rpPanel.classList.add('gj-dup');
   }
   var fv = document.getElementById('fc-v'), g2 = fv && fv.closest('.grid2'); if (g2) g2.classList.add('fc-first');
   /* Peso: il prospetto settimana per settimana dentro il riquadro dell'arrivo */
@@ -14135,8 +14148,6 @@ body .panel+.panel:not(#z):not(#y){margin-top:0}
 /* figura del corpo: stesse proporzioni davanti e dietro */
 #body-front,#body-back{aspect-ratio:1/2}
 /* tabella del riepilogo: entra su computer, sfuma quando si può scorrere */
-@media (min-width:1024px){#summary table.sum th,#summary table.sum td{padding-left:4px;padding-right:4px}}
-@media (min-width:1024px) and (max-width:1439px){#summary table.sum th,#summary table.sum td{padding-left:3px;padding-right:3px;font-size:.8rem}#summary table.sum th small{white-space:normal;display:block;max-width:9ch;margin-left:auto}}
 .tw.tw-more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
 /* barra laterale */
 @media (min-width:1024px){body .nav:not(#z):not(#y)::after{color:#8E8E93!important}#nav-phase:not(#z):not(#y){color:#AEAEB2!important}}
@@ -14168,7 +14179,6 @@ body .dsec[data-dsec] .caption:not(#z):not(#y),body .caption:not(#z):not(#y){bor
 body .cu-topic:not(#z):not(#y),body .area-kicker:not(#z):not(#y){color:#8E8E93!important}
 body .area-lead.cu-head:not(#z):not(#y){background:#1C1C1E!important;background-image:none!important;border:0!important;box-shadow:none!important}
 body .area-lead.cu-head:not(#z):not(#y)::before,body .area-lead.cu-head:not(#z):not(#y)::after,body .area-lead.cu-head .area-mark:not(#z):not(#y){display:none!important}
-body #summary tr:not(#z):not(#y){background:transparent!important}
 body .nav-brand b:not(#z):not(#y)::before{background:#FA114F!important;background-image:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:none!important}
 /* barra di avanzamento del peso: piatta, nel blu del peso */
 #j-fill:not(#z):not(#y){box-shadow:none!important;background:#0A84FF!important}
@@ -15965,30 +15975,7 @@ body #tab-ricette .recipe-duration input,body #recipe-dialog .recipe-duration in
 @media(max-width:600px){#tab-ricette .recipe-editor-grid{grid-template-columns:minmax(0,1fr)}#tab-ricette .recipe-editor-grid>.f{grid-column:1/-1}}
 
 /* Weekly report: keep the comparison table and give each period a clear visual rhythm. */
-#summary{border:1px solid #34323d;border-radius:20px;background:#18171d;padding:8px 10px 12px;scrollbar-color:#666077 #24212b;scrollbar-width:thin;isolation:isolate}
-#summary:focus-visible{outline:2px solid #a8c3e8;outline-offset:3px}
-#summary table.sum{width:100%;min-width:1130px;border-collapse:separate;border-spacing:0 9px;table-layout:auto;font-variant-numeric:tabular-nums}
-#summary table.sum th{padding:12px 11px;color:#e6dff1;font-size:.78rem;font-weight:650;text-align:right;border:0;white-space:nowrap;background:transparent}
-#summary table.sum th small{max-width:none;white-space:nowrap;font-size:.66rem;line-height:1.8;font-weight:400;color:#a49aae}
-#summary table.sum td{padding:18px 11px;background:#232129;border-top:1px solid #34303e;border-bottom:1px solid #34303e;color:#ece8f0;font-size:.86rem;font-weight:550;text-align:right;white-space:nowrap;transition:background .16s}
-#summary table.sum tr:hover td{background:#2b2734}
-#summary table.sum td:first-child,#summary table.sum th:first-child{position:sticky;left:0;text-align:left;z-index:2;min-width:144px}
-#summary table.sum th:first-child{background:#18171d}
-#summary table.sum td:first-child{border-left:1px solid #34303e;border-radius:13px 0 0 13px;box-shadow:10px 0 15px -12px #000}
-#summary table.sum td:last-child{border-right:1px solid #34303e;border-radius:0 13px 13px 0;color:#cbb7e6}
-#summary .summary-period{display:flex;align-items:flex-start;flex-direction:column;gap:5px;font-weight:750;color:#f2ebf9}
-#summary .summary-live{font-size:.61rem;line-height:1.4;padding:3px 7px;border-radius:20px;border:1px solid #9477bd77;background:#a37bd51c;color:#d6bbfa;letter-spacing:.03em}
-#summary .summary-current td{border-top-color:#775a9866;border-bottom-color:#775a9866;background:#2a2434}
-#summary .summary-current td:first-child{border-left:3px solid #b395df}
-#summary table.sum td:nth-child(2){color:#9ec9ff;font-weight:750}
-#summary table.sum td:nth-child(4){color:#ffd09b;font-weight:750}
-#summary table.sum td:nth-child(6){color:#d7dcb3}#summary table.sum td:nth-child(7){color:#e7c7a4}#summary table.sum td:nth-child(8){color:#d8bbec}
-#summary table.sum td:nth-child(9){color:#abd7d4}
-#summary table.sum td small{display:block;font-size:.65rem;color:#aea1ba;font-weight:400;margin-top:4px}
-#summary table.sum td.pos{color:#a9d7be}#summary table.sum td.neg{color:#efb8a2}
-.summary-scroll-hint{display:flex;justify-content:space-between;gap:8px;margin:12px 2px 8px;color:#b3a7c2;font-size:.73rem}.summary-scroll-hint span{font-size:1rem;color:#cbb7e6}
-@media(max-width:600px){#summary{border-radius:16px;padding:4px 6px 9px}#summary table.sum{min-width:1080px}#summary table.sum td,#summary table.sum th{padding:15px 10px}#summary table.sum td:first-child,#summary table.sum th:first-child{min-width:116px;max-width:130px}#summary .summary-period{font-size:.8rem}}
-@media(prefers-reduced-motion:reduce){#summary table.sum td{transition:none}}
+
 
 #dayform select[name=kcalState]{display:none!important}
 #dayform .day-state-field{min-width:0;gap:7px}
@@ -16395,27 +16382,7 @@ html.dayform-open .qa-fab,html.intro-on .qa-fab{display:none}
 @media (max-width:360px){.proj-table th,.proj-table td{padding:10px 5px}.proj-table td b{font-size:1.02rem}.proj-table tbody th{white-space:normal}}
 
 /* ===== P2 · Settimane e mesi a schede sul telefono ===== */
-.sum-cards{display:none}
-@media (max-width:700px){
-  #summary .sum-cards{display:flex;flex-direction:column;gap:10px}
-  #summary table.sum{display:none}
-  #summary{overflow:visible!important}
-}
-.sum-card{padding:14px;border-radius:18px;background:#FFFFFF08;border:1px solid #FFFFFF12}
-.sum-card.is-live{border-color:#FFFFFF2A}
-.sum-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
-.sum-card header b{display:block;font-size:1rem;color:#fff}
-.sum-card header div span{display:block;font-size:.76rem;color:#8E8E93;margin-top:2px}
-.sum-card .sum-days{font-size:.72rem;color:#8E8E93;text-align:right}
-.sum-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.sum-kpi small{display:block;font-size:.7rem;color:#8E8E93;margin-bottom:3px}
-.sum-kpi b{display:block;font-size:1.12rem;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.sum-kpi b em{font-style:normal;font-size:.72rem;color:#8E8E93;font-weight:500}
-.sum-kpi span{display:block;font-size:.72rem;color:#8E8E93;margin-top:2px}
-.sum-kpi .neg{color:#30D158!important}.sum-kpi .pos{color:#FF9F0A!important}
-.sum-mini{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;padding-top:10px;border-top:1px solid #FFFFFF12;font-size:.76rem;color:#C7C7CC;font-variant-numeric:tabular-nums}
-.sum-mini span{display:inline-flex;align-items:center;gap:5px}
-.sum-mini i{width:7px;height:7px;border-radius:50%}
+
 html body main .proj-table:not(#a):not(#b):not(#c) :is(th,td){position:static!important;background:transparent!important;box-shadow:none!important;min-width:0!important}
 html body main .proj-table:not(#a):not(#b):not(#c) thead th{white-space:normal!important}
 .proj-table{table-layout:fixed}.proj-table th:first-child{width:36%}
@@ -16678,7 +16645,6 @@ html body main .need-sum>div:nth-child(1):not(#a){background:linear-gradient(160
 html body main .need-sum>div:nth-child(2):not(#a){background:linear-gradient(160deg,#FF9F0A22,#FF9F0A0A);box-shadow:inset 0 0 0 1px #FF9F0A30}
 html body main .need-sum>div:nth-child(3):not(#a){background:linear-gradient(160deg,#FA114F26,#FA114F0A);box-shadow:inset 0 0 0 1px #FA114F33}
 html body main .w-tiles .w-tile:not(#a):not(#b){background:linear-gradient(160deg,#0A84FF24,#0A84FF0C)!important;border:1px solid #0A84FF33!important}
-html body main .sum-card:not(#a):not(#b):not(#c){background:linear-gradient(160deg,#64D2FF1C,#5E5CE60E)!important;border:1px solid #64D2FF2E!important}
 #tab-dati .pe-num:nth-child(1){background:linear-gradient(160deg,#30D15833,#30D1580D);box-shadow:inset 0 0 0 1px #30D15840}
 #tab-dati .pe-num:nth-child(2){background:linear-gradient(160deg,#BF5AF233,#BF5AF20D);box-shadow:inset 0 0 0 1px #BF5AF240}
 #tab-dati .pe-num:nth-child(3){background:linear-gradient(160deg,#0A84FF33,#0A84FF0D);box-shadow:inset 0 0 0 1px #0A84FF40}
@@ -16807,7 +16773,6 @@ html body #tab-diario .rep-inline .weeknav:not(#a){justify-content:flex-start}
 html body #tab-diario .rep-inline .weeknav .btn.icon:not(#a){width:32px!important;height:32px!important;min-height:0!important}
 html body #tab-diario .rep-inline #rep-msg:empty{display:none}
 html body #tab-diario .rep-see:not(#a){margin:0!important}
-@media(max-width:700px){html body #tab-diario .summary-scroll-hint:not(#a):not(#b){display:none!important}}
 
 /* Ricette: schede della stessa altezza, valori sempre allineati in fondo */
 html body #tab-ricette .rcard.recipe-compact:not(#a):not(#b):not(#c):not(#d){align-self:stretch!important;display:flex!important;flex-direction:column}
@@ -17300,7 +17265,48 @@ html body #tab-dati .ped-v2 .pf-macro-card:not(#a):not(#b):not(#c):not(#d){paddi
 html body #tab-dati .ped-v2 .pf-macro-card h4:not(#a):not(#b):not(#c):not(#d){margin:0 0 8px}
 html body #profile-dialog [data-profile-commit]:not(#a):not(#b):not(#c):not(#d):not(:disabled){background:#D10D45!important;border-color:#D10D45!important;color:#fff!important}
 html body #tab-dati .ped-v2 .ped-warn-t:not(#a):not(#b):not(#c):not(#d){display:inline-block;margin-top:8px;color:#FFE79A}
-</style><style>.corr-wrap{margin-top:2px;background:none!important;border:0!important;padding:0!important}.corr-frame{display:block;width:100%;height:80vh;border:0;background:transparent;color-scheme:dark}</style>
+</style><style>.corr-wrap{margin-top:2px;background:none!important;border:0!important;padding:0!important}.corr-frame{display:block;width:100%;height:80vh;border:0;background:transparent;color-scheme:dark}
+#tab-diario #summary{display:grid;gap:14px;min-width:0;margin:16px 0}
+.progress-period{--period-accent:#73d8ff;container-type:inline-size;min-width:0;border:1px solid #333744;border-radius:20px;overflow:hidden;background:#1f222b;color:#f5f6fb}
+.progress-period.is-current{border-color:#5496af;background:radial-gradient(ellipse at 0 0,#294957 0,transparent 58%),#222834}
+.progress-period-top,.progress-period-details{display:grid;grid-template-columns:minmax(155px,1fr) minmax(0,4fr);gap:20px;padding:20px 24px}
+.progress-period-top{align-items:center}
+.progress-period header h3{margin:0;color:#f8faff;font-size:clamp(1.05rem,2vw,1.35rem);line-height:1.2}
+.progress-period header p{margin:5px 0 0;color:#bcc7d7;font-size:.81rem}
+.progress-live{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:#b1ebfa;font-size:.72rem;font-weight:700}
+.progress-live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--period-accent)}
+.progress-primary,.progress-secondary{display:grid;gap:12px;margin:0;min-width:0}
+.progress-primary{grid-template-columns:repeat(4,minmax(0,1fr))}
+.progress-metric{min-width:0}
+.progress-metric dt{color:#bfc7d6;font-size:.74rem;line-height:1.25}
+.progress-metric dd{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;margin:5px 0 0;color:#f4f6fb;font-weight:750;font-size:.99rem;font-variant-numeric:tabular-nums;line-height:1.15}
+.progress-primary dd{font-size:clamp(1.2rem,2.4vw,1.85rem);letter-spacing:-.03em}
+.progress-metric dd small{color:#bec6d4;font-size:.69rem;font-weight:500;letter-spacing:normal}
+.progress-metric .weight,.progress-metric .steps{color:#abddff}
+.progress-metric .calories,.progress-metric .carbs{color:#ffd39e}
+.progress-metric .protein,.progress-metric .up{color:#c6e8aa}
+.progress-metric .fat{color:#dac0ff}
+.progress-metric .down{color:#ffb8a7}
+.progress-period-details{grid-template-columns:minmax(0,4fr) minmax(145px,1.15fr);align-items:center;padding-top:14px;padding-bottom:15px;border-top:1px solid #ffffff16;background:#0d122235}
+.progress-secondary{grid-template-columns:repeat(5,minmax(0,1fr))}
+.progress-coverage{min-width:0;color:#c6cfdb;font-size:.71rem}
+.progress-coverage>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.progress-coverage b{color:#f3f7ff;font-variant-numeric:tabular-nums}
+.progress-coverage>small{display:block;margin-top:5px;color:#bac4d1;font-size:inherit}
+.progress-coverage-track{height:4px;margin-top:7px;border-radius:8px;background:#ffffff20}
+.progress-coverage-track i{display:block;height:100%;border-radius:8px;background:var(--period-accent)}
+@container (max-width:760px){
+  .progress-period-top,.progress-period-details{grid-template-columns:1fr;gap:13px;padding:16px}
+  .progress-period header{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+  .progress-period header p,.progress-live{margin:0}
+  .progress-primary{border-top:1px solid #ffffff16;padding-top:13px}
+}
+@container (max-width:430px){
+  .progress-primary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .progress-secondary{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+html body #tab-diario .rep-inline{margin:16px 0 0!important;padding:14px 16px!important;background:#20242e;border:1px solid #383d4b!important}
+</style>
 <script>
 /* Correzioni: la pagina interna comunica la sua altezza e quando cambia esercizio */
 window.addEventListener('message', function (e) {
