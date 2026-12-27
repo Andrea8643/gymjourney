@@ -1,7 +1,39 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signed() { return request.auth != null; }
+    // Dedicated sync identity; the owner's private grant can be revoked independently.
+    // Exact UID comparison prevents this identity using any normal account/social rule.
+    function yazioPrincipal() { return request.auth != null && request.auth.uid == 'L6LYlNCKClPsuPj4zEq8oVGdlRs2'; }
+    function signed() { return request.auth != null && !yazioPrincipal(); }
+    function yazioGrant(uid) {
+      let grant = get(/databases/$(database)/documents/yazioSyncGrants/$(request.auth.uid));
+      return grant.data.enabled == true && grant.data.ownerUid == uid;
+    }
+    function yazioInput(d, date) {
+      return d.keys().hasOnly(['date','kcal','protein','carbs','fat','steps','capturedAt','pending'])
+        && d.keys().hasAll(['date','kcal','protein','carbs','fat','steps','capturedAt','pending'])
+        && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d.date == date && d.pending == true
+        && d.kcal is number && d.kcal > 0 && d.kcal < 6000
+        && d.protein is number && d.protein >= 0 && d.protein <= 500
+        && d.carbs is number && d.carbs >= 0 && d.carbs <= 1500
+        && d.fat is number && d.fat >= 0 && d.fat <= 500
+        && d.steps is int && d.steps >= 0 && d.steps <= 100000
+        && d.capturedAt is timestamp
+        && d.capturedAt >= request.time - duration.value(10, 'm')
+        && d.capturedAt <= request.time + duration.value(2, 'm')
+        // Europe/Rome day: UTC+1 or UTC+2, accepting the overlap at DST boundaries.
+        && d.capturedAt.toMillis() >= utcDay(date) - 7200000
+        && d.capturedAt.toMillis() < utcDay(date) + 82800000;
+    }
+    // Grants contain only a private owner binding, set/revoked by the Firebase project owner.
+    match /yazioSyncGrants/{syncUid} { allow read, write: if false; }
+    match /users/{userId}/yazioInbox/{date} {
+      allow create: if yazioPrincipal() && yazioGrant(userId) && yazioInput(request.resource.data, date);
+      allow update: if yazioPrincipal() && yazioGrant(userId) && yazioInput(request.resource.data, date)
+        && resource.data.capturedAt is timestamp && request.resource.data.capturedAt > resource.data.capturedAt;
+      // No read/list/delete or direct access to days, settings, recipes, workouts or other users.
+      // The existing owner rule below covers the owner's ordinary access and transaction.
+    }
     function owner(uid) { return signed() && request.auth.uid == uid; }
     function nick(n) { return n is string && n.size() >= 1 && n.size() <= 40; }
     function prefs(p) {

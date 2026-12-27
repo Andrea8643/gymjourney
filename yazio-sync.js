@@ -1,0 +1,75 @@
+/* Private, write-only Yazio inbox. No UI, credentials, IDs or third-party calls. */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.GJYazioSync = api;
+})(typeof window !== 'undefined' ? window : this, function () {
+  'use strict';
+  var FIELDS = ['kcal', 'protein', 'carbs', 'fat', 'steps'];
+  var LIMITS = { kcal: 6000, protein: 500, carbs: 1500, fat: 500, steps: 100000 };
+  function copy(x) { return JSON.parse(JSON.stringify(x || {})); }
+  function dayOK(d) {
+    if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+    var t = new Date(d + 'T00:00:00Z');
+    return Number.isFinite(t.getTime()) && t.toISOString().slice(0, 10) === d;
+  }
+  function valid(s, date) {
+    return !!(s && s.date === date && dayOK(date) && s.pending === true &&
+      s.capturedAt && typeof s.capturedAt.toMillis === 'function' && Number.isFinite(s.capturedAt.toMillis()) &&
+      FIELDS.every(function (k) { return typeof s[k] === 'number' && Number.isFinite(s[k]) && s[k] >= 0 && s[k] <= LIMITS[k]; }) &&
+      s.kcal > 0 && s.kcal < LIMITS.kcal && Number.isInteger(s.steps));
+  }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function merge(before, snapshot, engine) {
+    if (!valid(snapshot, snapshot && snapshot.date)) throw new Error('invalid Yazio snapshot');
+    var d = copy(before), target = {}, macros = FIELDS.slice(0, 4), changed = false;
+    macros.forEach(function (k) { target[k] = snapshot[k]; if (d[k] !== snapshot[k]) changed = true; });
+    // Use the existing correction-of-total mechanism, retaining original manual meals.
+    if (changed && Array.isArray(d.meals) && d.meals.length) {
+      d = engine.meals.setManualTotal(d, target);
+    } else if (changed) macros.forEach(function (k) { d[k] = target[k]; });
+    d.date = d.date || snapshot.date; d._k = d._k || snapshot.date; d.source = d.source || 'app';
+    d.st = Object.assign({}, d.st || {}); d.st.kcal = 'completo';
+    // Apple Health counts the full day, including any gym steps; do not double-count exercise.
+    d.steps = snapshot.steps; d.stepsV = engine.steps.CONTRACT; d.stepsSem = 'totali_giornata';
+    d.stepsSrc = 'Salute Apple';
+    if (snapshot.steps === 0) d.st.steps = 'zero_confermato'; else delete d.st.steps;
+    d.riposo = true;
+    return d;
+  }
+  function patch(before, after) {
+    var fields = {};
+    Object.keys(after).forEach(function (k) { if (!same(before[k], after[k])) fields[k] = JSON.stringify(after[k]); });
+    Object.keys(before).forEach(function (k) { if (!(k in after)) fields[k] = '-'; });
+    return fields;
+  }
+  // Executed exclusively under the owner's existing Firebase session. The technical account
+  // never reads the diary or has permission to write a day document. One Firestore transaction
+  // consumes a snapshot and writes only the changed fields, retry-safe across multiple devices.
+  async function consume(fs, owner, inboxRef, engine, decode, stamp, deleteField) {
+    var date = inboxRef.id;
+    if (!dayOK(date)) return { skipped: true };
+    var dayRef = fs.doc('users/' + owner + '/days/' + date);
+    return fs.runTransaction(async function (tx) {
+      var box = await tx.get(inboxRef);
+      if (!box.exists || !box.data().pending) return { skipped: true };
+      var s = box.data();
+      if (!valid(s, date)) {
+        tx.update(inboxRef, { pending: false, outcome: 'invalid', appliedAt: stamp() });
+        return { invalid: true };
+      }
+      var old = await tx.get(dayRef), raw = old.exists ? old.data() : null;
+      // Do not resurrect a day explicitly deleted after this snapshot was captured.
+      if (raw && raw._del && raw._u && raw._u.toMillis() > s.capturedAt.toMillis()) {
+        tx.update(inboxRef, { pending: false, outcome: 'deleted_after_capture', appliedAt: stamp() });
+        return { skipped: true };
+      }
+      var before = raw && !raw._del ? (decode(raw) || {}) : {}, next = merge(before, s, engine), changes = patch(before, next);
+      var changed = Object.keys(changes).length > 0;
+      if (changed) tx.set(dayRef, { f: changes, _u: stamp(), _del: deleteField() }, { merge: true });
+      tx.update(inboxRef, { pending: false, outcome: changed ? 'applied' : 'unchanged', appliedAt: stamp() });
+      return { date: date, changed: changed };
+    });
+  }
+  return { valid: valid, merge: merge, patch: patch, consume: consume };
+});
