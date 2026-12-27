@@ -7260,10 +7260,14 @@ function renderHero() {
   var hw = $('#h-why');
   if (hw && !hw.dataset.v2) { hw.dataset.v2 = '1'; hw.innerHTML = '<p><b>Tendenza</b> è il tuo peso «di fondo», lo stesso usato in tutti i calcoli. È il peso stimato dallo stesso calcolo del mantenimento, che unisce pesate, calorie e attività fin dalle prime pesate: dopo una giornata molto abbondante il cibo e l’acqua di passaggio non lo trascinano, e all’inizio del percorso o di una fase nuova tiene conto del glicogeno che si svuota o si ricarica. Con un consumo manuale fisso è una retta robusta (Theil–Sen) sulle pesate delle ultime due settimane.</p><p><b>Ritmo</b> sono i kg a settimana della tendenza, accanto a quelli del piano. Il confronto dice se la bilancia si muove come previsto, non perché.</p><button type="button" class="linkbtn small" data-gorule="tendenza">Come si calcola, passo per passo ›</button>'; }
 }
+function renderHeaderDate(day) {
+  var hd = $('#h-date'), date = parseD(day);
+  if (hd) hd.textContent = cap(DOWL[(date.getDay() + 6) % 7]) + ' ' + date.getDate() + ' ' + MESI_L[date.getMonth()];
+}
 function renderHeader() {
   var s = S(), now = new Date(), t = todayStr();
   $('#h-greet').textContent = 'Ciao' + (s.name ? ', ' + s.name : '');
-  var hd = $('#h-date'); if (hd) hd.textContent = cap(DOWL[(now.getDay() + 6) % 7]) + ' ' + now.getDate() + ' ' + MESI_L[now.getMonth()];
+  renderHeaderDate(state.tab === 'oggi' ? ringDay() : t);
   var ph = phaseLabel().toLowerCase(), phase = '';
   if (s.startDate && s.endDate) { var tot = Math.max(1, diffDays(s.startDate, s.endDate) + 1), day = diffDays(s.startDate, t) + 1; phase = day < 1 ? 'Il ' + ph + ' parte il ' + fmtShort(s.startDate) : day > tot ? 'Hai superato la data obiettivo del ' + fmtShort(s.endDate) : 'Giorno ' + day + ' di ' + tot + ' del ' + ph; }
   else if (s.startDate) phase = cap(ph) + ' dal ' + fmtShort(s.startDate);
@@ -13186,6 +13190,7 @@ var HT3_R = [86, 62, 38];
 function renderTodayRings() {
   var box = $('#hero-today'), svg = $('#ht-rings'); if (!box || !svg) return;
   var t = todayStr(), day = ringDay(), d = state.days.get(day) || {}, isT = day === t, ago = diffDays(day, t), M = htMetrics(d, day); M.forEach(function (m) { m.day = day; });
+  renderHeaderDate(day);
   var R3 = [M[0], M[1], M[4]];
   if (svg.dataset.init !== '3') {
     svg.dataset.init = '3'; while (svg.firstChild) svg.removeChild(svg.firstChild);

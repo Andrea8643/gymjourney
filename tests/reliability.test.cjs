@@ -188,16 +188,25 @@ test('the Today summary renders before the first weigh-in', () => {
   assert.match(box.innerHTML, /Dati insufficienti/);
 });
 
-test('the Today rings legend shows only the selected day’s registered weight', () => {
+test('the Today rings and header follow the selected date and preserve the recorded weight', () => {
   const elements = new Map();
   const element = (selector) => {
     if (!elements.has(selector)) elements.set(selector, { dataset: { init: '3' }, classList: { toggle() {} }, querySelector: element });
     return elements.get(selector);
   };
-  const days = new Map([['2026-12-01', { weight: 69.2 }]]);
+  const days = new Map([['2026-12-23', { weight: 69.2 }]]);
+  const today = '2026-12-27';
+  let selected = today;
   const context = {
-    $: element, state: { days }, ringDay: () => '2026-12-02', todayStr: () => '2026-12-02',
-    diffDays: () => 0, parseD: (day) => new Date(day), htMetrics: () =>
+    $: element, state: { days, tab: 'oggi' }, ringDay: () => selected, todayStr: () => today,
+    diffDays: (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000),
+    parseD: (day) => new Date(day + 'T12:00:00'),
+    DOWL: ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'],
+    MESI_L: ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'],
+    MESI: ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],
+    cap: (s) => s.charAt(0).toUpperCase() + s.slice(1),
+    S: () => ({ name: 'Andrea' }), phaseLabel: () => 'Mantenimento',
+    htMetrics: () =>
       ['kcal', 'protein', 'carbs', 'fat', 'steps'].map((k) => ({ k, n: k, c: '#000', v: 0, g: 100, f: String, u: '' })),
     dayTarget: () => null, kRange: () => ({ fixed: true }), isFast: () => false,
     htState: () => '', HEX: {}, fmt: (n, d) => n.toFixed(d).replace('.', ','), esc: String,
@@ -205,11 +214,30 @@ test('the Today rings legend shows only the selected day’s registered weight',
   };
   const begin = html.indexOf('function renderTodayRings()');
   const end = html.indexOf('function renderStreakCard()', begin);
-  vm.runInNewContext(html.slice(begin, end), context);
+  const headerBegin = html.indexOf('function renderHeaderDate(day)');
+  const headerEnd = html.indexOf('function phaseDayText()', headerBegin);
+  vm.runInNewContext(html.slice(headerBegin, headerEnd) + '\n' + html.slice(begin, end), context);
+  context.renderHeader();
   context.renderTodayRings();
+  assert.equal(element('#h-date').textContent, 'Domenica 27 dicembre');
+  assert.equal(element('#h-greet').textContent, 'Ciao, Andrea');
   assert.doesNotMatch(element('#ht-legend').innerHTML, /data-htk="weight"/);
-  days.set('2026-12-02', { weight: 68.9 });
+  selected = '2026-12-23';
   context.renderTodayRings();
+  assert.equal(element('#h-date').textContent, 'Mercoledì 23 dicembre');
+  assert.match(element('#ht-legend').innerHTML, /69,2 kg/);
+  context.renderHeader();
+  assert.equal(element('#h-date').textContent, 'Mercoledì 23 dicembre');
+  context.state.tab = 'diario';
+  context.renderHeader();
+  assert.equal(element('#h-date').textContent, 'Domenica 27 dicembre');
+  context.state.tab = 'oggi';
+  context.renderHeader();
+  assert.equal(element('#h-date').textContent, 'Mercoledì 23 dicembre');
+  selected = today;
+  days.set(today, { weight: 68.9 });
+  context.renderTodayRings();
+  assert.equal(element('#h-date').textContent, 'Domenica 27 dicembre');
   assert.match(element('#ht-legend').innerHTML, /68,9 kg/);
   assert.doesNotMatch(element('#ht-legend').innerHTML, /69,2 kg/);
 });
