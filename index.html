@@ -12,6 +12,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="./yazio-sync.js"></script>
 
 <script>
 /* Configurazione del progetto Firebase (Impostazioni progetto → Le tue app). Questi valori sono pubblici per natura:
@@ -1873,6 +1874,48 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
     if (pend[c]) return;
     pend[c] = setTimeout(function () { pend[c] = 0; (colL[c] || []).forEach(function (l) { try { l(snapCol(c)); } catch (e) { console.error(e); } }); }, 40);
   }
+  /* Private Yazio inbox, enabled only for the owner through settings/yazio-sync.
+     The inbox receives snapshots while the app is closed; the normal signed-in owner
+     consumes them atomically when the app is opened or already running. */
+  var yazioListener = null, yazioPending = new Map(), yazioBusy = false, yazioTimer = 0;
+  function reconcileYazioInbox() {
+    var cfg = store.get('settings/yazio-sync');
+    if (!uid || !lastPull || !cfg || cfg.enabled !== true || !window.GJYazioSync) {
+      if (yazioListener) { yazioListener(); yazioListener = null; }
+      yazioPending.clear(); clearTimeout(yazioTimer); yazioTimer = 0; return;
+    }
+    if (yazioListener) return;
+    yazioListener = fs.collection('users/' + uid + '/yazioInbox').where('pending', '==', true)
+      .onSnapshot({ includeMetadataChanges: true }, function (snap) {
+        if (snap.metadata.fromCache) return;
+        yazioPending.clear(); snap.docs.forEach(function (doc) { yazioPending.set(doc.id, { ref: doc.ref }); });
+        scheduleYazioDrain(0);
+      }, function (e) { console.warn('Yazio inbox:', errCode(e)); yazioListener = null; });
+  }
+  function scheduleYazioDrain(delay) {
+    if (yazioTimer || yazioBusy || !yazioPending.size) return;
+    yazioTimer = setTimeout(function () { yazioTimer = 0; drainYazioInbox(); }, delay);
+  }
+  async function drainYazioInbox() {
+    var cfg = store.get('settings/yazio-sync');
+    if (yazioBusy || !cfg || cfg.enabled !== true || !uid || !lastPull || !window.GJM || !window.GJYazioSync) return;
+    if (window.GJ_backup && GJ_backup.restoring()) { scheduleYazioDrain(10000); return; }
+    yazioBusy = true; var changed = false;
+    try {
+      for (var entry of Array.from(yazioPending.entries()).sort(function (a,b) { return a[0].localeCompare(b[0]); })) {
+        var date = entry[0], path = 'days/' + date;
+        // Let local changes finish before merging a fresh server snapshot.
+        var dialog = document.getElementById('dayform');
+        if (queue[path] || inflight[path] || (dialog && !dialog.hidden)) continue;
+        try {
+          var out = await window.GJYazioSync.consume(fs, uid, entry[1].ref, window.GJM, decode, stamp,
+            function () { return firebase.firestore.FieldValue.delete(); });
+          if (yazioPending.get(date) === entry[1]) yazioPending.delete(date); if (out && out.changed) changed = true;
+        } catch (e) { console.warn('Yazio sync:', errCode(e)); }
+      }
+      if (changed) { var ch = await pull(); ch.forEach(emit); }
+    } finally { yazioBusy = false; if (yazioPending.size) scheduleYazioDrain(15000); }
+  }
   async function pull() {
     /* 5 minuti di margine: un salvataggio arrivato al server quasi insieme all'ultima lettura non va perso.
        since = 0 vuol dire lettura completa: allora tolgo anche i documenti che sul server non esistono più. */
@@ -1889,7 +1932,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       });
     });
     if (full) conf.forEach(function (v, p) { if (!seen[p]) { conf.delete(p); orphan(p, v); if (refresh(p)) changed.push(p); } });
-    since = max; lastPull = Date.now(); saveCache();
+    since = max; lastPull = Date.now(); saveCache(); reconcileYazioInbox();
     return changed;
   }
   /* documento presente solo nella copia di una versione precedente e mai arrivato al server */
