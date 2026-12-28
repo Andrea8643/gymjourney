@@ -1200,7 +1200,7 @@ html,body{background:var(--bg)}
 .weigh-value span{display:block;color:var(--ink-3);font-size:.78rem;margin-top:4px}
 .weigh-explain{background:#202b39;border:1px solid #33516c;border-radius:16px;padding:16px;margin-top:13px;color:var(--ink-2);font-size:.84rem;line-height:1.65}
 .weigh-explain b{color:var(--ink);display:block;margin-bottom:5px}
-.fc-keep{display:block;margin-top:10px}.fc-keep small{display:block;margin-top:8px}.fc-grid{display:grid;gap:0;margin-top:10px}.fc-line{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}.fc-line:last-child{border-bottom:0}.fc-line strong{display:block}.fc-line small{display:block;color:var(--ink-3);font-size:.77rem;margin-top:3px}.fc-line b{color:var(--accent);text-align:right;white-space:nowrap}
+.fc-keep{display:block;margin-top:14px;padding:14px;border:1px solid rgba(255,255,255,.18);border-radius:16px;background:rgba(0,0,0,.2)}.fc-keep>b{display:block;margin-bottom:6px;font-size:1.05em}.fc-keep .btn{display:flex;margin:12px 0 10px}.fc-keep small{display:block}.fc-grid{display:grid;gap:0;margin-top:10px}.fc-line{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}.fc-line:last-child{border-bottom:0}.fc-line strong{display:block}.fc-line small{display:block;color:var(--ink-3);font-size:.77rem;margin-top:3px}.fc-line b{color:var(--accent);text-align:right;white-space:nowrap}
 .intro.intro-active{display:grid!important;background:radial-gradient(100% 90% at 50% 0%,#242747,#0b0d16 70%)}
 .intro-active .lf{width:100%;height:auto;display:block}.intro-active .in-scene{max-width:440px}
 @media(max-width:760px){.fc-line{gap:9px}.fc-line b{font-size:.85rem}}
@@ -7547,13 +7547,13 @@ function planSubHTML(f) {
     if (f.filter && f.filter.weigh < 0.6) h += ' Se ti pesi ogni mattina si stringe prima.';
   } else h += ' ' + winText(p);
   if (p.closed) h += w ? ' La data era ' + ilD(w) + ': per tenerla il ritmo sarebbe troppo lontano da quello che hai scelto.' : f.update === 'automatico' ? ' Ogni settimana l’app alza o abbassa le calorie, al massimo di ' + GJM.K.REV_MAX + ' kcal alla volta, in base alle tue pesate, per farti arrivare in questa data.' : ' Ogni settimana l’app ti propone di alzare o abbassare le calorie, al massimo di ' + GJM.K.REV_MAX + ' kcal alla volta, in base alle tue pesate, per farti arrivare in questa data: il margine vale se accetti.';
-  return h + (f.ifUpdated ? '<span class="fc-keep"><button type="button" class="btn ghost small fit" data-keep-date>Fai calcolare le calorie all’app</button><small>Ogni settimana le alza o le abbassa in base alle tue pesate, per farti arrivare in questa data. Il margine diventa: fra ' + ilD(f.ifUpdated.from) + ' e ' + ilD(f.ifUpdated.to) + '.</small></span>' : '');
+  return h + (f.ifUpdated ? '<span class="fc-keep"><b>Vuoi che la data resti ferma?</b>Ora le calorie le scegli tu: restano ' + kc(p.I) + ' al giorno, ma la data può spostarsi.<br>Se vuoi che la data resti ferma e che le calorie te le imposti l’app, premi questo pulsante.<button type="button" class="btn ghost small fit" data-keep-date>Fai impostare le calorie all’app</button><small>Ogni settimana le alzerà o le abbasserà in base alle tue pesate: 8 volte su 10 arrivi fra ' + ilD(f.ifUpdated.from) + ' e ' + ilD(f.ifUpdated.to) + '. Se vuoi continuare a sceglierle tu, non premere niente.</small></span>' : '');
 }
 /* prepara (senza salvare) lo stesso piano con «entro la mia data»: la data è quella prevista, le calorie le corregge l'app */
 function keepDateOpen(btn) {
   var f = state.E && state.E.forecast, av = activeVersion(); if (!f || !f.ifUpdated || !f.plan.central || !av) return;
   show('dati'); state.pedMsg = '';
-  pedOpen(null, 'Ho impostato la data prevista, ' + ilD(f.plan.central) + ': le calorie le calcola l’app e ogni settimana le alza o le abbassa in base alle tue pesate per arrivarci. Controlla e salva: finché non salvi non cambia niente.');
+  pedOpen(null, 'Ho preparato il cambio: la data resta ' + ilD(f.plan.central) + ' e le calorie te le imposta l’app, che ogni settimana le alza o le abbassa in base alle tue pesate. Controlla e salva: finché non salvi non cambia niente.');
   var v = state.ped.v; v.kcal = { mode: 'da_stima_adattiva', update: 'automatico' }; v.goal.paceMode = 'data'; v.goal.endDate = f.plan.central; v.path = pedPathOf(v); state.ped.uiStep = 1;
   var rec = profileRecord('modifica'); rec.dirty = true; rec.state = 'draft'; rec.submitted = false;
   setTimeout(function () { profileOpen('modifica', btn); }, 60);
