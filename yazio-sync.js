@@ -6,7 +6,6 @@
 })(typeof window !== 'undefined' ? window : this, function () {
   'use strict';
   var FIELDS = ['kcal', 'protein', 'carbs', 'fat', 'steps'];
-  var LIMITS = { kcal: 6000, protein: 500, carbs: 1500, fat: 500, steps: 100000 };
   function copy(x) { return JSON.parse(JSON.stringify(x || {})); }
   function dayOK(d) {
     if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
@@ -16,8 +15,8 @@
   function valid(s, date) {
     return !!(s && s.date === date && dayOK(date) && s.pending === true &&
       s.capturedAt && typeof s.capturedAt.toMillis === 'function' && Number.isFinite(s.capturedAt.toMillis()) &&
-      FIELDS.every(function (k) { return typeof s[k] === 'number' && Number.isFinite(s[k]) && s[k] >= 0 && s[k] <= LIMITS[k]; }) &&
-      s.kcal > 0 && s.kcal < LIMITS.kcal && Number.isInteger(s.steps));
+      FIELDS.every(function (k) { return typeof s[k] === 'number' && Number.isFinite(s[k]) && s[k] >= 0; }) &&
+      s.kcal > 0 && Number.isInteger(s.steps) && s.steps <= 100000);
   }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
   function merge(before, snapshot, engine) {

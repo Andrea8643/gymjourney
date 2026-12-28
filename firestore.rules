@@ -9,14 +9,16 @@ service cloud.firestore {
       let grant = get(/databases/$(database)/documents/yazioSyncGrants/$(request.auth.uid));
       return grant.data.enabled == true && grant.data.ownerUid == uid;
     }
+    // Accept any finite, nonnegative nutrition total; subtracting itself excludes infinities and NaN.
+    function yazioNutrition(v) { return v is number && v >= 0 && v - v == 0; }
     function yazioInput(d, date) {
       return d.keys().hasOnly(['date','kcal','protein','carbs','fat','steps','capturedAt','pending'])
         && d.keys().hasAll(['date','kcal','protein','carbs','fat','steps','capturedAt','pending'])
         && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d.date == date && d.pending == true
-        && d.kcal is number && d.kcal > 0 && d.kcal < 6000
-        && d.protein is number && d.protein >= 0 && d.protein <= 500
-        && d.carbs is number && d.carbs >= 0 && d.carbs <= 1500
-        && d.fat is number && d.fat >= 0 && d.fat <= 500
+        && yazioNutrition(d.kcal) && d.kcal > 0
+        && yazioNutrition(d.protein)
+        && yazioNutrition(d.carbs)
+        && yazioNutrition(d.fat)
         && d.steps is int && d.steps >= 0 && d.steps <= 100000
         && d.capturedAt is timestamp
         && d.capturedAt >= request.time - duration.value(10, 'm')

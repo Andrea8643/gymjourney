@@ -29,8 +29,20 @@ test('Yazio with existing meals preserves original entries and uses one replacea
   assert.deepEqual(plain(two.meals.filter(m => !m.adjTotal)), before.meals);
   assert.equal(two.meals.filter(m => m.adjTotal).length, 1); assert.equal(two.kcal, 1700); assert.equal(two.protein, 130); assert.equal(two.note, 'keep');
 });
-test('incomplete, excessive, zero-energy or multi-value steps cannot silently overwrite', () => {
-  for (const s of [{ ...payload(), steps: [1,2] }, { ...payload(), steps: 1.5 }, { ...payload(), kcal: 0 }, { ...payload(), kcal: 7000 }, { ...payload(), protein: null }, { ...payload(), date: '2026-02-31' }, { ...payload(), capturedAt: null }]) assert.equal(sync.valid(s, s.date), false);
+test('high nutrition totals are imported, replace existing totals and preserve manual data', () => {
+  const before = { date, weight: 65.3, note: 'keep', kcal: 1000, meals: [{ id: 'm', name: 'manual meal', kcal: 500, p: 40, c: 50, f: 15 }] };
+  for (const high of [{ kcal: 9000, protein: 300, carbs: 600, fat: 200 }, { kcal: 22000, protein: 1000, carbs: 2000, fat: 1000 }]) {
+    const s = { ...payload(), ...high };
+    assert.equal(sync.valid(s, date), true);
+    const next = sync.merge(before, s, M);
+    for (const key of ['kcal', 'protein', 'carbs', 'fat']) assert.equal(next[key], high[key]);
+    assert.equal(next.weight, before.weight); assert.equal(next.note, 'keep');
+    assert.deepEqual(plain(next.meals.filter(m => !m.adjTotal)), before.meals);
+    assert.deepEqual(sync.patch(next, sync.merge(next, s, M)), {});
+  }
+});
+test('incomplete, malformed, zero-energy or multi-value steps cannot silently overwrite', () => {
+  for (const s of [{ ...payload(), steps: [1,2] }, { ...payload(), steps: 1.5 }, { ...payload(), kcal: 0 }, { ...payload(), kcal: -1 }, { ...payload(), kcal: Infinity }, { ...payload(), protein: NaN }, { ...payload(), carbs: -1 }, { ...payload(), fat: '1000' }, { ...payload(), protein: null }, { ...payload(), date: '2026-02-31' }, { ...payload(), capturedAt: null }]) assert.equal(sync.valid(s, s.date), false);
 });
 const endpoint = process.env.FIRESTORE_EMULATOR_HOST;
 test('Firestore integration identity is write-only, owner-bound, current-date, no destructive or extra-field writes', { skip: !endpoint }, async (t) => {
@@ -67,6 +79,21 @@ test('Firestore integration identity is write-only, owner-bound, current-date, n
   await assertSucceeds(mine.doc(dayPath).set({f:{weight:'65.5',note:'"my manual edit"'}},{merge:true}));
   assert.equal((await sync.consume(mine,user,mine.doc(boxPath),M,decode,stamp,del)).skipped,true);
   assert.equal(decode((await mine.doc(dayPath).get()).data()).weight,65.5);
+  const high = {...p, kcal:9000, protein:300, carbs:600, fat:200, capturedAt:T.fromMillis(Math.max(Date.now(), p.capturedAt.toMillis()+1))};
+  await assertSucceeds(tech.doc(boxPath).set(high));
+  for (const bogus of [{kcal:-1}, {protein:NaN}, {fat:Infinity}, {carbs:'1000'}]) {
+    await assertFails(tech.doc(boxPath).set({...high, ...bogus, capturedAt:T.fromMillis(high.capturedAt.toMillis()+1)}));
+  }
+  assert.equal((await sync.consume(mine,user,mine.doc(boxPath),M,decode,stamp,del)).changed,true);
+  let large = decode((await mine.doc(dayPath).get()).data());
+  for (const key of ['kcal','protein','carbs','fat']) assert.equal(large[key],high[key]);
+  assert.equal(large.weight,65.5);
+  const larger = {...high, kcal:22000, protein:1000, carbs:2000, fat:1000, capturedAt:T.fromMillis(Math.max(Date.now(),high.capturedAt.toMillis()+1))};
+  await assertSucceeds(tech.doc(boxPath).set(larger));
+  assert.equal((await sync.consume(mine,user,mine.doc(boxPath),M,decode,stamp,del)).changed,true);
+  large = decode((await mine.doc(dayPath).get()).data());
+  for (const key of ['kcal','protein','carbs','fat']) assert.equal(large[key],larger[key]);
+  assert.equal(large.weight,65.5);
   await env.withSecurityRulesDisabled(async c => {await c.firestore().doc(grant).set({enabled:false,ownerUid:user});});
   await assertFails(tech.doc(boxPath).set({...p,capturedAt:T.now()}));
 });
