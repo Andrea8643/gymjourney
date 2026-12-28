@@ -84,12 +84,13 @@ function renderTodayRings() {
   $('#ht-left').innerHTML = lh;
   $('#ht-legend').innerHTML = R3.map(function (m) {
     var has = m.v > 0 || (fast && m.k !== 'steps'), st = htState(m), rg2 = m.k === 'kcal' && rg;
-    var lab = m.n + ' ' + (has ? m.f(m.v) : 'nessun dato') + ' su ' + (rg2 ? kRange(day).label : m.f(m.g)) + m.u + (st === 'ok' ? ', nel target' : st === 'over' ? ', sopra il target' : '') + '. Apri il giorno in Progressi';
+    /* prima il testo che si vede, poi il resto: chi usa la voce può dire quello che legge */
+    var lab = (has ? m.f(m.v || 0) : '–') + ' / ' + (rg2 ? kRange(day).label : m.g > 0 ? m.f(m.g) : '—') + (m.k === 'kcal' ? ' kcal' : m.k === 'protein' ? ' g proteine' : ' passi') + (has ? '' : ', nessun dato') + (st === 'ok' ? ', nel target' : st === 'over' ? ', sopra il target' : '') + '. Apri il giorno in Progressi';
     return '<button type="button" class="ht-row" data-htk="' + m.k + '" aria-label="' + esc(lab) + '"><i style="background:' + m.c + '"></i><span class="v">' + (has ? m.f(m.v || 0) : '–') + '</span><span class="n">/ ' + (rg2 ? kRange(day).label : m.g > 0 ? m.f(m.g) : '—') + (m.k === 'kcal' ? ' kcal' : m.k === 'protein' ? ' g proteine' : ' passi') + '</span>' + (st === 'ok' ? '<em aria-hidden="true">✓</em>' : st === 'over' ? '<em class="over" aria-hidden="true">▲</em>' : '') + '</button>';
   }).join('') + (d.weight > 0
-    ? '<button type="button" class="ht-row" data-htk="weight" aria-label="Peso registrato: ' + fmt(d.weight, 1)
-      + ' kg. Apri il giorno in Progressi"><i style="background:' + HEX.accent + '"></i><span class="v">'
-      + fmt(d.weight, 1) + ' kg</span><span class="n">peso</span></button>'
+    ? '<button type="button" class="ht-row" data-htk="weight" aria-label="' + fmt(d.weight, 1)
+      + ' kg peso registrato. Apri il giorno in Progressi"><i style="background:' + HEX.accent + '"></i><span class="v">'
+      + fmt(d.weight, 1) + ' kg</span> <span class="n">peso</span></button>'
     : '');
   $('#ht-macros').innerHTML = [M[1], M[2], M[3]].map(function (m) {
     var f = m.g > 0 && m.v > 0 ? Math.min(1, m.v / m.g) : 0, st = htState(m);

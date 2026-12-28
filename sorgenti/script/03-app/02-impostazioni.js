@@ -60,6 +60,7 @@ function show(tab) {
   var sec = $('#tab-' + tab), order = ['oggi', 'diario', 'allenamenti', 'corpo', 'correzioni', 'ricette', 'amici', 'dati', 'regole'];
   if (changed && sec) { sec.style.setProperty('--dir', order.indexOf(tab) > order.indexOf(prevTab) ? 1 : -1); sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter'); }
   moveInd();
+  if (changed && prevTab) noticeToastHide();
   if (changed) renderAll();
   if (changed) { try { FX.key = ''; fxTheme(tab); setTimeout(fxPick, 700); } catch (e) {} }
   try { history.replaceState(null, '', '#' + tab); } catch (e) {}
@@ -369,7 +370,7 @@ function rchChart(svg, k, P, grow) {
   var placed = [];
   clip.sort(function (a, b) { return b.v - a.v; }).forEach(function (c) {
     if (placed.some(function (x) { return Math.abs(x - c.x) < 27; })) return; placed.push(c.x);
-    svg.appendChild(el('text', { x: Math.max(m.l + 10, Math.min(vb.w - m.r - 10, c.x)), y: m.t - 8, 'text-anchor': 'middle', style: 'fill:' + c.c + ';font-weight:600;font-size:10px' }, sk(c.v)));
+    svg.appendChild(el('text', { x: Math.max(m.l + 10, Math.min(vb.w - m.r - 10, c.x)), y: m.t - 8, 'text-anchor': 'middle', style: 'fill:' + c.c + ';font-weight:600;font-size:12px' }, sk(c.v)));
   });
   segs.forEach(function (g) {
     var xa = m.l + slot * g.i0 + 2, xb = m.l + slot * (g.i1 + 1) - 2, y = ys(g.v);

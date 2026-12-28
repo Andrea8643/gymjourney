@@ -6,15 +6,15 @@
 .progress-period-top{align-items:center}
 .progress-period header h3{margin:0;color:#f8faff;font-size:clamp(1.05rem,2vw,1.35rem);line-height:1.2}
 .progress-period header p{margin:5px 0 0;color:#bcc7d7;font-size:.81rem}
-.progress-live{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:#b1ebfa;font-size:.72rem;font-weight:700}
+.progress-live{display:inline-flex;align-items:center;gap:6px;margin-top:8px;color:#b1ebfa;font-size:.76rem;font-weight:700}
 .progress-live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--period-accent)}
 .progress-primary,.progress-secondary{display:grid;gap:12px;margin:0;min-width:0}
 .progress-primary{grid-template-columns:repeat(4,minmax(0,1fr))}
 .progress-metric{min-width:0}
-.progress-metric dt{color:#bfc7d6;font-size:.74rem;line-height:1.25}
+.progress-metric dt{color:#bfc7d6;font-size:.76rem;line-height:1.25}
 .progress-metric dd{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;margin:5px 0 0;color:#f4f6fb;font-weight:750;font-size:.99rem;font-variant-numeric:tabular-nums;line-height:1.15}
 .progress-primary dd{font-size:clamp(1.2rem,2.4vw,1.85rem);letter-spacing:-.03em}
-.progress-metric dd small{color:#bec6d4;font-size:.69rem;font-weight:500;letter-spacing:normal}
+.progress-metric dd small{color:#bec6d4;font-size:.76rem;font-weight:500;letter-spacing:normal}
 .progress-metric .weight,.progress-metric .steps{color:#abddff}
 .progress-metric .calories,.progress-metric .carbs{color:#ffd39e}
 .progress-metric .protein,.progress-metric .up{color:#c6e8aa}
@@ -22,7 +22,7 @@
 .progress-metric .down{color:#ffb8a7}
 .progress-period-details{grid-template-columns:minmax(0,4fr) minmax(145px,1.15fr);align-items:center;padding-top:14px;padding-bottom:15px;border-top:1px solid #ffffff16;background:#0d122235}
 .progress-secondary{grid-template-columns:repeat(5,minmax(0,1fr))}
-.progress-coverage{min-width:0;color:#c6cfdb;font-size:.71rem}
+.progress-coverage{min-width:0;color:#c6cfdb;font-size:.76rem}
 .progress-coverage>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .progress-coverage b{color:#f3f7ff;font-variant-numeric:tabular-nums}
 .progress-coverage>small{display:block;margin-top:5px;color:#bac4d1;font-size:inherit}

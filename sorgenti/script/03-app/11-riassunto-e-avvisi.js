@@ -155,14 +155,16 @@ function noticeToast(n, line) {
   if (!t) {
     t = document.createElement('div'); t.id = 'gj-toast'; t.className = 'gj-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); t.hidden = true;
     t.innerHTML = '<span class="gj-toast-dot" aria-hidden="true"></span><div class="gj-toast-copy"><b></b><span></span></div><button type="button" class="btn fit small" data-open-notices>Apri</button><button type="button" class="gj-toast-x" data-toast-close aria-label="Chiudi l\'avviso">✕</button>';
-    document.body.appendChild(t);
+    /* sta nella pagina, sotto l'intestazione: non copre niente e resta finché non lo apri, lo chiudi o cambi sezione */
+    var sb = $('#sync-banner'); sb.parentNode.insertBefore(t, sb.nextSibling);
   }
-  t.querySelector('b').textContent = n === 1 ? 'Hai 1 avviso da controllare' : 'Hai ' + n + ' avvisi da controllare';
-  t.querySelector('.gj-toast-copy span').textContent = (line ? cap(line) + (n > 1 ? ' e altro' : '') + '. ' : '') + (n > 1 ? 'Li trovi' : 'Lo trovi') + ' in Profilo › Avvisi.';
-  t.hidden = false; t.classList.remove('out'); void t.offsetWidth; t.classList.add('in');
-  clearTimeout(t._h); t._h = setTimeout(function () { noticeToastHide(); }, 12000);
+  t.querySelector('b').textContent = n === 1 ? 'C’è 1 avviso' : 'Ci sono ' + n + ' avvisi';
+  t.querySelector('.gj-toast-copy span').textContent = line ? cap(line) + (n > 1 ? ' e altro' : '') : n > 1 ? 'Li trovi nel Profilo' : 'Lo trovi nel Profilo';
+  /* se stai già leggendo più in basso aspetta che torni in cima: così il testo non si sposta sotto le dita */
+  var mostra = function () { if (window.scrollY > 24) return; window.removeEventListener('scroll', mostra); clearTimeout(t._h); t.hidden = false; t.classList.remove('out'); void t.offsetWidth; t.classList.add('in'); };
+  if (window.scrollY > 24) window.addEventListener('scroll', mostra, { passive: true }); else mostra();
 }
-function noticeToastHide() { var t = document.getElementById('gj-toast'); if (!t || t.hidden) return; t.classList.remove('in'); t.classList.add('out'); setTimeout(function () { t.hidden = true; }, RM ? 0 : 260); }
+function noticeToastHide() { var t = document.getElementById('gj-toast'); if (!t || t.hidden) return; t.classList.remove('in'); t.classList.add('out'); clearTimeout(t._h); t._h = setTimeout(function () { t.hidden = true; }, RM ? 0 : 200); }
 function openNotices() {
   noticeToastHide(); show('dati');
   setTimeout(function () { try { buildProfile(); profileSetView('notices'); var p = $('#profile-notices-panel'); if (p) p.scrollIntoView({ block: 'start', behavior: 'auto' }); window.scrollTo(0, 0); } catch (e) {} }, 60);
@@ -179,12 +181,12 @@ function renderNotices(markSeen) {
   var count = nWeigh + todo.filter(function (x) { return !x.weigh; }).length + check.filter(function (x) { return !seen[x.key]; }).length;
   /* pallino sull'icona Profilo (barra in basso o laterale) */
   $$('.tabs .tab[data-tab="dati"]').forEach(function (b) {
-    var bd = b.querySelector('.nav-badge'); if (!bd) { bd = document.createElement('span'); bd.className = 'nav-badge'; bd.setAttribute('aria-hidden', 'true'); b.appendChild(bd); }
+    var bd = b.querySelector('.nav-badge'); if (!bd) { bd = document.createElement('span'); bd.className = 'nav-badge'; bd.setAttribute('aria-hidden', 'true'); b.appendChild(document.createTextNode(' ')); b.appendChild(bd); }
     bd.textContent = count > 9 ? '9+' : String(count); bd.hidden = !count;
-    b.setAttribute('aria-label', count ? 'Profilo, ' + count + (count === 1 ? ' avviso da controllare' : ' avvisi da controllare') : 'Profilo');
+    b.setAttribute('aria-label', count ? 'Profilo ' + (count > 9 ? '9+' : count) + (count === 1 ? ' avviso da controllare' : ' avvisi da controllare') : 'Profilo');
   });
   var cnt = $('#profile-tab-notices .notice-count'); if (cnt) { cnt.textContent = count > 9 ? '9+' : String(count); cnt.hidden = !count; }
-  var tabN = $('#profile-tab-notices'); if (tabN) tabN.setAttribute('aria-label', count ? 'Avvisi, ' + count + ' da controllare' : 'Avvisi');
+  var tabN = $('#profile-tab-notices'); if (tabN) tabN.setAttribute('aria-label', count ? 'Avvisi ' + (count > 9 ? '9+' : count) + ' da controllare' : 'Avvisi');
   /* elenco in Profilo › Avvisi */
   var body = $('#notices-body');
   if (body) {

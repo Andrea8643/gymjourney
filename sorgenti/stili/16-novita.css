@@ -28,3 +28,18 @@
 #storia-grafico .sd-oggi{fill:#0A84FF;stroke:#fff;stroke-width:2}
 #storia-grafico .sd-calcolo{stroke:#FFB340;stroke-width:1.5;stroke-dasharray:4 4}
 #fc-rows .btn{margin-top:12px}
+
+/* comandi: il disegno resta com'è, l'area da toccare arriva almeno a 38–44 px */
+html body :is(.ib,.pe-link,.pe-count,#k-allwk,#rep-prev,#rep-next,#d-prev,#d-next):not(#zz):not(.ib-abs){position:relative}
+html body :is(.ib,.pe-link,.pe-count,#k-allwk,#rep-prev,#rep-next,#d-prev,#d-next):not(#zz)::before{content:"";position:absolute;inset:-9px}
+html body .p2-tt .ib:not(#zz)::before{inset:-11px}
+html body #d-prev:not(#zz)::before,html body #d-next:not(#zz)::before{inset:-2px -4px}
+html body :is(#rep-prev,#rep-next):not(#zz)::before{inset:-5px}
+html body #tab-dati .pf-row>summary button.ib:not(#zz)::before{content:none}
+html body .sess-share .btn:not(#zz),html body #tab-allenamenti .body .btn.danger:not(#zz),html body #tab-ricette #r-tags .chip:not(#zz),html body .maintenance-details .context-link:not(#zz),html body #d-stats .ds-add:not(#zz),html body #tab-dati .profile-help:not(#zz){min-height:40px!important}
+html body #hero-today .ht-row:not(#a):not(#b):not(#c):not(#d):not(#zz){min-height:36px!important}
+html body #hero-today #ht-legend:not(#zz){row-gap:0!important}
+.cal30 .c .t[data-t]::before{content:attr(data-t)}
+
+/* contrasto sulle due schede colorate della settimana */
+html body .t-need>span:not(#zz),html body .t-days>span:not(#zz){color:#DADAE0!important}

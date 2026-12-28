@@ -193,13 +193,13 @@ function renderWorkouts() {
     if (d > to && d <= monthEnd) { var pf = parseD(d); cells += '<div class="c fut" aria-hidden="true"><span class="n"><span class="cal-number">' + pf.getDate() + '</span><span class="cal-month">' + MESI[pf.getMonth()] + '</span></span></div>'; continue; }
     if (d < from || d > to) { cells += '<div class="c out" aria-hidden="true"></div>'; continue; }
     var dw = (byDate[d] || []).slice().sort(function (x, y) { return (x.start || '') < (y.start || '') ? -1 : 1; });
-    var pd = parseD(d), num = pd.getDate(), ml = ' ' + MESI[pd.getMonth()], sel = d === state.calSel ? ' sel' : '';
+    var pd = parseD(d), num = pd.getDate(), ml = ' ' + MESI[pd.getMonth()], nome = num + ' ' + MESI_L[pd.getMonth()] + ' ' + pd.getFullYear() + ', ' + DOWL[(pd.getDay() + 6) % 7], sel = d === state.calSel ? ' sel' : '';
     if (dw.length) {
       var G = GROUP[wGroup(dw[0])];
       dw.forEach(function (w) { var gg = wGroup(w); counts[gg] = (counts[gg] || 0) + 1; });
-      cells += '<button type="button" class="c on' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" style="--c:' + G.c + '" aria-label="' + esc(cap(fmtLong(d)) + ': ' + dw.map(function (x) { return x.title; }).join(' e ')) + '"><span class="n"><span class="cal-number">' + num + '</span><span class="cal-month">' + ml.trim() + '</span></span><span class="t">' + dw.map(function (x) { return GROUP[wGroup(x)].s; }).join('+') + '</span></button>';
+      cells += '<button type="button" class="c on' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" style="--c:' + G.c + '" aria-label="' + esc(nome + ': ' + dw.map(function (x) { return x.title; }).join(' e ')) + '"><span class="n"><span class="cal-number">' + num + '</span> <span class="cal-month">' + ml.trim() + '</span></span><span class="t" data-t="' + esc(dw.map(function (x) { return GROUP[wGroup(x)].s; }).join('+')) + '"></span></button>';
     } else {
-      cells += '<button type="button" class="c' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" aria-label="' + esc(cap(fmtLong(d))) + ': riposo"><span class="n"><span class="cal-number">' + num + '</span><span class="cal-month">' + ml.trim() + '</span></span></button>';
+      cells += '<button type="button" class="c' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" aria-label="' + nome + ': riposo"><span class="n"><span class="cal-number">' + num + '</span> <span class="cal-month">' + ml.trim() + '</span></span></button>';
     }
   }
   $('#heat').innerHTML = cells;

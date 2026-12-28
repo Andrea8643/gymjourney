@@ -3,7 +3,7 @@
 /* intestazione compatta */
 .top:not(#z):not(#y){flex-wrap:nowrap!important;align-items:flex-start!important;gap:12px!important;padding:6px 0 2px!important;margin:0 0 12px!important}
 .top>div:first-child:not(#z):not(#y){flex:1;min-width:0}
-.h-date{display:block;font:700 .74rem/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:#8E8E93;margin:0 0 4px}
+.h-date{display:block;font:700 .76rem/1.2 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:#8E8E93;margin:0 0 4px}
 #h-greet:not(#z):not(#y),#h-page:not(#z):not(#y){font-size:2.05rem!important;line-height:1.08!important}
 #h-sub:not(#z):not(#y),#h-fresh:not(#z):not(#y),#acct-pill:not(#z):not(#y),#sync-pill:not(#z):not(#y){display:none!important}
 .top-actions:not(#z):not(#y){display:flex!important;margin:4px 0 0!important}
@@ -25,7 +25,7 @@ body .panel+.panel:not(#z):not(#y){margin-top:0}
 /* riquadro dei cerchi */
 .hero-today{display:flex;flex-direction:column;gap:14px;container-type:inline-size}
 .ht-head{display:flex;align-items:center;gap:6px}
-.ht-lbl{font:700 .74rem/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#AEAEB2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht-lbl{font:700 .76rem/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:#AEAEB2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ht-pct{margin-left:auto;font:800 1rem/1 var(--f-body);color:#FA114F;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ht-pct.over{color:#FFD60A}
 .ht-nav{position:relative;width:32px;height:32px;border-radius:50%;border:0;background:#2C2C2E;color:#fff;display:grid;place-items:center;font:600 1.1rem/1 var(--f-body);cursor:pointer;flex:none;padding:0}
@@ -38,7 +38,7 @@ body .panel+.panel:not(#z):not(#y){margin-top:0}
 .ht-legend{display:flex;flex-direction:column;min-width:0}
 .ht-row{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-width:0;padding:3px 4px;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer;border-radius:8px}
 .ht-row:hover{background:#2C2C2E}
-.ht-row .n{font-size:.72rem;line-height:1.2;color:#AEAEB2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ht-row .n{font-size:.76rem;line-height:1.2;color:#AEAEB2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .ht-row b{font-size:.92rem;line-height:1.2;font-weight:700;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .ht-row b small{font-size:.82em;font-weight:500;color:#8E8E93}
 .ht-row b em{font-style:normal;margin-left:4px;color:#fff}
@@ -127,7 +127,7 @@ body .panel+.panel:not(#z):not(#y){margin-top:0}
 }
 @media (max-width:359px){#ht-rings{width:118px;height:118px}.ht-body{gap:12px}}
 /* telefoni stretti (360 e meno): un po' più di spazio alla legenda */
-@media (max-width:374px){#ht-rings:not(#z):not(#y){width:min(128px,36vw);height:min(128px,36vw)}.ht-body:not(#z):not(#y){gap:12px}.ht-row:not(#z):not(#y){padding:3px 2px}.ht-lbl:not(#z):not(#y){font-size:.68rem;letter-spacing:.04em}}
+@media (max-width:374px){#ht-rings:not(#z):not(#y){width:min(128px,36vw);height:min(128px,36vw)}.ht-body:not(#z):not(#y){gap:12px}.ht-row:not(#z):not(#y){padding:3px 2px}.ht-lbl:not(#z):not(#y){font-size:.76rem;letter-spacing:.04em}}
 @media (max-width:359px){.ht-row b:not(#z):not(#y){font-size:.84rem}.ht-nav[data-htgo="1"]:disabled:not(#z):not(#y){display:none}}
 /* peso su telefono: titolo su una riga, "Spiega" accanto al sottotitolo */
 @media (max-width:430px){
@@ -135,7 +135,7 @@ body .panel+.panel:not(#z):not(#y){margin-top:0}
   #h-lbl .hl-t:not(#z):not(#y){grid-column:2/-1;font-size:1.15rem}
   #h-lbl .hero-sub:not(#z):not(#y){grid-column:1/3}
   #h-stats .hs:not(#z):not(#y){padding:10px 8px!important}
-  #h-stats .hs .l:not(#z):not(#y){font-size:.72rem;white-space:nowrap}
+  #h-stats .hs .l:not(#z):not(#y){font-size:.76rem;white-space:nowrap}
 }
 #tab-oggi .hero-main #h-why:not(#z):not(#y){margin-top:14px}
 .h-av:has(img),.pf-av:has(img){background:#2C2C2E}

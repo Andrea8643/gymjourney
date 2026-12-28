@@ -5,7 +5,7 @@
 .w-rng{margin:2px 0 12px;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
 .w-rng button{white-space:nowrap}
 .dsec[data-dsec] .chart-box:has(#w-chart){padding:8px 4px 4px}
-svg.wchart text{font-size:11px;fill:#8E8E93;font-variant-numeric:tabular-nums}
+svg.wchart text{font-size:12px;fill:#8E8E93;font-variant-numeric:tabular-nums}
 svg.wchart .grid{stroke:rgba(255,255,255,.07);stroke-dasharray:none}
 svg.wchart .w-dot{fill:#8EC5FF;opacity:.42}
 svg.wchart .w-avg{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
@@ -19,7 +19,7 @@ svg.wchart .w-trend{stroke:#fff;stroke-width:2;opacity:.6}
 svg.wchart .w-future{fill:rgba(255,255,255,.03)}
 svg.wchart .w-today{stroke:rgba(255,255,255,.2);stroke-dasharray:3 4}
 svg.wchart .w-tag rect{fill:#0A84FF}
-svg.wchart .w-tag text{fill:#fff;font-size:11px;font-weight:700}
+svg.wchart .w-tag text{fill:#fff;font-size:12px;font-weight:700}
 svg.wchart .w-tag-goal rect{fill:#13301c;stroke:#30D15899}
 svg.wchart .w-tag-goal text{fill:#7EE8A0}
 svg.wchart .w-ev{fill:#A6FF00;opacity:.85}
@@ -69,8 +69,8 @@ body #tab-dati .pf-body:not(#z):not(#y){padding:6px 16px 18px!important}
 .pv-kc b span{font-size:.95rem;color:#FFC2D0;font-weight:700}
 .pv-macs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pv-mac{padding:9px 11px;border-radius:14px;background:rgba(0,0,0,.28);min-width:0}
-.pv-mac i{display:block;font-style:normal;font-size:.7rem;font-weight:700;color:var(--mc)}
-.pv-mac b{color:#fff;font-size:1.15rem;font-variant-numeric:tabular-nums}.pv-mac b small{font-size:.7rem;color:#AEAEB2;margin-left:2px}
+.pv-mac i{display:block;font-style:normal;font-size:.76rem;font-weight:700;color:var(--mc)}
+.pv-mac b{color:#fff;font-size:1.15rem;font-variant-numeric:tabular-nums}.pv-mac b small{font-size:.76rem;color:#AEAEB2;margin-left:2px}
 .pv-list{margin-top:12px;border-radius:18px;background:#232326;border:1px solid #2f2f33;overflow:hidden}
 .pv-r{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:3px 12px;padding:13px 15px;border-top:1px solid #2f2f33;align-items:baseline}
 .pv-r:first-child{border-top:0}
@@ -82,7 +82,7 @@ body #tab-dati .pf-body:not(#z):not(#y){padding:6px 16px 18px!important}
 .pl-it.cur{border-color:#0A84FF80;background:color-mix(in srgb,#0A84FF 12%,#232326)}
 .pl-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .pl-t{font-weight:700;color:#fff;font-size:.92rem;min-width:0}
-.pl-b{font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#3A3A3C;color:#E5E5EA;white-space:nowrap}
+.pl-b{font-size:.76rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#3A3A3C;color:#E5E5EA;white-space:nowrap}
 .pl-it.cur .pl-b{background:#0A84FF;color:#fff}
 .pl-v{margin-top:5px;color:#E5E5EA;font-size:.9rem;overflow-wrap:anywhere}
 .pl-s{display:block;margin-top:4px;color:#8E8E93;font-size:.76rem;line-height:1.45}
@@ -94,7 +94,7 @@ body .settings-fields:not(#z):not(#y){display:grid!important;grid-template-colum
 @media (max-width:380px){body .settings-fields:not(#z):not(#y){grid-template-columns:1fr!important}}
 body .settings-fields>label.f:not(#z):not(#y){display:grid!important;grid-template-rows:subgrid;grid-row:span 3;row-gap:6px!important;align-content:start;margin:0!important;font-size:.82rem;color:#D1D1D6;font-weight:600}
 body .settings-fields>label.f>input:not([type=checkbox]):not(#z),body .settings-fields>label.f>select:not(#z){margin:0!important;width:100%;box-sizing:border-box;align-self:end}
-body .settings-fields>label.f>small:not(#z){font-weight:400;line-height:1.4;font-size:.74rem}
+body .settings-fields>label.f>small:not(#z){font-weight:400;line-height:1.4;font-size:.76rem}
 body .settings-fields>:not(label.f):not(#z){grid-column:1/-1}
 .pf-body input:not([type=checkbox]),.pf-body select,.pf-body textarea{border-radius:12px!important}
 .pf-body details.more{border-radius:16px}

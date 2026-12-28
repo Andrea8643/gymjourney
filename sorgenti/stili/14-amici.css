@@ -37,14 +37,14 @@ html body #tab-dati .ped-v2 .ped-choices:not(#a):not(#b):not(#c):not(#d){display
 html body #tab-dati .ped-v2 .ped-choice:not(#a):not(#b):not(#c):not(#d){min-height:0;padding:13px 14px;gap:5px;border-radius:14px}
 html body #tab-dati .ped-v2 .ped-choice b:not(#a):not(#b):not(#c):not(#d){font-size:.9rem}
 html body #tab-dati .ped-v2 .ped-choice>span:not(#a):not(#b):not(#c):not(#d){font-size:.76rem;line-height:1.5}
-html body #tab-dati .ped-v2 .ped-choice-x:not(#a):not(#b):not(#c):not(#d){font-style:normal;font-size:.72rem;font-weight:600;color:#FF9DB8;background:#FA114F1F;padding:3px 9px;border-radius:999px;margin-top:2px}
+html body #tab-dati .ped-v2 .ped-choice-x:not(#a):not(#b):not(#c):not(#d){font-style:normal;font-size:.76rem;font-weight:600;color:#FF9DB8;background:#FA114F1F;padding:3px 9px;border-radius:999px;margin-top:2px}
 html body #tab-dati .ped-v2 .ped-live:not(#a):not(#b):not(#c):not(#d){margin:4px 0 14px;padding:0}
 html body #tab-dati .ped-v2 .ped-live-g:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(min-width:700px){html body #tab-dati .ped-v2 .ped-live-g:not(#a):not(#b):not(#c):not(#d){grid-template-columns:repeat(4,minmax(0,1fr))}}
 html body #tab-dati .ped-v2 .ped-live-c:not(#a):not(#b):not(#c):not(#d){display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;background:#232326;border:1px solid #ffffff12;min-width:0}
-html body #tab-dati .ped-v2 .ped-live-c>span:not(#a):not(#b):not(#c):not(#d){font-size:.68rem;color:#AEAEB2;line-height:1.35}
+html body #tab-dati .ped-v2 .ped-live-c>span:not(#a):not(#b):not(#c):not(#d){font-size:.76rem;color:#AEAEB2;line-height:1.35}
 html body #tab-dati .ped-v2 .ped-live-c>b:not(#a):not(#b):not(#c):not(#d){font-size:1rem;color:#fff;font-variant-numeric:tabular-nums;line-height:1.3;overflow-wrap:anywhere}
-html body #tab-dati .ped-v2 .ped-live-c>small:not(#a):not(#b):not(#c):not(#d){font-size:.68rem;color:#A1A1A6;line-height:1.4}
+html body #tab-dati .ped-v2 .ped-live-c>small:not(#a):not(#b):not(#c):not(#d){font-size:.76rem;color:#A1A1A6;line-height:1.4}
 html body #tab-dati .ped-v2 .ped-live-c.is-warn:not(#a):not(#b):not(#c):not(#d){border-color:#FFD60A59;background:#FFD60A12}
 html body #tab-dati .ped-v2 .ped-live-c.is-warn>small:not(#a):not(#b):not(#c):not(#d){color:#FFE79A}
 html body #tab-dati .ped-v2 .ped-line:not(#a):not(#b):not(#c):not(#d){font-size:.8rem;color:#C7C7CC;line-height:1.6;margin:10px 0 2px}
@@ -60,7 +60,7 @@ html body #tab-dati .ped-v2 .ped-story-n:not(#a):not(#b):not(#c):not(#d){font-si
 html body #tab-dati .ped-v2 .pf-macro-editor:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 @media(max-width:600px){html body #tab-dati .ped-v2 .pf-macro-editor:not(#a):not(#b):not(#c):not(#d){grid-template-columns:1fr}}
 html body #tab-dati .ped-v2 .ped-line:not(#a):not(#b):not(#c):not(#d){margin-bottom:14px}
-html body #tab-dati .ped-v2 .ped-live-t:not(#a):not(#b):not(#c):not(#d){font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:#8E8E93;margin:0 0 6px;font-weight:600}
+html body #tab-dati .ped-v2 .ped-live-t:not(#a):not(#b):not(#c):not(#d){font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:#8E8E93;margin:0 0 6px;font-weight:600}
 html body #tab-dati .ped-v2 .pf-macro-card .settings-fields:not(#a):not(#b):not(#c):not(#d){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)!important;gap:8px}
 html body #tab-dati .ped-v2 .pf-macro-card:not(#a):not(#b):not(#c):not(#d){padding:12px 14px}
 html body #tab-dati .ped-v2 .pf-macro-card h4:not(#a):not(#b):not(#c):not(#d){margin:0 0 8px}

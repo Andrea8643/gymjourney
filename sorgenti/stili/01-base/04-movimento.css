@@ -95,7 +95,7 @@ h2 { font-weight: 700; font-size: 1.12rem; letter-spacing: -.01em; }
 [data-cat] > .panel-head h2::before, [data-cat] .hero-lbl::before { display: none; }
 [data-cat] > .panel-head h2, [data-cat] .panel-head h2 { color: color-mix(in srgb, var(--cat) 55%, white); }
 .panel-head { margin-bottom: 12px; }
-.rq { width: 24px; height: 24px; background: var(--surface-2); border-color: var(--line); color: var(--ink-3); font-size: .74rem; }
+.rq { width: 24px; height: 24px; background: var(--surface-2); border-color: var(--line); color: var(--ink-3); font-size: .76rem; }
 .rq:hover { color: var(--ink); background: var(--surface-3); transform: none; }
 .chip { background: var(--surface-2); border-color: transparent; color: var(--ink-2); }
 .btn { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
@@ -195,10 +195,10 @@ input, select, textarea, .dp-btn { background: var(--surface-2); border-color: v
 .chart text.rch-xs { fill: var(--ink); font-weight: 700; }
 .rch-st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .rch-st > div { background: rgba(255, 255, 255, .04); border-radius: 12px; padding: 9px 10px; min-width: 0; }
-.rch-st small { display: block; color: var(--ink-3); font-size: .72rem; }
+.rch-st small { display: block; color: var(--ink-3); font-size: .76rem; }
 .rch-st b { display: block; font-family: var(--f-display); font-stretch: 112%; font-size: 1.18rem; font-weight: 700; color: var(--ink); line-height: 1.25; white-space: nowrap; }
 @media (max-width: 480px) { .rch-st b { font-size: 1rem; } .rch-st > div { padding: 9px 9px; } }
-.rch-st span { display: block; color: var(--ink-3); font-size: .72rem; line-height: 1.35; }
+.rch-st span { display: block; color: var(--ink-3); font-size: .76rem; line-height: 1.35; }
 .rch-leg { margin-top: 10px; font-size: .78rem; gap: 6px 14px; }
 .rch-leg i[class^="lg-"] { position: relative; background: var(--sw); }
 .rch-leg i.lg-un, .rch-leg i.lg-lo { background: color-mix(in srgb, var(--sw) 38%, transparent); }
