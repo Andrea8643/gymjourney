@@ -571,13 +571,19 @@ test('the arrival date has a narrow margin when the user follows the plan every 
   }
 });
 
-test('fixed calories keep their own wider margin and show what weekly corrections would give', () => {
+test('the calories chosen by the user are never replaced: the date comes from them, the diary and the weight', () => {
   const { data, today } = followed({ phase: 'surplus', manual: true });
-  const forecast = M.engine(data, today).forecast;
-  assert.equal(forecast.plan.closed, false);
-  assert(forecast.ifUpdated.from <= forecast.ifUpdated.to);
-  const fixed = forecast.plan.to ? M.date.diff(forecast.plan.from, forecast.plan.to) : Infinity;
-  assert(M.date.diff(forecast.ifUpdated.from, forecast.ifUpdated.to) < fixed);
+  const out = M.engine(data, today);
+  assert.equal(out.forecast.plan.closed, false);
+  assert.equal(out.forecast.plan.I, data.plan.versions[0].kcal.manual.v);
+  assert.equal(out.today.target.v, data.plan.versions[0].kcal.manual.v);
+  const change = out.revision.candidate;
+  assert(!change || change.resolved.kcal === data.plan.versions[0].kcal.manual.v, JSON.stringify(out.revision.why));
+  /* same calories, slower weight change: later date */
+  const slow = structuredClone(data);
+  const first = slow.days[day(0)].weight;
+  for (const d of Object.values(slow.days)) if (d.weight) d.weight = Math.round((first + (d.weight - first) * 0.6) * 10) / 10;
+  assert(M.engine(slow, today).forecast.plan.central > out.forecast.plan.central);
 });
 
 test('weekly revisions adjust calories and keep the arrival date', () => {
@@ -632,8 +638,8 @@ test('a surplus date gets the calories it takes, with the energy density of a su
   data.plan.versions[0].goal.endDate = M.date.add(today, 40);
   const { required, sim } = M.engine(data, today).forecast;
   assert(!required.conflict && required.kcal > 0);
-  const path = M.simulate({ w0: sim.w0, B0: sim.B0, perKg: sim.perKg, rho: M.K.RHO_GAIN, I: required.kcal, days: required.days });
-  assert(Math.abs(path[required.days] - data.plan.versions[0].goal.goalWeight) < 1e-6);
+  const path = M.simulate({ w0: sim.w0, B0: sim.B0, perKg: sim.perKg, ad: sim.ad, rho: M.K.RHO_GAIN, I: required.kcal, days: required.days });
+  assert(Math.abs(path[required.days] - data.plan.versions[0].goal.goalWeight) < 0.05, String(path[required.days]));
 });
 
 test('the page takes the engine constants it shows from GJM', () => {
@@ -674,15 +680,15 @@ test('calories above or below target in a surplus convert to weight with the sur
   }
 });
 
-test('low calories are used exactly as chosen: target, date and weekly corrections', () => {
+test('low calories are used exactly as chosen: target and date', () => {
   for (const eat of [800, 1300]) {
     const { data, today } = followed({ days: 18, manual: true, gap: 2450 - eat, kg: 6 });
     const out = M.engine(data, today);
-    const { plan, ifUpdated } = out.forecast;
+    const { plan } = out.forecast;
     assert.equal(out.today.target.v, eat);
     assert.deepEqual([...out.plan.fresh.errors], []);
     assert(plan.from < plan.central && plan.central < plan.to, JSON.stringify([plan.from, plan.central, plan.to]));
-    if (eat > M.K.AUTO_MIN + 200) assert(M.date.diff(ifUpdated.from, ifUpdated.to) < M.date.diff(plan.from, plan.to));
+    assert.equal(plan.I, eat);
   }
 });
 
@@ -737,4 +743,48 @@ test('days logged before the first plan already teach the consumption', () => {
   for (let i = 50; i < 70; i++) delete broken.days[day(i)];
   const cut = M.engine(broken, today).base;
   assert(Math.abs(cut.kSD / cut.k - only.kSD / only.k) < 0.01, `${cut.kSD / cut.k} ${only.kSD / only.k}`);
+});
+
+test('consumption slows when eating less than it takes, and the date accounts for it', () => {
+  const body = { w0: 70, B0: 2000, perKg: 20, rho: 7700, ad: 0 };
+  const level = 2000 / (1 - M.K.TEF);
+  /* at maintenance nothing changes */
+  assert(Math.abs(M.simulate({ ...body, I: level, days: 60 })[60] - 70) < 1e-6);
+  /* well below it, the loss is smaller than a fixed consumption would give, and larger intake does the opposite */
+  const plain = { ...body, ad: undefined };
+  const drop = (o, I) => 70 - M.simulate({ ...o, I, days: 60 })[60];
+  assert(drop(body, 1300) < drop(plain, 1300) * 0.95 && drop(body, 1300) > drop(plain, 1300) * 0.75);
+  assert(-drop(body, 2700) < -drop(plain, 2700));
+  /* what has already happened is not counted twice */
+  const done = { ...body, ad: M.KF.ADAPT * (1 - (1 - M.K.TEF) * 1300 / 2000) };
+  assert(drop(done, 1300) > drop(body, 1300));
+  /* calories for a date invert the same simulation */
+  const need = M.requiredIntake(body, 64, 60);
+  assert(Math.abs(M.simulate({ ...body, I: need, days: 60 })[60] - 64) < 0.1);
+});
+
+test('with fixed calories the date matches a body that slows down as expected', () => {
+  const data = input();
+  const eat = 1700;
+  const plan = data.plan.versions[0];
+  data.jobs = [];
+  plan.goal = { phase: 'cut', startDate: start, startWeight: 72, goalWeight: 64 };
+  plan.kcal = { mode: 'manuale', manual: { v: eat }, update: 'mai' };
+  plan.macros = { mode: 'automatico', policy: 'allenamento_v1' };
+  const base = M.engine(data, start).base;
+  const path = M.simulate({ w0: 72, B0: base.Bh, perKg: base.perKg, rho: M.K.RHO, I: eat, ad: 0, days: 400 });
+  const arrival = path.findIndex((w) => w <= 64 + M.K.REACH);
+  for (const days of [21, 42]) {
+    /* water leaving in the first days, as the engine expects it */
+    const shift = M.KF.GLY_FRAC * 72 * Math.min(1, (base.R - eat) / 1000);
+    const seen = structuredClone(data);
+    for (let i = 0; i <= days; i++) {
+      seen.days[day(i)] = { weight: Math.round((path[i] - shift * Math.min(1, i / M.KF.GLY_DAYS)) * 100) / 100, wOk: true, kcal: eat, steps: 7200, st: { kcal: 'completo' } };
+    }
+    delete seen.days[day(days)].kcal;
+    seen.days[day(days)].st = {};
+    const { plan: forecast } = M.engine(seen, day(days)).forecast;
+    const late = path.findIndex((w) => w - shift <= 64 + M.K.REACH);
+    assert(Math.abs(days + forecast.days - late) <= 4, `${days}: ${days + forecast.days} ${late} ${arrival}`);
+  }
 });
