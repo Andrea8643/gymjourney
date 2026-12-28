@@ -1,0 +1,39 @@
+# Istruzioni per chi lavora su questo progetto con un assistente
+
+Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal proprietario e le trappole note.
+
+## Scelte del proprietario (non rimetterle in discussione)
+
+- **Solo cose gratuite.** Firebase resta sul piano Spark: niente Storage, niente Cloud Functions, niente servizi a consumo. Niente Hevy Pro: gli allenamenti si importano dal file esportato.
+- **Le calorie le decide l'utente.** Se le ha scritte lui, l'app non le cambia e non propone di farle calcolare. La data si calcola da quelle, dal diario e dal peso.
+- **Nessun limite «di sicurezza» cambia un conto.** Si possono mostrare note, non bloccare né correggere i valori scelti.
+- **Parole semplici.** Frasi brevi, niente termini tecnici in primo piano; i dettagli dietro «Apri» o «Perché». Se una frase ha bisogno di spiegazioni, va riscritta.
+- **«Importa gli allenamenti»** resta con questo nome.
+- L'app è in italiano. Il repository è pubblico: niente dati personali in codice, prove, commit o pull request.
+
+## Come si lavora
+
+1. Modifica i file in `sorgenti/`, mai `index.html`; poi `node strumenti/costruisci.mjs`.
+2. Prove del motore e delle schermate (comandi nel README). Per provare un solo caso: `node tests/schermate/prova.mjs pieno:diario`. `SECONDI=9` accorcia il giro.
+3. Prima di pubblicare: nuovo nome della cache in `sw.js` (`CACHE`) e nuova versione del motore (`M.V` in `sorgenti/script/02-motore/01-regole-e-costanti.js`).
+4. Pubblicare significa unire una pull request in `main`: chiedi conferma, poi controlla che il sito risponda con la versione nuova.
+5. Le regole di Firestore le pubblica il proprietario dalla console: le funzioni nuove devono continuare a funzionare (o sparire in silenzio) se non le ha ancora pubblicate.
+
+## Dati (Firestore, sotto `users/{uid}/`)
+
+- `settings/main` preferenze; `settings/piano` profilo, versioni del piano, eventi, integratori, lavoro.
+- `days/{AAAA-MM-GG}` un giorno: `weight`, `kcal`, `protein`, `carbs`, `fat`, `steps`, `sleepH`, `meals`, `note`, `st` (stato: una giornata conta solo se `st.kcal` è `completo` o `zero_confermato`).
+- `workouts/{id}`, `recipes/{id}`; `previsioni/{giorno}` fotografia di ciò che il motore diceva quel giorno, scritta una volta sola.
+- Chi aggiunge un campo a `days` deve controllare modulo del giorno, unione di Yazio, backup e ripristino.
+
+## Motore
+
+- Funzioni pure, provate con Node (`module.exports = M`). Ingresso: `M.engine(dati, oggi)`.
+- Il consumo personale è un filtro di Kalman su peso, calorie e attività (`04-filtro-bilancio.js`); la data nasce da percorsi simulati (`05-ritmi-e-previsioni.js`).
+- I margini sono tarati: «8 volte su 10» deve restare vero. Se cambi incertezze, adattamento o revisioni, rimisura con utenti simulati prima di pubblicare.
+
+## Trappole
+
+- Gli stili sono a strati, con molti `!important`: controlla sempre a 390 px di larghezza.
+- Le funzioni di `03-app` vivono in un unico blocco e non sono globali; `window.GJ` espone il minimo.
+- Ogni testo dell'utente o di altri (titoli, note, nomi, ricette) passa da `esc()` prima di entrare nell'HTML.

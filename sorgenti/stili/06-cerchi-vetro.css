@@ -1,0 +1,152 @@
+
+/* ===================== Stile "Cerchi e vetro" ===================== */
+:root:not(#z){--bg:#000;--bg-2:#000;--surface:#1C1C1E;--surface-2:#2C2C2E;--surface-3:#3A3A3C;--ink:#fff;--ink-2:#AEAEB2;--ink-3:#8E8E93;--line:#2C2C2E;--line-2:#3A3A3C;
+  --accent:#FA114F;--accent-2:#FF5C8A;--accent-ink:#fff;--kcal:#FA114F;--prot:#A6FF00;--carb:#FF9F0A;--fat:#BF5AF2;--steps:#00E0FF;--sleep:#5E5CE6;--good:#30D158;--warn:#FFD60A;--bad:#FF453A;--gym:#0A84FF;
+  --f-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Figtree","Segoe UI",system-ui,sans-serif;--f-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Figtree","Segoe UI",system-ui,sans-serif;--r-lg:22px;--r-md:16px;--r-sm:12px;color-scheme:dark}
+html,body:not(#z):not(#y){background:#000!important;color:#fff;font-family:var(--f-body)!important}
+body:not(#z):not(#y) *{font-family:inherit}
+.top::after,.top .eyebrow:not(#z):not(#y){display:none!important}
+/* titoli grandi come su iPhone */
+.top:not(#z):not(#y){border:0!important;background:none!important;padding-bottom:6px!important}
+#h-greet:not(#z):not(#y),#h-page:not(#z):not(#y){font:800 2.3rem/1.06 var(--f-display)!important;letter-spacing:-.025em!important;color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important;margin:0!important}
+#h-sub:not(#z):not(#y){color:#AEAEB2!important;font-size:.95rem!important;margin-top:6px!important}
+.streak:not(#z):not(#y){display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 12px;border-radius:999px;background:#2C2C2E;color:#fff;font:700 .8rem/1 var(--f-body)}
+.streak[hidden]:not(#z):not(#y){display:none!important}
+.streak svg{width:14px;height:14px;color:#FF9F0A}
+/* schede: grigio iPhone, niente sfumature né bordi colorati */
+body .panel:not(#z):not(#y),body .hero-row .tile:not(#z):not(#y),body .sumbox:not(#z):not(#y),body .tmw:not(#z):not(#y),body .energy-now:not(#z):not(#y),body .golinks:not(#z):not(#y),body .cu-teaser:not(#z):not(#y){background:#1C1C1E!important;border:0!important;box-shadow:none!important;border-radius:22px!important}
+body .panel:not(#z):not(#y)::before,body .panel:not(#z):not(#y)::after{display:none!important}
+body .panel .panel:not(#z):not(#y),body .kvl .r:not(#z):not(#y),body .insight-chip:not(#z):not(#y),body .gol:not(#z):not(#y),body .splitnote:not(#z):not(#y),body .alert:not(#z):not(#y),body .model-note:not(#z):not(#y),body details.metric-explain:not(#z):not(#y){background:#2C2C2E!important;border-color:transparent!important;box-shadow:none!important}
+body .area-lead:not(#z):not(#y){display:none!important}
+body .area-lead.cu-head:not(#z):not(#y){display:block!important;background:#1C1C1E!important;border:0!important;box-shadow:none!important}
+body .panel h2:not(#z):not(#y),body .panel-head h2:not(#z):not(#y){font:700 1.3rem/1.2 var(--f-display)!important;letter-spacing:-.015em!important;color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}
+body .estimate-tag:not(#z):not(#y),body .hero-lbl:not(#z):not(#y),body .lbl:not(#z):not(#y){color:#8E8E93!important}
+body .hint:not(#z):not(#y),body .muted:not(#z):not(#y){color:#8E8E93!important}
+/* cerchi pieni senza alone, come Apple Fitness */
+#rings .prg:not(#z):not(#y){filter:none!important}
+#rings .trk:not(#z):not(#y){stroke-opacity:.22!important}
+/* pulsanti a pillola */
+body .btn:not(#z):not(#y){background:#FA114F!important;color:#fff!important;border:0!important;border-radius:999px!important;box-shadow:none!important;font-weight:700!important;-webkit-text-fill-color:#fff}
+body .btn.ghost:not(#z):not(#y){background:#2C2C2E!important;color:#fff!important}
+body .btn.ghost.icon:not(#z):not(#y){border-radius:50%!important}
+body .btn:disabled:not(#z):not(#y){opacity:.4}
+body .add-data:not(#z):not(#y){padding:14px 18px!important;font-size:1rem!important}
+body .linkbtn:not(#z):not(#y){color:#FF5C8A!important;-webkit-text-fill-color:#FF5C8A}
+body .rq:not(#z):not(#y){background:#2C2C2E!important;color:#AEAEB2!important;border:0!important;box-shadow:none!important;border-radius:999px!important}
+/* controlli a segmenti come su iPhone */
+body .segbar:not(#z):not(#y),body .dviews:not(#z):not(#y){background:#1C1C1E!important;border:0!important;box-shadow:none!important;border-radius:12px!important;padding:3px!important}
+body .segbar button:not(#z):not(#y),body .dviews button:not(#z):not(#y){background:transparent!important;color:#AEAEB2!important;border:0!important;box-shadow:none!important;border-radius:9px!important;font-weight:600!important}
+body .segbar button[aria-selected="true"]:not(#z):not(#y),body .dviews button[aria-selected="true"]:not(#z):not(#y){background:#3A3A3C!important;color:#fff!important}
+body .dviews button:not(#z):not(#y)::before,body .dviews button:not(#z):not(#y)::after{display:none!important}
+/* campi */
+body input:not(#z):not(#y),body select:not(#z):not(#y),body textarea:not(#z):not(#y){background:#2C2C2E!important;border:1px solid transparent!important;border-radius:12px!important;color:#fff!important;box-shadow:none!important}
+body input:focus:not(#z):not(#y),body select:focus:not(#z):not(#y),body textarea:focus:not(#z):not(#y){border-color:#FA114F!important;outline:none}
+/* barra in basso in vetro, sospesa */
+@media (max-width:1023px){
+  body .nav:not(#z):not(#y){background:transparent!important;border:0!important;box-shadow:none!important;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px))!important;pointer-events:none}
+  body .tabs:not(#z):not(#y){pointer-events:auto;width:100%!important;max-width:none!important;border-radius:30px!important;padding:6px 4px!important;background:rgba(30,30,32,.72)!important;border:1px solid rgba(255,255,255,.09)!important;backdrop-filter:blur(24px) saturate(180%)!important;-webkit-backdrop-filter:blur(24px) saturate(180%)!important;box-shadow:0 10px 30px rgba(0,0,0,.5)!important}
+  body:not(#z):not(#y){padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))!important}
+}
+body .tab:not(#z):not(#y){background:transparent!important;color:#8E8E93!important;box-shadow:none!important;transform:none!important}
+body .tab svg:not(#z):not(#y){background:transparent!important;color:inherit!important}
+body .tab[aria-selected="true"]:not(#z):not(#y){color:#FA114F!important;background:transparent!important}
+body .tab[aria-selected="true"]:not(#z):not(#y)::after,body .tab:not(#z):not(#y)::before{display:none!important}
+body .tab-ind:not(#z):not(#y),body #tab-ind:not(#z):not(#y){display:none!important}
+/* profilo a gruppi di righe */
+.pf-card:not(#z):not(#y){padding:18px!important}
+.pf-head{display:flex;gap:14px;align-items:center}
+.pf-av{width:58px;height:58px;border-radius:50%;background:#FA114F;color:#fff;display:grid;place-items:center;font:800 1.5rem/1 var(--f-display);flex:none}
+.pf-head b{display:block;font:700 1.25rem/1.2 var(--f-display);color:#fff}
+.pf-head span{font-size:.85rem;color:#AEAEB2}
+.pf-bar{height:8px;border-radius:9px;background:#3A1220;overflow:hidden;margin-top:16px}
+.pf-bar span{display:block;height:100%;background:#FA114F;border-radius:9px}
+.pf-bl{display:flex;justify-content:space-between;gap:8px;font-size:.75rem;color:#8E8E93;margin-top:6px}
+.pf-bl b{color:#fff}
+body .pf-settings:not(#z):not(#y){background:transparent!important;padding:0!important}
+.pf-gt:not(#z):not(#y){font:600 .78rem/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:#8E8E93;margin:0 0 8px 16px}
+.pf-gt-out:not(#z):not(#y){margin:8px 0 -8px 16px}
+.pf-list{background:#1C1C1E;border-radius:16px;overflow:hidden}
+.pf-row+.pf-row{border-top:1px solid #2C2C2E}
+.pf-row>summary{list-style:none;display:grid;grid-template-columns:30px auto minmax(0,1fr) 12px;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;color:#fff;font-weight:500}
+.pf-row>summary::-webkit-details-marker{display:none}
+body .pf-row>summary .disclosure-cue:not(#z):not(#y){display:none!important}
+.pf-t{white-space:nowrap}
+.pf-v{color:#8E8E93;font-size:.82rem;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pf-chev{color:#636366;font-size:1.2rem;transition:transform .2s}
+.pf-row[open] .pf-chev{transform:rotate(90deg)}
+.pf-ic{width:30px;height:30px;border-radius:8px;display:inline-grid;place-items:center;color:#fff;flex:none;vertical-align:middle}
+.pf-ic svg{width:17px;height:17px}
+.pf-body{padding:4px 14px 16px}
+.pf-body .settings-fields,.pf-body.row,.pf-body>.row{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.pf-body .settings-fields .f:has(#s-jobh){grid-column:1/-1}
+.pf-body>.row .btn{grid-column:1/-1}
+body .pf-panel h2:not(#z):not(#y){display:flex!important;align-items:center;gap:12px}
+.pf-settings fieldset{border:0}
+@media (max-width:420px){.pf-body .settings-fields,.pf-body>.row{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.pf-chev{transition:none}}
+/* tutto il sito nello stesso stile: niente più sfumature blu notte e lavanda */
+body .summary-metric:not(#z):not(#y),body .explain-card:not(#z):not(#y),body .cu.cu-story:not(#z):not(#y),body .cu-story.cu-feature:not(#z):not(#y),body .rgroup .rule:not(#z):not(#y),body .se-row:not(#z):not(#y),body .context-help:not(#z):not(#y),body details.more>summary:not(#z):not(#y),body details.how>summary:not(#z):not(#y),body details.form-box>summary:not(#z):not(#y),body .model-note>summary:not(#z):not(#y),body .rcard details>summary:not(#z):not(#y),body .r-tech>summary:not(#z):not(#y),body .rc-tog:not(#z):not(#y),body .chart-box:not(#z):not(#y),body .tw:not(#z):not(#y),body .cu-filters button:not(#z):not(#y),body #tab-regole .chip:not(#z):not(#y),body .weigh-value:not(#z):not(#y),body .weigh-explain:not(#z):not(#y),body details.more>.in:not(#z):not(#y),body .explain-note:not(#z):not(#y),body .cu-source:not(#z):not(#y),body .dp-pop:not(#z):not(#y),body .r-how3 li:not(#z):not(#y){background:#2C2C2E!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
+body .rgroup:not(#z):not(#y){background:#1C1C1E!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
+body .explain-card li:not(#z):not(#y){background:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important}
+body .context-help .explain-card:not(#z):not(#y),body details.more>.in .explain-card:not(#z):not(#y){background:#3A3A3C!important}
+body .context-help-top:not(#z):not(#y){background:transparent!important;border:0!important;color:#AEAEB2!important}
+body details>summary:not(#z):not(#y){color:#fff!important}
+body .cu-filters button[aria-pressed="true"]:not(#z):not(#y){background:#3A3A3C!important;color:#fff!important}
+body .cu-filters button b:not(#z):not(#y){background:#3A3A3C!important}
+body .sp:not(#z):not(#y){background:color-mix(in srgb,var(--c) 18%,#1C1C1E)!important;background-image:none!important}
+body th:not(#z):not(#y){background:#2C2C2E!important}
+body .disclosure-cue:not(#z):not(#y){background:#3A3A3C!important;color:#fff!important;border:0!important;box-shadow:none!important}
+body .metric-explain:not(#z):not(#y){background:#3A3A3C!important;color:#fff!important;border:0!important;box-shadow:none!important}
+.df-bg:not(#z):not(#y){background:rgba(0,0,0,.6)!important}
+@media (hover:hover){
+  body details>summary:hover:not(#z):not(#y){background-color:#3A3A3C!important;box-shadow:none!important}
+  body .pf-row>summary:hover:not(#z):not(#y){background-color:#2C2C2E!important}
+  body .tab:not([aria-selected="true"]):hover:not(#z):not(#y){background:#16161A!important;color:#fff!important}
+  body .dviews button:not([aria-selected="true"]):hover:not(#z):not(#y),body .segbar button:not([aria-selected="true"]):hover:not(#z):not(#y){background:#2C2C2E!important;color:#fff!important}
+  .ht-nav:not(:disabled):hover{background:#3A3A3C}
+  .h-av:hover,.pf-av:hover{filter:brightness(1.12)}
+}
+/* righe del profilo: valore e freccia attaccati al bordo destro */
+.pf-row>summary:not(#z):not(#y){padding:12px 14px!important}
+/* split: la prossima seduta ha il colore del suo tipo */
+.sp.next .k:not(#z):not(#y),.sp.next .d:not(#z):not(#y){color:var(--c)!important}
+/* grafico del peso: legenda dello stesso blu delle linee */
+#tab-diario .dsec[data-dsec="peso"] .legend:not(#z):not(#y){--accent:#0A84FF}
+body .dviews [data-dview="peso"]:not(#z):not(#y){--c:#0A84FF!important}
+/* tocchi più comodi */
+body .segbar button:not(#z):not(#y){min-height:40px}
+#split-edit .btn.icon:not(#z):not(#y){width:40px!important;height:40px!important}
+body .linkbtn.small:not(#z):not(#y){position:relative}
+body .linkbtn.small:not(#z):not(#y)::after{content:"";position:absolute;inset:-12px -4px}
+/* profilo su computer: una colonna sola come le Impostazioni di iPhone */
+/* secondo giro: gli ultimi pezzi del tema vecchio */
+:root:not(#z):not(#y){--meaning-weight:#0A84FF;--meaning-energy:#FA114F;--meaning-check:#FFD60A;--meaning-goal:#30D158;--meaning-history:#64D2FF}
+#fc-rows .fc-line:not(#z):not(#y){--scenario-t:#0A84FF;background:#2C2C2E!important;border:0!important;border-left:3px solid var(--scenario-t)!important}
+#fc-rows .fc-line:nth-child(2):not(#z):not(#y){--scenario-t:#64D2FF}
+#fc-rows .fc-line:nth-child(3):not(#z):not(#y){--scenario-t:#30D158}
+#fc-rows .fc-line:nth-child(4):not(#z):not(#y){--scenario-t:#FF9F0A}
+#fc-rows .fc-line:nth-child(5):not(#z):not(#y){--scenario-t:#BF5AF2}
+#fc-rows .fc-line small:not(#z):not(#y){color:#AEAEB2!important}
+#fc-rows .fc-line small.fc-win{display:block;margin-top:6px;color:#8E8E93!important}
+body .context-chip:not(#z):not(#y){background:#2C2C2E!important;border-color:transparent!important;color:#AEAEB2!important}
+body .energy-distinction:not(#z):not(#y){background:#2C2C2E!important;border-color:transparent!important}
+body .cu-index:not(#z):not(#y),body .cu-stat:not(#z):not(#y),body .rgroup .rule .r-where:not(#z):not(#y){background:#3A3A3C!important;border-color:transparent!important}
+body .context-close:not(#z):not(#y),body .context-link:not(#z):not(#y){background:#3A3A3C!important;border-color:transparent!important;color:#fff!important;box-shadow:none!important}
+body .context-help-top>span:not(#z):not(#y){color:#8E8E93!important}
+body .explain-steps li:not(#z):not(#y)::before{background:#3A3A3C!important;color:#fff!important}
+body .rk.on:not(#z):not(#y){background:#2C2C2E!important}
+/* avvisi del giorno: schede staccate con margini interni */
+body #alerts .alert:not(#z):not(#y){padding:12px 14px!important;border-top:0!important;border-radius:14px!important}
+body #alerts .alert+.alert:not(#z):not(#y){margin-top:8px!important}
+/* Curiosità: il filtro scelto si vede bene */
+body .cu-filters button[aria-pressed="true"]:not(#z):not(#y){background:#fff!important;color:#000!important}
+body .cu-filters button[aria-pressed="true"] b:not(#z):not(#y){background:#000!important;color:#fff!important}
+/* split: tinta di riserva per iPhone più vecchi; editor con colonne della misura dei pulsanti */
+body .sp:not(#z):not(#y){background:#26262A!important;background:color-mix(in srgb,var(--c) 18%,#1C1C1E)!important}
+#split-edit .se-row:not(#z):not(#y){grid-template-columns:20px minmax(0,1fr) 40px 40px 40px!important;column-gap:4px!important}
+/* i 5 bottoni di Progressi entrano anche sui telefoni più stretti */
+@media (max-width:389px){body .dviews:not(#z):not(#y){gap:2px!important}body .dviews button:not(#z):not(#y){padding-left:7px!important;padding-right:7px!important}}
+/* "Spiega" sempre sulla riga del titolo */
+body .panel-head .ph-t:not(#z):not(#y){flex:1 1 auto!important;flex-wrap:nowrap!important;justify-content:space-between!important;align-items:center!important;min-width:0}
+body .panel-head .ph-t>h2:not(#z):not(#y){flex:0 1 auto!important;width:auto!important;min-width:0}
+#energy-now .panel-head:not(#z):not(#y){flex-wrap:nowrap!important;align-items:flex-start!important}

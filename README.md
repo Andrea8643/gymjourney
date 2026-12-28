@@ -1,0 +1,51 @@
+# GymJourney
+
+App web in italiano per seguire peso, calorie, allenamenti, ricette e traguardi. Si installa sul telefono dalla schermata Home e funziona anche senza rete.
+
+Tutto si regge su servizi gratuiti: GitHub Pages per il sito, Firebase (piano Spark) per accesso e dati, GitHub Actions per le prove.
+
+## Com'è fatta
+
+| Dove | Cosa c'è |
+|---|---|
+| `sorgenti/pagina.html` | struttura della pagina, con i punti in cui entrano stili e script |
+| `sorgenti/stili/` | fogli di stile, in ordine di numero |
+| `sorgenti/script/01-dati/` | accesso, archivio, sincronizzazione, backup |
+| `sorgenti/script/02-motore/` | motore di calcolo: consumo, piano, previsioni (funzioni pure, senza pagina) |
+| `sorgenti/script/03-app/` | schermate |
+| `index.html` | pagina pubblicata: si ricompone dai sorgenti, **non si modifica a mano** |
+| `sw.js` | copia per l'uso senza rete e aggiornamenti |
+| `yazio-sync.js` | unione dei dati in arrivo da Yazio |
+| `firestore.rules` | regole di accesso ai dati |
+| `correzioni/` | pagina con la tecnica degli esercizi |
+| `tests/` | prove del motore, della sincronizzazione e di tutte le schermate |
+
+## Lavorarci
+
+Serve solo Node 20 o successivo.
+
+```bash
+node strumenti/costruisci.mjs
+```
+
+ricompone `index.html` dopo una modifica in `sorgenti/`.
+
+```bash
+node --test tests/reliability.test.cjs tests/yazio-sync.test.cjs tests/firestore-reset.test.cjs
+```
+
+prova il motore e i dati.
+
+```bash
+node tests/schermate/prova.mjs
+```
+
+apre l'app in un browser con conti inventati e preme ogni comando di ogni sezione. Serve Playwright (`npm install --no-save playwright && npx playwright install chromium`).
+
+A ogni pull request GitHub ripete tutte le prove da solo.
+
+## Pubblicare
+
+Il sito segue il ramo `main`: unire una pull request pubblica l'app in un paio di minuti. Prima di unire vanno aggiornati il nome della cache in `sw.js` e la versione del motore (`M.V`), così i telefoni scaricano la versione nuova.
+
+Le regole in `firestore.rules` **non** si pubblicano da sole: vanno incollate nella console di Firebase (Firestore → Regole).

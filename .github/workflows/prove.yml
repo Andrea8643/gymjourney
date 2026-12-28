@@ -1,0 +1,34 @@
+name: Prove
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: prove-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  motore:
+    name: Motore e dati
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node strumenti/costruisci.mjs --controlla
+      - run: node --test tests/reliability.test.cjs tests/yazio-sync.test.cjs tests/firestore-reset.test.cjs
+  schermate:
+    name: Tutte le schermate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund playwright@1.63
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/schermate/prova.mjs

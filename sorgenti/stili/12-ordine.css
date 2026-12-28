@@ -1,0 +1,104 @@
+
+/* ===================== giro 3: ordine, simmetria e spiegazioni dietro la «i» ===================== */
+/* ---------- Progressi › Peso › Stamattina sulla bilancia ---------- */
+/* ---------- Progressi › Peso › grafico ---------- */
+.w-rng{margin:2px 0 12px;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.w-rng button{white-space:nowrap}
+.dsec[data-dsec] .chart-box:has(#w-chart){padding:8px 4px 4px}
+svg.wchart text{font-size:11px;fill:#8E8E93;font-variant-numeric:tabular-nums}
+svg.wchart .grid{stroke:rgba(255,255,255,.07);stroke-dasharray:none}
+svg.wchart .w-dot{fill:#8EC5FF;opacity:.42}
+svg.wchart .w-avg{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+svg.wchart .w-plan{stroke:#C7C7CC;stroke-width:1.5;stroke-dasharray:6 6;opacity:.55}
+svg.wchart .w-goal{stroke:#30D158;stroke-width:1.3;stroke-dasharray:2 5;opacity:.85}
+svg.wchart .w-arr{stroke:#30D158;stroke-width:9;stroke-linecap:round;opacity:.3}
+svg.wchart .w-proj{fill:none;stroke-width:2.6;stroke-dasharray:1 6;stroke-linecap:round}
+svg.wchart .w-pend{fill:#1C1C1E;stroke:#30D158;stroke-width:2.5}
+svg.wchart .w-now{stroke:#1C1C1E;stroke-width:3}
+svg.wchart .w-trend{stroke:#fff;stroke-width:2;opacity:.6}
+svg.wchart .w-future{fill:rgba(255,255,255,.03)}
+svg.wchart .w-today{stroke:rgba(255,255,255,.2);stroke-dasharray:3 4}
+svg.wchart .w-tag rect{fill:#0A84FF}
+svg.wchart .w-tag text{fill:#fff;font-size:11px;font-weight:700}
+svg.wchart .w-tag-goal rect{fill:#13301c;stroke:#30D15899}
+svg.wchart .w-tag-goal text{fill:#7EE8A0}
+svg.wchart .w-ev{fill:#A6FF00;opacity:.85}
+.w-legend{display:flex!important;flex-wrap:wrap;gap:6px 14px!important;margin-top:10px!important;font-size:.76rem!important}
+.w-legend span{display:inline-flex;align-items:center;gap:6px;color:#D1D1D6}
+.w-legend i{display:inline-block;flex:none}
+.w-legend .lg-avg{width:16px;height:3px;border-radius:2px;background:#0A84FF}
+.w-legend .lg-dot{width:6px;height:6px;border-radius:50%;background:#8EC5FF;opacity:.7}
+.w-legend .lg-plan{width:16px;border-top:2px dashed #C7C7CC;opacity:.7}
+.w-legend .lg-proj{width:16px;border-top:3px dotted #0A84FF}
+.w-legend .lg-goal{width:14px;height:6px;border-radius:3px;background:#30D15866}
+/* ---------- Progressi › Calorie › Consumo stimato di oggi ---------- */
+.en-big{display:flex;align-items:baseline;gap:6px;margin-top:4px}
+.en-big b{font:800 2.7rem/1 var(--f-display);color:#fff;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.en-big span{font-size:1rem;color:#FFC2D0;font-weight:700}
+.en-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.en-pill{padding:5px 11px;border-radius:999px;background:color-mix(in srgb,#FA114F 18%,#2C2C2E);color:#FFD6E0;font-size:.76rem;font-weight:600}
+/* ---------- Progressi › Giorno: sei riquadri della stessa misura ---------- */
+body #d-stats.daystats:not(#z):not(#y){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:1fr!important;gap:10px!important}
+@media (min-width:700px){body #d-stats.daystats:not(#z):not(#y){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+body #d-stats .ds:not(#z):not(#y){display:flex;flex-direction:column;min-height:118px;height:100%;box-sizing:border-box;margin:0!important}
+body #d-stats .ds .v:not(#z):not(#y){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body #d-stats .ds.ds-txt .v:not(#z):not(#y){font-size:1.12rem!important;white-space:normal;line-height:1.2}
+body #d-stats .ds .s:not(#z):not(#y){margin-top:auto;padding-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+body #d-stats .ds .s.ib-note:not(#z):not(#y){display:none!important}
+.wd-empty:not(#z){padding:14px 16px!important;border-radius:14px;background:#2C2C2E;color:#fff!important;font-weight:600;text-align:left}
+/* ---------- Progressi › Settimana in corso: più colore ---------- */
+body #week-card.panel:not(#z):not(#y){background:radial-gradient(circle at 100% 0,color-mix(in srgb,#64D2FF 16%,transparent),transparent 45%),linear-gradient(165deg,color-mix(in srgb,#30D158 18%,#1C1C1E),#1C1C1E 72%)!important;border:1px solid color-mix(in srgb,#30D158 30%,transparent)!important}
+.wk-day{border-left:4px solid var(--bc);background:color-mix(in srgb,var(--bc) 8%,#232326)}
+.wk-day.t-none{border-left-color:#3A3A3C}
+.wk-day .wk-dn b{color:#fff}
+.wk-day.wk-oggi .wk-dn{color:#7EE8A0}
+/* ---------- Profilo: gruppi distanziati, righe con la «i», schede curate ---------- */
+body #plan-box .pf-group:not(#z):not(#y){margin-top:26px}
+body #plan-box .pf-group:first-child:not(#z):not(#y){margin-top:6px}
+body #plan-box .pf-gt:not(#z):not(#y){margin:0 0 10px 16px}
+body #tab-dati .pf-gt-out:not(#z):not(#y){margin:26px 0 10px 16px}
+body #tab-dati .pf-row>summary:not(#z):not(#y):not(#x){display:flex!important;align-items:center;gap:12px}
+body #tab-dati .pf-row>summary .pf-t:not(#z):not(#y){flex:1 1 auto}
+body #tab-dati .pf-row>summary .pf-v:not(#z):not(#y){flex:0 1 auto;text-align:right}
+body #tab-dati .pf-row>summary button.ib:not(#z):not(#y):not(#x){margin:0!important;position:static!important}
+body #tab-dati .pf-body:not(#z):not(#y){padding:6px 16px 18px!important}
+.pf-body>p:not(.p2-note):not(.p2-warn):not(.pl-empty){color:#D1D1D6;line-height:1.55}
+.pv-hero{display:grid;gap:12px;padding:16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,#FA114F 28%,#1C1C1E),#232326);border:1px solid color-mix(in srgb,#FA114F 38%,transparent)}
+.pv-kc small{display:block;color:#FFC2D0;font-size:.78rem;font-weight:600}
+.pv-kc b{display:flex;align-items:baseline;gap:6px;font:800 2.3rem/1.05 var(--f-display);color:#fff;letter-spacing:-.02em}
+.pv-kc b span{font-size:.95rem;color:#FFC2D0;font-weight:700}
+.pv-macs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pv-mac{padding:9px 11px;border-radius:14px;background:rgba(0,0,0,.28);min-width:0}
+.pv-mac i{display:block;font-style:normal;font-size:.7rem;font-weight:700;color:var(--mc)}
+.pv-mac b{color:#fff;font-size:1.15rem;font-variant-numeric:tabular-nums}.pv-mac b small{font-size:.7rem;color:#AEAEB2;margin-left:2px}
+.pv-list{margin-top:12px;border-radius:18px;background:#232326;border:1px solid #2f2f33;overflow:hidden}
+.pv-r{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:3px 12px;padding:13px 15px;border-top:1px solid #2f2f33;align-items:baseline}
+.pv-r:first-child{border-top:0}
+.pv-k{color:#AEAEB2;font-size:.85rem}
+.pv-v{color:#fff;font-weight:600;text-align:right;font-size:.92rem;overflow-wrap:anywhere}
+.pv-s{grid-column:1/-1;color:#8E8E93;font-size:.76rem;line-height:1.45}
+.pl-list{display:grid;gap:8px;margin:4px 0 14px}
+.pl-it{padding:13px 15px;border-radius:18px;background:#232326;border:1px solid #2f2f33;min-width:0}
+.pl-it.cur{border-color:#0A84FF80;background:color-mix(in srgb,#0A84FF 12%,#232326)}
+.pl-top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.pl-t{font-weight:700;color:#fff;font-size:.92rem;min-width:0}
+.pl-b{font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#3A3A3C;color:#E5E5EA;white-space:nowrap}
+.pl-it.cur .pl-b{background:#0A84FF;color:#fff}
+.pl-v{margin-top:5px;color:#E5E5EA;font-size:.9rem;overflow-wrap:anywhere}
+.pl-s{display:block;margin-top:4px;color:#8E8E93;font-size:.76rem;line-height:1.45}
+.pl-act{margin-top:8px}
+.pl-empty{padding:14px 15px;border-radius:16px;background:#232326;border:1px solid #2f2f33;color:#AEAEB2;margin:4px 0 14px}
+/* moduli: etichette, campi e note allineati riga per riga */
+body .settings-fields:not(#z):not(#y){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:12px!important;row-gap:14px!important;align-items:start}
+@media (min-width:760px){body .pf-body .settings-fields:not(#z):not(#y){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:380px){body .settings-fields:not(#z):not(#y){grid-template-columns:1fr!important}}
+body .settings-fields>label.f:not(#z):not(#y){display:grid!important;grid-template-rows:subgrid;grid-row:span 3;row-gap:6px!important;align-content:start;margin:0!important;font-size:.82rem;color:#D1D1D6;font-weight:600}
+body .settings-fields>label.f>input:not([type=checkbox]):not(#z),body .settings-fields>label.f>select:not(#z){margin:0!important;width:100%;box-sizing:border-box;align-self:end}
+body .settings-fields>label.f>small:not(#z){font-weight:400;line-height:1.4;font-size:.74rem}
+body .settings-fields>:not(label.f):not(#z){grid-column:1/-1}
+.pf-body input:not([type=checkbox]),.pf-body select,.pf-body textarea{border-radius:12px!important}
+.pf-body details.more{border-radius:16px}
+.pf-body .ped-sec{border-radius:18px!important;background:#232326!important;border:1px solid #2f2f33!important}
+.pf-body .p2-sup{border-radius:18px;background:#232326;border:1px solid #2f2f33;padding:13px 15px}
+.pf-body .p2-evl{list-style:none;padding:0}
+.pf-body .p2-evl li{padding:8px 12px;border-radius:12px;background:#232326;margin-top:6px}

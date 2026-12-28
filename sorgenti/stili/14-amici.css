@@ -1,0 +1,68 @@
+
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-h{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;grid-template-columns:none!important;min-width:0}
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-h::after{display:none!important;content:none!important}
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-title{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;max-width:100%;min-width:0;margin:0 auto}
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-title .fz-ic{flex:0 0 30px!important;margin:0!important}
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-title h4{flex:0 0 auto!important;width:auto!important;margin:0!important;text-align:left!important;line-height:30px!important}
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-badge{display:inline-block!important;grid-column:auto!important;grid-row:auto!important;margin:0!important;max-width:100%;text-align:center!important}
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-goal-cell{display:flex!important;flex-direction:column!important;align-items:flex-start!important;text-align:left!important;gap:5px!important;min-width:0!important;padding:14px!important}
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-goal-cell>b{font-size:1.2rem!important;line-height:1.25!important;overflow-wrap:anywhere}
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-goal-cell>small{font-size:.9rem!important;font-weight:700!important;margin:0!important}
+html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-goal-status{margin:0!important;color:#aaa;font-size:.75rem;line-height:1.5;text-align:center}
+@media(max-width:380px){html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-goal-cell{padding:12px 10px!important}html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) .fz-goal-cell>b{font-size:1.05rem!important}}
+html body #w-chart .w-pend.is-mid:not(#a):not(#b):not(#c):not(#d){stroke:#0A84FF!important;fill:#1C1C1E!important}
+html body #tab-amici .friends-fixed:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){grid-column:1/-1;margin:0;display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:12px;background:rgba(255,179,64,.10);color:#D2DCE7;font-size:.84rem;line-height:1.5}
+html body #tab-amici .friends-fixed svg:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){width:18px;height:18px;flex:0 0 18px;fill:none;stroke:#FFB340;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body #tab-amici .friends-fixed b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){font-weight:650;color:#F4F6FA}
+/* contrasto del testo (WCAG AA 4,5:1): stessi colori, solo più chiari dove il fondo è colorato */
+html body #d-stats .ds .ds-add:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){color:color-mix(in srgb,var(--c) 55%,#fff)!important}
+html body #d-stats .ds > .s:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){color:#B4B4BA!important}
+html body #d-stats .ds-txt > .v:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){color:#A3A9BD!important}
+html body #fc-rows .fc-line > div > strong:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g),html body #fc-rows .fc-line > b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){color:color-mix(in srgb,var(--scenario-t,#0A84FF) 70%,#fff)!important}
+html body .wk-t.t-goal > small:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){color:#EC93AC!important}
+html body .wk-oggi .wk-mid > small:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g),html body .wk-oggi .wk-num > small:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){color:#B4B4BA!important}
+html body #rep-copy:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){background:#D10D45!important;border-color:#D10D45!important;color:#fff!important}
+html body #go-hevy:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){background:#8A4FD6!important;border-color:#8A4FD6!important;color:#fff!important}
+html body .rc-porz:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){color:#B4B4BA!important}
+html body #pf-card .pe-name:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g),html body .pf-v:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){overflow-wrap:anywhere}
+html body #tab-diario .dsec[data-dsec="curiosita"] .cu-index:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){background:#9B3FD0!important}
+html body #tab-diario .cu-story .cu-index:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){background:color-mix(in srgb,var(--c) 16%,#211D28)!important}
+html body .r-how3 li span:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){color:#A1A1A6!important}
+/* ===== modifica del piano: domande semplici ===== */
+html body #tab-dati .ped-v2 .ped-qt:not(#a):not(#b):not(#c):not(#d){font-size:.95rem;font-weight:650;color:#F2F2F7;margin:18px 0 4px;line-height:1.35}
+html body #tab-dati .ped-v2 .ped-sec2>.ped-qt:first-child:not(#a):not(#b):not(#c):not(#d){margin-top:4px}
+html body #tab-dati .ped-v2 .ped-qc:not(#a):not(#b):not(#c):not(#d){font-size:.78rem;color:#AEAEB2;line-height:1.55;margin:0 0 10px}
+html body #tab-dati .ped-v2 .ped-choices:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0 12px}
+@media(min-width:560px){html body #tab-dati .ped-v2 .ped-choices.ped-3:not(#a):not(#b):not(#c):not(#d){grid-template-columns:repeat(3,minmax(0,1fr))}html body #tab-dati .ped-v2 .ped-choices.ped-2c:not(#a):not(#b):not(#c):not(#d),html body #tab-dati .ped-v2 .ped-choices:not(.ped-3):not(#a):not(#b):not(#c):not(#d){grid-template-columns:repeat(2,minmax(0,1fr))}}
+html body #tab-dati .ped-v2 .ped-choice:not(#a):not(#b):not(#c):not(#d){min-height:0;padding:13px 14px;gap:5px;border-radius:14px}
+html body #tab-dati .ped-v2 .ped-choice b:not(#a):not(#b):not(#c):not(#d){font-size:.9rem}
+html body #tab-dati .ped-v2 .ped-choice>span:not(#a):not(#b):not(#c):not(#d){font-size:.76rem;line-height:1.5}
+html body #tab-dati .ped-v2 .ped-choice-x:not(#a):not(#b):not(#c):not(#d){font-style:normal;font-size:.72rem;font-weight:600;color:#FF9DB8;background:#FA114F1F;padding:3px 9px;border-radius:999px;margin-top:2px}
+html body #tab-dati .ped-v2 .ped-live:not(#a):not(#b):not(#c):not(#d){margin:4px 0 14px;padding:0}
+html body #tab-dati .ped-v2 .ped-live-g:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){html body #tab-dati .ped-v2 .ped-live-g:not(#a):not(#b):not(#c):not(#d){grid-template-columns:repeat(4,minmax(0,1fr))}}
+html body #tab-dati .ped-v2 .ped-live-c:not(#a):not(#b):not(#c):not(#d){display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;background:#232326;border:1px solid #ffffff12;min-width:0}
+html body #tab-dati .ped-v2 .ped-live-c>span:not(#a):not(#b):not(#c):not(#d){font-size:.68rem;color:#AEAEB2;line-height:1.35}
+html body #tab-dati .ped-v2 .ped-live-c>b:not(#a):not(#b):not(#c):not(#d){font-size:1rem;color:#fff;font-variant-numeric:tabular-nums;line-height:1.3;overflow-wrap:anywhere}
+html body #tab-dati .ped-v2 .ped-live-c>small:not(#a):not(#b):not(#c):not(#d){font-size:.68rem;color:#A1A1A6;line-height:1.4}
+html body #tab-dati .ped-v2 .ped-live-c.is-warn:not(#a):not(#b):not(#c):not(#d){border-color:#FFD60A59;background:#FFD60A12}
+html body #tab-dati .ped-v2 .ped-live-c.is-warn>small:not(#a):not(#b):not(#c):not(#d){color:#FFE79A}
+html body #tab-dati .ped-v2 .ped-line:not(#a):not(#b):not(#c):not(#d){font-size:.8rem;color:#C7C7CC;line-height:1.6;margin:10px 0 2px}
+html body #tab-dati .ped-v2 .ped-line:empty:not(#a):not(#b):not(#c):not(#d){display:none}
+html body #tab-dati .ped-v2 .ped-line b:not(#a):not(#b):not(#c):not(#d),html body #tab-dati .ped-v2 .ped-story b:not(#a):not(#b):not(#c):not(#d){color:#fff;font-weight:650}
+html body #tab-dati .ped-v2 .ped-bad:not(#a):not(#b):not(#c):not(#d){color:#FFB4BC}
+html body #tab-dati .ped-v2 .ped-split:not(#a):not(#b):not(#c):not(#d){border-top:1px solid #ffffff12;margin:22px 0 4px}
+html body #tab-dati .ped-v2 .ped-more:not(#a):not(#b):not(#c):not(#d){margin-top:12px}
+html body #tab-dati .ped-v2 .ped-story:not(#a):not(#b):not(#c):not(#d){margin:6px 0 10px}
+html body #tab-dati .ped-v2 .ped-story-l:not(#a):not(#b):not(#c):not(#d){margin:0;padding:0 0 0 18px;display:grid;gap:9px}
+html body #tab-dati .ped-v2 .ped-story-l li:not(#a):not(#b):not(#c):not(#d){font-size:.83rem;color:#D1D1D6;line-height:1.6}
+html body #tab-dati .ped-v2 .ped-story-n:not(#a):not(#b):not(#c):not(#d){font-size:.76rem;color:#AEAEB2;line-height:1.6;margin:12px 0 0}
+html body #tab-dati .ped-v2 .pf-macro-editor:not(#a):not(#b):not(#c):not(#d){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(max-width:600px){html body #tab-dati .ped-v2 .pf-macro-editor:not(#a):not(#b):not(#c):not(#d){grid-template-columns:1fr}}
+html body #tab-dati .ped-v2 .ped-line:not(#a):not(#b):not(#c):not(#d){margin-bottom:14px}
+html body #tab-dati .ped-v2 .ped-live-t:not(#a):not(#b):not(#c):not(#d){font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:#8E8E93;margin:0 0 6px;font-weight:600}
+html body #tab-dati .ped-v2 .pf-macro-card .settings-fields:not(#a):not(#b):not(#c):not(#d){grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)!important;gap:8px}
+html body #tab-dati .ped-v2 .pf-macro-card:not(#a):not(#b):not(#c):not(#d){padding:12px 14px}
+html body #tab-dati .ped-v2 .pf-macro-card h4:not(#a):not(#b):not(#c):not(#d){margin:0 0 8px}
+html body #profile-dialog [data-profile-commit]:not(#a):not(#b):not(#c):not(#d):not(:disabled){background:#D10D45!important;border-color:#D10D45!important;color:#fff!important}
+html body #tab-dati .ped-v2 .ped-warn-t:not(#a):not(#b):not(#c):not(#d){display:inline-block;margin-top:8px;color:#FFE79A}
