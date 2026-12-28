@@ -261,6 +261,23 @@
           <p class="caption">Scenari condizionati al peso di tendenza, alle calorie registrate e al consumo stimato. Le date possono cambiare.</p>
         </div>
       </div>
+      <div class="grid2">
+        <div class="panel mcard" data-cat="prev" id="se-panel" hidden>
+          <div class="panel-head"><div class="ph-t"><h2>E se mangiassi…?</h2></div></div>
+          <p class="sd-nota">Prova altre calorie o più passi: la data cambia subito. Il tuo piano resta com’è.</p>
+          <div class="se-riga"><label for="se-kcal">Calorie al giorno</label><output id="se-kcal-v" for="se-kcal">—</output><input type="range" id="se-kcal" min="500" max="3000" step="50"></div>
+          <div class="se-riga"><label for="se-passi">Passi in più al giorno</label><output id="se-passi-v" for="se-passi">come ora</output><input type="range" id="se-passi" min="0" max="8000" step="1000" value="0"></div>
+          <div class="se-esito" aria-live="polite"><span id="se-titolo">Arriveresti il</span><b id="se-data">—</b><small class="se-diff" id="se-diff"></small></div>
+          <button type="button" class="btn ghost small fit" id="se-torna" hidden>Torna al mio piano</button>
+        </div>
+        <div class="panel mcard" data-cat="prev" id="storia-panel" hidden>
+          <div class="panel-head"><div class="ph-t"><h2>Come si è mossa la data</h2></div></div>
+          <div id="storia-grafico-box" hidden><svg id="storia-grafico" role="img" aria-label="Data di arrivo prevista, giorno per giorno"></svg></div>
+          <p class="caption" id="storia-nota" style="margin:0"></p>
+          <div id="storia-righe"></div>
+          <div id="storia-perche"></div>
+        </div>
+      </div>
       <div class="panel" id="impact-panel" data-cat="prev"><div class="panel-head"><div class="ph-t"><h2>Impatto degli scostamenti dal piano</h2></div></div><div id="impact-body"></div></div>
       <div class="panel" id="proj-panel" data-cat="prev">
         <div class="panel-head"><div class="ph-t"><h2>Prospetto: se continui così</h2><button type="button" class="rq" data-rule="prospetto" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
@@ -488,6 +505,7 @@
       <div class="panel stack">
         <div class="panel-head" style="margin:0"><h2>Il tuo account</h2><button class="btn ghost fit" type="button" id="acct-out">Esci</button></div>
         <p class="muted" style="margin:0">Sei entrato come <b id="acct-email">—</b>. I tuoi dati sono salvati online e li vedi solo tu, da qualsiasi telefono o computer su cui entri.</p>
+        <details class="more" id="problemi-box" hidden><summary>Problemi dell’app su questo telefono</summary><div class="in"><p class="sd-nota">Errori tecnici capitati qui. Non contengono i dati del tuo diario.</p><ul class="sd-lista" id="problemi-lista"></ul><div class="row"><button type="button" class="btn ghost small fit" data-problemi="copia">Copia</button><button type="button" class="btn ghost small fit" data-problemi="svuota">Svuota</button></div></div></details>
       </div>
       <div class="panel stack" hidden>
         <div class="panel-head" style="margin:0"><h2>Importa dal vecchio sito</h2></div>
@@ -579,6 +597,7 @@
 <script>@@script/07-pannello-rapido.js@@</script>
 
 <style id="friend-goals-polish-style">@@stili/14-amici.css@@</style><style>@@stili/15-correzioni.css@@</style>
+<style id="novita">@@stili/16-novita.css@@</style>
 <script>@@script/08-correzioni.js@@</script>
 </body></html>
 

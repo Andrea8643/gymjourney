@@ -1,5 +1,6 @@
 // Conti di prova: documenti come quelli salvati dall'app, con dati inventati e sempre uguali (le date seguono oggi).
-const giorno = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+/* stessa data che vede la pagina (il browser di prova sta a Roma): altrimenti dopo le 23 i conti sarebbero indietro di un giorno */
+const giorno = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 
 /* testo ostile: se una schermata lo inserisce senza protezione, compare un elemento data-bad e la prova fallisce */
 const OSTILE = '<img src=x onerror="window.__xss=1"><b data-bad>x</b>';
@@ -19,6 +20,8 @@ function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiet
     if (passati % 3 === 0) docs['workouts/w' + i] = { id: 'w' + i, date: d, title: ['Spinta', 'Tirata', 'Gambe'][passati % 9 / 3 | 0] + (testo ? ' ' + testo : ''), durMin: 65, source: 'hevy', notes: testo, exercises: [{ name: 'Panca piana ' + testo, sets: [{ kg: 60 + (passati / 10 | 0), reps: 8, type: 'normal' }, { kg: 60 + (passati / 10 | 0), reps: 7, type: 'normal' }] }, { name: 'Lat machine', sets: [{ kg: 50, reps: 10, type: 'normal' }] }] };
   }
   const ultimo = w0 - giorni * (consumo - kcal) * 0.9 / 7700, meta = obiettivo != null ? obiettivo : Math.round((ultimo + dir * 4) * 10) / 10, da = giorno(-giorni);
+  /* fotografie delle previsioni: la data oscilla di qualche giorno e a metà cambia la versione del calcolo */
+  if (piano) for (let i = Math.min(giorni - 5, 40); i > 0; i--) { const c = 58 + Math.round(4 * Math.sin(i / 3)) + (i > 9 ? 9 : 0); docs['previsioni/' + giorno(-i)] = { d: giorno(-i), V: i > 9 ? '2.7' : '2.8', arrival: { central: giorno(c), from: giorno(c - 12), to: giorno(c + 25) } }; }
   docs['recipes/r1'] = { name: 'Riso e pollo ' + testo, tags: ['pranzo'], ingredients: ['200 g riso', '300 g pollo ' + testo, '1 cucchiaio olio'], steps: ['Cuoci tutto'], kcal: 700, protein: 45, carbs: 90, fat: 15, servings: 2, basis: 'porzione', time: 25 };
   docs['recipes/r2'] = { name: 'Yogurt e avena', tags: ['colazione'], ingredients: ['150 g yogurt', '40 g avena'], steps: ['Mescola'], kcal: 300, protein: 20, carbs: 40, fat: 6, servings: 1, basis: 'porzione', time: 5 };
   docs['settings/main'] = { name: 'Prova ' + testo, goalWeight: meta, phase: dir < 0 ? 'cut' : 'surplus' };

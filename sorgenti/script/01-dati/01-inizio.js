@@ -290,6 +290,14 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
      The inbox receives snapshots while the app is closed; the normal signed-in owner
      consumes them atomically when the app is opened or already running. */
   var yazioListener = null, yazioPending = new Map(), yazioBusy = false, yazioTimer = 0;
+  /* problemi della pagina non ancora copiati online: nello spazio privato di chi li ha avuti, al massimo cinque per volta */
+  function mandaProblemi() {
+    if (!uid || !window.GJ_problemi) return;
+    var l = GJ_problemi.lista(), n = 0;
+    l.forEach(function (x) { if (x.ok || n >= 5) return; n++; x.ok = 1; fs.doc('users/' + uid + '/problemi/' + x.at.replace(/\D/g, '')).set({ at: x.at, msg: x.msg, dove: x.dove, v: x.v, tel: x.tel }).catch(function () {}); });
+    if (n) GJ_problemi.salva(l);
+    GJ_problemi.nuovo = mandaProblemi;
+  }
   function reconcileYazioInbox() {
     var cfg = store.get('settings/yazio-sync');
     if (!uid || !lastPull || !cfg || cfg.enabled !== true || !window.GJYazioSync) {
@@ -344,7 +352,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       });
     });
     if (full) conf.forEach(function (v, p) { if (!seen[p]) { conf.delete(p); orphan(p, v); if (refresh(p)) changed.push(p); } });
-    since = max; lastPull = Date.now(); saveCache(); reconcileYazioInbox();
+    since = max; lastPull = Date.now(); saveCache(); reconcileYazioInbox(); mandaProblemi();
     return changed;
   }
   /* documento presente solo nella copia di una versione precedente e mai arrivato al server */
