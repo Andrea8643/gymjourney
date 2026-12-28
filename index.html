@@ -1201,7 +1201,7 @@ html,body{background:var(--bg)}
 .weigh-value span{display:block;color:var(--ink-3);font-size:.78rem;margin-top:4px}
 .weigh-explain{background:#202b39;border:1px solid #33516c;border-radius:16px;padding:16px;margin-top:13px;color:var(--ink-2);font-size:.84rem;line-height:1.65}
 .weigh-explain b{color:var(--ink);display:block;margin-bottom:5px}
-.fc-keep{display:block;margin-top:10px}.fc-grid{display:grid;gap:0;margin-top:10px}.fc-line{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}.fc-line:last-child{border-bottom:0}.fc-line strong{display:block}.fc-line small{display:block;color:var(--ink-3);font-size:.77rem;margin-top:3px}.fc-line b{color:var(--accent);text-align:right;white-space:nowrap}
+.fc-keep{display:block;margin-top:10px}.fc-keep small{display:block;margin-top:8px}.fc-grid{display:grid;gap:0;margin-top:10px}.fc-line{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}.fc-line:last-child{border-bottom:0}.fc-line strong{display:block}.fc-line small{display:block;color:var(--ink-3);font-size:.77rem;margin-top:3px}.fc-line b{color:var(--accent);text-align:right;white-space:nowrap}
 .intro.intro-active{display:grid!important;background:radial-gradient(100% 90% at 50% 0%,#242747,#0b0d16 70%)}
 .intro-active .lf{width:100%;height:auto;display:block}.intro-active .in-scene{max-width:440px}
 @media(max-width:760px){.fc-line{gap:9px}.fc-line b{font-size:.85rem}}
@@ -2728,7 +2728,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
    Funzioni pure: nessun accesso alla pagina, all'archivio o all'orologio. Ogni calcolo riceve i dati (D) e la data
    «asOf» e usa soltanto ciò che era disponibile fino a quel giorno. Le date sono giorni del calendario dell'utente
    ('AAAA-MM-GG'); l'aritmetica usa UTC, così cambio dell'ora, fine mese e fine anno non duplicano né saltano giorni. */
-var M = { V: '2.8.0-data-tenuta' };
+var M = { V: '2.8.1-margine-chiaro' };
 
 /* ---------- date ---------- */
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -2815,7 +2815,7 @@ var SRC = {
 };
 var REG = [
   { id: 'rmr', nome: 'Dispendio a riposo stimato (Mifflin–St Jeor)', formula: '10 × peso (kg) + 6,25 × altezza (cm) − 5 × età + 5 (uomo) oppure − 161 (donna)', unita: 'kcal/giorno', tipo: 'scientifico', fonte: SRC.mifflin, popolazione: 'adulti sani 19–78 anni, normopeso e obesi', misura: 'stima il dispendio a riposo, non il consumo totale', ipotesi: 'richiede sesso, età, altezza e peso; senza il sesso il motore non la usa' },
-  { id: 'rmr_err', nome: 'Errore atteso della stima a riposo', valore: 0.10, unita: 'frazione', tipo: 'scientifico', fonte: SRC.frankenfield, misura: 'nella revisione l\'equazione stava entro ±10% dal valore misurato nella maggioranza dei soggetti, con errori più grandi per alcuni', ipotesi: 'la formula riguarda il riposo; per il consumo totale uso una prior ingegneristica più ampia (18%), perché passi, lavoro, palestra e precisione del diario aggiungono altri errori' },
+  { id: 'rmr_err', nome: 'Errore atteso della stima a riposo', valore: 0.10, unita: 'frazione', tipo: 'scientifico', fonte: SRC.frankenfield, misura: 'nella revisione l\'equazione stava entro ±10% dal valore misurato nella maggioranza dei soggetti, con errori più grandi per alcuni', ipotesi: 'la formula riguarda il riposo; per il consumo totale uso una prior ingegneristica più ampia (13%), perché passi, lavoro, palestra e precisione del diario aggiungono altri errori; nelle prove con utenti simulati contiene la data vera 8 volte su 10 già dalla prima settimana' },
   { id: 'base', nome: 'Attività quotidiana non rappresentata dai passi', valore: 0.15, unita: '× dispendio a riposo', tipo: 'ingegneria', fonte: 'scelta del prodotto', misura: 'postura, piccoli movimenti, faccende senza passi', ipotesi: 'valore iniziale; la calibrazione sul diario corregge l\'insieme, non questa voce da sola' },
   { id: 'tef', nome: 'Termogenesi della digestione', valore: 0.10, unita: '× calorie mangiate', tipo: 'convenzione', fonte: SRC.westerterp, misura: 'media di popolazione circa 10% dell\'energia ingerita', ipotesi: 'stessa percentuale in stima iniziale, calibrazione e scenari; nessun coefficiente per singolo macro, così proteine in più non aumentano da sole il consumo e le calorie suggerite' },
   { id: 'passo', nome: 'Lunghezza del passo', valore: 0.415, unita: '× altezza', tipo: 'convenzione', fonte: 'regola d\'uso comune dei contapassi', misura: 'non misurata: andatura, terreno e pendenza non si conoscono dal solo conteggio', ipotesi: 'cammino in piano' },
@@ -2824,12 +2824,12 @@ var REG = [
   { id: 'met', nome: 'Attività di palestra e fuori palestra', unita: 'MET', tipo: 'convenzione', fonte: SRC.compendium, misura: 'valori convenzionali per tipo di attività, non il consumo del singolo', ipotesi: 'uso MET − 1 (netti), perché il riposo è già contato' },
   { id: 'forza', nome: 'Allenamento con i pesi', valore: 3.5, unita: 'MET (02054)', tipo: 'convenzione', fonte: SRC.compendium, misura: '«multiple exercises, 8–15 reps at varied resistance», pause comprese', ipotesi: 'intervallo d\'incertezza da 3,0 (02056) a 6,0 MET (02050); niente calorie dal tonnellaggio né dall\'e1RM' },
   { id: 'rho', nome: 'Energia per kg di variazione di peso', valore: [7700, 6300], unita: 'kcal/kg (perdita, aumento)', tipo: 'convenzione', fonte: SRC.hall, misura: 'perdendo peso con allenamento e proteine adeguate si perde soprattutto grasso: 7.700 kcal/kg. In surplus con allenamento circa un terzo del peso preso è massa magra (circa 1.800 kcal/kg con la sua acqua), il resto grasso: 6.300 kcal/kg', ipotesi: 'la composizione reale varia da persona a persona: il calcolo è rifatto con 5.000 e 9.400 kcal/kg (circa 4.100 e 7.700 in aumento) e l\'incertezza entra nel margine e nelle date' },
-  { id: 'apprendimento', nome: 'Data di arrivo con il piano seguito', valore: 240, unita: 'percorsi simulati', tipo: 'ingegneria', fonte: 'scelta del prodotto, verificata con utenti simulati', misura: 'la data è il calcolo giorno per giorno con le calorie del piano e le sue revisioni settimanali. Il margine viene da 240 percorsi in cui consumo, peso di partenza, energia per kg e oscillazioni della bilancia variano entro le incertezze di oggi: contiene l\'arrivo 8 volte su 10. Un errore del mantenimento pesa solo finché le pesate non lo rivelano; con calorie fisse resta per tutto il percorso e il margine è più largo', ipotesi: 'l\'utente segue il piano ogni giorno e accetta gli aggiornamenti settimanali' },
-  { id: 'data_tenuta', nome: 'Data tenuta dal piano', valore: [30, 100], unita: '% del ritmo, kcal al giorno', tipo: 'prodotto', fonte: 'scelta del prodotto, verificata con utenti simulati', popolazione: 'piani automatici in cut e surplus con un peso obiettivo', misura: 'il ritmo scelto fissa la data; ogni revisione ricalcola le calorie da kg e giorni che mancano. Possono allontanarsi da quelle del ritmo scelto al massimo del 30%, o di 100 kcal se è di più, sempre entro i limiti del piano e sopra il riposo; oltre, la data si sposta. Quando al ritmo scelto mancano meno di 10 giorni le calorie restano ferme', ipotesi: 'cambiare obiettivo o ritmo fa ripartire una data nuova' },
+  { id: 'apprendimento', nome: 'Data di arrivo con il piano seguito', valore: 240, unita: 'percorsi simulati', tipo: 'ingegneria', fonte: 'scelta del prodotto, verificata con utenti simulati', misura: 'la data è il calcolo giorno per giorno con le calorie del piano e le sue revisioni settimanali. Il margine viene da 240 percorsi in cui consumo, peso di partenza, energia per kg e oscillazioni della bilancia variano entro le incertezze di oggi: contiene l\'arrivo 8 volte su 10. Un errore del mantenimento pesa solo finché le pesate non lo rivelano; con calorie fisse resta per tutto il percorso e il margine è più largo. Nelle prime settimane il margine dei piani che si correggono è allargato fino al 25%, quanto serve nelle prove', ipotesi: 'l\'utente segue il piano ogni giorno e, se le calorie le calcola l\'app, accetta gli aggiornamenti settimanali' },
+  { id: 'data_tenuta', nome: 'Data tenuta dal piano', valore: [30, 100], unita: '% del ritmo, kcal al giorno', tipo: 'prodotto', fonte: 'scelta del prodotto, verificata con utenti simulati', popolazione: 'piani automatici in cut e surplus con un peso obiettivo', misura: 'il ritmo scelto fissa la data; ogni revisione ricalcola le calorie da kg e giorni che mancano. Possono allontanarsi da quelle del ritmo scelto al massimo del 30%, o di 100 kcal se è di più, sempre entro i limiti del piano e sopra il riposo; oltre, la data si sposta. Quando al ritmo scelto mancano meno di 10 giorni le calorie restano ferme fino alla data; se passa senza arrivo, le revisioni ripartono', ipotesi: 'cambiare obiettivo o ritmo fa ripartire una data nuova' },
   { id: 'bilancia', nome: 'Oscillazione personale della bilancia', valore: 0.4, unita: 'kg al giorno (valore iniziale)', tipo: 'ingegneria', fonte: 'massima verosimiglianza sulle tue pesate, con un\'ipotesi iniziale (scelta del prodotto)', popolazione: 'tutti gli utenti con almeno 6 pesate', misura: 'quanto il tuo peso si muove da un giorno all\'altro per acqua, sale e intestino, fra 0,16 e 0,95 kg: con una bilancia stabile il consumo diventa preciso prima, con una che oscilla molto il margine resta onesto', ipotesi: 'le pesate fatte in una pausa del diario non la cambiano' },
   { id: 'errore_diario', nome: 'Errore casuale del diario', valore: 300, unita: 'kcal per giorno', tipo: 'ingegneria', fonte: 'scelta del prodotto', misura: 'componente casuale dell’incertezza; si aggiungono autocorrelazione delle pesate, sensibilità energetica, discordanza delle finestre e pavimento di 75 kcal o 4%', ipotesi: 'riguarda solo l\'errore casuale; l\'errore sistematico non è separabile (vedi limite di identificazione)' },
   { id: 'identif', nome: 'Limite di identificazione', tipo: 'scientifico', fonte: SRC.lichtman, misura: 'calorie scritte e peso non separano introito reale e consumo reale', ipotesi: 'se mancano sempre 300 kcal al diario, il consumo ricostruito tende a essere più basso di circa 300 kcal, non più alto' },
-  { id: 'finestra', nome: 'Filtro del bilancio energetico', tipo: 'ingegneria', fonte: 'filtro di Kalman sul bilancio energetico (scelta del prodotto)', misura: 'usa tutte le calorie e le pesate dall\'inizio della stima adattiva; il fattore personale può cambiare lentamente (0,35% al giorno), così i dati recenti contano di più. Diventa operativo con almeno 6 pesate su 13 giorni', ipotesi: 'l\'acqua di oggi somiglia a quella di ieri; il tessuto cambia solo con il bilancio fra calorie e consumo' },
+  { id: 'finestra', nome: 'Filtro del bilancio energetico', tipo: 'ingegneria', fonte: 'filtro di Kalman sul bilancio energetico (scelta del prodotto)', misura: 'usa tutte le calorie e le pesate dall\'inizio della stima adattiva, e anche quelle registrate prima del primo piano (fino a 120 giorni, senza superare buchi di 14 giorni); il fattore personale può cambiare lentamente (0,35% al giorno), così i dati recenti contano di più. Diventa operativo con almeno 6 pesate su 13 giorni', ipotesi: 'l\'acqua di oggi somiglia a quella di ieri; il tessuto cambia solo con il bilancio fra calorie e consumo' },
   { id: 'rappr', nome: 'Giornate mancanti o incomplete', tipo: 'ingegneria', fonte: 'scelta del prodotto', misura: 'una giornata non completa entra con la mediana delle ultime 4 settimane e un\'incertezza più che doppia (±700 kcal invece di ±300): non blocca il calcolo, ma conta meno', ipotesi: 'le giornate non registrate somigliano alle altre; più sono, meno la stima si stringe' },
   { id: 'revisione', nome: 'Frequenza e passo delle revisioni', tipo: 'ingegneria', fonte: 'scelta del prodotto', misura: 'mantenimento aggiornato ogni giorno, a ogni pesata; calorie del piano rivalutate ogni 7 giorni e cambiate quando la differenza supera il 15% del deficit o surplus in corso (fra 20 e 50 kcal; in mantenimento 20) e anche metà dell\'incertezza attuale del mantenimento; i macro automatici seguono le calorie e da soli non fanno partire una revisione; al massimo 150 kcal per revisione, tranne quando il piano in vigore va nella direzione sbagliata (un cut che non è più un deficit) o è sotto il limite del riposo', ipotesi: 'in un surplus piccolo anche 40 kcal sono una parte importante: la soglia segue la fase. Le oscillazioni di qualche pesata non spostano il piano; un errore grande si corregge in più settimane. Ogni giornata e ogni pesata entrano una volta sola nel calcolo' },
   { id: 'limite_k', nome: 'Fattore di calibrazione plausibile', valore: [0.4, 2.5], tipo: 'ingegneria', fonte: 'scelta del prodotto', misura: 'limiti ingegneristici ampi per incompatibilità estreme; non una misura fisiologica né un vincolo vicino alla stima teorica', ipotesi: 'il valore non troncato resta visibile nei dettagli' },
@@ -2919,13 +2919,13 @@ var K = {
   STEPS_UNK: [2000, 5000, 10000], DUR_EST: 0.33, PERF_TOL: 0.025, STEPS_VAR: { poco: 1000, medio: 3000, molto: 5000 }, GYM_UNK: { perWeek: 3, min: 60 },
   BASE: 0.15, TEF: 0.10, STRIDE: 0.415, WALK: 0.0005 /* kcal per kg per metro */, RUN: 0.001, KCAL_L: 5.0,
   RHO: 7700, RHO_LO: 5000, RHO_HI: 9400, RHO_GAIN: 6300,
-  PRIOR_SD: 0.18, CAL_FLOOR_KCAL: 75, CAL_FLOOR_FRAC: 0.04, WIN: 42, MIN_SPAN: 13, MIN_W: 6, COMPLETE_MIN: 0.8, TYPE_MIN: 0.6, GAP_MAX: 3, IMPUTE_MAX: 100, IMPUTE_UP: 0.30,
+  PRIOR_SD: 0.13, CAL_FLOOR_KCAL: 75, CAL_FLOOR_FRAC: 0.04, WIN: 42, MIN_SPAN: 13, MIN_W: 6, COMPLETE_MIN: 0.8, TYPE_MIN: 0.6, GAP_MAX: 3, IMPUTE_MAX: 100, IMPUTE_UP: 0.30,
   LEARN_DAYS: 42, K_LO: 0.4, K_HI: 2.5, REV_EVERY: 7, REV_MIN: 50, REV_MIN_FLOOR: 20, REV_MIN_FRAC: 0.15, REV_MAX: 150, REV_SD: 0.5, FLOOR_K_MIN: 0.8, TRANS_DAYS: 21,
   OUTLIER_KG: 2, OUTLIER_FRAC: 0.045, START_DAYS: 14, TREND_DAYS: 14, TREND_MIN: 4,
   CUT_PCT: 1.0, CUT_FRAC: 0.25, SUR_PCT: 0.5, SUR_FRAC: 0.15, BAND: 1.0, REACH: 0.05, HORIZON: 84, ARR_MAX: 1095, ARR_ERR: 0.10,
   STRENGTH_MET: 3.5, STRENGTH_LO: 3.0, STRENGTH_HI: 6.0, SIG_DAY: 200, TOL_KCAL: 2, DAY_SHIFT: 0.2,
   LEVEL_MIN: 0.2, LEVEL_ONE: 0.6,
-  HOLD: 0.30, HOLD_KCAL: 100, HOLD_END: 10
+  HOLD: 0.30, HOLD_KCAL: 100, HOLD_END: 10, BEFORE_MAX: 120, BEFORE_GAP: 14
 };
 M.K = K;
 /* Energia per kg di variazione del peso. Perdendo peso con allenamento e proteine adeguate si perde soprattutto grasso:
@@ -4236,7 +4236,8 @@ M.PACE = PACE;
    non la data. Il ritmo può allontanarsi da quello scelto al massimo di K.HOLD (30%) o di K.HOLD_KCAL (100 kcal), quello
    che è di più, sempre dentro i limiti del piano automatico e sopra il riposo: se non basta, la data si sposta del minimo
    che serve e il piano lo dice.
-   Quando al ritmo scelto mancano meno di K.HOLD_END giorni le calorie restano ferme: qualche etto di oscillazione della
+   Quando al ritmo scelto mancano meno di K.HOLD_END giorni le calorie restano ferme fino alla data (se passa senza
+   arrivo, le revisioni ripartono, altrimenti il piano resterebbe bloccato a un passo dall'obiettivo): qualche etto di oscillazione della
    bilancia sposterebbe molto il conto e di niente l'arrivo. */
 function gapLimit(R, W, dir) {
   var tef = 1 - K.TEF, pct = dir < 0 ? K.CUT_PCT : K.SUR_PCT, frac = dir < 0 ? K.CUT_FRAC : K.SUR_FRAC;
@@ -4408,7 +4409,7 @@ M.scenarioOf = scenarioOf;
    finché le pesate non lo rivelano. Con calorie fisse (piano manuale, «se mantieni la media») le revisioni non ci sono e
    il margine resta più largo. from–to contiene 8 percorsi su 10; wide 19 su 20.
    I numeri casuali hanno un seme fisso: stessi dati, stessa data. */
-var PATHS = { n: 240, lo: 0.10, hi: 0.90, wideLo: 0.025, wideHi: 0.975, eat: 150 };
+var PATHS = { n: 240, loose: 0.25, rough: 42, sharp: 28, slack: 1.5, few: 60, lo: 0.10, hi: 0.90, wideLo: 0.025, wideHi: 0.975, eat: 150 };
 M.PATHS = PATHS;
 /* calorie che una revisione sceglierebbe: stesse formule e stessi limiti di resolveVersion, senza messaggi.
    left = giorni alla data tenuta (o alla data scelta con mode 'data'); torna anche la data tenuta aggiornata */
@@ -4443,7 +4444,7 @@ function invNorm(q) {
 function quantile(a, q) { var i = (a.length - 1) * q, l = Math.floor(i), h = Math.ceil(i); return a[l] === a[h] ? a[l] : a[l] + (a[h] - a[l]) * (i - l); }
 /* sim: partenza e consumo (forecastOf); I: calorie di oggi; pol: regole delle revisioni (null = calorie fisse);
    fl: stato del filtro { P, water, weigh, next(i) }; goal può mancare (mantenimento): allora contano solo i pesi ai marks */
-function planPaths(sim, I, pol, fl, goal, dir, from, marks) {
+function planPaths(sim, I, pol, fl, goal, dir, from, marks, few) {
   var tef = 1 - K.TEF, sc = sim.rhoScale || 1, rho0 = K.RHO * sc, B0 = sim.B0, pk = sim.perKg || 0, w0 = sim.w0, seek = dir !== 0 && goal > 0, maxM = marks && marks.length ? Math.max.apply(null, marks) : 0;
   var closed = !!pol, f = sim.kSDrel || 0, water = fl && fl.water > 0 ? fl.water : KF.WATER, u0 = water * water / (1 - KF.PHI * KF.PHI);
   var Bof = function (w) { return B0 + pk * (w - w0); };
@@ -4453,7 +4454,7 @@ function planPaths(sim, I, pol, fl, goal, dir, from, marks) {
     var R = k * Bof(w) / tef, fl0 = pol.floorAt ? pol.floorAt(w) : 0, end = pol.mode === 'data' ? pol.endIn : st.hold;
     var q = targetIntake({ B: k * Bof(w), perKg: k * pk, W: w, goal: goal, dir: dir, phase: pol.phase, mode: pol.mode, kcalDelta: pol.kcalDelta, floor: fl0, left: end != null ? end - t : null });
     var dk = q.T - st.T, wrong = dir < 0 ? st.T >= R || (st.T < fl0 && dk > 0) : st.T <= R;
-    if (!wrong && q.left0 != null && q.left0 < K.HOLD_END) return;
+    if (!wrong && q.left0 != null && q.left0 < K.HOLD_END && !(end != null && end <= t)) return;
     if (!dk || Math.abs(dk) < Math.max(revMin(R, st.T), K.REV_SD * sdk * R / k)) return;
     st.T = wrong || Math.abs(dk) <= K.REV_MAX ? q.T : st.T + (dk > 0 ? K.REV_MAX : -K.REV_MAX); st.last = t; if (q.left != null) st.hold = t + q.left;
   };
@@ -4463,7 +4464,7 @@ function planPaths(sim, I, pol, fl, goal, dir, from, marks) {
   var P = fl && fl.P ? fl.P.map(function (r) { return r.slice(); }) : [[Math.pow(sim.se || 0, 2), (sim.corr || 0) * f * (sim.se || 0), 0], [(sim.corr || 0) * f * (sim.se || 0), f * f, 0], [0, 0, u0]];
   var P0 = P.map(function (r) { return r.slice(); }), rhoSD = sim.rhoK ? Math.abs(sim.rhoK[K.RHO_HI] - sim.rhoK[K.RHO_LO]) / 4 : 0, pend = 0, nx = [], i;
   for (t = 1; t <= 90; t++) { nx[t] = fl && fl.next ? fl.next(t) : { k: 0, L: 0 }; pend += nx[t].k; }
-  var G = [], sdk = [Math.sqrt(P[1][1] + rhoSD * rhoSD + pend)], due = 0, wp = fl && fl.weigh > 0 ? clamp(fl.weigh, 1 / 7, 1) : 1;
+  var snap = {}, G = [], sdk = [Math.sqrt(P[1][1] + rhoSD * rhoSD + pend)], due = 0, wp = fl && fl.weigh > 0 ? clamp(fl.weigh, 1 / 7, 1) : 1;
   /* guadagni e incertezza del filtro nei giorni che verranno: dipendono da quanto spesso ti pesi, non dai valori */
   var gain = function (t) {
     var a = Bof(path[t - 1] != null ? path[t - 1] : L) / rho0, n = nx[t] || { k: 0, L: 0 };
@@ -4480,12 +4481,12 @@ function planPaths(sim, I, pol, fl, goal, dir, from, marks) {
     if (c == null && reached(L)) { c = t; H = Math.min(H, Math.max(maxM, Math.ceil(3.5 * t) + 90)); }
     if (c != null && t >= maxM) break;
     if (closed && c == null && t - st.last >= K.REV_EVERY) revise(st, 1, L, t, sdk[t]);
-    kcal.push(st.T);
+    kcal.push(st.T); if (c == null && t % 7 === 0) snap[t] = { w: L, T: st.T, last: st.last, hold: st.hold, P: P };
   }
   for (t = path.length; t <= H; t++) { path[t] = path[t - 1]; gain(t); path.length = t; }
   var out = { days: c, path: c != null ? path.slice(0, Math.max(c, maxM) + 1) : path.slice(0, maxM + 1), kcal: kcal, closed: closed, arr: [], marks: {} };
   /* percorsi: condizioni di partenza distribuite in modo regolare (successione R4), rumore giornaliero dal seme fisso */
-  var Z = normals(), N = H > 400 ? Math.round(PATHS.n / 2) : PATHS.n, wM = {}, k0s = [], rs = [], l00 = Math.sqrt(Math.max(0, P0[0][0])), l10 = l00 > 0 ? P0[0][1] / l00 : 0, l20 = l00 > 0 ? P0[0][2] / l00 : 0, l11 = Math.sqrt(Math.max(0, P0[1][1] - l10 * l10)), l21 = l11 > 0 ? (P0[1][2] - l10 * l20) / l11 : 0, l22 = Math.sqrt(Math.max(0, P0[2][2] - l20 * l20 - l21 * l21));
+  var Z = normals(), N = few || (H > 400 ? Math.round(PATHS.n / 2) : PATHS.n), wM = {}, k0s = [], rs = [], l00 = Math.sqrt(Math.max(0, P0[0][0])), l10 = l00 > 0 ? P0[0][1] / l00 : 0, l20 = l00 > 0 ? P0[0][2] / l00 : 0, l11 = Math.sqrt(Math.max(0, P0[1][1] - l10 * l10)), l21 = l11 > 0 ? (P0[1][2] - l10 * l20) / l11 : 0, l22 = Math.sqrt(Math.max(0, P0[2][2] - l20 * l20 - l21 * l21));
   (marks || []).forEach(function (m) { wM[m] = []; });
   /* per giorno: movimento lento del consumo e del livello, guadagni del filtro */
   var dK = new Float64Array(H + 1), dL = new Float64Array(H + 1), g0 = new Float64Array(H + 1), g1 = new Float64Array(H + 1), g2 = new Float64Array(H + 1), cB = B0 - pk * w0, phi = KF.PHI, eat = PATHS.eat;
@@ -4514,18 +4515,40 @@ function planPaths(sim, I, pol, fl, goal, dir, from, marks) {
   for (var m in wM) if (wM[m].length) { var ws = wM[m].sort(up); out.marks[m] = { c: path[m], lo: Math.min(path[m], quantile(ws, PATHS.lo)), hi: Math.max(path[m], quantile(ws, PATHS.hi)) }; }
   /* quanto della dispersione viene da ogni causa (quadrato della correlazione fra percorsi) */
   var fin = out.arr.map(function (v) { return Math.min(v, H); }), r2 = function (b) { var ma = avg(fin), mb = avg(b), sab = 0, sa = 0, sb = 0; fin.forEach(function (v, q) { sab += (v - ma) * (b[q] - mb); sa += (v - ma) * (v - ma); sb += (b[q] - mb) * (b[q] - mb); }); return sa > 0 && sb > 0 ? sab * sab / sa / sb : 0; };
-  out.share = seek ? { consumo: r2(k0s), energia: r2(rs) } : null; out.sorted = out.arr.slice().sort(up);
+  out.share = seek ? { consumo: r2(k0s), energia: r2(rs) } : null; out.sorted = out.arr.slice().sort(up); out.snap = snap;
   return out;
 }
 /* data precisa e margine in date */
+/* da quando il margine scende sotto PATHS.sharp giorni, se segui il piano e continui a pesarti come adesso: la stessa simulazione
+   rifatta dal punto in cui sarai fra 2, 4, 6… settimane, con l'incertezza che il filtro avrà allora (dipende da quante pesate
+   arrivano, non dai loro valori). PATHS.slack rende la promessa prudente, tarato sulle prove. Serve solo se oggi il margine è
+   largo; null se non si stringe prima dell'arrivo */
+function sharpDay(q, sim, pol, fl, goal, dir, from, width) {
+  if (width != null && width <= PATHS.rough) return null;
+  var tight = function (t) {
+    var a = q.snap[t]; if (!a) return false;
+    var f = Math.sqrt(Math.max(0, a.P[1][1])), se = Math.sqrt(Math.max(0, a.P[0][0]));
+    var r = planPaths(Object.assign({}, sim, { w0: a.w, B0: sim.B0 + (sim.perKg || 0) * (a.w - sim.w0), kSDrel: f, se: se, corr: f * se > 0 ? a.P[0][1] / (f * se) : 0 }), a.T,
+      pol ? Object.assign({}, pol, { endIn: pol.endIn - t, hold: a.hold != null ? a.hold - t : null, since: t - a.last }) : null,
+      { P: a.P, water: fl && fl.water, weigh: fl && fl.weigh, next: fl && fl.next ? function (i) { return fl.next(t + i); } : null }, goal, dir, from, null, PATHS.few);
+    var w = quantile(r.sorted, PATHS.hi) - quantile(r.sorted, PATHS.lo);
+    return isFinite(w) && w * PATHS.slack <= PATHS.sharp;
+  };
+  for (var t = 14; t < q.days - 7; t += 14) if (tight(t)) { if (t > 14 && tight(t - 7)) t -= 7; return { days: t, date: dAdd(from, t) }; }
+  return null;
+}
 function planArrival(sim, I, pol, fl, goal, dir, from, marks) {
   var q = planPaths(sim, I, pol, fl, goal, dir, from, marks), a = q.sorted, at = function (p) { var v = quantile(a, p); return isFinite(v) ? v : null; }, c = q.days;
   var o = { I: I, days: c, central: c != null ? dAdd(from, c) : null, far: c != null && c > K.HORIZON && !q.closed, closed: q.closed, path: q.path, kcal: q.kcal, marks: q.marks, share: q.share, kSDrel: sim.kSDrel || 0, se: sim.se || 0, corr: sim.corr || 0, rhoScale: sim.rhoScale || 1, intervalKind: '8_su_10' };
   var lo = at(PATHS.lo), hi = at(PATHS.hi), wl = at(PATHS.wideLo), wh = at(PATHS.wideHi), dn = function (v) { return dAdd(from, Math.max(1, v)); };
   if (c != null) {
+    /* nelle prime settimane le correzioni tengono la data un po' meno bene che nei percorsi (acqua e adattamento dopo ogni
+       cambio di calorie): il margine dei piani che si correggono è allargato fino a PATHS.loose, tarato sulle prove */
+    var lz = q.closed ? 1 + PATHS.loose * clamp(((sim.kSDrel || 0) - 0.06) / 0.05, 0, 1) : 1, ls = function (v) { return v == null ? v : c + (v - c) * lz; };
+    lo = ls(lo); hi = ls(hi); wl = ls(wl); wh = ls(wh);
     o.from = dn(Math.min(c, Math.floor(lo != null ? lo : c))); o.to = hi != null ? dn(Math.max(c, Math.ceil(hi))) : null;
     o.wide = { from: dn(Math.min(c, Math.floor(wl != null ? wl : c))), to: wh != null ? dn(Math.max(c, Math.ceil(wh))) : null };
-    o.before = dDiff(o.from, o.central); o.after = o.to ? dDiff(o.central, o.to) : null; o.partial = o.to == null;
+    o.before = dDiff(o.from, o.central); o.after = o.to ? dDiff(o.central, o.to) : null; o.partial = o.to == null; o.sharp = sharpDay(q, sim, pol, fl, goal, dir, from, o.to ? dDiff(o.from, o.to) : null);
   } else { o.from = lo != null ? dn(Math.floor(lo)) : null; o.to = null; o.partial = lo != null; o.why = 'con queste calorie il peso non arriva all\'obiettivo (il consumo scende fino a pareggiare le calorie, oppure servono più di 3 anni)'; }
   o.sens = { from: o.from, to: o.to };
   return o;
@@ -4592,6 +4615,18 @@ function prepare(D, asOf, opts) {
 }
 M.prepare = prepare;
 
+/* primo giorno utile prima del piano: si torna indietro finché ci sono giornate complete o pesate, al massimo K.BEFORE_MAX
+   giorni e senza superare un buco di K.BEFORE_GAP giorni (oltre, le abitudini possono essere altre) */
+function loggedBefore(ctx, from) {
+  var key = 'lb:' + from; if (ctx.memo[key]) return ctx.memo[key];
+  var first = from, empty = 0;
+  for (var i = 1; i <= K.BEFORE_MAX && empty < K.BEFORE_GAP; i++) {
+    var d = dAdd(from, -i), q = ctx.days[d];
+    if (q && (+q.weight > 0 || intakeOf(q, false).usable)) { empty = 0; if (+q.weight > 0) first = d; } else empty++;
+  }
+  return (ctx.memo[key] = first);
+}
+
 /* ---------- configurazione del consumo per una versione ---------- */
 function tdeeCfg(ctx, v) {
   var t = (v && v.tdee) || { mode: 'profilo_adattivo' }, mode = t.mode || 'profilo_adattivo', Mv = t.manual && +t.manual.v > 0 ? +t.manual.v : null;
@@ -4603,6 +4638,8 @@ function tdeeCfg(ctx, v) {
     var xt = x.tdee || {}, xm = xt.manual && +xt.manual.v > 0 ? +xt.manual.v : null;
     if ((xt.mode || 'profilo_adattivo') === mode && (mode === 'profilo_adattivo' || xm === Mv)) anchor = x.from; else break;
   }
+  /* stima dal profilo in uso dal primo piano: quello che hai registrato prima del piano insegna già quanto consumi */
+  if (mode === 'profilo_adattivo' && i < 0) anchor = loggedBefore(ctx, anchor);
   var cfg = { mode: mode, manual: Mv, anchor: anchor, useProfile: useProfile, sd0: K.PRIOR_SD, k0: 1, adaptive: mode !== 'manuale_fisso', dayAdjust: !!t.dayAdjust, origin: t.manual && t.manual.origin };
   if (mode === 'profilo_adattivo' && !useProfile) { cfg.ok = false; cfg.why = 'servono sesso, età, altezza e peso per la stima dal profilo'; }
   else if (mode !== 'profilo_adattivo' && !Mv) { cfg.ok = false; cfg.why = 'manca il valore del consumo manuale'; }
@@ -5140,7 +5177,7 @@ function planRevision(ctx, v, z, res, asOf, kh, base) {
   var sdR = base && base.ok && base.kSD != null && base.k > 0 ? base.kSD / base.k * base.R : 0;
   var thr = Math.max(revMin(res.R, z.kcal), K.REV_SD * sdR);
   var wrongDir = (ph === 'cut' && res.R != null && z.kcal >= res.R) || (ph === 'surplus' && res.R != null && z.kcal <= res.R) || (ph === 'cut' && res.floor != null && z.kcal < res.floor && dk > 0);
-  if (!wrongDir && res.hold && res.hold.left0 < K.HOLD_END) return { kind: 'nessuna', next: next, why: 'mancano pochi giorni all\'obiettivo: le calorie restano ferme fino all\'arrivo' };
+  if (!wrongDir && res.hold && res.hold.left0 < K.HOLD_END && !(res.hold.was && res.hold.was <= asOf)) return { kind: 'nessuna', next: next, why: 'mancano pochi giorni all\'obiettivo: le calorie restano ferme fino all\'arrivo' };
   /* sotto la soglia le calorie restano ferme. I macro si confrontano a parità di calorie: cambiano solo se il peso di
      riferimento li ha spostati di almeno 5 g (20 kcal in più sono già 5 g di carboidrati, e da soli non sono un motivo) */
   var dm = 0;
@@ -5446,11 +5483,12 @@ function forecastOf(ctx, v, z, base, tr, asOf, out) {
   f.filter = fl; f.policy = pol; f.histDays = dDiff(w1, asOf);
   if (z) { f.plan = planArrival(simPlan, z.kcal, pol, fl, gw, dir, start, marks); if (pol && hold0) f.plan.hold = { date: hold0.date, was: hold0.was }; }
   /* calorie fisse: la stessa partenza e la stessa data con le calorie calcolate dall'app e corrette ogni settimana
-     («entro la mia data»): dice di quanto si stringerebbe il margine */
+     («entro la mia data»): dice di quanto si stringerebbe il margine. Solo se l'app può davvero tenere quella data: le
+     calorie che servono stanno dentro i limiti del piano automatico, e il margine è più stretto di quello che hai già */
   var gapF = z && !pol && f.plan.central && v.kcal && v.kcal.mode === 'manuale' && !(v.tdee && v.tdee.mode === 'manuale_fisso') ? (1 - K.TEF) * (base.R - z.kcal) * -dir : 0;
-  if (gapF > 50) {
+  if (gapF > 50 && Math.abs(targetIntake({ B: sim.B0, perKg: sim.perKg || 0, W: W0, goal: gw, dir: dir, phase: g.phase, mode: 'data', floor: floorAt(W0), left: f.plan.days }).T - z.kcal) <= 30) {
     var fu = planArrival(simPlan, z.kcal, { phase: g.phase, mode: 'data', endIn: f.plan.days, hold: null, since: 0, floorAt: floorAt }, fl, gw, dir, start, null);
-    if (fu.central && fu.to) f.ifUpdated = { central: fu.central, from: fu.from, to: fu.to };
+    if (fu.central && fu.to && (!f.plan.to || dDiff(fu.from, fu.to) <= 0.7 * dDiff(f.plan.from, f.plan.to))) f.ifUpdated = { central: fu.central, from: fu.from, to: fu.to };
   }
   var lg = [];
   for (var i = 1; i <= 14; i++) { var it = intakeOf(ctx.days[dAdd(asOf, -i)], false); if (it.usable) lg.push(it.kcal); }
@@ -7518,32 +7556,39 @@ function alD(pre, d) { var n = dayN(d); return pre + (n === 8 || n === 11 ? 'l�
 function sensText(a) { return a && a.sens && a.sens.from ? ilD(a.sens.from) + (a.sens.to ? ' e ' + ilD(a.sens.to) : ' e oltre 3 anni') : '—'; }
 /* G3 · spiegazioni dietro un tocco: una riga sotto il numero, il resto si apre */
 function moreHTML(label, inner) { return '<details class="g3-more"><summary>' + label + '<span class="disclosure-cue" aria-hidden="true"><span class="cue-open">Apri</span><span class="cue-close">Chiudi</span><svg class="disclosure-arrow" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg></span></summary><div class="g3-more-body">' + inner + '</div></details>'; }
-/* la data d'arrivo spiegata con i numeri di oggi: il conto, chi la tiene ferma, da dove viene il margine */
+/* la data d'arrivo spiegata con i numeri di oggi: il conto, perché resta ferma o può cambiare, da dove viene il margine */
 function arrivalWhyHTML(f) {
   var p = f && f.plan, sp = f && f.simPlan, dir = goalDir(), gw = S().goalWeight;
   if (!p || !p.central || !sp || !(sp.B0 > 0) || !dir || !(gw > 0)) return '';
   var tef = GJM.K.TEF, C = sp.B0 + tef * p.I, d0 = (C - p.I) * -dir, nm = dir < 0 ? 'deficit' : 'surplus', kg = Math.abs(gw - f.w0), wk = p.days > 0 ? kg / p.days * 7 : 0, m1 = 1.28 * (p.kSDrel || 0) * sp.B0;
   var r10 = function (x) { return fmt(Math.round(x / 10) * 10, 0); }, gg = function (n) { return n + (n === 1 ? ' giorno' : ' giorni'); };
   var h = '<p><b>Il conto.</b> Mancano <b>' + fmt(kg, 1) + ' kg</b>. Oggi consumi circa ' + r10(C) + ' kcal e il piano ne prevede ' + r10(p.I) + ': ' + (d0 > 0 ? 'un ' + nm + ' di circa ' + r10(d0) + ' kcal al giorno' : 'oggi non è ancora un ' + nm) + '. ' + (d0 > 0 ? 'Simulando ogni giorno, con il consumo che cambia insieme al peso' + (p.closed ? ' e le calorie corrette ogni settimana' : '') + ', l’obiettivo arriva in <b>' + gg(p.days) + '</b>, in media ' + fmt(wk, 2) + ' kg a settimana.' : '') + '</p>';
-  if (p.closed) h += '<p><b>Chi tiene ferma la data.</b> ' + (p.hold ? 'Ogni settimana il piano confronta i kg e i giorni che mancano: se il tuo corpo risponde più o meno del previsto cambia di poco le calorie, non la data. ' + (p.hold.was && p.hold.was !== p.hold.date ? 'Questa volta la data passa ' + alD('dal', p.hold.was) + ' ' + alD('al', p.hold.date) + ', perché per tenerla il ritmo sarebbe troppo lontano da quello che hai scelto. ' : '') + 'Le correzioni restano piccole e dentro i limiti del piano.' : 'Le calorie vengono ricalcolate ogni settimana con le tue pesate per arrivare nella data che hai scelto, entro i limiti del piano.') + '</p>';
-  else h += '<p><b>Calorie fisse.</b> Nessuno corregge il piano se consumi un po’ più o un po’ meno della stima: la differenza si somma ogni giorno e la data può spostarsi di più.' + (f.ifUpdated ? ' Se lasci che le calorie si aggiornino ogni settimana, il margine diventa: <b>fra ' + ilD(f.ifUpdated.from) + ' e ' + ilD(f.ifUpdated.to) + '</b>.' : '') + '</p>';
-  var sh = p.share || {}, big = sh.consumo >= 0.4 ? 'soprattutto dal consumo, che oggi conosco con un margine di ±' + r10(m1) + ' kcal' : 'dalle oscillazioni della bilancia e dal consumo, che oggi conosco con un margine di ±' + r10(m1) + ' kcal';
-  h += '<p><b>Il margine.</b> Ho rifatto il percorso ' + GJM.PATHS.n + ' volte con un corpo ogni volta un po’ diverso dalla stima: ' + (p.closed ? '' : 'con calorie sempre uguali, ') + '8 volte su 10 l’arrivo cade fra ' + sensText(p) + (p.wide && p.wide.to ? ', 19 su 20 fra ' + ilD(p.wide.from) + ' e ' + ilD(p.wide.to) : '') + '. Viene ' + big + '. Vale se segui il piano ogni giorno; si stringe con ogni settimana di pesate e giornate complete.</p>';
+  var at100 = function (x) { var n = GJM.arrival({ w0: f.w0, B0: sp.B0 + x, perKg: sp.perKg, I: p.I, rho: sp.rho }, gw, dir, GJM.K.ARR_MAX); return n == null ? null : n - p.days; }, slow = at100(dir < 0 ? -100 : 100), fast = at100(dir < 0 ? 100 : -100);
+  if (p.closed) h += '<p><b>Perché la data resta ferma.</b> ' + (p.hold ? 'Ogni settimana l’app guarda i kg e i giorni che mancano: se consumi più o meno del previsto ritocca di poco le calorie, non la data. ' + (p.hold.was && p.hold.was !== p.hold.date ? 'Questa volta la data passa ' + alD('dal', p.hold.was) + ' ' + alD('al', p.hold.date) + ', perché per tenerla il ritmo sarebbe troppo lontano da quello che hai scelto. ' : '') + 'I ritocchi restano piccoli e dentro i limiti del piano.' : 'Le calorie vengono ricalcolate ogni settimana con le tue pesate per arrivare nella data che hai scelto, entro i limiti del piano.') + '</p>';
+  else h += '<p><b>Perché può cambiare.</b> Le calorie le scegli tu e restano uguali, quindi la data dipende da quanto consumi davvero, e il consumo è una stima. ' + (slow > 0 && fast < 0 ? 'Se consumi 100 kcal al giorno ' + (dir < 0 ? 'in meno' : 'in più') + ' del previsto arrivi circa ' + gg(slow) + ' dopo; se ne consumi 100 ' + (dir < 0 ? 'in più' : 'in meno') + ', circa ' + gg(-fast) + ' prima.' : '') + '</p>';
+  h += '<p><b>Il margine.</b> Oggi conosco il tuo consumo con un margine di ±' + r10(m1) + ' kcal. Ho rifatto il percorso ' + GJM.PATHS.n + ' volte, ogni volta con un corpo un po’ diverso dalla stima: 8 volte su 10 l’arrivo cade ' + winOf(p) + (p.wide && p.wide.to ? ', 19 su 20 fra ' + ilD(p.wide.from) + ' e ' + ilD(p.wide.to) : '') + '. Vale se segui il piano ogni giorno; si stringe con ogni settimana di pesate e giornate complete' + (p.sharp ? ': ' + alD('dal', p.sharp.date) + ' circa scende sotto le 4 settimane' : '') + '.</p>';
   return moreHTML('Come nasce questa data', h);
 }
 /* margine in una riga: con il piano «di solito fra … e …»; si legge come 8 percorsi su 10 */
 function winText(a) { return a && a.central && a.sens && a.sens.from ? 'Margine: fra ' + sensText(a) + ' (8 volte su 10).' : ''; }
-/* il margine del piano: con calorie scelte dall'utente dice prima quello che si ottiene correggendole ogni settimana */
-function planWinText(f) {
-  var u = f && f.ifUpdated; if (!f || !f.plan) return '';
-  return u ? 'Margine: fra ' + ilD(u.from) + ' e ' + ilD(u.to) + ' (8 volte su 10), se ogni settimana correggi le calorie con le tue pesate. Con calorie sempre uguali la data può spostarsi di più.' : winText(f.plan);
-}
+/* «fra il 3 e il 20 marzo», oppure «dal 3 marzo in poi» quando l'altro estremo non si può ancora dire */
+function winOf(a) { return a.sens.to ? 'fra ' + sensText(a) : alD('dal', a.sens.from) + ' in poi'; }
+/* margine oltre le 6 settimane: non basta dare le date, serve dire perché è largo e da quando si stringe */
+function isRough(p) { return !!(p && p.central && p.sens && p.sens.from && (!p.sens.to || GJM.date.diff(p.sens.from, p.sens.to) > GJM.PATHS.rough)); }
+function planWinText(f) { var p = f && f.plan; return isRough(p) ? (f.histDays < 42 ? 'Prima stima: può cadere ' : 'Può cadere ') + winOf(p) + ' (8 volte su 10).' : winText(p); }
 function planSubHTML(f) {
   var p = f && f.plan; if (!p || !p.central) return '';
-  var h = 'Se da oggi segui il piano: <b>' + kc(p.I) + ' al giorno</b>. ' + esc(planWinText(f)), w = p.hold && p.hold.was && p.hold.was !== p.hold.date ? p.hold.was : null;
-  if (p.closed) h += w ? ' La data era ' + ilD(w) + ': tenerla avrebbe chiesto un ritmo troppo lontano da quello scelto.' : f.update === 'automatico' ? ' Ogni settimana le calorie si correggono con le tue pesate per tenere questa data.' : ' Gli aggiornamenti settimanali che ti propongo servono a tenere questa data: il margine vale se li accetti.';
-  if (f.histDays < 28) h += ' Hai meno di 4 settimane di pesate: sto ancora imparando quanto consumi, il margine si stringe presto.';
-  return h + (f.ifUpdated ? '<span class="fc-keep"><button type="button" class="btn ghost small fit" data-keep-date>Fai tenere la data all’app</button></span>' : '');
+  var h = p.closed ? 'Se segui il piano, da oggi <b>' + kc(p.I) + '</b> al giorno.' : 'Se mangi <b>' + kc(p.I) + '</b> ogni giorno.', n = f.histDays, w = p.hold && p.hold.was && p.hold.was !== p.hold.date ? p.hold.was : null;
+  if (isRough(p)) {
+    var sp = f.simPlan, gap = sp && sp.B0 > 0 ? Math.abs(sp.B0 + GJM.K.TEF * p.I - p.I) : null;
+    h += n < 42 ? ' Per ora è una prima stima: ti pesi da ' + (n < 14 ? (n <= 1 ? 'poco' : n + ' giorni') : Math.round(n / 7) + ' settimane') + ' e sto ancora imparando quanto consumi, quindi può cadere ' + winOf(p) + ' (8 volte su 10).'
+      : gap != null && gap < 300 ? ' ' + (goalDir() < 0 ? 'Il deficit' : 'Il surplus') + ' è piccolo, circa ' + fmt(Math.round(gap / 10) * 10, 0) + ' kcal al giorno: basta consumare un po’ di più o di meno per spostare la data, che 8 volte su 10 cade ' + winOf(p) + '.'
+      : ' Può ancora spostarsi: 8 volte su 10 cade ' + winOf(p) + '.';
+    if (p.sharp) h += ' Continuando a pesarti, ' + alD('dal', p.sharp.date) + ' circa il margine scende sotto le 4 settimane.';
+    if (f.filter && f.filter.weigh < 0.6) h += ' Se ti pesi ogni mattina si stringe prima.';
+  } else h += ' ' + winText(p);
+  if (p.closed) h += w ? ' La data era ' + ilD(w) + ': per tenerla il ritmo sarebbe troppo lontano da quello che hai scelto.' : f.update === 'automatico' ? ' Ogni settimana l’app ritocca di poco le calorie, in base alle tue pesate, per farti arrivare in questa data.' : ' Ogni settimana l’app ti propone un piccolo ritocco alle calorie, in base alle tue pesate, per farti arrivare in questa data: il margine vale se lo accetti.';
+  return h + (f.ifUpdated ? '<span class="fc-keep"><button type="button" class="btn ghost small fit" data-keep-date>Fai calcolare le calorie all’app</button><small>Le ritocca ogni settimana in base alle tue pesate, per farti arrivare in questa data. Il margine diventa: fra ' + ilD(f.ifUpdated.from) + ' e ' + ilD(f.ifUpdated.to) + '.</small></span>' : '');
 }
 /* prepara (senza salvare) lo stesso piano con «entro la mia data»: la data è quella prevista, le calorie le corregge l'app */
 function keepDateOpen(btn) {
@@ -7586,7 +7631,7 @@ function summaryExplanationHTML() {
   cards.push(explainBlock('goal', 'goal', '5 · Arrivo con le calorie del piano', f && f.plan ? arrText(f.plan, false) : '—', 'Simulazione giorno per giorno con le calorie del piano e il consumo stimato che cambia con il peso.', f && f.plan ? [
     'Parto dal riferimento aggiornato con calorie e pesate di <b>' + fmt(f.w0, 1) + ' kg</b> ' + alD('al', f.from) + ', incerta di circa ±' + fmt(f.w0Se, 1) + ' kg (acqua, sale e orario spostano la bilancia).',
     planWinText(f),
-    f.plan.closed ? 'Ogni settimana le calorie si correggono con le tue pesate per tenere questa data.' : 'Con calorie fisse la data non si corregge da sola: il margine è più largo.'
+    f.plan.closed ? 'Ogni settimana l\'app ritocca di poco le calorie, in base alle tue pesate, per farti arrivare in questa data.' : 'Le calorie le scegli tu e restano uguali: la data dipende da quanto consumi davvero, e ogni settimana di pesate la rende più precisa.'
   ] : [f && f.none ? esc(f.none) : 'Serve un obiettivo di peso.'], 'Vale se segui il piano ogni giorno. I giorni diversi dal piano spostano la data: li vedi nel confronto con il piano.'));
   return '<div class="explain-intro"><b>Come leggere questi numeri</b><p>Ogni scheda dice da dove arriva il numero e quanto fidarsi.</p></div><div class="explain-grid">' + cards.join('') + '</div>';
 }
@@ -8005,7 +8050,7 @@ function renderForecast() {
   if ($('#fc-sub')) $('#fc-sub').innerHTML = planSubHTML(f);
   $('#fc-chips').innerHTML = (f.plan && f.plan.central ? '<span class="chip context-chip context-note">Calcolo con il tuo fabbisogno stimato e le calorie del piano</span>' : '') + (f.plan && f.plan.far ? '<span class="chip context-chip context-neutral">Calorie fisse, oltre 12 settimane: indicativa</span>' : '');
   var rows = '<h3 class="fc-alt-h">E se invece…</h3><div class="fc-grid">'
-    + line('Se mantieni la media recente', f.logged ? fmt(f.logged.I, 0) + ' kcal al giorno: media delle giornate complete nelle ultime 2 settimane' : 'non disponibile', f.logged ? rng(f.logged) : '—', f.logged && f.logged.central ? 'Data indicativa: calorie fisse, senza correzioni settimanali.' : '')
+    + line('Se mantieni la media recente', f.logged ? fmt(f.logged.I, 0) + ' kcal al giorno: media delle giornate complete nelle ultime 2 settimane' : 'non disponibile', f.logged ? rng(f.logged) : '—', f.logged && f.logged.central ? 'Data indicativa, se continui a mangiare così.' : '')
     + (f.required ? (f.required.conflict
       ? line('Per arrivare entro ' + ilD(f.required.date), 'la data richiederebbe un obiettivo fuori dai limiti del calcolo automatico', '—')
       : line('Per arrivare entro ' + ilD(f.required.date), 'calorie al giorno da oggi' + (f.required.beyondHorizon ? ', solo indicativo' : ''), kc(Math.round(f.required.kcal / 10) * 10))) : '')
@@ -12838,7 +12883,7 @@ function pedStoryHTML(o, pv) {
   if (o.T != null && o.R != null && o.dir) { var b = o.bal; li.push(Math.abs(b) < 1 ? '<b>Bilancio in pari</b>: con queste calorie il peso resta stabile.' : '<b>' + (b > 0 ? 'Deficit' : 'Surplus') + ' di circa ' + kc(Math.abs(b)) + ' al giorno</b>' + (o.kgW != null ? ', all’inizio circa ' + fmt(o.kgW, 2) + ' kg a settimana' : '') + '.'); }
   var ar = pedArrival(o);
   if (ar) {
-    var s = '<b>Obiettivo ' + fmt(g.goalWeight, 1) + ' kg</b>: ' + (ar.a ? 'con queste calorie l’arrivo previsto è ' + ilD(ar.a.central).replace(/^(il |l’)/, '$1<b>') + '</b>' + (ar.a.sens && ar.a.sens.from ? ' (8 volte su 10 fra ' + sensText(ar.a) + ')' : '') : ar.t === 'già raggiunto' ? 'già raggiunto' : 'la data di arrivo ' + (ar.t === 'non raggiungibile' ? 'non si può calcolare: ' : 'ancora non si può prevedere: ') + esc(ar.s)) + '.';
+    var s = '<b>Obiettivo ' + fmt(g.goalWeight, 1) + ' kg</b>: ' + (ar.a ? 'con queste calorie l’arrivo previsto è ' + ilD(ar.a.central).replace(/^(il |l’)/, '$1<b>') + '</b>' + (ar.a.sens && ar.a.sens.from ? ' (8 volte su 10 ' + winOf(ar.a) + ')' : '') : ar.t === 'già raggiunto' ? 'già raggiunto' : 'la data di arrivo ' + (ar.t === 'non raggiungibile' ? 'non si può calcolare: ' : 'ancora non si può prevedere: ') + esc(ar.s)) + '.';
     var rq = o.f && o.f.required;
     if (g.endDate && rq) {
       var alts = rq.alternatives.filter(function (a) { return a.tipo !== 'modalita' && !(a.tipo === 'data' && ar.a && ar.a.central <= a.date); });

@@ -535,13 +535,13 @@ test('the installed app uses its cached page during a server failure', async () 
 });
 
 /* a user who follows the plan every day: fixed calories, weights from the same energy balance plus small scale noise */
-function followed({ phase = 'cut', days = 84, manual = false, noise = 0.35, real = 2450, kg = 3 } = {}) {
+function followed({ phase = 'cut', days = 84, manual = false, noise = 0.35, real = 2450, kg = 3, gap = phase === 'cut' ? 450 : 250 } = {}) {
   const dir = phase === 'cut' ? -1 : 1;
-  const eat = real + dir * (phase === 'cut' ? 450 : 250);
+  const eat = real + dir * gap;
   const rho = phase === 'cut' ? 7700 : 6300;
   const data = input();
   const plan = data.plan.versions[0];
-  const last = Math.round((72 + dir * days * 450 * (phase === 'cut' ? 1 : 250 / 450) * 0.9 / rho) * 10) / 10;
+  const last = Math.round((72 + dir * days * gap * 0.9 / rho) * 10) / 10;
   data.jobs = [];
   plan.goal = { phase, startDate: start, startWeight: 72, goalWeight: Math.round((last + dir * kg) * 10) / 10, paceMode: 'standard' };
   plan.kcal = manual ? { mode: 'manuale', manual: { v: eat }, update: 'mai' } : { mode: 'da_stima_adattiva', update: 'automatico' };
@@ -677,4 +677,48 @@ test('calories above or below target in a surplus convert to weight with the sur
     assert(impact.complete > 0 && impact.rho === density, `${phase} ${impact.rho} ${density}`);
     assert(Math.abs(impact.energyKg * density - impact.effectiveEnergy) < 1e-6, phase);
   }
+});
+
+test('fixed calories beyond the automatic limits show their own margin, not one the app could never keep', () => {
+  const { data, today } = followed({ days: 18, manual: true, gap: 900, kg: 6 });
+  const { plan, ifUpdated } = M.engine(data, today).forecast;
+  assert.equal(ifUpdated, undefined);
+  assert(plan.from < plan.central && plan.central < plan.to, JSON.stringify([plan.from, plan.central, plan.to]));
+  assert(M.date.diff(plan.from, plan.to) < 150, `${plan.from} ${plan.to}`);
+});
+
+test('a wide early margin says when it will tighten, a narrow one does not', () => {
+  const early = followed({ days: 14, manual: true, gap: 700, kg: 6 });
+  const { plan } = M.engine(early.data, early.today).forecast;
+  assert(M.date.diff(plan.from, plan.to) > M.PATHS.rough);
+  assert(plan.sharp && plan.sharp.date > early.today && plan.sharp.date < plan.central, JSON.stringify(plan.sharp));
+  const known = followed();
+  assert.equal(M.engine(known.data, known.today).forecast.plan.sharp, null);
+});
+
+test('calories stay still in the last days only until the held date has passed', () => {
+  const why = (offset) => {
+    const { data, today } = followed({ kg: 0.3, noise: 0.05 });
+    const { key } = M.engine(data, today).plan.fresh.hold;
+    data.plan.versions[0].resolved.hold = { date: M.date.add(today, offset), key };
+    return M.engine(data, today).revision.why;
+  };
+  assert.match(why(4), /mancano pochi giorni/);
+  assert.doesNotMatch(why(-4), /mancano pochi giorni/);
+});
+
+test('days logged before the first plan already teach the consumption', () => {
+  const { data, today } = followed();
+  const plan = data.plan.versions[0];
+  plan.from = plan.goal.startDate = day(70);
+  const all = M.engine(data, today).base;
+  const late = structuredClone(data);
+  for (const d of Object.keys(late.days)) if (d < day(70)) delete late.days[d];
+  const only = M.engine(late, today).base;
+  assert(all.kSD / all.k < 0.5 * only.kSD / only.k, `${all.kSD / all.k} ${only.kSD / only.k}`);
+  /* a long empty stretch means another life: older days stay out */
+  const broken = structuredClone(data);
+  for (let i = 50; i < 70; i++) delete broken.days[day(i)];
+  const cut = M.engine(broken, today).base;
+  assert(Math.abs(cut.kSD / cut.k - only.kSD / only.k) < 0.01, `${cut.kSD / cut.k} ${only.kSD / only.k}`);
 });
