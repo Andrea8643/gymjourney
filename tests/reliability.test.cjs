@@ -437,9 +437,8 @@ test('maintenance reports separate ranges for total energy and the work contribu
   assert.equal(reference().routine.work, null);
   data.plan.versions[0].tdee = { mode: 'manuale_da_calibrare', manual: { v: 1000 } };
   const belowRest = reference();
-  assert.equal(belowRest.rangeKind, 'sotto_riposo');
-  assert.equal(belowRest.lo, null);
-  assert.equal(belowRest.hi, null);
+  assert.equal(belowRest.belowRest, true);
+  assert(belowRest.lo < belowRest.hi && belowRest.lo <= belowRest.R && belowRest.R <= belowRest.hi, JSON.stringify(belowRest));
 });
 
 test('calibration updates with diary and weight, freezes across gaps, and preserves manual targets', () => {
@@ -628,17 +627,13 @@ test('each user has a personal scale noise, and a steadier scale gives a sharper
   assert(a.kSD / a.k < b.kSD / b.k);
 });
 
-test('alternatives for a surplus date use the energy density of a surplus', () => {
+test('a surplus date gets the calories it takes, with the energy density of a surplus', () => {
   const { data, today } = followed({ phase: 'surplus', kg: 4 });
-  data.plan.versions[0].goal.endDate = M.date.add(today, 20);
-  const required = M.engine(data, today).forecast.required;
-  assert.equal(required.conflict, true);
-  const date = required.alternatives.find((x) => x.tipo === 'data').date;
-  data.plan.versions[0].goal.endDate = M.date.add(date, 1);
-  assert.notEqual(M.engine(data, today).forecast.required.conflict, true);
-  /* and it is the first date inside the limits, not a needlessly later one */
-  data.plan.versions[0].goal.endDate = M.date.add(date, -7);
-  assert.equal(M.engine(data, today).forecast.required.conflict, true);
+  data.plan.versions[0].goal.endDate = M.date.add(today, 40);
+  const { required, sim } = M.engine(data, today).forecast;
+  assert(!required.conflict && required.kcal > 0);
+  const path = M.simulate({ w0: sim.w0, B0: sim.B0, perKg: sim.perKg, rho: M.K.RHO_GAIN, I: required.kcal, days: required.days });
+  assert(Math.abs(path[required.days] - data.plan.versions[0].goal.goalWeight) < 1e-6);
 });
 
 test('the page takes the engine constants it shows from GJM', () => {
@@ -679,12 +674,33 @@ test('calories above or below target in a surplus convert to weight with the sur
   }
 });
 
-test('fixed calories beyond the automatic limits show their own margin, not one the app could never keep', () => {
-  const { data, today } = followed({ days: 18, manual: true, gap: 900, kg: 6 });
-  const { plan, ifUpdated } = M.engine(data, today).forecast;
-  assert.equal(ifUpdated, undefined);
-  assert(plan.from < plan.central && plan.central < plan.to, JSON.stringify([plan.from, plan.central, plan.to]));
-  assert(M.date.diff(plan.from, plan.to) < 150, `${plan.from} ${plan.to}`);
+test('low calories are used exactly as chosen: target, date and weekly corrections', () => {
+  for (const eat of [800, 1300]) {
+    const { data, today } = followed({ days: 18, manual: true, gap: 2450 - eat, kg: 6 });
+    const out = M.engine(data, today);
+    const { plan, ifUpdated } = out.forecast;
+    assert.equal(out.today.target.v, eat);
+    assert.deepEqual([...out.plan.fresh.errors], []);
+    assert(plan.from < plan.central && plan.central < plan.to, JSON.stringify([plan.from, plan.central, plan.to]));
+    if (eat > M.K.AUTO_MIN + 200) assert(M.date.diff(ifUpdated.from, ifUpdated.to) < M.date.diff(plan.from, plan.to));
+  }
+});
+
+test('a chosen date sets the calories it takes, below resting energy too, and stops only at the automatic minimum', () => {
+  const { data, today } = followed({ days: 60, kg: 5 });
+  const goal = data.plan.versions[0].goal;
+  goal.paceMode = 'data';
+  goal.endDate = M.date.add(today, 45);
+  const near = M.engine(data, today);
+  assert.deepEqual([...near.plan.fresh.errors], []);
+  assert(near.plan.fresh.T < near.plan.fresh.floor, `${near.plan.fresh.T} ${near.plan.fresh.floor}`);
+  assert(Math.abs(near.plan.fresh.T - near.forecast.required.kcal) <= 40, `${near.plan.fresh.T} ${near.forecast.required.kcal}`);
+  goal.endDate = M.date.add(today, 15);
+  const tight = M.engine(data, today);
+  assert.equal(tight.plan.fresh.T, M.K.AUTO_MIN);
+  assert.equal(tight.forecast.required.conflict, true);
+  goal.endDate = M.date.add(tight.forecast.required.alternatives.find((a) => a.tipo === 'data').date, 1);
+  assert(!M.engine(data, today).forecast.required.conflict);
 });
 
 test('a wide early margin says when it will tighten, a narrow one does not', () => {
