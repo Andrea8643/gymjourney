@@ -533,3 +533,148 @@ test('the installed app uses its cached page during a server failure', async () 
   assert.equal((await context.networkFirst(event, new Request(url), true)).status, 404);
   await Promise.all(pending);
 });
+
+/* a user who follows the plan every day: fixed calories, weights from the same energy balance plus small scale noise */
+function followed({ phase = 'cut', days = 84, manual = false, noise = 0.35, real = 2450, kg = 3 } = {}) {
+  const dir = phase === 'cut' ? -1 : 1;
+  const eat = real + dir * (phase === 'cut' ? 450 : 250);
+  const rho = phase === 'cut' ? 7700 : 6300;
+  const data = input();
+  const plan = data.plan.versions[0];
+  const last = Math.round((72 + dir * days * 450 * (phase === 'cut' ? 1 : 250 / 450) * 0.9 / rho) * 10) / 10;
+  data.jobs = [];
+  plan.goal = { phase, startDate: start, startWeight: 72, goalWeight: Math.round((last + dir * kg) * 10) / 10, paceMode: 'standard' };
+  plan.kcal = manual ? { mode: 'manuale', manual: { v: eat }, update: 'mai' } : { mode: 'da_stima_adattiva', update: 'automatico' };
+  plan.macros = { mode: 'automatico', policy: 'allenamento_v1' };
+  plan.resolved = { kcal: eat, R: real, p: 130, c: 250, f: 65 };
+  let random = 99;
+  const next = () => { random = (Math.imul(random, 1664525) + 1013904223) >>> 0; return random / 4294967296 - 0.5; };
+  for (let i = 0; i <= days; i++) {
+    const weight = 72 + dir * i * Math.abs(real - eat) * 0.9 / rho + 2 * noise * next();
+    data.days[day(i)] = { weight: Math.round(weight * 10) / 10, wOk: true, kcal: eat, steps: 7200, st: { kcal: 'completo' } };
+  }
+  delete data.days[day(days)].kcal;
+  data.days[day(days)].st = {};
+  return { data, today: day(days) };
+}
+
+test('the arrival date has a narrow margin when the user follows the plan every day', () => {
+  for (const phase of ['cut', 'surplus']) {
+    const { data, today } = followed({ phase });
+    const plan = M.engine(data, today).forecast.plan;
+    assert(plan.closed && plan.central);
+    assert(plan.from <= plan.central && plan.central <= plan.to);
+    assert(plan.wide.from <= plan.from && plan.to <= plan.wide.to);
+    const width = M.date.diff(plan.from, plan.to);
+    assert(width <= (phase === 'cut' ? 28 : 56), `${phase}: ${width} days`);
+    const again = M.engine(data, today).forecast.plan;
+    assert.deepEqual([again.central, again.from, again.to], [plan.central, plan.from, plan.to]);
+  }
+});
+
+test('fixed calories keep their own wider margin and show what weekly corrections would give', () => {
+  const { data, today } = followed({ phase: 'surplus', manual: true });
+  const forecast = M.engine(data, today).forecast;
+  assert.equal(forecast.plan.closed, false);
+  assert(forecast.ifUpdated.from <= forecast.ifUpdated.to);
+  const fixed = forecast.plan.to ? M.date.diff(forecast.plan.from, forecast.plan.to) : Infinity;
+  assert(M.date.diff(forecast.ifUpdated.from, forecast.ifUpdated.to) < fixed);
+});
+
+test('weekly revisions adjust calories and keep the arrival date', () => {
+  const { data, today } = followed({ real: 2300 });
+  const before = M.engine(data, today);
+  const hold = before.plan.fresh.hold;
+  assert(hold && hold.date > today);
+  const version = structuredClone(data.plan.versions[0]);
+  version.id = 'revision';
+  version.from = version.created = today;
+  version.resolved = M.freeze(before.plan.fresh);
+  assert.deepEqual({ ...version.resolved.hold }, { date: hold.date, key: hold.key });
+  data.plan.versions.push(version);
+  const after = M.engine(data, today);
+  assert.equal(after.plan.fresh.hold.date, hold.date);
+  assert(Math.abs(M.date.diff(after.forecast.plan.central, hold.date)) <= 3);
+  /* same goal and pace, different macros: the date is inherited; a new pace starts a new date */
+  const macros = structuredClone(version);
+  delete macros.resolved;
+  macros.id = 'macros';
+  macros.created = today + 'T12:00:00Z';
+  macros.macros.pref = 'proteica';
+  data.plan.versions.push(macros);
+  assert.equal(M.engine(data, today).plan.fresh.hold.date, hold.date);
+  macros.goal.paceMode = 'rapido';
+  assert(M.engine(data, today).plan.fresh.hold.date < hold.date);
+});
+
+test('the date moves only when keeping it would leave the allowed pace', () => {
+  const q = { R: 2500, W: 80, goal: 76, dir: -1, gap0: 440, floor: 1700 };
+  const own = M.holdGap({ ...q, left: null });
+  assert.equal(own.gap, 440);
+  const near = M.holdGap({ ...q, left: own.left - 10 });
+  assert.equal(near.left, own.left - 10);
+  assert(near.gap > 440 && !near.moved);
+  const far = M.holdGap({ ...q, left: Math.round(own.left / 4) });
+  assert(far.moved && far.left > own.left / 4);
+  assert(far.gap <= 440 * (1 + M.K.HOLD) + 1e-9);
+});
+
+test('each user has a personal scale noise, and a steadier scale gives a sharper estimate', () => {
+  const steady = followed({ noise: 0.1 });
+  const jumpy = followed({ noise: 1.4 });
+  const a = M.engine(steady.data, steady.today).base;
+  const b = M.engine(jumpy.data, jumpy.today).base;
+  assert(a.water < M.KF.WATER && M.KF.WATER < b.water, `${a.water} ${b.water}`);
+  assert(a.kSD / a.k < b.kSD / b.k);
+});
+
+test('alternatives for a surplus date use the energy density of a surplus', () => {
+  const { data, today } = followed({ phase: 'surplus', kg: 4 });
+  data.plan.versions[0].goal.endDate = M.date.add(today, 20);
+  const required = M.engine(data, today).forecast.required;
+  assert.equal(required.conflict, true);
+  const date = required.alternatives.find((x) => x.tipo === 'data').date;
+  data.plan.versions[0].goal.endDate = M.date.add(date, 1);
+  assert.notEqual(M.engine(data, today).forecast.required.conflict, true);
+  /* and it is the first date inside the limits, not a needlessly later one */
+  data.plan.versions[0].goal.endDate = M.date.add(date, -7);
+  assert.equal(M.engine(data, today).forecast.required.conflict, true);
+});
+
+test('the page takes the engine constants it shows from GJM', () => {
+  const begin = html.indexOf('/* GymJourney · motore di calcolo v2');
+  const engine = html.slice(begin, html.indexOf('</script>', begin));
+  const page = scripts.map((s) => s[2]).find((body) => body.includes('function rulesData()'));
+  const names = new Set([...engine.matchAll(/^var ([A-Z][A-Z0-9_]*) = /gm)].map((m) => m[1]));
+  assert(names.has('TRANS'));
+  for (const name of names) {
+    if (new RegExp(`(?<![.\\w$'"-])${name}[.\\[]`).test(page)) assert.match(page, new RegExp(`\\b${name}\\s*=`), name);
+  }
+});
+
+test('days synced as rest without Hevy sessions do not count the gym twice in maintenance', () => {
+  const { data, today } = followed({ real: 2600 });
+  const plain = M.engine(data, today).base.R;
+  for (const d of Object.values(data.days)) { d.riposo = true; d.stepsSem = 'totali_giornata'; }
+  const synced = M.engine(data, today).base.R;
+  assert(Math.abs(synced - plain) < 40, `${plain} ${synced}`);
+});
+
+test('a reachable end date carries an empty list of alternatives for the plan editor', () => {
+  const { data, today } = followed({ real: 2600 });
+  data.plan.versions[data.plan.versions.length - 1].goal.endDate = M.date.add(today, 300);
+  const required = M.engine(data, today).forecast.required;
+  assert(!required.conflict, JSON.stringify(required));
+  assert(Array.isArray(required.alternatives) && required.alternatives.length === 0, JSON.stringify(required));
+});
+
+test('calories above or below target in a surplus convert to weight with the surplus energy density', () => {
+  for (const [phase, goalWeight, density] of [['surplus', 90, M.K.RHO_GAIN], ['cut', 60, M.K.RHO]]) {
+    const { data, today } = followed({ real: 2600 });
+    const version = data.plan.versions[data.plan.versions.length - 1];
+    Object.assign(version.goal, { phase, goalWeight });
+    const impact = M.engine(data, today).planImpact;
+    assert(impact.complete > 0 && impact.rho === density, `${phase} ${impact.rho} ${density}`);
+    assert(Math.abs(impact.energyKg * density - impact.effectiveEnergy) < 1e-6, phase);
+  }
+});
