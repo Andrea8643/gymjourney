@@ -307,7 +307,7 @@ function introText() {
   try { back = !!localStorage.getItem('ml-chat-visited'); } catch (e) {}
   var h = new Date().getHours();
   $('#in-kick').textContent = (back ? 'Bentornato' : 'Benvenuto') + (s.name ? ', ' + s.name : '');
-  var phase = v.goal && v.goal.phase, word = phase === 'cut' ? 'cut' : phase === 'surplus' ? 'massa' : phase === 'mantenimento' ? 'mantenimento' : null;
+  var phase = v.goal && v.goal.phase, word = phase === 'cut' ? 'dimagrimento' : phase === 'surplus' ? 'massa' : phase === 'mantenimento' ? 'mantenimento' : null;
   if (word) $('#in-title').innerHTML = 'nel tuo percorso di <em>' + word + '</em>'; else $('#in-title').textContent = 'Il tuo prossimo passo inizia qui';
   var okD = function (x) { return typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x); };
   var tot = okD(s.startDate) && okD(s.endDate) ? diffDays(s.startDate, s.endDate) + 1 : 0, n = okD(s.startDate) ? diffDays(s.startDate, t) + 1 : 0;

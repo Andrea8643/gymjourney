@@ -39,7 +39,12 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 ## Aspetto
 
 - `tema-chiaro.css` è generato: tutti i testi diventano scuri, tutti gli sfondi chiari. Un ritocco va in `sorgenti/tema-chiaro-ritocchi.css`.
-- Gli stili nuovi stanno in `sorgenti/stili/16-novita.css`. Una scheda da nascondere nella vista semplice prende l'attributo `data-avanzato`.
+- **Un solo sistema grafico**, in `sorgenti/stili/17-sistema.css` (l'ultimo foglio: gli stili nuovi vanno lì). Ogni sezione dichiara la sua `--tinta` (e `--su-tinta`, `--btn`); superfici, bordi, testi e stati si ricavano da quella: `--surface-2/3/4`, `--field`, `--line`, `--line-2`, `--ink-2/3`, `--tinta-l`, `--scheda`, `--acceso`. Mai un colore scritto a mano e mai un grigio: passando il mouse un comando si accende nel colore della sua sezione.
+- I componenti stanno in `@layer rifiniture`, dichiarato per primo: lì un `!important` vince su tutti gli altri fogli. Le variabili `--tinta` si dichiarano fuori dal livello, e un selettore nuovo che la cambia va aggiunto all'elenco «quello che ne discende».
+- Giorni: verde nell'obiettivo, giallo sopra, azzurro sotto, viola registrato senza obiettivo (`--st-ok/over/under/reg`). Un giorno con dei dati non è mai grigio.
+- Ogni `details` riceve da solo la pastiglia «Apri / Chiudi» (`apriChiudi`); una finestra prende i colori della sezione da cui nasce con `tingi(finestra, pulsante)`. I fogli delle «i» hanno un solo livello di riquadri.
+- Testi semplici: la frase di ogni voce della guida sta in `FACILE` (`09-modulo-giorno-primo-accesso.js`); le formule restano in «Formula e dettagli».
+- Una scheda da nascondere nella vista semplice prende l'attributo `data-avanzato`.
 - La pagina esegue solo i propri script, riconosciuti dall'impronta: niente `onclick="…"`, niente `<script>` creati dal codice, niente servizi esterni nuovi senza aggiungerli in `protezione()` (`strumenti/costruisci.mjs`).
 
 ## Trappole

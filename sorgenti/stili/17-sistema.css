@@ -4,13 +4,13 @@
    vince sui fogli precedenti senza bisogno di selettori pesanti. */
 
 /* ---------- il colore di ogni posto ---------- */
-:root{--tinta:#FA114F;--su-tinta:#fff;--btn:#EE0F4B;--st-ok:#30D158;--st-over:#FFD60A;--st-under:#40C4FF;--st-reg:#A99BFF;
+:root{--tinta:#FA114F;--su-tinta:#fff;--btn:#E80E48;--st-ok:#30D158;--st-over:#FFD60A;--st-under:#40C4FF;--st-reg:#A99BFF;
   /* quanto colore: scheda (alto, centro, fondo) e superfici dentro la scheda */
   --g-a:27%;--g-b:12%;--g-c:5%;--g-2:10%;--g-3:22%;--g-4:36%}
 #tab-diario{--tinta:#64D2FF;--su-tinta:#04222E;--btn:var(--tinta)}
 #tab-diario .dsec[data-dsec="giorno"]{--tinta:#FF9F0A;--su-tinta:#2B1700;--btn:#FFA71F}
 #tab-diario .dsec[data-dsec="peso"]{--tinta:#2F96FF;--su-tinta:#fff;--btn:#0B74E5}
-#tab-diario .dsec[data-dsec="calorie"]{--tinta:#FF2F68;--su-tinta:#fff;--btn:#EE0F4B}
+#tab-diario .dsec[data-dsec="calorie"]{--tinta:#FF2F68;--su-tinta:#fff;--btn:#E80E48}
 #tab-diario .dsec[data-dsec="settimana"]{--tinta:#30D158;--su-tinta:#062A12;--btn:var(--tinta)}
 #tab-diario .dsec[data-dsec="storico"]{--tinta:#64D2FF;--su-tinta:#04222E;--btn:var(--tinta)}
 #tab-diario .dsec[data-dsec="curiosita"]{--tinta:#BF6BF5;--su-tinta:#fff;--btn:#9B45D6}
@@ -720,7 +720,7 @@ select{text-overflow:ellipsis!important}
 /* ---------- barra delle sezioni e bottone per registrare ---------- */
 .tabs .tab{border:1px solid transparent!important;transition:background-color .16s ease,color .16s ease!important}
 .tabs .tab[aria-selected="true"]{color:var(--tinta-l)!important}
-.nav-badge,.friend-request-badge{background:#EE0F4B!important;color:#fff!important}
+.nav-badge,.friend-request-badge{background:#E80E48!important;color:#fff!important}
 @media (min-width:1024px){
   .nav{background:linear-gradient(180deg,#101016,#0B0B10)!important;border-right:1px solid rgba(255,255,255,.07)!important}
   .tabs .tab{border-radius:14px!important;background:transparent!important;color:var(--ink-2)!important}
@@ -728,7 +728,7 @@ select{text-overflow:ellipsis!important}
 }
 @media (min-width:1024px) and (hover:hover){.tabs .tab:not([aria-selected="true"]):hover{background:var(--surface-2)!important;color:var(--ink)!important}}
 #nav-phase{white-space:pre-line!important;line-height:1.45!important;color:#A6A6B4!important}
-.qa-fab{border:0!important;background:linear-gradient(145deg,#FF6A92,#EE0F4B 70%)!important;color:#fff!important;box-shadow:0 0 0 4px #000,0 8px 26px rgba(238,15,75,.42)!important;transition:filter .16s ease!important}
+.qa-fab{border:0!important;background:linear-gradient(145deg,#FF6A92,#E80E48 70%)!important;color:#fff!important;box-shadow:0 0 0 4px #000,0 8px 26px rgba(238,15,75,.42)!important;transition:filter .16s ease!important}
 .qa-fab svg{color:#fff!important;stroke:#fff!important}
 @media (min-width:1024px){
   html:not(.dayform-open):not(.ms-open):not(.intro-on) .qa-fab{display:flex!important}
@@ -791,7 +791,11 @@ select{text-overflow:ellipsis!important}
 .friends-check{align-items:center!important;gap:11px!important;color:var(--ink)!important}
 .friends-master,.friends-fixed{padding:13px 15px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--surface-2)!important}
 .friends-actions{padding:16px 17px 17px!important}
-.friends-cheers{border:1px solid var(--line-2)!important;border-radius:18px!important;background:var(--surface-3)!important}
+.friends-cheers{padding:4px 16px!important;border:1px solid var(--line-2)!important;border-radius:18px!important;background:var(--surface-3)!important}
+:is(.friends-cheers,.friends-requests) .friends-person-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:10px 14px!important;min-height:0!important;margin:0!important;padding:12px 0!important;border:0!important;background:none!important}
+:is(.friends-cheers,.friends-requests) .friends-person-row+.friends-person-row{border-top:1px solid var(--line)!important}
+:is(.friends-cheers,.friends-requests) .friends-actions{margin:0!important;padding:0!important}
+.friends-requests{padding:18px 20px 10px!important}
 /* bottoni delle sfide: gli stessi del resto dell'app */
 .gg-btn,.gg-share{min-height:42px!important;padding:9px 18px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--surface-3)!important;color:var(--ink)!important;font:700 .88rem/1.2 var(--f-body)!important;box-shadow:none!important;cursor:pointer;transition:background-color .16s ease,filter .16s ease!important}
 .gg-btn.gg-primary{border-color:transparent!important;background:var(--btn)!important;color:var(--su-tinta)!important;box-shadow:0 4px 14px var(--alone)!important}
@@ -810,6 +814,7 @@ body:has(#gj-login) .qa-fab,body:has(#gj-welcome) .qa-fab{display:none!important
 #gj-login{background:radial-gradient(70% 60% at 50% 0,rgba(238,15,75,.26),transparent 70%),#08080C!important}
 #gj-login form{border:1px solid var(--pan-b)!important;border-radius:24px!important;background:radial-gradient(120% 260px at 0 0,var(--pan-1),transparent),var(--pop)!important;box-shadow:0 30px 80px rgba(0,0,0,.6)!important}
 #gj-login form>span,#gj-login label{color:var(--ink-2)!important}
+#gj-login form b{color:var(--ink)!important}
 #gj-login form>button:not([data-sw]):not([data-rs]):not([data-go]),#gj-login a{color:var(--tinta-l)!important}
 #gj-login [data-go]{min-height:48px!important;border:0!important;border-radius:999px!important;background:var(--btn)!important;color:#fff!important;font:700 1rem/1.2 var(--f-body)!important;box-shadow:0 6px 18px var(--alone)!important;cursor:pointer;transition:filter .16s ease!important}
 #gj-login :is([data-sw],[data-rs],[data-forgot]){color:var(--tinta-l)!important}
@@ -917,4 +922,6 @@ html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,
 #fc-rows>p:first-child{margin:18px 0 8px!important}
 #fc-rows>.btn{margin:12px 0 4px!important}
 #fc-rows>p{line-height:1.6!important}
+/* barra in basso sul telefono: scuro caldo come la barra laterale, non grigio */
+@media (max-width:1023px){.nav .tabs{background:rgba(19,17,27,.82)!important;border-color:rgba(190,176,235,.16)!important}}
 }

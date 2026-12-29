@@ -837,7 +837,7 @@ function bindFriends() {
   function report(e){var code=String(e&&e.code||'');return /permission-denied/.test(code)?'Il servizio non ha autorizzato questa operazione. Riprova; se il problema persiste, è necessaria una verifica tecnica.':/unavailable|network|offline|timeout/.test(code)?'Connessione non disponibile. Riprova online.':e&&e.userMessage||'Operazione non completata. Riprova.';}
   function problem(s){var e=new Error(s);e.userMessage=s;throw e;}
   function note(){var n=$('#friends-status');if(n){n.textContent=F.error||F.message;n.classList.toggle('is-error',!!F.error);}}
-  function actionButton(a,t,x){return '<button type="button" class="btn ghost fit small" data-friend-action="'+a+'"'+(x?' data-key="'+esc(x)+'"':'')+(F.busy?' disabled':'')+'>'+t+'</button>';}
+  function actionButton(a,t,x){return '<button type="button" class="btn '+(a==='accept'?'':'ghost ')+'fit small" data-friend-action="'+a+'"'+(x?' data-key="'+esc(x)+'"':'')+(F.busy?' disabled':'')+'>'+t+'</button>';}
   function rootRef(){return fs.doc('friendShares/'+F.uid);}
   function profileRef(){return fs.doc('socialProfiles/'+F.uid);}
   function safeName(v){return String(v||'').trim().slice(0,40);}

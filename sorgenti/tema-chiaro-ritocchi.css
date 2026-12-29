@@ -30,4 +30,6 @@ svg.wchart .w-future{fill:var(--tinta)!important}
 .ms-slide p,.ms-big em{color:#CFCFDA!important}
 .ms-story .ms-k{color:var(--c)!important}
 select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2358535F' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important}
+/* riquadri fuori dalle schede: il fondo è della pagina, qui serve pieno */
+#tab-amici :is(#friends-status:not(:empty),.friends-empty,.friends-cheers,.gg-message),#tab-amici .fz-manage{background:var(--surface)!important}
 }
