@@ -44,6 +44,26 @@ test('high nutrition totals are imported, replace existing totals and preserve m
 test('incomplete, malformed, zero-energy or multi-value steps cannot silently overwrite', () => {
   for (const s of [{ ...payload(), steps: [1,2] }, { ...payload(), steps: 1.5 }, { ...payload(), kcal: 0 }, { ...payload(), kcal: -1 }, { ...payload(), kcal: Infinity }, { ...payload(), protein: NaN }, { ...payload(), carbs: -1 }, { ...payload(), fat: '1000' }, { ...payload(), protein: null }, { ...payload(), date: '2026-02-31' }, { ...payload(), capturedAt: null }]) assert.equal(sync.valid(s, s.date), false);
 });
+test('steps alone create a day without invented nutrition or rest, and preserve manual entries', () => {
+  const box = { date, steps: 236, capturedAt: { toMillis: () => Date.now() }, pending: true };
+  assert.equal(sync.valid(box, date, true), true);
+  assert.equal(sync.valid(box, date, false), false);
+  assert.equal(sync.dayForInbox(date + '-steps'), date);
+  assert.equal(sync.dayForInbox(date + '-wrong'), null);
+  const empty = sync.merge({}, box, M);
+  assert.equal(empty.steps, 236);
+  assert.equal(empty.stepsSem, 'totali_giornata');
+  for (const k of ['kcal','protein','carbs','fat','riposo','weight']) assert.ok(!(k in empty));
+  assert.equal(empty.st.kcal, undefined);
+  const before = { date, kcal: 1430, carbs: 112.75, protein: 123.6, fat: 45.25, weight: 65.3, riposo: false, note: 'manual', meals: [{id:'a',kcal:500}], st: {kcal:'parziale',sleep:'completo'} };
+  const after = sync.merge(before, box, M);
+  for (const k of ['kcal','carbs','protein','fat','weight','riposo','note','meals','st']) assert.deepEqual(after[k], before[k]);
+  assert.equal(after.steps,236);
+  assert.deepEqual(sync.merge(before, box, M, true), before);
+  assert.equal(sync.merge(before, {...box,steps:0}, M).st.steps,'zero_confermato');
+  assert.equal(sync.valid({...box,steps:1.2},date,true),false);
+  assert.equal(sync.valid({...box,kcal:0},date,true),false);
+});
 const endpoint = process.env.FIRESTORE_EMULATOR_HOST;
 test('Firestore integration identity is write-only, owner-bound, current-date, no destructive or extra-field writes', { skip: !endpoint }, async (t) => {
   assert.match(endpoint, /^127\.0\.0\.1:\d+$/);
@@ -94,6 +114,31 @@ test('Firestore integration identity is write-only, owner-bound, current-date, n
   large = decode((await mine.doc(dayPath).get()).data());
   for (const key of ['kcal','protein','carbs','fat']) assert.equal(large[key],larger[key]);
   assert.equal(large.weight,65.5);
+  const stepsPath=boxPath+'-steps';
+  const baseTime=Math.max(Date.now(),larger.capturedAt.toMillis()+1);
+  const steps={date, steps:236, capturedAt:T.fromMillis(baseTime+2),pending:true};
+  const nutrition={...larger,kcal:2000,protein:100,carbs:200,fat:70,steps:100,capturedAt:T.fromMillis(baseTime+1)};
+  await assertSucceeds(tech.doc(boxPath).set(nutrition));
+  await assertSucceeds(tech.doc(stepsPath).set(steps));
+  await assertFails(tech.doc(stepsPath).get());
+  await assertFails(tech.doc(stepsPath).delete());
+  await assertFails(tech.doc(stepsPath).set({...steps, kcal:123,capturedAt:T.fromMillis(baseTime+3)}));
+  await assertFails(tech.doc(stepsPath).set({...steps, steps:-1,capturedAt:T.fromMillis(baseTime+3)}));
+  await assertFails(tech.doc(stepsPath).set({...steps,capturedAt:T.fromMillis(baseTime)}));
+  await assertFails(tech.doc(`users/${peer}/yazioInbox/${date}-steps`).set(steps));
+  await assertFails(tech.doc(boxPath).set({...steps,capturedAt:T.fromMillis(baseTime+3)}));
+  // Process newer steps first: pending older nutrition still applies without reverting steps.
+  await sync.consume(mine,user,mine.doc(stepsPath),M,decode,stamp,del);
+  await sync.consume(mine,user,mine.doc(boxPath),M,decode,stamp,del);
+  let paired=decode((await mine.doc(dayPath).get()).data());
+  assert.equal(paired.steps,236);assert.equal(paired.kcal,2000);assert.equal(paired.weight,65.5);
+  // Reverse order and use a newer full snapshot: the older steps-only record cannot overwrite.
+  await assertSucceeds(tech.doc(stepsPath).set({...steps,steps:999,capturedAt:T.fromMillis(baseTime+4)}));
+  await assertSucceeds(tech.doc(boxPath).set({...nutrition,steps:1000,capturedAt:T.fromMillis(baseTime+5)}));
+  await sync.consume(mine,user,mine.doc(boxPath),M,decode,stamp,del);
+  await sync.consume(mine,user,mine.doc(stepsPath),M,decode,stamp,del);
+  paired=decode((await mine.doc(dayPath).get()).data());
+  assert.equal(paired.steps,1000);assert.equal(paired.kcal,2000);assert.equal(paired.weight,65.5);
   await env.withSecurityRulesDisabled(async c => {await c.firestore().doc(grant).set({enabled:false,ownerUid:user});});
   await assertFails(tech.doc(boxPath).set({...p,capturedAt:T.now()}));
 });
