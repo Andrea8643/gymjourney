@@ -788,3 +788,32 @@ test('with fixed calories the date matches a body that slows down as expected', 
     assert(Math.abs(days + forecast.days - late) <= 4, `${days}: ${days + forecast.days} ${late} ${arrival}`);
   }
 });
+
+test('weigh-ins around a marked cycle count less and nothing else changes', () => {
+  const data = input();
+  data.profile.sex = 'F';
+  data.jobs = [];
+  data.plan.versions[0].goal = { phase: 'cut', startDate: start, startWeight: 72, goalWeight: 60 };
+  data.plan.versions[0].kcal = { mode: 'manuale', manual: { v: 1600 }, update: 'mai' };
+  const base = M.engine(data, start).base;
+  const path = M.simulate({ w0: 72, B0: base.Bh, perKg: base.perKg, rho: M.K.RHO, I: 1600, ad: 0, days: 80 });
+  const first = [20, 48, 76];
+  const withCycle = (bump) => {
+    const seen = structuredClone(data);
+    for (let i = 0; i <= 73; i++) {
+      const near = Math.min(...first.map((c) => (i <= c ? (c - i) / 5 : (i - c) / 4)));
+      seen.days[day(i)] = { weight: Math.round((path[i] + bump * Math.max(0, 1 - near)) * 100) / 100, wOk: true, kcal: 1600, steps: 7200, st: { kcal: 'completo' } };
+    }
+    return seen;
+  };
+  const events = [20, 48].map((c) => ({ id: 'c' + c, kind: 'ciclo', from: day(c) }));
+  const at = day(73);
+  const truth = M.engine(withCycle(0), at).base.R;
+  const without = M.engine(withCycle(1.2), at).base.R;
+  const marked = M.engine({ ...withCycle(1.2), events }, at).base.R;
+  assert(Math.abs(marked - truth) < Math.abs(without - truth) * 0.8, `${truth} ${without} ${marked}`);
+  /* the next cycle is expected from the distance between the last two */
+  const days = M.cicloDays({ memo: {}, events });
+  assert(days[day(48)] && days[day(43)] && days[day(71)] && days[day(80)] && !days[day(60)] && !days[day(81)]);
+  assert.equal(Object.keys(M.cicloDays({ memo: {}, events: [] })).length, 0);
+});

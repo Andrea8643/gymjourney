@@ -43,3 +43,43 @@ html body #hero-today #ht-legend:not(#zz){row-gap:0!important}
 
 /* contrasto sulle due schede colorate della settimana */
 html body .t-need>span:not(#zz),html body .t-days>span:not(#zz){color:#DADAE0!important}
+
+/* aspetto */
+.asp-scelta{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.08)}
+.asp-scelta button{min-height:44px;padding:8px 10px;border:0;border-radius:11px;background:transparent;color:#D1D1D6;font:600 .88rem/1.2 var(--f-body);cursor:pointer}
+.asp-scelta button[aria-pressed="true"]{background:#0A84FF;color:#fff}
+.solo-semplice{display:none;margin:18px 0 0;text-align:center;font-size:.88rem;color:#A8A8B0}
+html.semplice .solo-semplice{display:block}
+html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,#proj-panel,.energy-reference-extra,.wk-muscles,.workout-progression,.eh-card,.ex-group,.maintenance-bottom,.maintenance-routine,.maintenance-details,.day-alerts,[data-avanzato],.dviews [data-dview="storico"],.dviews [data-dview="curiosita"],#tab-allenamenti .segbar [data-sub="corpo"],#tab-correzioni .segbar [data-sub="corpo"]):not(#zz):not(#zy):not(#zx){display:none!important}
+/* giorno scelto nel calendario a comparsa: si distingue anche se è una giornata completa */
+html body .dp-g button.sel:not(#zz):not(#zy):not(#zx){background:#E00D46!important;color:#fff!important}
+/* quattro schede in due righe pari */
+html.semplice body:not(#zz):not(#zy) #tab-diario .dviews:not(#zz):not(#zy){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+
+/* misure e foto */
+.mis-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.mis-chips button{min-height:40px;padding:8px 14px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:transparent;color:#D1D1D6;font:600 .86rem var(--f-body);cursor:pointer}
+.mis-chips button[aria-pressed="true"]{background:#0A84FF;border-color:#0A84FF;color:#fff}
+.mis-ora{display:grid;gap:2px}
+.mis-ora b{font-size:1.7rem;line-height:1.2;color:#fff}
+.mis-ora span{font-size:.92rem;color:#D1D1D6}
+.mis-grafico{display:block;width:100%;height:auto;margin:10px 0 4px}
+.mis-grafico .sd-griglia{stroke:rgba(255,255,255,.12);stroke-width:1}
+.mis-grafico .sd-asse{fill:#A8A8B0;font-size:12px}
+.mis-grafico .sd-linea{fill:none;stroke:#0A84FF;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.mis-grafico .sd-oggi{fill:#0A84FF;stroke:#fff;stroke-width:1.5}
+.mis-campi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0}
+.mis-campi input,.mis-campi select{width:100%;min-height:44px}
+.foto-due{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.foto-due figure{margin:0}
+.foto-due img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:#2C2C2E}
+.foto-due figcaption{display:grid;gap:4px;margin-top:6px;text-align:center}
+.foto-due select{width:100%;min-height:42px;font-size:.82rem}
+.foto-tutte{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin:0 0 12px}
+.foto-tutte>div{position:relative}
+.foto-tutte img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:#2C2C2E}
+.foto-tutte span{display:block;margin-top:3px;text-align:center;font-size:.8rem;color:#A8A8B0}
+.foto-tutte button{position:absolute;top:0;right:0;width:40px;height:40px;border:0;background:none;color:#fff;font-size:.95rem;text-shadow:0 0 4px #000,0 0 2px #000;cursor:pointer}
+.sr-solo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#foto-body .imp-pick{position:relative;overflow:hidden}
+#foto-body .imp-pick input:not(#zz){position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}

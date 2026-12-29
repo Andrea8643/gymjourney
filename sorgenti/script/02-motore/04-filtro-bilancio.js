@@ -83,7 +83,7 @@ function kalmanRun(ctx, cfg, rho, water) {
   acc.forEach(function (p) { if (p.d >= cfg.anchor) { byD[p.d] = p.w; if (!first) first = p.d; } });
   var res = { days: {}, list: [], start: first, rho: rho, phases: {}, glycogen: [], water: WN, dev: 0, nInn: 0 };
   if (!first) return (ctx.memo[key] = res);
-  var lvl = transitionWindows(ctx), kn = {}, kv = {};
+  var lvl = transitionWindows(ctx), ciclo = cicloDays(ctx), kn = {}, kv = {};
   structuralChanges(ctx).forEach(function (c) { if (c.d > first) { kn[c.d] = c.label; kv[c.d] = (kv[c.d] || 0) + KF.STRUCT_K * KF.STRUCT_K; } });
   /* cambio di fase: anche il consumo può cambiare (adattamento che rientra dopo un cut, movimento spontaneo che cresce
      in surplus o cala in deficit). Il fattore può muoversi di più per sei settimane: varianza distribuita sui giorni. */
@@ -146,7 +146,7 @@ function kalmanRun(ctx, cfg, rho, water) {
       nW++; if (!firstW) firstW = d;
       if (!x) { x = [z, cfg.k0, 0]; P = [[KF.L0, 0, 0], [0, cfg.sd0 * cfg.sd0, 0], [0, 0, WN * WN / (1 - KF.PHI * KF.PHI)]]; used = 1; }
       else {
-        var S = P[0][0] + P[2][2] + 2 * P[0][2] + 0.01 + Math.pow(KF.BINGE_KG * excess / 1000, 2), y = z - (x[0] + x[2]);
+        var S = P[0][0] + P[2][2] + 2 * P[0][2] + 0.01 + Math.pow(KF.BINGE_KG * excess / 1000, 2) + (ciclo[d] ? CICLO.KG * CICLO.KG : 0), y = z - (x[0] + x[2]);
         var w = Math.abs(y) / Math.sqrt(S) > KF.GATE ? KF.GATE * Math.sqrt(S) / Math.abs(y) : 1, Sr = S / w;
         var G = [0, 1, 2].map(function (i) { return (P[i][0] + P[i][2]) / Sr; }), h = [P[0][0] + P[2][0], P[0][1] + P[2][1], P[0][2] + P[2][2]];
         if (!diaryReady) G[1] = 0;

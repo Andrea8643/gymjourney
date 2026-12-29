@@ -132,7 +132,7 @@ function obFinish() {
   if (wd.length) piano.hevy = { ranges: [{ from: wd[0], to: wd[wd.length - 1], complete: true, origin: 'sedute già importate al primo accesso' }] };
   var reg = { done: {} }; reg.done[GJM.MIG_ID] = { id: GJM.MIG_ID, at: nowISO(), notNeeded: true, notes: ['Account nuovo: nessuna impostazione precedente da migrare.'] };
   state.piano = piano; state.migr = reg;
-  var main = Object.assign({}, state.settings, { name: b.profile.name, sleepGoal: state.settings.sleepGoal || 8 });
+  var main = Object.assign({}, state.settings, { name: b.profile.name, sleepGoal: state.settings.sleepGoal || 8, vista: state.settings.vista || 'semplice' }); /* chi comincia vede l'essenziale */
   state.settings = main;
   Promise.all([saveDoc('settings/piano', piano), saveDoc('settings/migrazioni', reg), saveDoc('settings/main', main)]).catch(function () {});
   try { saveDay(t, function (d) { d.weight = b.profile.weight; d.source = d.source || 'app'; }); } catch (e) {}

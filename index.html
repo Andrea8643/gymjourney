@@ -47,6 +47,48 @@ window.GJ_FIREBASE = {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<script>window.GJ_FOGLIO_CHIARO='tema-chiaro.css?v=3077f1e63c';</script><script>
+/* Aspetto dell'app, deciso prima che la pagina si disegni.
+   Tema: scuro (come è nata), chiaro o come il telefono. Il foglio chiaro si scarica solo se serve e prende il posto degli stili
+   scuri; se non arriva (prima volta senza rete) resta il tema scuro.
+   Vista: semplice (solo l'essenziale) o completa. */
+window.GJ_aspetto = (function () {
+  var root = document.documentElement, mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null, foglio = null;
+  function leggi(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function scrivi(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function scelta() { var t = leggi('gj-tema'); return t === 'chiaro' || t === 'auto' ? t : 'scuro'; }
+  function chiaro() { var t = scelta(); return t === 'chiaro' || (t === 'auto' && !!(mq && mq.matches)); }
+  /* arrivato davvero, non una pagina d'errore o un file vuoto */
+  function arrivato() { try { return !!(foglio && foglio.sheet && foglio.sheet.cssRules.length > 500); } catch (e) { return false; } }
+  function giro() {
+    var on = chiaro() && arrivato();
+    root.classList.toggle('chiaro', on);
+    Array.prototype.forEach.call(document.querySelectorAll('style'), function (s) { s.media = on ? 'not all' : 'all'; });
+    if (arrivato()) foglio.media = on ? 'all' : 'not all';
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = on ? '#F4F4F7' : '#000000';
+  }
+  function applica() {
+    if (chiaro() && !foglio) {
+      foglio = document.createElement('link'); foglio.rel = 'stylesheet'; foglio.id = 'foglio-chiaro'; foglio.href = window.GJ_FOGLIO_CHIARO;
+      foglio.onload = giro; foglio.onerror = function () { foglio.remove(); foglio = null; giro(); };
+      document.head.appendChild(foglio);
+    } else giro();
+  }
+  if (chiaro()) {
+    /* scritto nella pagina mentre si apre: il browser lo aspetta e non si vede il lampo scuro */
+    document.write('<link rel="stylesheet" id="foglio-chiaro" href="' + window.GJ_FOGLIO_CHIARO + '">');
+    foglio = document.getElementById('foglio-chiaro');
+    if (foglio) { foglio.onload = giro; foglio.onerror = function () { foglio.remove(); foglio = null; giro(); }; }
+  }
+  if (mq && mq.addEventListener) mq.addEventListener('change', applica);
+  root.classList.toggle('semplice', leggi('gj-vista') === 'semplice');
+  return {
+    giro: giro, scelta: scelta,
+    tema: function (t) { scrivi('gj-tema', t); applica(); },
+    vista: function (v) { scrivi('gj-vista', v); root.classList.toggle('semplice', v === 'semplice'); }
+  };
+})();
+</script>
 <style>
 /* Layout: saluto e stato in alto, poi l'eroe (peso + percorso) accanto agli anelli della giornata,
    quattro riquadri con mini-grafici, poi i grafici grandi. Tema unico scuro, card in vetro su aurora. */
@@ -1547,7 +1589,7 @@ html body .gj-toast .btn:not(#a):not(#b):not(#c){flex:none;background:#E00D46!im
 </style><style>
 .wk-nav{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .wk-nav .ht-nav{color:inherit}
-</style>
+</style><script>GJ_aspetto.giro()</script>
 </head><body>
 <div id="intro" class="intro" role="dialog" aria-label="Benvenuto">
   <button type="button" class="in-skip">Salta</button>
@@ -2479,6 +2521,12 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         <p class="caption" id="proj-note"></p>
         <details class="more" data-ibfold><summary>Come lo calcolo</summary><div class="in" id="proj-more"></div></details>
       </div>
+      <div class="panel" id="misure-panel" data-cat="prev">
+        <div class="panel-head"><div class="ph-t"><h2>Misure e foto</h2></div></div>
+        <div id="mis-body"></div>
+        <h3 class="sd-tit">Foto dei progressi</h3>
+        <div id="foto-body"></div>
+      </div>
 
       </div>
       <div class="dsec" data-dsec="calorie" hidden>
@@ -2695,6 +2743,13 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
     <section id="tab-dati" class="view" hidden>
       <div class="segbar" role="tablist" aria-label="Profilo"><button type="button" role="tab" data-sub="dati">Il tuo profilo</button><button type="button" role="tab" data-sub="regole">Come funziona</button></div>
       <div class="area-lead" style="--area:#8ee0cf;--area2:#6bb6ca"><span class="area-kicker">PROFILO</span><strong>Il centro di controllo.</strong><p>Fonti, obiettivi e copie dei dati: ogni impostazione ha il suo posto.</p><span class="area-mark" aria-hidden="true">◉</span></div>
+      <div class="panel stack" id="aspetto-panel">
+        <h3 class="sd-tit" style="margin-top:0!important">Tema</h3>
+        <div class="asp-scelta" role="group" aria-label="Tema"><button type="button" data-tema="scuro" aria-pressed="true">Scuro</button><button type="button" data-tema="chiaro" aria-pressed="false">Chiaro</button><button type="button" data-tema="auto" aria-pressed="false">Come il telefono</button></div>
+        <h3 class="sd-tit">Quanto vedere</h3>
+        <div class="asp-scelta" role="group" aria-label="Quanto vedere"><button type="button" data-vista="semplice" aria-pressed="false">Semplice</button><button type="button" data-vista="completa" aria-pressed="true">Completa</button></div>
+        <p class="sd-nota">Semplice mostra solo l’essenziale: la giornata, il peso, la data di arrivo e gli allenamenti. I calcoli restano gli stessi e puoi tornare indietro quando vuoi.</p>
+      </div>
       <div class="panel stack">
         <div class="panel-head" style="margin:0"><h2>Il tuo account</h2><button class="btn ghost fit" type="button" id="acct-out">Esci</button></div>
         <p class="muted" style="margin:0">Sei entrato come <b id="acct-email">—</b>. I tuoi dati sono salvati online e li vedi solo tu, da qualsiasi telefono o computer su cui entri.</p>
@@ -2758,6 +2813,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         </div></details>
       </div>
     </section>
+  <p class="solo-semplice" id="solo-semplice">Stai usando la vista semplice. <button type="button" class="linkbtn" data-vista="completa">Mostra tutto</button></p>
   </main><footer class="product-footer"><span>GYMJOURNEY · Il tuo percorso in palestra.</span></footer>
 </div>
 
@@ -3617,7 +3673,21 @@ M.weighIns = weighIns; M.trendAt = trendAt; M.tomorrowScale = tomorrowScale;
    Limite di identificazione: se il diario omette sempre X kcal, il consumo ricostruito risulta più basso di circa X. */
 var STRUCT = { lavoro: 'nuovo lavoro o mansione', turni: 'turni diversi', attivita: 'attività diversa', infortunio: 'infortunio', ripresa: 'ripresa dopo uno stop', dieta: 'cambio della dieta', metodo_diario: 'cambio del modo di registrare' };
 var EXCEPT = { ferie: 'ferie', viaggio: 'viaggio', malattia: 'malattia' };
-M.EVENT_KINDS = { STRUCT: STRUCT, EXCEPT: EXCEPT };
+/* Ciclo mestruale: nei giorni prima e all'inizio il corpo trattiene acqua (in media quasi mezzo chilo in più nei primi giorni).
+   Le pesate di quei giorni contano meno; non viene sottratta nessuna quantità. L'evento segna il primo giorno; il prossimo si
+   prevede dalla distanza fra gli ultimi (28 giorni se ce n'è uno solo).
+   Il rialzo dura più giorni di fila, quindi serve uno sconto forte (KG): con utenti simulate l'errore sul consumo cala di un quarto. */
+var CORPO = { ciclo: 'ciclo mestruale, primo giorno' }, CICLO = { PRIMA: 5, DOPO: 4, KG: 1.2, DURATA: 28 };
+M.EVENT_KINDS = { STRUCT: STRUCT, EXCEPT: EXCEPT, CORPO: CORPO };
+function cicloDays(ctx) {
+  if (ctx.memo.cy) return ctx.memo.cy;
+  var map = {}, st = (ctx.events || []).filter(function (e) { return e.kind === 'ciclo' && dValid(e.from); }).map(function (e) { return e.from; }).sort(), gaps = [];
+  var add = function (s) { dRange(dAdd(s, -CICLO.PRIMA), dAdd(s, CICLO.DOPO)).forEach(function (d) { map[d] = true; }); };
+  st.forEach(function (s, i) { add(s); var g = i ? dDiff(st[i - 1], s) : 0; if (g >= 18 && g <= 50) gaps.push(g); });
+  if (st.length) { gaps = gaps.slice(-6).sort(function (a, b) { return a - b; }); add(dAdd(st[st.length - 1], gaps.length ? gaps[gaps.length >> 1] : CICLO.DURATA)); }
+  return (ctx.memo.cy = map);
+}
+M.cicloDays = cicloDays;
 
 /* ---------- integratori (sezione 16): per ogni prodotto quattro cose distinte ----------
    dati registrati da te (eventi), energia e nutrienti del prodotto (dall'etichetta, per la porzione reale), effetti
@@ -3953,7 +4023,7 @@ function kalmanRun(ctx, cfg, rho, water) {
   acc.forEach(function (p) { if (p.d >= cfg.anchor) { byD[p.d] = p.w; if (!first) first = p.d; } });
   var res = { days: {}, list: [], start: first, rho: rho, phases: {}, glycogen: [], water: WN, dev: 0, nInn: 0 };
   if (!first) return (ctx.memo[key] = res);
-  var lvl = transitionWindows(ctx), kn = {}, kv = {};
+  var lvl = transitionWindows(ctx), ciclo = cicloDays(ctx), kn = {}, kv = {};
   structuralChanges(ctx).forEach(function (c) { if (c.d > first) { kn[c.d] = c.label; kv[c.d] = (kv[c.d] || 0) + KF.STRUCT_K * KF.STRUCT_K; } });
   /* cambio di fase: anche il consumo può cambiare (adattamento che rientra dopo un cut, movimento spontaneo che cresce
      in surplus o cala in deficit). Il fattore può muoversi di più per sei settimane: varianza distribuita sui giorni. */
@@ -4016,7 +4086,7 @@ function kalmanRun(ctx, cfg, rho, water) {
       nW++; if (!firstW) firstW = d;
       if (!x) { x = [z, cfg.k0, 0]; P = [[KF.L0, 0, 0], [0, cfg.sd0 * cfg.sd0, 0], [0, 0, WN * WN / (1 - KF.PHI * KF.PHI)]]; used = 1; }
       else {
-        var S = P[0][0] + P[2][2] + 2 * P[0][2] + 0.01 + Math.pow(KF.BINGE_KG * excess / 1000, 2), y = z - (x[0] + x[2]);
+        var S = P[0][0] + P[2][2] + 2 * P[0][2] + 0.01 + Math.pow(KF.BINGE_KG * excess / 1000, 2) + (ciclo[d] ? CICLO.KG * CICLO.KG : 0), y = z - (x[0] + x[2]);
         var w = Math.abs(y) / Math.sqrt(S) > KF.GATE ? KF.GATE * Math.sqrt(S) / Math.abs(y) : 1, Sr = S / w;
         var G = [0, 1, 2].map(function (i) { return (P[i][0] + P[i][2]) / Sr; }), h = [P[0][0] + P[2][0], P[0][1] + P[2][1], P[0][2] + P[2][2]];
         if (!diaryReady) G[1] = 0;
@@ -6758,7 +6828,7 @@ function safeR(f) { try { f(); } catch (e) { console.error(e); } }
 function onScreen(id) { var el = typeof id === 'string' ? document.getElementById(id) : id; return !!el && !el.closest('main > section[hidden], .dsec[hidden]'); }
 function renderDash() {
   [renderInsights, function () { if (onScreen('h-weight')) renderHero(); }, function () { if (onScreen('r-day')) renderRings(); }, function () { if (onScreen('tiles')) renderTiles(); },
-    function () { if (onScreen('td-v')) renderTdee(); }, function () { if (onScreen('fc-v') || onScreen('impact-body')) renderForecast(); },
+    function () { if (onScreen('td-v')) renderTdee(); }, function () { if (onScreen('fc-v') || onScreen('impact-body')) renderForecast(); }, function () { if (onScreen('mis-body') && !$('#mis-body').firstChild) renderMisure(); },
     function () { if (onScreen('w-chart')) renderWeightChart(); }, function () { if (onScreen('k-chart')) renderKcalChart(); },
     function () { if (onScreen('summary')) renderSummary(); }, function () { if (onScreen('rep-text')) renderReport(); }].forEach(safeR);
 }
@@ -8062,7 +8132,7 @@ function renderForecast() {
   if (f.maint) { big.textContent = f.in28 ? fmt(f.in28.c, 1) + ' kg' : '—'; $('#fc-chips').innerHTML = '<span class="chip context-chip context-note">Scenario a 4 settimane con le calorie del piano</span>'; $('#fc-rows').innerHTML = '<p class="muted small">Mantenimento: con le calorie del piano la simulazione dà circa ' + (f.in28 ? fmt(f.in28.c, 1) + ' kg ' + ilD(f.in28.d) + (f.in28.lo != null ? ' (fascia probabile ' + fmt(f.in28.lo, 1) + '–' + fmt(f.in28.hi, 1) + ' kg' + (f.planUpdates ? ', con le revisioni settimanali delle calorie' : '') + ')' : '') : '—') + '.' + (f.glycogen ? ' Fino ' + alD('al', f.glycogen.to) + ' la bilancia può ' + (f.glycogen.dir > 0 ? 'salire' : 'scendere') + ' di circa ' + fmt(f.glycogen.lo, 1) + '–' + fmt(f.glycogen.hi, 1) + ' kg per glicogeno e acqua: non è grasso.' : '') + ' È una simulazione, non una misura.</p>'; return; }
   if (f.done) { big.textContent = 'Obiettivo raggiunto'; $('#fc-chips').innerHTML = ''; if ($('#fc-sub')) $('#fc-sub').textContent = 'Il tuo peso è arrivato a ' + fmt(s.goalWeight, 1) + ' kg.'; $('#fc-rows').innerHTML = dopoObiettivoHTML(); return; }
   big.textContent = rng(f.plan);
-  if ($('#fc-sub')) $('#fc-sub').innerHTML = planSubHTML(f);
+  if ($('#fc-sub')) $('#fc-sub').innerHTML = planSubHTML(f) + cicloNota();
   $('#fc-chips').innerHTML = (f.plan && f.plan.central ? '<span class="chip context-chip context-note">Calcolo con il tuo fabbisogno stimato e le calorie del piano</span>' : '') + (f.plan && f.plan.far ? '<span class="chip context-chip context-neutral">Calorie fisse, oltre 12 settimane: indicativa</span>' : '');
   var rows = '<h3 class="fc-alt-h">E se invece…</h3><div class="fc-grid">'
     + line('Se continui a mangiare come ora', f.logged ? fmt(f.logged.I, 0) + ' kcal al giorno: la media delle giornate complete nelle ultime 2 settimane' : 'non disponibile', f.logged ? rng(f.logged) : '—', '')
@@ -8263,6 +8333,144 @@ document.addEventListener('click', function (e) {
   var t = GJ_problemi.lista().map(function (x) { return x.at + ' ' + x.v + '\n' + x.msg + '\n' + x.dove; }).join('\n\n');
   if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { b.textContent = 'Copiato'; }, function () {});
 });
+
+/* giorni attorno al ciclo segnato negli eventi: la bilancia conta meno, e lo dico */
+function cicloNota() {
+  var ev = (planDoc() || {}).events || []; if (!ev.some(function (e) { return e.kind === 'ciclo'; })) return '';
+  return GJM.cicloDays({ memo: {}, events: ev })[todayStr()] ? '<span class="sd-nota" style="display:block">In questi giorni il ciclo può far salire un po’ la bilancia: per ora la conto meno.</span>' : '';
+}
+/* ===================== misure e foto =====================
+   Misure in centimetri in settings/misure ({v: {giorno: {vita, fianchi, …}}}): seguono l'account, il backup e il ripristino.
+   Foto solo su questo dispositivo (archivio del browser), rimpicciolite: non vengono mai inviate da nessuna parte. */
+var MIS = [['vita', 'Vita'], ['fianchi', 'Fianchi'], ['petto', 'Petto'], ['braccio', 'Braccio'], ['coscia', 'Coscia']], POSE = { davanti: 'Davanti', lato: 'Di lato', dietro: 'Dietro' };
+state.mis = {}; state.misSel = 'vita';
+function subscribeMisure(fail) { db.doc('settings/misure').onSnapshot(function (s) { var d = s.exists ? s.data() : null; state.mis = d && d.v && typeof d.v === 'object' ? d.v : {}; renderMisure(); }, fail); }
+function misGiorni(k) { return Object.keys(state.mis).filter(function (d) { return GJM.date.valid(d) && (k ? +state.mis[d][k] > 0 : true); }).sort(); }
+function misSalva(d, v) {
+  var m = clone(state.mis); if (v) m[d] = v; else delete m[d];
+  state.mis = m; renderMisure(); return saveDoc('settings/misure', { v: m });
+}
+/* linea semplice: punti {d, y}, etichette a sinistra e prima/ultima data sotto */
+function miniLinea(svg, P, f) {
+  var W = 340, H = 150, m = { l: 46, r: 12, t: 12, b: 24 }, d0 = P[0].d, n = Math.max(1, diffDays(d0, P[P.length - 1].d)), ys = P.map(function (p) { return p.y; });
+  var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), pad = Math.max(0.6, (hi - lo) * 0.25); lo -= pad; hi += pad;
+  var X = function (d) { return m.l + diffDays(d0, d) / n * (W - m.l - m.r); }, Y = function (v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); };
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = '';
+  [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1].forEach(function (v) { svg.appendChild(el('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: 'sd-griglia' })); svg.appendChild(el('text', { x: m.l - 7, y: Y(v) + 4, 'text-anchor': 'end', class: 'sd-asse' }, f(v))); });
+  if (P.length > 1) svg.appendChild(el('polyline', { points: P.map(function (p) { return X(p.d).toFixed(1) + ',' + Y(p.y).toFixed(1); }).join(' '), class: 'sd-linea' }));
+  P.forEach(function (p) { svg.appendChild(el('circle', { cx: X(p.d), cy: Y(p.y), r: 4, class: 'sd-oggi' })); });
+  svg.appendChild(el('text', { x: m.l, y: H - 6, class: 'sd-asse' }, fmtShort(d0))); if (P.length > 1) svg.appendChild(el('text', { x: W - m.r, y: H - 6, 'text-anchor': 'end', class: 'sd-asse' }, fmtShort(P[P.length - 1].d)));
+}
+function renderMisure() {
+  var box = $('#mis-body'); if (!box || !onScreen(box)) return;
+  if (box.contains(document.activeElement) && /^(INPUT|SELECT)$/.test(document.activeElement.tagName)) return; /* non cancello quello che stai scrivendo */
+  var con = MIS.filter(function (x) { return misGiorni(x[0]).length; }), h = '';
+  if (con.length) {
+    if (!con.some(function (x) { return x[0] === state.misSel; })) state.misSel = con[0][0];
+    var k = state.misSel, g = misGiorni(k), a = +state.mis[g[0]][k], b = +state.mis[g[g.length - 1]][k], df = Math.round((b - a) * 10) / 10, nome = con.filter(function (x) { return x[0] === k; })[0][1];
+    h += '<div class="mis-chips" role="group" aria-label="Quale misura vedere">' + con.map(function (x) { return '<button type="button" data-mis="' + x[0] + '" aria-pressed="' + (x[0] === k) + '">' + x[1] + '</button>'; }).join('') + '</div>'
+      + '<div class="mis-ora"><b>' + fmt(b, 1) + ' cm</b><span>' + nome + ' ' + ilD(g[g.length - 1]) + (g.length > 1 ? ' · ' + (df === 0 ? 'come il ' : sgn(df, 1) + ' cm dal ') + fmtDay(g[0]) : '') + '</span></div>'
+      + (g.length > 1 ? '<svg id="mis-grafico" class="mis-grafico" role="img" aria-label="' + nome + ' nel tempo"></svg>' : '');
+  } else h += '<p class="sd-nota">A volte la bilancia sta ferma ma il corpo cambia: misurare vita e fianchi una volta al mese lo fa vedere.</p>';
+  h += '<details class="more" id="mis-form"' + (state.misOpen ? ' open' : '') + '><summary>' + (con.length ? 'Aggiungi o correggi una misura' : 'Aggiungi le misure') + '</summary><div class="in"><div class="mis-campi"><label class="f"><span>Giorno</span><input type="date" name="d" value="' + (state.misD || todayStr()) + '" max="' + todayStr() + '"></label>'
+    + MIS.map(function (x) { var v = (state.mis[state.misD || todayStr()] || {})[x[0]]; return '<label class="f"><span>' + x[1] + ' (cm)</span><input type="text" inputmode="decimal" name="' + x[0] + '" value="' + (v > 0 ? String(v).replace('.', ',') : '') + '" placeholder="—" autocomplete="off"></label>'; }).join('')
+    + '</div><p class="sd-nota">Compila solo quelle che ti interessano. Metro aderente senza stringere, sempre alla stessa ora.</p><div class="row"><button type="button" class="btn fit small" data-mis-salva>Salva le misure</button><span class="sd-nota" id="mis-msg" role="status"></span></div></div></details>';
+  var tutti = misGiorni();
+  if (tutti.length) h += '<details class="more"' + (state.misEl ? ' open' : '') + ' id="mis-elenco"><summary>Tutte le misure (' + tutti.length + ')</summary><div class="in"><ul class="sd-lista">' + tutti.slice().reverse().map(function (d) { return '<li><span><b>' + fmtDay(d) + '</b><br>' + MIS.filter(function (x) { return +state.mis[d][x[0]] > 0; }).map(function (x) { return x[1] + ' ' + fmt(+state.mis[d][x[0]], 1); }).join(' · ') + '</span><button type="button" class="linkbtn small" data-mis-togli="' + d + '" aria-label="Togli le misure del ' + fmtDay(d) + '">Togli</button></li>'; }).join('') + '</ul></div></details>';
+  box.innerHTML = h;
+  if ($('#mis-grafico')) miniLinea($('#mis-grafico'), misGiorni(state.misSel).map(function (d) { return { d: d, y: +state.mis[d][state.misSel] }; }), function (v) { return fmt(v, 1); });
+  fotoRender();
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-mis],[data-mis-salva],[data-mis-togli]'); if (!b) return;
+  if (b.dataset.mis) { state.misSel = b.dataset.mis; renderMisure(); return; }
+  if (b.dataset.misTogli) { if (!confirm('Tolgo le misure del ' + fmtDay(b.dataset.misTogli) + '?')) return; misSalva(b.dataset.misTogli, null); return; }
+  var f = $('#mis-form'), val = function (n) { return f.querySelector('[name="' + n + '"]').value.trim(); }, d = val('d'), v = {}, msg = $('#mis-msg'), male = null;
+  if (!GJM.date.valid(d) || d > todayStr()) { msg.textContent = 'Scegli un giorno fino a oggi.'; return; }
+  MIS.forEach(function (x) { var t = val(x[0]); if (!t) return; var n = n2(t); if (!(n >= 10 && n <= 300)) male = x[1]; else v[x[0]] = Math.round(n * 10) / 10; });
+  if (male) { msg.textContent = male + ': scrivi i centimetri, per esempio 84,5.'; return; }
+  if (!Object.keys(v).length && !state.mis[d]) { msg.textContent = 'Scrivi almeno una misura.'; return; }
+  state.misOpen = false; state.misD = null; b.focus(); misSalva(d, Object.keys(v).length ? v : null);
+});
+document.addEventListener('change', function (e) {
+  var i = e.target; if (!i.matches || !i.matches('#mis-form [name="d"]')) return;
+  if (!GJM.date.valid(i.value)) return;
+  state.misD = i.value; state.misOpen = true; i.blur(); renderMisure();
+});
+
+/* ---------- foto ---------- */
+var FOTO = { db: null, url: [], lista: null, a: null, b: null };
+function fotoDb() {
+  return FOTO.db || (FOTO.db = new Promise(function (ok, no) {
+    if (!window.indexedDB) return no(new Error('archivio non disponibile'));
+    var r = indexedDB.open('gj-foto', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('foto', { keyPath: 'id' }); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { FOTO.db = null; no(r.error); };
+  }));
+}
+function fotoTx(modo, fn) { return fotoDb().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction('foto', modo), q = fn(t.objectStore('foto')); t.oncomplete = function () { ok(q && q.result); }; t.onerror = t.onabort = function () { no(t.error || new Error('spazio finito')); }; }); }); }
+/* ogni account vede solo le proprie, anche se il telefono è condiviso */
+function fotoChi() { return window.GJ_user && GJ_user.uid || 'locale'; }
+function fotoLeggi() { return fotoTx('readonly', function (s) { return s.getAll(); }).then(function (l) { return (l || []).filter(function (x) { return x.chi === fotoChi(); }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.id < b.id ? -1 : 1; }); }); }
+async function fotoRiduci(file) {
+  var img; try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) { img = await new Promise(function (ok, no) { var i = new Image(), u = URL.createObjectURL(file); i.onload = function () { URL.revokeObjectURL(u); ok(i); }; i.onerror = function () { URL.revokeObjectURL(u); no(new Error('immagine non leggibile')); }; i.src = u; }); }
+  var k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(function (ok, no) { c.toBlob(function (b) { b ? ok(b) : no(new Error('immagine non leggibile')); }, 'image/jpeg', 0.85); });
+}
+function fotoPeso(d) { var s = state.E && state.E.weight && state.E.weight.trend, w = state.days.get(d); return w && w.weight > 0 ? w.weight : s && s.byD && s.byD[d] > 0 ? s.byD[d] : null; }
+async function fotoRender() {
+  var box = $('#foto-body'); if (!box) return;
+  try { FOTO.lista = await fotoLeggi(); } catch (e) { box.innerHTML = '<p class="sd-nota">Questo browser non permette di conservare foto.</p>'; return; }
+  FOTO.url.forEach(function (u) { URL.revokeObjectURL(u); }); FOTO.url = [];
+  var L = FOTO.lista, src = function (x) { var u = URL.createObjectURL(x.blob); FOTO.url.push(u); return u; }, alt = function (x) { return 'Foto ' + POSE[x.posa].toLowerCase() + ' del ' + fmtDay(x.d); }, by = function (id) { return L.filter(function (x) { return x.id === id; })[0]; }, h = '';
+  if (L.length > 1) {
+    var b = by(FOTO.b) || L[L.length - 1], pari = L.filter(function (x) { return x.posa === b.posa && x.id !== b.id; }), a = by(FOTO.a) && FOTO.a !== b.id ? by(FOTO.a) : pari[0] || L[0];
+    var lato = function (x, k) { var w = fotoPeso(x.d); return '<figure><img src="' + src(x) + '" alt="' + alt(x) + '" loading="lazy"><figcaption><label class="f"><span class="sr-solo">' + (k === 'a' ? 'Prima foto' : 'Seconda foto') + '</span><select data-foto-lato="' + k + '">' + L.map(function (y) { return '<option value="' + y.id + '"' + (y.id === x.id ? ' selected' : '') + '>' + fmtShort(y.d) + ' ' + y.d.slice(0, 4) + ' · ' + POSE[y.posa].toLowerCase() + '</option>'; }).join('') + '</select></label>' + (w ? '<b>' + fmt(w, 1) + ' kg</b>' : '') + '</figcaption></figure>'; };
+    h += '<div class="foto-due">' + lato(a, 'a') + lato(b, 'b') + '</div>';
+  }
+  h += L.length ? '<div class="foto-tutte">' + L.slice().reverse().map(function (x) { return '<div><img src="' + src(x) + '" alt="' + alt(x) + '" loading="lazy"><span>' + fmtShort(x.d) + '</span><button type="button" data-foto-togli="' + x.id + '" aria-label="Elimina: ' + alt(x) + '">✕</button></div>'; }).join('') + '</div>' : '<p class="sd-nota">Una foto al mese, stessa luce e stessa posizione: qui le metti a confronto.</p>';
+  h += '<div class="mis-campi"><label class="f"><span>Giorno</span><input type="date" id="foto-d" value="' + todayStr() + '" max="' + todayStr() + '"></label><label class="f"><span>Posizione</span><select id="foto-p">' + Object.keys(POSE).map(function (k) { return '<option value="' + k + '"' + (FOTO.posa === k ? ' selected' : '') + '>' + POSE[k] + '</option>'; }).join('') + '</select></label></div>'
+    + '<div class="row"><label class="btn fit small imp-pick">Aggiungi una foto<input type="file" id="foto-f" accept="image/*"></label>' + (L.length ? '<button type="button" class="btn ghost fit small" data-foto-copia>Salva una copia</button>' : '') + '<span class="sd-nota" id="foto-msg" role="status"></span></div>'
+    + '<p class="sd-nota">Le foto restano solo su questo telefono: non vanno online e non entrano nel backup. Se cancelli l’app si perdono, quindi ogni tanto salva una copia.</p>';
+  box.innerHTML = h;
+}
+document.addEventListener('change', async function (e) {
+  var i = e.target; if (!i.matches) return;
+  if (i.matches('[data-foto-lato]')) { FOTO[i.dataset.fotoLato] = i.value; fotoRender(); return; }
+  if (i.id === 'foto-p') { FOTO.posa = i.value; return; }
+  if (i.id !== 'foto-f' || !i.files || !i.files[0]) return;
+  var msg = $('#foto-msg'), d = $('#foto-d').value, posa = $('#foto-p').value; if (!GJM.date.valid(d) || d > todayStr()) d = todayStr();
+  msg.textContent = 'Preparo la foto…';
+  try {
+    var blob = await fotoRiduci(i.files[0]);
+    await fotoTx('readwrite', function (s) { return s.put({ id: newId('foto'), chi: fotoChi(), d: d, posa: posa, blob: blob }); });
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    FOTO.posa = posa; await fotoRender();
+  } catch (x) { msg.textContent = 'Non riesco a salvarla: ' + (x && x.message || x) + '.'; }
+});
+document.addEventListener('click', async function (e) {
+  var b = e.target.closest && e.target.closest('[data-foto-togli],[data-foto-copia]'); if (!b) return;
+  if (b.dataset.fotoTogli) {
+    if (!confirm('Elimino questa foto? Non si può recuperare.')) return;
+    await fotoTx('readwrite', function (s) { return s.delete(b.dataset.fotoTogli); }); fotoRender(); return;
+  }
+  var L = FOTO.lista || [], file = []; for (var i = 0; i < L.length; i++) file.push(new File([L[i].blob], 'gymjourney-' + L[i].d + '-' + L[i].posa + '-' + (i + 1) + '.jpg', { type: 'image/jpeg' }));
+  /* sul telefono si apre la condivisione («Salva immagini»); sul computer un unico file zip */
+  try { if (navigator.canShare && navigator.canShare({ files: file }) && matchMedia('(pointer:coarse)').matches) { await navigator.share({ files: file }); return; } } catch (x) { if (x && x.name === 'AbortError') return; }
+  var u = URL.createObjectURL(await zipSemplice(file)), a = document.createElement('a'); a.href = u; a.download = 'gymjourney-foto-' + todayStr() + '.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 20000);
+});
+/* zip senza compressione (le foto sono già compresse) */
+async function zipSemplice(file) {
+  var T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+  var parti = [], indice = [], off = 0, le = function (v, b) { var o = []; for (var i = 0; i < b; i++) o.push((v >>> (8 * i)) & 255); return o; };
+  for (var i = 0; i < file.length; i++) {
+    var d = new Uint8Array(await file[i].arrayBuffer()), nome = new TextEncoder().encode(file[i].name), crc = 0xFFFFFFFF; for (var j = 0; j < d.length; j++) crc = T[(crc ^ d[j]) & 255] ^ (crc >>> 8); crc = (crc ^ 0xFFFFFFFF) >>> 0;
+    var testa = [].concat(le(20, 2), le(0x0800, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(d.length, 4), le(d.length, 4), le(nome.length, 2), le(0, 2));
+    parti.push(new Uint8Array([0x50, 0x4B, 3, 4].concat(testa)), nome, d); indice.push(new Uint8Array([0x50, 0x4B, 1, 2].concat(le(20, 2), testa, le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4))), nome); off += 30 + nome.length + d.length;
+  }
+  var dim = indice.reduce(function (s, x) { return s + x.length; }, 0);
+  return new Blob(parti.concat(indice, [new Uint8Array([0x50, 0x4B, 5, 6].concat(le(0, 2), le(0, 2), le(file.length, 2), le(file.length, 2), le(dim, 4), le(off, 4), le(0, 2)))]), { type: 'application/zip' });
+}
 /* ---------- calorie ---------- */
 function renderTdee() {
   var E = state.E, h = $('#td-h');
@@ -8563,7 +8771,7 @@ var MODE_TXT = {
   da_stima_adattiva: 'Calorie = consumo stimato ± il ritmo scelto; cambiano solo con una revisione (proposta o automatica, come scegli).'
 };
 var MACRO_TXT = { manuale: 'Tre valori tuoi, conservati come li scrivi.', automatico: 'Ripartiti entro le calorie con gli intervalli della politica e la tua preferenza.', ibrido: 'Fissi quelli che vuoi (anche in g/kg); gli altri vengono ripartiti entro le calorie.' };
-var EV_KIND = Object.assign({}, GJM.EVENT_KINDS.STRUCT, GJM.EVENT_KINDS.EXCEPT, { nota: 'altro evento (nota)' });
+var EV_KIND = Object.assign({}, GJM.EVENT_KINDS.STRUCT, GJM.EVENT_KINDS.EXCEPT, GJM.EVENT_KINDS.CORPO, { nota: 'altro evento (nota)' });
 var SUP_EV = { avvio: 'Avvio', carico: 'Fase di carico', variazione: 'Cambio di dose', sospensione: 'Sospensione', ripresa: 'Ripresa' };
 /* valori dell'etichetta per porzione (sezione 16.2): niente zeri al posto dei campi vuoti */
 function supLabel(f) { var q = n2(f.lq); if (!(q > 0)) return n2(f.kcal) > 0 ? { qty: n2(f.dose) > 0 ? n2(f.dose) : 1, unit: f.unit || 'g', kcal: n2(f.kcal), p: null, c: null, f: null } : null; return { qty: q, unit: f.lu || 'g', kcal: n2(f.lk), p: n2(f.lp), c: n2(f.lc), f: n2(f.lf) }; }
@@ -9157,7 +9365,7 @@ function obFinish() {
   if (wd.length) piano.hevy = { ranges: [{ from: wd[0], to: wd[wd.length - 1], complete: true, origin: 'sedute già importate al primo accesso' }] };
   var reg = { done: {} }; reg.done[GJM.MIG_ID] = { id: GJM.MIG_ID, at: nowISO(), notNeeded: true, notes: ['Account nuovo: nessuna impostazione precedente da migrare.'] };
   state.piano = piano; state.migr = reg;
-  var main = Object.assign({}, state.settings, { name: b.profile.name, sleepGoal: state.settings.sleepGoal || 8 });
+  var main = Object.assign({}, state.settings, { name: b.profile.name, sleepGoal: state.settings.sleepGoal || 8, vista: state.settings.vista || 'semplice' }); /* chi comincia vede l'essenziale */
   state.settings = main;
   Promise.all([saveDoc('settings/piano', piano), saveDoc('settings/migrazioni', reg), saveDoc('settings/main', main)]).catch(function () {});
   try { saveDay(t, function (d) { d.weight = b.profile.weight; d.source = d.source || 'app'; }); } catch (e) {}
@@ -10394,7 +10602,7 @@ function renderAll() {
   if (pending) return; pending = true;
   requestAnimationFrame(function () {
     pending = false; state.framing = true;
-    safeR(computeModel); safeR(renderHeader); safeR(function () { var np = $('#nav-phase'); if (np) np.textContent = phaseDayText() ? cap(phaseWord()) + ' · ' + phaseDayText() : 'Percorso di ' + phaseWord() + (S().goalWeight > 0 ? ' · ' + fmt(S().goalWeight, 1) + '\u00a0kg' : ''); });
+    safeR(computeModel); safeR(renderAspetto); safeR(renderHeader); safeR(function () { var np = $('#nav-phase'); if (np) np.textContent = phaseDayText() ? cap(phaseWord()) + ' · ' + phaseDayText() : 'Percorso di ' + phaseWord() + (S().goalWeight > 0 ? ' · ' + fmt(S().goalWeight, 1) + '\u00a0kg' : ''); });
     [renderDash, function () { if (onScreen('d-stats')) renderDiary(); }, function () { if (onScreen('w-list')) renderWorkouts(); }, function () { if (onScreen('wk-muscles-list')) renderWeekMuscles(); },
       function () { if (onScreen('tab-corpo')) renderBody(); }, function () { if (onScreen('r-grid')) renderRecipes(); }, function () { if (onScreen('tab-dati')) renderSettings(); else { var pd = $('#tab-dati'); if (pd && !pd.dataset.pf) buildProfile(); } }].forEach(safeR);
     if (typeof renderMonthBanner === 'function') safeR(renderMonthBanner);
@@ -11561,6 +11769,7 @@ function subscribe() {
   db.doc('settings/piano').onSnapshot(function (s) { state.piano = s.exists ? s.data() : null; loaded2.piano = true; maybeMigrate(); renderAll(); }, fail);
   db.doc('settings/migrazioni').onSnapshot(function (s) { state.migr = s.exists ? s.data() : null; loaded2.migr = true; maybeMigrate(); renderAll(); }, fail);
   db.collection('previsioni').onSnapshot(function (q) { var m = new Map(); q.docs.forEach(function (d) { m.set(d.id, d.data()); }); state.prev = m; loaded2.prev = true; renderAll(); }, fail);
+  subscribeMisure(fail);
   db.doc('settings/hevy-import').onSnapshot(function (s) {
     var raw = s.exists && s.data().from;
     var parts = typeof raw === 'string' && raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -13207,8 +13416,9 @@ function jobsHTML(){
 function eventsHTML(){
   var es=((planDoc()||{}).events||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;});
   var h=es.length?'<div class="pl-list">'+es.map(function(e){return plItem({t:esc(cap(EV_KIND[e.kind]||e.kind)),v:fmtDay(e.from)+(e.to?' – '+fmtDay(e.to):''),s:e.label?esc(e.label):'',act:'<button type="button" class="linkbtn small" data-pa="ev-del" data-id="'+esc(e.id||e.from+e.kind)+'">Rimuovi evento</button>'});}).join('')+'</div>':'<p class="pl-empty">Non hai registrato eventi.</p>';
-  var select='<select name="kind">'+opts(EV_KIND,'lavoro')+'</select>';
-  return h+pfSection('Registra un cambiamento','Segna ciò che può cambiare la tua routine o rendere meno leggibile il peso.','<div class="settings-fields" id="ev-new">'+pfField('Che cosa è cambiato?',select)+pfField('Data di inizio','<input name="from" type="date" value="'+todayStr()+'">')+pfField('Data di fine (facoltativa)','<input name="to" type="date">','Per ferie, viaggi e malattia.')+pfField('Una nota per ricordarlo','<input name="label" type="text" maxlength="60" placeholder="Facoltativa">')+'</div><div class="pf-save-row"><button type="button" class="btn fit" data-pa="ev-add">Salva l’evento</button><span class="muted small" id="ev-msg" role="status"></span></div>')+pfMore('Quale effetto ha sul percorso?','<p>I cambiamenti duraturi fanno ripartire la calibrazione dai dati successivi all’evento. Ferie, viaggio e malattia sono eccezioni brevi: quei giorni pesano meno, senza azzerare il percorso.</p>');
+  var scelte=Object.assign({},EV_KIND);if(profileDoc().sex==='M')delete scelte.ciclo;
+  var select='<select name="kind">'+opts(scelte,'lavoro')+'</select>';
+  return h+pfSection('Registra un cambiamento','Segna ciò che può cambiare la tua routine o rendere meno leggibile il peso.','<div class="settings-fields" id="ev-new">'+pfField('Che cosa è cambiato?',select)+pfField('Data di inizio','<input name="from" type="date" value="'+todayStr()+'">')+pfField('Data di fine (facoltativa)','<input name="to" type="date">','Per ferie, viaggi e malattia.')+pfField('Una nota per ricordarlo','<input name="label" type="text" maxlength="60" placeholder="Facoltativa">')+'</div><div class="pf-save-row"><button type="button" class="btn fit" data-pa="ev-add">Salva l’evento</button><span class="muted small" id="ev-msg" role="status"></span></div>')+pfMore('Quale effetto ha sul percorso?','<p>Ciclo mestruale: segna il primo giorno. Nei giorni attorno il corpo trattiene acqua, quindi la bilancia conta un po’ meno e la data non salta.</p><p>I cambiamenti duraturi fanno ripartire la calibrazione dai dati successivi all’evento. Ferie, viaggio e malattia sono eccezioni brevi: quei giorni pesano meno, senza azzerare il percorso.</p>');
 }
 
 function profileSupLabel(s){var l=s&&s.label||{};return '<div class="settings-fields">'+pfField('Quantità di una porzione','<input name="lq" type="number" step="0.1" min="0" value="'+esc(l.qty!=null?l.qty:'')+'" placeholder="es. 30">')+pfField('Unità della porzione','<select name="lu">'+opts({g:'g',ml:'ml',capsule:'capsule',mg:'mg'},l.unit||'g')+'</select>')+pfField('Calorie per porzione','<input name="lk" type="number" step="1" min="0" value="'+esc(l.kcal!=null?l.kcal:'')+'">')+pfField('Proteine per porzione (g)','<input name="lp" type="number" step="0.1" min="0" value="'+esc(l.p!=null?l.p:'')+'">')+pfField('Carboidrati per porzione (g)','<input name="lc" type="number" step="0.1" min="0" value="'+esc(l.c!=null?l.c:'')+'">')+pfField('Grassi per porzione (g)','<input name="lf" type="number" step="0.1" min="0" value="'+esc(l.f!=null?l.f:'')+'">')+'</div>';}
@@ -13269,8 +13479,8 @@ function buildProfile(){
   });
   menu.appendChild(advanced);var dc=$('#dati-count');if(dc)advanced.lastElementChild.appendChild(dc);var unsaved=$('#unsaved-panel');if(unsaved)menu.insertBefore(unsaved,menu.firstChild);
   var tools=document.createElement('div');tools.className='profile-menu-group';tools.innerHTML='<h3>Dati e account</h3><div class="pf-list"></div>';menu.appendChild(tools);
-  function tool(panel,id,title,copy,ic,color,archive){if(!panel)return;var d=document.createElement('details');d.id='profile-tool-'+id;d.className='profile-tool profile-menu-row';d.dataset.profileTool=id;d.dataset.ibt=title;d.innerHTML='<summary>'+pfIcon(ic,color)+'<span class="pf-summary-copy"><span class="pf-t">'+title+'</span><small class="pf-sub">'+copy+'</small></span><span class="pf-chev" aria-hidden="true">›</span></summary><div class="profile-tool-body"></div>';panel.classList.add('pf-panel');d.lastElementChild.appendChild(panel);(archive?advanced.lastElementChild:tools.lastElementChild).appendChild(d);d.addEventListener('toggle',function(){if(d.open&&(!ProfileUX.active||ProfileUX.active.node!==d))profileOpen('tool:'+id);});}
-  tool(hevy,'import','Importa gli allenamenti','Carica o aggiorna i dati da Hevy','up','#BF8AFF');tool(backup,'backup','Backup ed esportazioni','Conserva o ripristina il tuo percorso','shield','#75CBE6');tool(acct,'account','Account','Accesso e indirizzo email','user','#98A9AF');tool(legacy,'legacy','Importa dal vecchio sito','Recupera i dati della versione precedente','up','#98A9AF',true);
+  function tool(panel,id,title,copy,ic,color,archive){if(!panel)return;var d=document.createElement('details');d.id='profile-tool-'+id;d.className='profile-tool profile-menu-row';d.dataset.profileTool=id;d.dataset.ibt=title;d.dataset.desc=copy+'.';d.innerHTML='<summary>'+pfIcon(ic,color)+'<span class="pf-summary-copy"><span class="pf-t">'+title+'</span><small class="pf-sub">'+copy+'</small></span><span class="pf-chev" aria-hidden="true">›</span></summary><div class="profile-tool-body"></div>';panel.classList.add('pf-panel');d.lastElementChild.appendChild(panel);(archive?advanced.lastElementChild:tools.lastElementChild).appendChild(d);d.addEventListener('toggle',function(){if(d.open&&(!ProfileUX.active||ProfileUX.active.node!==d))profileOpen('tool:'+id);});}
+  tool($('#aspetto-panel'),'aspetto','Aspetto','Tema chiaro o scuro, vista semplice','look','#BF8AFF');tool(hevy,'import','Importa gli allenamenti','Carica o aggiorna i dati da Hevy','up','#BF8AFF');tool(backup,'backup','Backup ed esportazioni','Conserva o ripristina il tuo percorso','shield','#75CBE6');tool(acct,'account','Account','Accesso e indirizzo email','user','#98A9AF');tool(legacy,'legacy','Importa dal vecchio sito','Recupera i dati della versione precedente','up','#98A9AF',true);
   var dialog=document.createElement('dialog');dialog.id='profile-dialog';dialog.className='profile-modal';dialog.setAttribute('aria-labelledby','profile-dialog-title');dialog.setAttribute('aria-describedby','profile-dialog-description');dialog.innerHTML='<div class="profile-modal-inner"><header class="profile-modal-head"><div><span class="profile-eyebrow">LE TUE IMPOSTAZIONI</span><h2 id="profile-dialog-title" tabindex="-1"></h2><p id="profile-dialog-description"></p></div><button type="button" class="profile-modal-close" data-profile-close aria-label="Chiudi la modifica">×</button></header><div class="profile-modal-body"></div><footer class="profile-modal-foot"><div id="profile-save-status" role="status" aria-live="polite" aria-atomic="true"></div><div class="profile-modal-actions"><button type="button" class="btn ghost fit" data-profile-discard>Annulla</button><button type="button" class="btn ghost fit" data-profile-prev hidden>Indietro</button><button type="button" class="btn fit" data-profile-commit>Salva</button></div></footer></div>';
   box.appendChild(dialog);dialog.addEventListener('cancel',function(e){e.preventDefault();profileClose();});dialog.addEventListener('click',function(e){if(e.target===dialog){var r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)profileClose();}});
   dialog.addEventListener('keydown',function(e){if(e.key!=='Tab')return;var list=Array.prototype.filter.call(dialog.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]'),function(x){return !x.disabled&&x.getClientRects().length;});if(!list.length)return;var first=list[0],last=list[list.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('#profile-dialog-title'))){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
@@ -13292,7 +13502,7 @@ function profileOpen(id,trigger){
   if(r&&(node.dataset.fresh!=='1'||id==='modifica'))pfBody(r);
   var ph=document.createComment('profile editor');node.parentNode.insertBefore(ph,node);ProfileUX.active={id:id,node:node,record:rec,placeholder:ph,trigger:trigger||document.activeElement};
   node.classList.add('profile-modal-row');node.hidden=false;node.open=true;$('#profile-dialog .profile-modal-body').appendChild(node);
-  profileText($('#profile-dialog-title'),id==='modifica'?'Modifica il piano':node.dataset.ibt||'Impostazioni');profileText($('#profile-dialog-description'),id==='modifica'?'Una guida con anteprima prima del salvataggio.':r&&r.sub||'Gestisci i dati del tuo account.');
+  profileText($('#profile-dialog-title'),id==='modifica'?'Modifica il piano':node.dataset.ibt||'Impostazioni');profileText($('#profile-dialog-description'),id==='modifica'?'Una guida con anteprima prima del salvataggio.':r&&r.sub||node.dataset.desc||'Gestisci i dati del tuo account.');
   document.documentElement.classList.add('profile-modal-open');if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');}$('#profile-dialog .profile-modal-body').scrollTop=rec.scroll||0;
   profileObserve();profilePaint();try{$('#profile-dialog-title').focus({preventScroll:true});}catch(e){}
 }
@@ -13585,6 +13795,7 @@ var PF_IC = {
   user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/>',
   up: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
   shield: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+  look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'
 };
 function pfIcon(k, c) { return '<span class="pf-ic" style="background:' + c + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + PF_IC[k] + '</svg></span>'; }
@@ -14013,6 +14224,27 @@ document.addEventListener('click', function (e) {
   if (s) { e.preventDefault(); var w = state.workouts.get(s.dataset.shareSess); if (w) GJShare.session(Object.assign({ id: s.dataset.shareSess }, w)); }
 });
 
+/* ===================== aspetto: tema e vista =====================
+   Il tema vale per questo dispositivo; la vista semplice segue l'account (settings/main.vista) e si copia qui per aprirsi subito giusta. */
+function vistaSemplice() { return state.settings.vista === 'semplice'; }
+function renderAspetto() {
+  if (!window.GJ_aspetto) return;
+  if (loaded2.main) GJ_aspetto.vista(vistaSemplice() ? 'semplice' : 'completa');
+  var t = GJ_aspetto.scelta(), v = vistaSemplice() ? 'semplice' : 'completa';
+  $$('[data-tema]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tema === t ? 'true' : 'false'); });
+  $$('.asp-scelta [data-vista]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.vista === v ? 'true' : 'false'); });
+  /* se la scheda aperta in Progressi non c'è nella vista semplice, torna al giorno */
+  if (vistaSemplice()) { var on = document.querySelector('#tab-diario .dviews [aria-selected="true"]'); if (on && /^(storico|curiosita)$/.test(on.dataset.dview || '')) { var g = document.querySelector('#tab-diario .dviews [data-dview="giorno"]'); if (g) g.click(); } }
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('[data-tema],[data-vista]'); if (!b) return;
+  if (b.dataset.tema) GJ_aspetto.tema(b.dataset.tema);
+  else {
+    var main = Object.assign({}, state.settings, { vista: b.dataset.vista });
+    state.settings = main; saveDoc('settings/main', main);
+  }
+  renderAspetto(); renderAll();
+});
 /* ===== P3 · Il tuo mese: un riassunto a schede da scorrere ===== */
 function monthStats(ym) {
   var t = todayStr(), first = ym + '-01', p = parseD(first), last = addDays(ymd(new Date(p.getFullYear(), p.getMonth() + 1, 1)), -1), end = last < t ? last : t;
@@ -18104,7 +18336,47 @@ html body #hero-today #ht-legend:not(#zz){row-gap:0!important}
 
 /* contrasto sulle due schede colorate della settimana */
 html body .t-need>span:not(#zz),html body .t-days>span:not(#zz){color:#DADAE0!important}
-</style>
+
+/* aspetto */
+.asp-scelta{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.08)}
+.asp-scelta button{min-height:44px;padding:8px 10px;border:0;border-radius:11px;background:transparent;color:#D1D1D6;font:600 .88rem/1.2 var(--f-body);cursor:pointer}
+.asp-scelta button[aria-pressed="true"]{background:#0A84FF;color:#fff}
+.solo-semplice{display:none;margin:18px 0 0;text-align:center;font-size:.88rem;color:#A8A8B0}
+html.semplice .solo-semplice{display:block}
+html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,#proj-panel,.energy-reference-extra,.wk-muscles,.workout-progression,.eh-card,.ex-group,.maintenance-bottom,.maintenance-routine,.maintenance-details,.day-alerts,[data-avanzato],.dviews [data-dview="storico"],.dviews [data-dview="curiosita"],#tab-allenamenti .segbar [data-sub="corpo"],#tab-correzioni .segbar [data-sub="corpo"]):not(#zz):not(#zy):not(#zx){display:none!important}
+/* giorno scelto nel calendario a comparsa: si distingue anche se è una giornata completa */
+html body .dp-g button.sel:not(#zz):not(#zy):not(#zx){background:#E00D46!important;color:#fff!important}
+/* quattro schede in due righe pari */
+html.semplice body:not(#zz):not(#zy) #tab-diario .dviews:not(#zz):not(#zy){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+
+/* misure e foto */
+.mis-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.mis-chips button{min-height:40px;padding:8px 14px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:transparent;color:#D1D1D6;font:600 .86rem var(--f-body);cursor:pointer}
+.mis-chips button[aria-pressed="true"]{background:#0A84FF;border-color:#0A84FF;color:#fff}
+.mis-ora{display:grid;gap:2px}
+.mis-ora b{font-size:1.7rem;line-height:1.2;color:#fff}
+.mis-ora span{font-size:.92rem;color:#D1D1D6}
+.mis-grafico{display:block;width:100%;height:auto;margin:10px 0 4px}
+.mis-grafico .sd-griglia{stroke:rgba(255,255,255,.12);stroke-width:1}
+.mis-grafico .sd-asse{fill:#A8A8B0;font-size:12px}
+.mis-grafico .sd-linea{fill:none;stroke:#0A84FF;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.mis-grafico .sd-oggi{fill:#0A84FF;stroke:#fff;stroke-width:1.5}
+.mis-campi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0}
+.mis-campi input,.mis-campi select{width:100%;min-height:44px}
+.foto-due{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.foto-due figure{margin:0}
+.foto-due img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:#2C2C2E}
+.foto-due figcaption{display:grid;gap:4px;margin-top:6px;text-align:center}
+.foto-due select{width:100%;min-height:42px;font-size:.82rem}
+.foto-tutte{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin:0 0 12px}
+.foto-tutte>div{position:relative}
+.foto-tutte img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:#2C2C2E}
+.foto-tutte span{display:block;margin-top:3px;text-align:center;font-size:.8rem;color:#A8A8B0}
+.foto-tutte button{position:absolute;top:0;right:0;width:40px;height:40px;border:0;background:none;color:#fff;font-size:.95rem;text-shadow:0 0 4px #000,0 0 2px #000;cursor:pointer}
+.sr-solo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#foto-body .imp-pick{position:relative;overflow:hidden}
+#foto-body .imp-pick input:not(#zz){position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+</style><script>GJ_aspetto.giro()</script>
 <script>
 /* Correzioni: la pagina interna comunica la sua altezza e quando cambia esercizio */
 window.addEventListener('message', function (e) {

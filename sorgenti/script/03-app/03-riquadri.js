@@ -69,7 +69,7 @@ function safeR(f) { try { f(); } catch (e) { console.error(e); } }
 function onScreen(id) { var el = typeof id === 'string' ? document.getElementById(id) : id; return !!el && !el.closest('main > section[hidden], .dsec[hidden]'); }
 function renderDash() {
   [renderInsights, function () { if (onScreen('h-weight')) renderHero(); }, function () { if (onScreen('r-day')) renderRings(); }, function () { if (onScreen('tiles')) renderTiles(); },
-    function () { if (onScreen('td-v')) renderTdee(); }, function () { if (onScreen('fc-v') || onScreen('impact-body')) renderForecast(); },
+    function () { if (onScreen('td-v')) renderTdee(); }, function () { if (onScreen('fc-v') || onScreen('impact-body')) renderForecast(); }, function () { if (onScreen('mis-body') && !$('#mis-body').firstChild) renderMisure(); },
     function () { if (onScreen('w-chart')) renderWeightChart(); }, function () { if (onScreen('k-chart')) renderKcalChart(); },
     function () { if (onScreen('summary')) renderSummary(); }, function () { if (onScreen('rep-text')) renderReport(); }].forEach(safeR);
 }

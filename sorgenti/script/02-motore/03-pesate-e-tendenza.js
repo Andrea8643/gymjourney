@@ -161,7 +161,21 @@ M.weighIns = weighIns; M.trendAt = trendAt; M.tomorrowScale = tomorrowScale;
    Limite di identificazione: se il diario omette sempre X kcal, il consumo ricostruito risulta più basso di circa X. */
 var STRUCT = { lavoro: 'nuovo lavoro o mansione', turni: 'turni diversi', attivita: 'attività diversa', infortunio: 'infortunio', ripresa: 'ripresa dopo uno stop', dieta: 'cambio della dieta', metodo_diario: 'cambio del modo di registrare' };
 var EXCEPT = { ferie: 'ferie', viaggio: 'viaggio', malattia: 'malattia' };
-M.EVENT_KINDS = { STRUCT: STRUCT, EXCEPT: EXCEPT };
+/* Ciclo mestruale: nei giorni prima e all'inizio il corpo trattiene acqua (in media quasi mezzo chilo in più nei primi giorni).
+   Le pesate di quei giorni contano meno; non viene sottratta nessuna quantità. L'evento segna il primo giorno; il prossimo si
+   prevede dalla distanza fra gli ultimi (28 giorni se ce n'è uno solo).
+   Il rialzo dura più giorni di fila, quindi serve uno sconto forte (KG): con utenti simulate l'errore sul consumo cala di un quarto. */
+var CORPO = { ciclo: 'ciclo mestruale, primo giorno' }, CICLO = { PRIMA: 5, DOPO: 4, KG: 1.2, DURATA: 28 };
+M.EVENT_KINDS = { STRUCT: STRUCT, EXCEPT: EXCEPT, CORPO: CORPO };
+function cicloDays(ctx) {
+  if (ctx.memo.cy) return ctx.memo.cy;
+  var map = {}, st = (ctx.events || []).filter(function (e) { return e.kind === 'ciclo' && dValid(e.from); }).map(function (e) { return e.from; }).sort(), gaps = [];
+  var add = function (s) { dRange(dAdd(s, -CICLO.PRIMA), dAdd(s, CICLO.DOPO)).forEach(function (d) { map[d] = true; }); };
+  st.forEach(function (s, i) { add(s); var g = i ? dDiff(st[i - 1], s) : 0; if (g >= 18 && g <= 50) gaps.push(g); });
+  if (st.length) { gaps = gaps.slice(-6).sort(function (a, b) { return a - b; }); add(dAdd(st[st.length - 1], gaps.length ? gaps[gaps.length >> 1] : CICLO.DURATA)); }
+  return (ctx.memo.cy = map);
+}
+M.cicloDays = cicloDays;
 
 /* ---------- integratori (sezione 16): per ogni prodotto quattro cose distinte ----------
    dati registrati da te (eventi), energia e nutrienti del prodotto (dall'etichetta, per la porzione reale), effetti

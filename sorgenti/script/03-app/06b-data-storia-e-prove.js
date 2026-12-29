@@ -152,3 +152,9 @@ document.addEventListener('click', function (e) {
   var t = GJ_problemi.lista().map(function (x) { return x.at + ' ' + x.v + '\n' + x.msg + '\n' + x.dove; }).join('\n\n');
   if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { b.textContent = 'Copiato'; }, function () {});
 });
+
+/* giorni attorno al ciclo segnato negli eventi: la bilancia conta meno, e lo dico */
+function cicloNota() {
+  var ev = (planDoc() || {}).events || []; if (!ev.some(function (e) { return e.kind === 'ciclo'; })) return '';
+  return GJM.cicloDays({ memo: {}, events: ev })[todayStr()] ? '<span class="sd-nota" style="display:block">In questi giorni il ciclo può far salire un po’ la bilancia: per ora la conto meno.</span>' : '';
+}

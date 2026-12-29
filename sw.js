@@ -98,6 +98,8 @@ self.addEventListener('fetch', function (event) {
   if (url.origin === 'https://fonts.gstatic.com') { event.respondWith(cacheFirst(event, req, FONTS)); return; }
   if (url.origin === 'https://fonts.googleapis.com' && url.pathname === '/css2') { event.respondWith(staleWhileRevalidate(event, req, FONTS)); return; }
   if (url.origin !== self.location.origin || url.href.indexOf(SCOPE) !== 0) return;
+  /* il tema chiaro ha l'impronta nell'indirizzo: la copia va bene finché l'indirizzo non cambia */
+  if (url.pathname === new URL('tema-chiaro.css', SCOPE).pathname && url.search) { event.respondWith(cacheFirst(event, req, CACHE)); return; }
   var navigation = req.mode === 'navigate';
   if (!navigation && STATIC_PATHS.indexOf(url.pathname) < 0) return;
   event.respondWith(networkFirst(event, req, navigation));

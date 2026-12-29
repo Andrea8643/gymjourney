@@ -18,8 +18,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
+<script>window.GJ_FOGLIO_CHIARO='tema-chiaro.css?v=@@impronta-tema@@';</script><script>@@script/00-aspetto.js@@</script>
 <style>@@stili/01-base/@@</style><style>@@stili/02-colori.css@@</style><style>@@stili/03-indaco/@@</style><style id="avvisi-style">@@stili/04-avvisi.css@@</style><style id="friend-goals-style">
-</style><style>@@stili/05-settimana.css@@</style>
+</style><style>@@stili/05-settimana.css@@</style><script>GJ_aspetto.giro()</script>
 </head><body>
 <div id="intro" class="intro" role="dialog" aria-label="Benvenuto">
   <button type="button" class="in-skip">Salta</button>
@@ -286,6 +287,12 @@
         <p class="caption" id="proj-note"></p>
         <details class="more" data-ibfold><summary>Come lo calcolo</summary><div class="in" id="proj-more"></div></details>
       </div>
+      <div class="panel" id="misure-panel" data-cat="prev">
+        <div class="panel-head"><div class="ph-t"><h2>Misure e foto</h2></div></div>
+        <div id="mis-body"></div>
+        <h3 class="sd-tit">Foto dei progressi</h3>
+        <div id="foto-body"></div>
+      </div>
 
       </div>
       <div class="dsec" data-dsec="calorie" hidden>
@@ -502,6 +509,13 @@
     <section id="tab-dati" class="view" hidden>
       <div class="segbar" role="tablist" aria-label="Profilo"><button type="button" role="tab" data-sub="dati">Il tuo profilo</button><button type="button" role="tab" data-sub="regole">Come funziona</button></div>
       <div class="area-lead" style="--area:#8ee0cf;--area2:#6bb6ca"><span class="area-kicker">PROFILO</span><strong>Il centro di controllo.</strong><p>Fonti, obiettivi e copie dei dati: ogni impostazione ha il suo posto.</p><span class="area-mark" aria-hidden="true">◉</span></div>
+      <div class="panel stack" id="aspetto-panel">
+        <h3 class="sd-tit" style="margin-top:0!important">Tema</h3>
+        <div class="asp-scelta" role="group" aria-label="Tema"><button type="button" data-tema="scuro" aria-pressed="true">Scuro</button><button type="button" data-tema="chiaro" aria-pressed="false">Chiaro</button><button type="button" data-tema="auto" aria-pressed="false">Come il telefono</button></div>
+        <h3 class="sd-tit">Quanto vedere</h3>
+        <div class="asp-scelta" role="group" aria-label="Quanto vedere"><button type="button" data-vista="semplice" aria-pressed="false">Semplice</button><button type="button" data-vista="completa" aria-pressed="true">Completa</button></div>
+        <p class="sd-nota">Semplice mostra solo l’essenziale: la giornata, il peso, la data di arrivo e gli allenamenti. I calcoli restano gli stessi e puoi tornare indietro quando vuoi.</p>
+      </div>
       <div class="panel stack">
         <div class="panel-head" style="margin:0"><h2>Il tuo account</h2><button class="btn ghost fit" type="button" id="acct-out">Esci</button></div>
         <p class="muted" style="margin:0">Sei entrato come <b id="acct-email">—</b>. I tuoi dati sono salvati online e li vedi solo tu, da qualsiasi telefono o computer su cui entri.</p>
@@ -565,6 +579,7 @@
         </div></details>
       </div>
     </section>
+  <p class="solo-semplice" id="solo-semplice">Stai usando la vista semplice. <button type="button" class="linkbtn" data-vista="completa">Mostra tutto</button></p>
   </main><footer class="product-footer"><span>GYMJOURNEY · Il tuo percorso in palestra.</span></footer>
 </div>
 
@@ -597,7 +612,7 @@
 <script>@@script/07-pannello-rapido.js@@</script>
 
 <style id="friend-goals-polish-style">@@stili/14-amici.css@@</style><style>@@stili/15-correzioni.css@@</style>
-<style id="novita">@@stili/16-novita.css@@</style>
+<style id="novita">@@stili/16-novita.css@@</style><script>GJ_aspetto.giro()</script>
 <script>@@script/08-correzioni.js@@</script>
 </body></html>
 

@@ -298,7 +298,7 @@ var MODE_TXT = {
   da_stima_adattiva: 'Calorie = consumo stimato ± il ritmo scelto; cambiano solo con una revisione (proposta o automatica, come scegli).'
 };
 var MACRO_TXT = { manuale: 'Tre valori tuoi, conservati come li scrivi.', automatico: 'Ripartiti entro le calorie con gli intervalli della politica e la tua preferenza.', ibrido: 'Fissi quelli che vuoi (anche in g/kg); gli altri vengono ripartiti entro le calorie.' };
-var EV_KIND = Object.assign({}, GJM.EVENT_KINDS.STRUCT, GJM.EVENT_KINDS.EXCEPT, { nota: 'altro evento (nota)' });
+var EV_KIND = Object.assign({}, GJM.EVENT_KINDS.STRUCT, GJM.EVENT_KINDS.EXCEPT, GJM.EVENT_KINDS.CORPO, { nota: 'altro evento (nota)' });
 var SUP_EV = { avvio: 'Avvio', carico: 'Fase di carico', variazione: 'Cambio di dose', sospensione: 'Sospensione', ripresa: 'Ripresa' };
 /* valori dell'etichetta per porzione (sezione 16.2): niente zeri al posto dei campi vuoti */
 function supLabel(f) { var q = n2(f.lq); if (!(q > 0)) return n2(f.kcal) > 0 ? { qty: n2(f.dose) > 0 ? n2(f.dose) : 1, unit: f.unit || 'g', kcal: n2(f.kcal), p: null, c: null, f: null } : null; return { qty: q, unit: f.lu || 'g', kcal: n2(f.lk), p: n2(f.lp), c: n2(f.lc), f: n2(f.lf) }; }
