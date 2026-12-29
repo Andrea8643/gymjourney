@@ -317,17 +317,17 @@ function solveMacros(o) {
     res.status = 'conflitto_vincoli';
     var lk = MK.filter(function (k) { return free.indexOf(k) < 0; });
     if (E < Emin) {
-      res.conflicts.push({ tipo: 'budget_insufficiente', need: Emin, msg: (lk.length ? 'i valori bloccati (' + lk.map(function (k) { return MNAME[k] + ' ' + nf(res.g[k], 1) + ' g'; }).join(', ') + ')' : '') + (lk.length && free.length ? ' più i minimi della politica' : free.length ? 'i minimi della politica' : '') + ' richiedono ' + nf(Emin) + ' kcal, il budget è ' + nf(E) + ' kcal' });
-      res.alternatives = [{ tipo: 'calorie', kcal: Math.ceil(Emin), msg: 'portare il budget ad almeno ' + nf(Math.ceil(Emin)) + ' kcal' }];
+      res.conflicts.push({ tipo: 'budget_insufficiente', need: Emin, msg: (lk.length ? lk.map(function (k) { return MNAME[k] + ' ' + nf(res.g[k], 1) + ' g'; }).join(', ') : '') + (free.length ? (lk.length ? ' più ' : '') + 'il minimo di ' + free.map(function (k) { return MNAME[k]; }).join(' e ') : '') + ' fanno ' + nf(Emin) + ' kcal, ma il piano è di ' + nf(E) });
+      res.alternatives = [{ tipo: 'calorie', kcal: Math.ceil(Emin), msg: 'salire ad almeno ' + nf(Math.ceil(Emin)) + ' kcal' }];
       lk.forEach(function (k) {
         var other = Emin - EG[k] * res.g[k], fit = (E - other) / EG[k];
         if (fit >= 0) res.alternatives.push({ tipo: 'riduci', k: k, g: Math.floor(fit * 10) / 10, msg: 'ridurre ' + MNAME[k] + ' a ' + nf(Math.floor(fit)) + ' g' });
-        var minFree = other - 0 + EG[k] * b[k].lo; if (minFree <= E) res.alternatives.push({ tipo: 'sblocca', k: k, msg: 'sbloccare ' + MNAME[k] });
+        var minFree = other - 0 + EG[k] * b[k].lo; if (minFree <= E) res.alternatives.push({ tipo: 'sblocca', k: k, msg: 'lasciare che l’app calcoli ' + MNAME[k] });
       });
     } else {
-      res.conflicts.push({ tipo: 'budget_eccessivo', max: Emax, msg: 'con i blocchi e i massimi della politica si arriva al massimo a ' + nf(Emax) + ' kcal, il budget è ' + nf(E) + ' kcal' });
-      res.alternatives = [{ tipo: 'calorie', kcal: Math.floor(Emax), msg: 'portare il budget a ' + nf(Math.floor(Emax)) + ' kcal' }];
-      lk.forEach(function (k) { res.alternatives.push({ tipo: 'sblocca', k: k, msg: 'sbloccare ' + MNAME[k] }); });
+      res.conflicts.push({ tipo: 'budget_eccessivo', max: Emax, msg: 'con questi macro si arriva al massimo a ' + nf(Emax) + ' kcal, ma il piano è di ' + nf(E) });
+      res.alternatives = [{ tipo: 'calorie', kcal: Math.floor(Emax), msg: 'scendere a ' + nf(Math.floor(Emax)) + ' kcal' }];
+      lk.forEach(function (k) { res.alternatives.push({ tipo: 'sblocca', k: k, msg: 'lasciare che l’app calcoli ' + MNAME[k] }); });
     }
     MK.forEach(function (k) { if (free.indexOf(k) >= 0) { res.g[k] = null; res.origin[k] = 'non calcolato'; } res.shown[k] = res.g[k]; });
     return res;

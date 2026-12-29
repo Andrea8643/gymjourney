@@ -48,7 +48,7 @@ A ogni pull request GitHub ripete tutte le prove da solo.
 
 ## Pubblicare
 
-Il sito segue il ramo `main`: unire una pull request pubblica l'app in un paio di minuti. Prima di unire vanno aggiornati il nome della cache in `sw.js` e la versione del motore (`M.V`), così i telefoni scaricano la versione nuova.
+Il sito segue il ramo `main`: unire una pull request pubblica l'app in un paio di minuti. Prima di unire va aggiornato il nome della cache in `sw.js`, così i telefoni scaricano la versione nuova; se sono cambiati i conti, anche la versione del motore (`M.V`).
 
 Per vedere una versione nuova con i propri dati prima di metterla al posto di quella attuale: `node strumenti/costruisci.mjs --prova` scrive `prova.html` e `prova-tema.css`, da pubblicare accanto all'app. Quella pagina legge i dati veri e non salva niente.
 

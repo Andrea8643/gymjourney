@@ -96,20 +96,21 @@ function pedPrevHTML(pv) {
   var r = pv.res, E2 = pv.E, cur = state.E && state.E.plan && state.E.plan.active, z = r && r.T != null ? GJM.freeze(r) : null;
   if (!r) return '<p class="p2-warn">' + esc((E2.messages || []).join(' ') || 'Anteprima non disponibile.') + '</p>';
   var rows = [], dd = function (a, b, u) { return a != null && b != null && Math.round(a) !== Math.round(b) ? ' <small>(' + sgn(a - b, 0) + ' ' + u + ' rispetto a ora)</small>' : ''; };
-  rows.push(kvr('Stato', '', esc(lb('stato', r.status))));
-  rows.push(kvr('Calorie', esc(r.Torigin || ''), r.T != null ? kc(r.T) + dd(r.T, cur && cur.kcal, 'kcal') : 'non calcolabili'));
-  if (r.R != null) rows.push(kvr('Mantenimento', esc(E2.base && E2.base.label || ''), kc(r.R)));
-  if (r.T != null && r.R != null) { var d0 = r.deficit; rows.push(kvr(Math.abs(d0) < 1 ? 'Equilibrio' : d0 > 0 ? 'Deficit atteso' : 'Surplus atteso', 'bilancio della settimana tipo, digestione inclusa', kc(Math.abs(d0)))); }
-  if (r.pace) rows.push(kvr('Ritmo', esc(lb('pace', r.pace.mode)), fmt(r.pace.kgWeek, 1) + ' kg a settimana (' + fmt(r.pace.pct, 1) + '%)'));
-  if (z && (z.p != null || z.c != null || z.f != null)) rows.push(kvr('Macro', 'peso di riferimento ' + (r.weightRef && r.weightRef.v ? fmt(r.weightRef.v, 1) + ' kg (' + lb('wref', r.weightRef.mode).toLowerCase() + ')' : '—'), gr(z.p) + ' P · ' + gr(z.c) + ' C · ' + gr(z.f) + ' G' + (cur && cur.p != null ? '<small> ora ' + gr(cur.p) + ' · ' + gr(cur.c) + ' · ' + gr(cur.f) + '</small>' : '')));
-  var h = '<h3 class="ped-h">Effetto della modifica, ' + alD('dal', pv.v.from) + '</h3><div class="kvl">' + rows.join('') + '</div>';
-  if (r.errors.length) h += r.errors.map(function (e) { return '<p class="p2-warn"><b>Da risolvere:</b> ' + esc(e.msg) + (e.alternatives && e.alternatives.length ? '<br>Alternative: ' + e.alternatives.map(function (a) { return esc(a.msg); }).join('; ') : '') + '</p>'; }).join('');
+  var mano = pv.v && pv.v.kcal && pv.v.kcal.mode === 'manuale', arr = E2.forecast && E2.forecast.plan && E2.forecast.plan.central, gw = pv.v && pv.v.goal && pv.v.goal.goalWeight;
+  rows.push(kvr('Calorie al giorno', mano ? 'scelte da te' : 'calcolate dall’app', r.T != null ? kc(r.T) + dd(r.T, cur && cur.kcal, 'kcal') : 'non calcolabili'));
+  if (r.R != null) rows.push(kvr('Consumi in media', '', kc(r.R)));
+  /* i chili a settimana, non le calorie di differenza: togliere 1700 da 2307 non dà il numero giusto, perché mangiando meno si consuma anche un po' meno */
+  if (r.T != null && r.R != null) { var kgS = r.pace ? Math.abs(r.pace.kgWeek) : Math.abs(r.deficit) * 7 / KCAL_KG; rows.push(kvr('Il peso', '', Math.abs(r.deficit) < 50 ? 'resta stabile' : (r.deficit > 0 ? 'scende' : 'sale') + ' di circa ' + fmt(kgS, 1) + ' kg a settimana')); }
+  if (arr && gw > 0) rows.push(kvr('Arrivi a ' + fmt(gw, 1) + ' kg', 'se segui il piano', fmtDay(arr)));
+  if (z && (z.p != null || z.c != null || z.f != null)) rows.push(kvr('Macro', 'proteine, carboidrati, grassi', gr(z.p) + ' · ' + gr(z.c) + ' · ' + gr(z.f) + (cur && cur.p != null ? '<small> ora ' + gr(cur.p) + ' · ' + gr(cur.c) + ' · ' + gr(cur.f) + '</small>' : '')));
+  var h = (cur ? '<h3 class="ped-h">Che cosa cambia ' + alD('dal', pv.v.from) + '</h3>' : '') + '<div class="kvl">' + rows.join('') + '</div>';
+  if (r.errors.length) h += r.errors.map(function (e) { return '<p class="p2-warn"><b>Così non torna:</b> ' + esc(e.msg) + (e.alternatives && e.alternatives.length ? '<br>Puoi: ' + e.alternatives.map(function (a) { return esc(a.msg); }).join('; ') : '') + '</p>'; }).join('');
   if (r.warnings.length) h += r.warnings.map(function (w) { return '<p class="p2-note">' + esc(w.msg) + '</p>'; }).join('');
   var gsh = E2 && E2.forecast && E2.forecast.glycogen;
-  if (gsh) h += '<p class="p2-note">Nelle prime due settimane la bilancia può ' + (gsh.dir > 0 ? 'salire' : 'scendere') + ' di circa ' + fmt(gsh.lo, 1) + '–' + fmt(gsh.hi, 1) + ' kg per glicogeno e acqua (calorie ' + (gsh.dir > 0 ? '+' : '−') + fmt(Math.abs(gsh.dk), 0) + ' rispetto alle ultime settimane). Non è ' + (gsh.dir > 0 ? 'grasso preso' : 'grasso perso') + ' e il calcolo del mantenimento lo sa.</p>';
+  if (gsh) h += '<p class="p2-note">Nelle prime due settimane la bilancia può ' + (gsh.dir > 0 ? 'salire' : 'scendere') + ' di circa ' + fmt(gsh.lo, 1) + '–' + fmt(gsh.hi, 1) + ' kg in più del previsto: è acqua, non grasso. Il conto ne tiene già conto.</p>';
   if (r.scope && !r.scope.ok) h += '<p class="p2-note">Fuori dall\'ambito del piano automatico (' + esc(r.scope.why.join(', ')) + '): restano diario, registrazioni, grafici e un piano manuale o indicato da un professionista.</p>';
   var bl = pedBlocked(pv);
-  h += bl ? '<p class="p2-warn">Per salvare: ' + esc(bl) + '.</p>' : '<p class="muted small">Salvando, questi valori vengono fissati in una nuova versione con la data di entrata in vigore. Le versioni precedenti restano e puoi ripristinarle.</p>';
+  h += bl ? '<p class="p2-warn">Per salvare: ' + esc(bl) + '.</p>' : '<p class="muted small">' + (cur ? 'I piani di prima restano salvati: puoi sempre tornare indietro.' : 'Puoi cambiare tutto quando vuoi, dal Profilo.') + '</p>';
   return h;
 }
 var pedTimer = 0;

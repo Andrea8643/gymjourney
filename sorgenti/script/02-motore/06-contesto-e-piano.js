@@ -154,7 +154,7 @@ function resolveVersion(ctx, v, at, base, opts) {
     else if ((gw - W) * dir < -band) err('fase_direzione', phase === 'cut' ? 'in cut l\'obiettivo (' + nf(gw, 1) + ' kg) è sopra il peso attuale (' + nf(W, 1) + ' kg)' : 'in surplus l\'obiettivo (' + nf(gw, 1) + ' kg) è sotto il peso attuale (' + nf(W, 1) + ' kg)');
     else if ((gw - W) * dir < K.REACH) { out.reached = true; out.warnings.push({ code: 'obiettivo_raggiunto', msg: 'la tendenza del peso (' + nf(W, 1) + ' kg) ha raggiunto l\'obiettivo di ' + nf(gw, 1) + ' kg: nessun deficit o surplus automatico; valuta il mantenimento' }); }
   }
-  if (!dir && gw > 0 && W > 0 && Math.abs(W - gw) > band) out.warnings.push({ code: 'fuori_fascia', msg: 'in mantenimento la tendenza (' + nf(W, 1) + ' kg) è ' + nf(Math.abs(W - gw), 1) + ' kg ' + (W > gw ? 'sopra' : 'sotto') + ' il peso obiettivo, oltre la fascia di ±' + nf(band, 1) + ' kg: valuta un nuovo obiettivo' });
+  if (!dir && gw > 0 && W > 0 && Math.abs(W - gw) > band) out.warnings.push({ code: 'fuori_fascia', msg: 'Pesi ' + nf(W, 1) + ' kg, ' + nf(Math.abs(W - gw), 1) + ' kg ' + (W > gw ? 'sopra' : 'sotto') + ' il peso che vuoi mantenere: se vuoi arrivarci, scegli ' + (W > gw ? '«Dimagrimento»' : '«Aumento di peso»') + ' come obiettivo' });
   if (goal.endDate) {
     if (!dValid(goal.endDate)) err('data_non_valida', 'data obiettivo non valida');
     else if (goal.startDate && goal.endDate <= goal.startDate) err('data_non_valida', 'la data obiettivo è prima dell\'inizio');

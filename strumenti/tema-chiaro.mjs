@@ -88,7 +88,7 @@ function ruolo(p) {
   return null;
 }
 /* tinta usata come testo: la stessa, più scura */
-const scurisci = (v) => /^color-mix\(/.test(v) ? v.replace(/^(color-mix\((?:[^()]|\([^()]*\))*\))/, 'color-mix(in oklab,$1 78%,#12121c)') : v.replace(/^var\((--[\w-]+)(\s*,\s*[^()]*(?:\([^()]*\))?[^()]*)?\)/, (m, n) => (V_TESTO.test(n) || V_SFONDO.test(n) || n === '--accent-ink' || n === '--sel-t' ? m : `color-mix(in oklab,${m} 56%,#12121c)`));
+const scurisci = (v) => /^color-mix\(/.test(v) ? v.replace(/^(color-mix\((?:[^()]|\([^()]*\))*\))/, 'color-mix(in oklab,$1 70%,#12121c)') : v.replace(/^var\((--[\w-]+)(\s*,\s*[^()]*(?:\([^()]*\))?[^()]*)?\)/, (m, n) => (V_TESTO.test(n) || V_SFONDO.test(n) || n === '--accent-ink' || n === '--sel-t' ? m : `color-mix(in oklab,${m} 56%,#12121c)`));
 
 export function temaChiaro(css, ritocchi) {
   /* indirizzi e testi fra virgolette: messi da parte, così i loro caratteri non confondono la lettura */

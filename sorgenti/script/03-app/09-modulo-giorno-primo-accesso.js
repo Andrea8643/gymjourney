@@ -63,15 +63,15 @@ function obStepHTML() {
   if (s === 4) h += '<h2>La tua settimana tipo</h2><div class="df-grid">'
     + obField('Passi quotidiani, palestra esclusa', obIn('steps', a.steps, ' type="number" step="500" min="0" inputmode="numeric"'), 'circa; vuoto se non lo sai o non hai un contapassi')
     + obField('Passi nel fine settimana (se diversi)', obIn('stepsWe', a.stepsWe, ' type="number" step="500" min="0" inputmode="numeric"'), 'vuoto se sono come negli altri giorni')
-    + obField('Quanto cambiano da un giorno all\'altro', obSel('stepsVar', LBL.stepsVar, a.stepsVar || ''), 'serve a mostrare l\'incertezza del consumo')
+    + obField('Quanto cambiano da un giorno all\'altro', obSel('stepsVar', LBL.stepsVar, a.stepsVar || ''), 'aiuta a stimare meglio quanto consumi')
     + obField('Allenamenti a settimana', obIn('train', a.train, ' type="number" step="1" min="0" max="14"'))
     + obField('Tipo di allenamento', obSel('trainType', LBL.trainType, a.trainType || ''))
     + obField('Durata tipica (minuti)', obIn('trainMin', a.trainMin, ' type="number" step="5" min="0" max="300"'))
     + obField('Lavoro', obSel('job', Object.assign({ '': 'Nessuno o non lo indico' }, (function () { var o = {}; Object.keys(GJM.JOB).forEach(function (k) { o[k] = GJM.JOB[k].nome; }); return o; })()), a.job))
     + obField('Ore di lavoro a settimana', obIn('jobH', a.jobH, ' type="number" step="1" min="0" max="80"'))
-    + '</div><p class="muted small">Solo per decidere se proporre un piano automatico (puoi lasciarle vuote):</p>'
+    + '</div><p class="muted small">Se una di queste ti riguarda, spuntala (puoi lasciarle vuote):</p>'
     + [['gravidanza', 'Gravidanza'], ['allattamento', 'Allattamento'], ['disturbi', 'Disturbi alimentari dichiarati'], ['condizioni', 'Condizioni o terapie che cambiano liquidi, appetito o metabolismo']].map(function (x) { return '<label class="ped-chk"><input type="checkbox" name="sc_' + x[0] + '"' + (a['sc_' + x[0]] ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('');
-  if (s === 5) { var pv = obPreview(); OB.pv = pv; h += '<h2>Ecco il tuo piano</h2>' + pedPrevHTML(pv) + '<p class="muted small">Il peso di oggi diventa la prima pesata. Lavoro, eventi, integratori, giorni di allenamento e attività abituali si aggiungono dal Profilo.</p>'; }
+  if (s === 5) { var pv = obPreview(); OB.pv = pv; h += '<h2>Ecco il tuo piano</h2>' + pedPrevHTML(pv) + '<p class="muted small">Il peso di oggi è la tua prima pesata. Lavoro, integratori e altro si aggiungono dal Profilo.</p>'; }
   h += '<p class="small" data-obmsg style="color:var(--bad);margin:0">' + esc(OB.msg || '') + '</p><div class="row">' + (s > 1 ? '<button type="button" class="btn ghost fit" data-ob="back">Indietro</button>' : '') + (s < 5 ? '<button type="button" class="btn fit" data-ob="next">' + (s === 2 ? 'Continua' : 'Avanti') + '</button>' : '<button type="button" class="btn fit" data-ob="go"' + (pedBlocked(OB.pv) ? ' disabled' : '') + '>Inizia</button>') + '</div>';
   return h;
 }
@@ -88,9 +88,9 @@ function obCheck() {
   if (s === 3) {
     if ((a.path === 'piano_mio' || a.path === 'so_calorie') && !(n2(a.kcal) >= 500)) return 'scrivi le calorie al giorno';
     if (a.path === 'piano_mio' && [a.p, a.c, a.f].some(function (x) { return n2(x) == null; })) return 'scrivi proteine, carboidrati e grassi';
-    if (a.path === 'so_mantenimento' && !(n2(a.tdee) >= 800)) return 'scrivi il consumo di riferimento';
+    if (a.path === 'so_mantenimento' && !(n2(a.tdee) >= 800)) return 'scrivi quanto consumi al giorno';
     if (a.pace === 'data' && !a.end) return 'con «Con una data» serve la data obiettivo';
-    if (a.pace === 'kcal' && a.phase !== 'mantenimento' && !(n2(a.dk) >= 1 && n2(a.dk) <= 3000)) return 'scrivi il deficit o il surplus in kcal al giorno (da 1 a 3.000)';
+    if (a.pace === 'kcal' && a.phase !== 'mantenimento' && !(n2(a.dk) >= 1 && n2(a.dk) <= 3000)) return 'scrivi quante calorie in meno o in più al giorno (da 1 a 3.000)';
   }
   return '';
 }

@@ -14,16 +14,19 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 ## Come si lavora
 
 1. Modifica i file in `sorgenti/`, mai `index.html`; poi `node strumenti/costruisci.mjs`.
-2. Prove del motore e delle schermate (comandi nel README). Per provare un solo caso: `node tests/schermate/prova.mjs pieno:diario`. `SECONDI=9` accorcia il giro.
-3. Prima di pubblicare: nuovo nome della cache in `sw.js` (`CACHE`) e nuova versione del motore (`M.V` in `sorgenti/script/02-motore/01-regole-e-costanti.js`).
+2. Prove (comandi nel README): motore, schermate, regole e account. Un solo caso: `node tests/schermate/prova.mjs pieno:diario`. Le schermate girano nei due temi e segnalano anche i testi che non si leggono.
+3. Prima di pubblicare: nuovo nome della cache in `sw.js` (`CACHE`). La versione del motore (`M.V` in `sorgenti/script/02-motore/01-regole-e-costanti.js`) cambia solo se cambiano i conti: nella storia della data compare come «aggiornamento del calcolo».
 4. Pubblicare significa unire una pull request in `main`: chiedi conferma, poi controlla che il sito risponda con la versione nuova.
 5. Le regole di Firestore le pubblica il proprietario dalla console: le funzioni nuove devono continuare a funzionare (o sparire in silenzio) se non le ha ancora pubblicate.
 
 ## Dati (Firestore, sotto `users/{uid}/`)
 
-- `settings/main` preferenze; `settings/piano` profilo, versioni del piano, eventi, integratori, lavoro.
+- `settings/main` preferenze (`vista`: semplice o completa); `settings/piano` profilo, versioni del piano, eventi, integratori, lavoro; `settings/misure` centimetri per giorno; `settings/spesa` lista della spesa; `settings/peso` chiave della casella del telefono.
 - `days/{AAAA-MM-GG}` un giorno: `weight`, `kcal`, `protein`, `carbs`, `fat`, `steps`, `sleepH`, `meals`, `note`, `st` (stato: una giornata conta solo se `st.kcal` è `completo` o `zero_confermato`).
 - `workouts/{id}`, `recipes/{id}`; `previsioni/{giorno}` fotografia di ciò che il motore diceva quel giorno, scritta una volta sola.
+- `problemi/{id}` errori della pagina. Tutto ciò che sta in `settings`, `days`, `workouts`, `recipes`, `previsioni` entra da solo in backup e ripristino.
+- Fuori da `users/`: amici, sfide, `friendCheers/{a}/from/{da}` incoraggiamenti, `pesoInbox/{chiave}/v/{peso}` peso dal telefono. Una raccolta nuova va aggiunta anche a `GJ_account.elimina`, altrimenti chi elimina l'account lascia dati: `tests/account/prova.mjs` lo controlla.
+- Le foto dei progressi stanno solo sul dispositivo (IndexedDB `gj-foto`), per scelta del proprietario: niente password, niente invio.
 - Chi aggiunge un campo a `days` deve controllare modulo del giorno, unione di Yazio, backup e ripristino.
 
 ## Motore
@@ -31,6 +34,12 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 - Funzioni pure, provate con Node (`module.exports = M`). Ingresso: `M.engine(dati, oggi)`.
 - Il consumo personale è un filtro di Kalman su peso, calorie e attività (`04-filtro-bilancio.js`); la data nasce da percorsi simulati (`05-ritmi-e-previsioni.js`).
 - I margini sono tarati: «8 volte su 10» deve restare vero. Se cambi incertezze, adattamento o revisioni, rimisura con utenti simulati prima di pubblicare.
+
+## Aspetto
+
+- `tema-chiaro.css` è generato: tutti i testi diventano scuri, tutti gli sfondi chiari. Un ritocco va in `sorgenti/tema-chiaro-ritocchi.css`.
+- Gli stili nuovi stanno in `sorgenti/stili/16-novita.css`. Una scheda da nascondere nella vista semplice prende l'attributo `data-avanzato`.
+- La pagina esegue solo i propri script, riconosciuti dall'impronta: niente `onclick="…"`, niente `<script>` creati dal codice, niente servizi esterni nuovi senza aggiungerli in `protezione()` (`strumenti/costruisci.mjs`).
 
 ## Trappole
 

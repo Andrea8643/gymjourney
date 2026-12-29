@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com 'sha256-BocrpA5UyvmUxsLCdi1jhsJrvgu+409pspbSBA4MTfs=' 'sha256-Fwp2ZDhbFMhNP6SEBZOcxqU6gajJlvq3bciR4IFPxxs=' 'sha256-5Dl33NR0aJA2R8TJ+TKBLwDo20avQecUylp9Dlf+WyY=' 'sha256-VrWSh9kqu6pheL0lodWGt6T7bBroHZyV/A7taIKo+Mw=' 'sha256-YAiduX+Vy+GQfT9dIAVLwayI3FeiXWJSgL2+nyunuRM=' 'sha256-khxPHcLt77lnAml5PeC4ZZ0LHfYUzi/EKuAjjPPaqwU=' 'sha256-aAc2qM1WY6XGxnGIJnQTltsN3Ng8x62bp4+eDrJP5Mw=' 'sha256-jS2ECTskHBpK/cfgItumNRLFn8ViPnzJiVnklpu8aNA=' 'sha256-3bUSmzOgXYyjTSv6gyW+O7wIM4JdCiZ8g8qx53JvpPU=' 'sha256-dt5eWT7c8ezazmj0g5Zz20A310Sk62avMrQm+d86vNw=' 'sha256-ElrpxDBrJdyaqf3Uebqv+OELGMVA5QRItrvZiXA8M44=' 'sha256-RIGZYrdaeXKxskyYDZ2vwHGL5MnDPTuXNYPc2i3XLkE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://gymjourney-2df4b.firebaseapp.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Il tuo percorso in un solo spazio: progressi, allenamenti, ricette e dati da Google Drive."><title>GymJourney — Il tuo percorso</title>
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com 'sha256-BocrpA5UyvmUxsLCdi1jhsJrvgu+409pspbSBA4MTfs=' 'sha256-OcSz/ohE634KtF50D8SnNz5JyzKg0f1Eqj3jMCKnztw=' 'sha256-5Dl33NR0aJA2R8TJ+TKBLwDo20avQecUylp9Dlf+WyY=' 'sha256-VrWSh9kqu6pheL0lodWGt6T7bBroHZyV/A7taIKo+Mw=' 'sha256-SfNBs0PaRIS49/lEaiBzpDEaYxBL4qtk2GRxXoV7zAE=' 'sha256-zG1RPyWmCCXfMcAT3Yqm8U+GifXk4XTyMdPtwZK1UWw=' 'sha256-5kjjpFKJv9ewpY2Bt8iwmLuggWgsA3clKmm+nSkt4WU=' 'sha256-jS2ECTskHBpK/cfgItumNRLFn8ViPnzJiVnklpu8aNA=' 'sha256-3bUSmzOgXYyjTSv6gyW+O7wIM4JdCiZ8g8qx53JvpPU=' 'sha256-dt5eWT7c8ezazmj0g5Zz20A310Sk62avMrQm+d86vNw=' 'sha256-ElrpxDBrJdyaqf3Uebqv+OELGMVA5QRItrvZiXA8M44=' 'sha256-RIGZYrdaeXKxskyYDZ2vwHGL5MnDPTuXNYPc2i3XLkE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://gymjourney-2df4b.firebaseapp.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Il tuo percorso in un solo spazio: progressi, allenamenti, ricette e dati da Google Drive."><title>GymJourney — Il tuo percorso</title>
 <link rel="manifest" href="manifest.webmanifest?v=mosaico-20261027-obiettivi-amici2">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,7 +44,7 @@ window.GJ_FIREBASE = {
   appId: '1:1081851663787:web:9a4f74541f338ffc58eeee'
 };
 </script>
-<script>window.GJ_FOGLIO_CHIARO='tema-chiaro.css?v=0d1cf656ef';</script><script>
+<script>window.GJ_FOGLIO_CHIARO='tema-chiaro.css?v=ba419f0968';</script><script>
 /* Aspetto dell'app, deciso prima che la pagina si disegni.
    Tema: scuro (come è nata), chiaro o come il telefono. Il foglio chiaro si scarica solo se serve e prende il posto degli stili
    scuri; se non arriva (prima volta senza rete) resta il tema scuro.
@@ -331,6 +331,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       f.addEventListener('submit', function (e) {
         e.preventDefault(); err.style.color = '#FF7A85'; err.textContent = ''; go.disabled = true;
         var em = f.email.value.trim(), pw = f.pw.value;
+        if (mode === 'up' && pw.length < 8) { err.textContent = 'Scegli una password di almeno 8 caratteri.'; go.disabled = false; f.pw.focus(); return; }
         var p = mode === 'in' ? auth.signInWithEmailAndPassword(em, pw) : auth.createUserWithEmailAndPassword(em, pw);
         p.then(function (cr) { o.remove(); res(cr.user); }).catch(function (e2) { err.textContent = authMsg(e2); go.disabled = false; });
       });
@@ -2871,17 +2872,17 @@ function solveMacros(o) {
     res.status = 'conflitto_vincoli';
     var lk = MK.filter(function (k) { return free.indexOf(k) < 0; });
     if (E < Emin) {
-      res.conflicts.push({ tipo: 'budget_insufficiente', need: Emin, msg: (lk.length ? 'i valori bloccati (' + lk.map(function (k) { return MNAME[k] + ' ' + nf(res.g[k], 1) + ' g'; }).join(', ') + ')' : '') + (lk.length && free.length ? ' più i minimi della politica' : free.length ? 'i minimi della politica' : '') + ' richiedono ' + nf(Emin) + ' kcal, il budget è ' + nf(E) + ' kcal' });
-      res.alternatives = [{ tipo: 'calorie', kcal: Math.ceil(Emin), msg: 'portare il budget ad almeno ' + nf(Math.ceil(Emin)) + ' kcal' }];
+      res.conflicts.push({ tipo: 'budget_insufficiente', need: Emin, msg: (lk.length ? lk.map(function (k) { return MNAME[k] + ' ' + nf(res.g[k], 1) + ' g'; }).join(', ') : '') + (free.length ? (lk.length ? ' più ' : '') + 'il minimo di ' + free.map(function (k) { return MNAME[k]; }).join(' e ') : '') + ' fanno ' + nf(Emin) + ' kcal, ma il piano è di ' + nf(E) });
+      res.alternatives = [{ tipo: 'calorie', kcal: Math.ceil(Emin), msg: 'salire ad almeno ' + nf(Math.ceil(Emin)) + ' kcal' }];
       lk.forEach(function (k) {
         var other = Emin - EG[k] * res.g[k], fit = (E - other) / EG[k];
         if (fit >= 0) res.alternatives.push({ tipo: 'riduci', k: k, g: Math.floor(fit * 10) / 10, msg: 'ridurre ' + MNAME[k] + ' a ' + nf(Math.floor(fit)) + ' g' });
-        var minFree = other - 0 + EG[k] * b[k].lo; if (minFree <= E) res.alternatives.push({ tipo: 'sblocca', k: k, msg: 'sbloccare ' + MNAME[k] });
+        var minFree = other - 0 + EG[k] * b[k].lo; if (minFree <= E) res.alternatives.push({ tipo: 'sblocca', k: k, msg: 'lasciare che l’app calcoli ' + MNAME[k] });
       });
     } else {
-      res.conflicts.push({ tipo: 'budget_eccessivo', max: Emax, msg: 'con i blocchi e i massimi della politica si arriva al massimo a ' + nf(Emax) + ' kcal, il budget è ' + nf(E) + ' kcal' });
-      res.alternatives = [{ tipo: 'calorie', kcal: Math.floor(Emax), msg: 'portare il budget a ' + nf(Math.floor(Emax)) + ' kcal' }];
-      lk.forEach(function (k) { res.alternatives.push({ tipo: 'sblocca', k: k, msg: 'sbloccare ' + MNAME[k] }); });
+      res.conflicts.push({ tipo: 'budget_eccessivo', max: Emax, msg: 'con questi macro si arriva al massimo a ' + nf(Emax) + ' kcal, ma il piano è di ' + nf(E) });
+      res.alternatives = [{ tipo: 'calorie', kcal: Math.floor(Emax), msg: 'scendere a ' + nf(Math.floor(Emax)) + ' kcal' }];
+      lk.forEach(function (k) { res.alternatives.push({ tipo: 'sblocca', k: k, msg: 'lasciare che l’app calcoli ' + MNAME[k] }); });
     }
     MK.forEach(function (k) { if (free.indexOf(k) >= 0) { res.g[k] = null; res.origin[k] = 'non calcolato'; } res.shown[k] = res.g[k]; });
     return res;
@@ -3455,7 +3456,7 @@ function resolveVersion(ctx, v, at, base, opts) {
     else if ((gw - W) * dir < -band) err('fase_direzione', phase === 'cut' ? 'in cut l\'obiettivo (' + nf(gw, 1) + ' kg) è sopra il peso attuale (' + nf(W, 1) + ' kg)' : 'in surplus l\'obiettivo (' + nf(gw, 1) + ' kg) è sotto il peso attuale (' + nf(W, 1) + ' kg)');
     else if ((gw - W) * dir < K.REACH) { out.reached = true; out.warnings.push({ code: 'obiettivo_raggiunto', msg: 'la tendenza del peso (' + nf(W, 1) + ' kg) ha raggiunto l\'obiettivo di ' + nf(gw, 1) + ' kg: nessun deficit o surplus automatico; valuta il mantenimento' }); }
   }
-  if (!dir && gw > 0 && W > 0 && Math.abs(W - gw) > band) out.warnings.push({ code: 'fuori_fascia', msg: 'in mantenimento la tendenza (' + nf(W, 1) + ' kg) è ' + nf(Math.abs(W - gw), 1) + ' kg ' + (W > gw ? 'sopra' : 'sotto') + ' il peso obiettivo, oltre la fascia di ±' + nf(band, 1) + ' kg: valuta un nuovo obiettivo' });
+  if (!dir && gw > 0 && W > 0 && Math.abs(W - gw) > band) out.warnings.push({ code: 'fuori_fascia', msg: 'Pesi ' + nf(W, 1) + ' kg, ' + nf(Math.abs(W - gw), 1) + ' kg ' + (W > gw ? 'sopra' : 'sotto') + ' il peso che vuoi mantenere: se vuoi arrivarci, scegli ' + (W > gw ? '«Dimagrimento»' : '«Aumento di peso»') + ' come obiettivo' });
   if (goal.endDate) {
     if (!dValid(goal.endDate)) err('data_non_valida', 'data obiettivo non valida');
     else if (goal.startDate && goal.endDate <= goal.startDate) err('data_non_valida', 'la data obiettivo è prima dell\'inizio');
@@ -7701,20 +7702,21 @@ function pedPrevHTML(pv) {
   var r = pv.res, E2 = pv.E, cur = state.E && state.E.plan && state.E.plan.active, z = r && r.T != null ? GJM.freeze(r) : null;
   if (!r) return '<p class="p2-warn">' + esc((E2.messages || []).join(' ') || 'Anteprima non disponibile.') + '</p>';
   var rows = [], dd = function (a, b, u) { return a != null && b != null && Math.round(a) !== Math.round(b) ? ' <small>(' + sgn(a - b, 0) + ' ' + u + ' rispetto a ora)</small>' : ''; };
-  rows.push(kvr('Stato', '', esc(lb('stato', r.status))));
-  rows.push(kvr('Calorie', esc(r.Torigin || ''), r.T != null ? kc(r.T) + dd(r.T, cur && cur.kcal, 'kcal') : 'non calcolabili'));
-  if (r.R != null) rows.push(kvr('Mantenimento', esc(E2.base && E2.base.label || ''), kc(r.R)));
-  if (r.T != null && r.R != null) { var d0 = r.deficit; rows.push(kvr(Math.abs(d0) < 1 ? 'Equilibrio' : d0 > 0 ? 'Deficit atteso' : 'Surplus atteso', 'bilancio della settimana tipo, digestione inclusa', kc(Math.abs(d0)))); }
-  if (r.pace) rows.push(kvr('Ritmo', esc(lb('pace', r.pace.mode)), fmt(r.pace.kgWeek, 1) + ' kg a settimana (' + fmt(r.pace.pct, 1) + '%)'));
-  if (z && (z.p != null || z.c != null || z.f != null)) rows.push(kvr('Macro', 'peso di riferimento ' + (r.weightRef && r.weightRef.v ? fmt(r.weightRef.v, 1) + ' kg (' + lb('wref', r.weightRef.mode).toLowerCase() + ')' : '—'), gr(z.p) + ' P · ' + gr(z.c) + ' C · ' + gr(z.f) + ' G' + (cur && cur.p != null ? '<small> ora ' + gr(cur.p) + ' · ' + gr(cur.c) + ' · ' + gr(cur.f) + '</small>' : '')));
-  var h = '<h3 class="ped-h">Effetto della modifica, ' + alD('dal', pv.v.from) + '</h3><div class="kvl">' + rows.join('') + '</div>';
-  if (r.errors.length) h += r.errors.map(function (e) { return '<p class="p2-warn"><b>Da risolvere:</b> ' + esc(e.msg) + (e.alternatives && e.alternatives.length ? '<br>Alternative: ' + e.alternatives.map(function (a) { return esc(a.msg); }).join('; ') : '') + '</p>'; }).join('');
+  var mano = pv.v && pv.v.kcal && pv.v.kcal.mode === 'manuale', arr = E2.forecast && E2.forecast.plan && E2.forecast.plan.central, gw = pv.v && pv.v.goal && pv.v.goal.goalWeight;
+  rows.push(kvr('Calorie al giorno', mano ? 'scelte da te' : 'calcolate dall’app', r.T != null ? kc(r.T) + dd(r.T, cur && cur.kcal, 'kcal') : 'non calcolabili'));
+  if (r.R != null) rows.push(kvr('Consumi in media', '', kc(r.R)));
+  /* i chili a settimana, non le calorie di differenza: togliere 1700 da 2307 non dà il numero giusto, perché mangiando meno si consuma anche un po' meno */
+  if (r.T != null && r.R != null) { var kgS = r.pace ? Math.abs(r.pace.kgWeek) : Math.abs(r.deficit) * 7 / KCAL_KG; rows.push(kvr('Il peso', '', Math.abs(r.deficit) < 50 ? 'resta stabile' : (r.deficit > 0 ? 'scende' : 'sale') + ' di circa ' + fmt(kgS, 1) + ' kg a settimana')); }
+  if (arr && gw > 0) rows.push(kvr('Arrivi a ' + fmt(gw, 1) + ' kg', 'se segui il piano', fmtDay(arr)));
+  if (z && (z.p != null || z.c != null || z.f != null)) rows.push(kvr('Macro', 'proteine, carboidrati, grassi', gr(z.p) + ' · ' + gr(z.c) + ' · ' + gr(z.f) + (cur && cur.p != null ? '<small> ora ' + gr(cur.p) + ' · ' + gr(cur.c) + ' · ' + gr(cur.f) + '</small>' : '')));
+  var h = (cur ? '<h3 class="ped-h">Che cosa cambia ' + alD('dal', pv.v.from) + '</h3>' : '') + '<div class="kvl">' + rows.join('') + '</div>';
+  if (r.errors.length) h += r.errors.map(function (e) { return '<p class="p2-warn"><b>Così non torna:</b> ' + esc(e.msg) + (e.alternatives && e.alternatives.length ? '<br>Puoi: ' + e.alternatives.map(function (a) { return esc(a.msg); }).join('; ') : '') + '</p>'; }).join('');
   if (r.warnings.length) h += r.warnings.map(function (w) { return '<p class="p2-note">' + esc(w.msg) + '</p>'; }).join('');
   var gsh = E2 && E2.forecast && E2.forecast.glycogen;
-  if (gsh) h += '<p class="p2-note">Nelle prime due settimane la bilancia può ' + (gsh.dir > 0 ? 'salire' : 'scendere') + ' di circa ' + fmt(gsh.lo, 1) + '–' + fmt(gsh.hi, 1) + ' kg per glicogeno e acqua (calorie ' + (gsh.dir > 0 ? '+' : '−') + fmt(Math.abs(gsh.dk), 0) + ' rispetto alle ultime settimane). Non è ' + (gsh.dir > 0 ? 'grasso preso' : 'grasso perso') + ' e il calcolo del mantenimento lo sa.</p>';
+  if (gsh) h += '<p class="p2-note">Nelle prime due settimane la bilancia può ' + (gsh.dir > 0 ? 'salire' : 'scendere') + ' di circa ' + fmt(gsh.lo, 1) + '–' + fmt(gsh.hi, 1) + ' kg in più del previsto: è acqua, non grasso. Il conto ne tiene già conto.</p>';
   if (r.scope && !r.scope.ok) h += '<p class="p2-note">Fuori dall\'ambito del piano automatico (' + esc(r.scope.why.join(', ')) + '): restano diario, registrazioni, grafici e un piano manuale o indicato da un professionista.</p>';
   var bl = pedBlocked(pv);
-  h += bl ? '<p class="p2-warn">Per salvare: ' + esc(bl) + '.</p>' : '<p class="muted small">Salvando, questi valori vengono fissati in una nuova versione con la data di entrata in vigore. Le versioni precedenti restano e puoi ripristinarle.</p>';
+  h += bl ? '<p class="p2-warn">Per salvare: ' + esc(bl) + '.</p>' : '<p class="muted small">' + (cur ? 'I piani di prima restano salvati: puoi sempre tornare indietro.' : 'Puoi cambiare tutto quando vuoi, dal Profilo.') + '</p>';
   return h;
 }
 var pedTimer = 0;
@@ -8022,15 +8024,15 @@ function obStepHTML() {
   if (s === 4) h += '<h2>La tua settimana tipo</h2><div class="df-grid">'
     + obField('Passi quotidiani, palestra esclusa', obIn('steps', a.steps, ' type="number" step="500" min="0" inputmode="numeric"'), 'circa; vuoto se non lo sai o non hai un contapassi')
     + obField('Passi nel fine settimana (se diversi)', obIn('stepsWe', a.stepsWe, ' type="number" step="500" min="0" inputmode="numeric"'), 'vuoto se sono come negli altri giorni')
-    + obField('Quanto cambiano da un giorno all\'altro', obSel('stepsVar', LBL.stepsVar, a.stepsVar || ''), 'serve a mostrare l\'incertezza del consumo')
+    + obField('Quanto cambiano da un giorno all\'altro', obSel('stepsVar', LBL.stepsVar, a.stepsVar || ''), 'aiuta a stimare meglio quanto consumi')
     + obField('Allenamenti a settimana', obIn('train', a.train, ' type="number" step="1" min="0" max="14"'))
     + obField('Tipo di allenamento', obSel('trainType', LBL.trainType, a.trainType || ''))
     + obField('Durata tipica (minuti)', obIn('trainMin', a.trainMin, ' type="number" step="5" min="0" max="300"'))
     + obField('Lavoro', obSel('job', Object.assign({ '': 'Nessuno o non lo indico' }, (function () { var o = {}; Object.keys(GJM.JOB).forEach(function (k) { o[k] = GJM.JOB[k].nome; }); return o; })()), a.job))
     + obField('Ore di lavoro a settimana', obIn('jobH', a.jobH, ' type="number" step="1" min="0" max="80"'))
-    + '</div><p class="muted small">Solo per decidere se proporre un piano automatico (puoi lasciarle vuote):</p>'
+    + '</div><p class="muted small">Se una di queste ti riguarda, spuntala (puoi lasciarle vuote):</p>'
     + [['gravidanza', 'Gravidanza'], ['allattamento', 'Allattamento'], ['disturbi', 'Disturbi alimentari dichiarati'], ['condizioni', 'Condizioni o terapie che cambiano liquidi, appetito o metabolismo']].map(function (x) { return '<label class="ped-chk"><input type="checkbox" name="sc_' + x[0] + '"' + (a['sc_' + x[0]] ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('');
-  if (s === 5) { var pv = obPreview(); OB.pv = pv; h += '<h2>Ecco il tuo piano</h2>' + pedPrevHTML(pv) + '<p class="muted small">Il peso di oggi diventa la prima pesata. Lavoro, eventi, integratori, giorni di allenamento e attività abituali si aggiungono dal Profilo.</p>'; }
+  if (s === 5) { var pv = obPreview(); OB.pv = pv; h += '<h2>Ecco il tuo piano</h2>' + pedPrevHTML(pv) + '<p class="muted small">Il peso di oggi è la tua prima pesata. Lavoro, integratori e altro si aggiungono dal Profilo.</p>'; }
   h += '<p class="small" data-obmsg style="color:var(--bad);margin:0">' + esc(OB.msg || '') + '</p><div class="row">' + (s > 1 ? '<button type="button" class="btn ghost fit" data-ob="back">Indietro</button>' : '') + (s < 5 ? '<button type="button" class="btn fit" data-ob="next">' + (s === 2 ? 'Continua' : 'Avanti') + '</button>' : '<button type="button" class="btn fit" data-ob="go"' + (pedBlocked(OB.pv) ? ' disabled' : '') + '>Inizia</button>') + '</div>';
   return h;
 }
@@ -8047,9 +8049,9 @@ function obCheck() {
   if (s === 3) {
     if ((a.path === 'piano_mio' || a.path === 'so_calorie') && !(n2(a.kcal) >= 500)) return 'scrivi le calorie al giorno';
     if (a.path === 'piano_mio' && [a.p, a.c, a.f].some(function (x) { return n2(x) == null; })) return 'scrivi proteine, carboidrati e grassi';
-    if (a.path === 'so_mantenimento' && !(n2(a.tdee) >= 800)) return 'scrivi il consumo di riferimento';
+    if (a.path === 'so_mantenimento' && !(n2(a.tdee) >= 800)) return 'scrivi quanto consumi al giorno';
     if (a.pace === 'data' && !a.end) return 'con «Con una data» serve la data obiettivo';
-    if (a.pace === 'kcal' && a.phase !== 'mantenimento' && !(n2(a.dk) >= 1 && n2(a.dk) <= 3000)) return 'scrivi il deficit o il surplus in kcal al giorno (da 1 a 3.000)';
+    if (a.pace === 'kcal' && a.phase !== 'mantenimento' && !(n2(a.dk) >= 1 && n2(a.dk) <= 3000)) return 'scrivi quante calorie in meno o in più al giorno (da 1 a 3.000)';
   }
   return '';
 }

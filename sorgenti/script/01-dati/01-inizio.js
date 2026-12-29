@@ -188,6 +188,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       f.addEventListener('submit', function (e) {
         e.preventDefault(); err.style.color = '#FF7A85'; err.textContent = ''; go.disabled = true;
         var em = f.email.value.trim(), pw = f.pw.value;
+        if (mode === 'up' && pw.length < 8) { err.textContent = 'Scegli una password di almeno 8 caratteri.'; go.disabled = false; f.pw.focus(); return; }
         var p = mode === 'in' ? auth.signInWithEmailAndPassword(em, pw) : auth.createUserWithEmailAndPassword(em, pw);
         p.then(function (cr) { o.remove(); res(cr.user); }).catch(function (e2) { err.textContent = authMsg(e2); go.disabled = false; });
       });
