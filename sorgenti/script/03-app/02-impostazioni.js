@@ -38,7 +38,7 @@ function tingi(el, da) {
   if (!el) return;
   if (!da || !da.closest || da === document.body) da = $$('main > section').filter(function (x) { return !x.hidden; })[0]; if (!da) return;
   var s = getComputedStyle(da); el.classList.add('tinta');
-  ['--tinta', '--su-tinta', '--btn'].forEach(function (k) { var v = s.getPropertyValue(k).trim(); if (v) el.style.setProperty(k, v); });
+  ['--tinta', '--su-tinta', '--btn', '--g-a', '--g-b', '--g-c', '--g-2', '--g-3', '--g-4'].forEach(function (k) { var v = s.getPropertyValue(k).trim(); if (v) el.style.setProperty(k, v); });
 }
 function chartW(svg) {
   var w = svg.clientWidth || (svg.parentNode && svg.parentNode.clientWidth) || 0;

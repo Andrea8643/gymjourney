@@ -257,7 +257,7 @@ function renderSplitBox(id) {
 var splitRows = [];
 function splitEditBox() {
   var box = document.getElementById('split-edit'); if (box) return box;
-  box = document.createElement('div'); box.id = 'split-edit'; box.className = 'df-bg'; box.hidden = true; document.body.appendChild(box);
+  box = document.createElement('div'); box.id = 'split-edit'; box.className = 'df-bg'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'L’ordine della tua split'); document.body.appendChild(box);
   box.addEventListener('change', function (e) { var s = e.target.closest('select[data-i]'); if (s) { splitRows[+s.dataset.i] = s.value; drawSplitEdit(); } });
   box.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (e.target === box || (b && b.hasAttribute('data-x'))) { box.hidden = true; return; } if (!b) return;
