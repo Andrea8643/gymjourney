@@ -19,7 +19,19 @@ jobs:
         with:
           node-version: 22
       - run: node strumenti/costruisci.mjs --controlla
-      - run: node --test tests/reliability.test.cjs tests/yazio-sync.test.cjs tests/firestore-reset.test.cjs
+      - run: node --test tests/reliability.test.cjs
+      # regole di Firestore provate sull'emulatore ufficiale (gratuito, gira qui dentro)
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm install --no-save --no-audit --no-fund firebase@10.12.2 @firebase/rules-unit-testing@3
+      - name: Regole e sincronizzazione
+        run: |
+          curl -sSfo emulatore.jar https://storage.googleapis.com/firebase-preview-drop/emulator/cloud-firestore-emulator-v1.19.8.jar
+          java -jar emulatore.jar --host 127.0.0.1 --port 8787 > emulatore.log 2>&1 &
+          for i in $(seq 40); do curl -s http://127.0.0.1:8787 > /dev/null && break; sleep 1; done
+          FIRESTORE_EMULATOR_HOST=127.0.0.1:8787 node --test --test-concurrency=1 tests/firestore-regole.test.cjs tests/yazio-sync.test.cjs tests/firestore-reset.test.cjs
   schermate:
     name: Tutte le schermate
     runs-on: ubuntu-latest

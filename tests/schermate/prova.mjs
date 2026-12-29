@@ -36,6 +36,8 @@ function archivio(docs) {
     collection: (k) => ({ get: async () => sc(k), onSnapshot: (cb) => { (cl[k] = cl[k] || []).push(cb); setTimeout(() => cb(sc(k)), 0); return () => {}; } })
   };
   window.__archivio = S;
+  /* casella del peso dal telefono, che nella pagina vera vive con l'account */
+  let chiave = null; window.GJ_peso = { stato: () => ({ chiave, ultimo: chiave && S.has('settings/main') ? { d: '2026-12-01', w: 75.7 } : null }), url: () => 'https://esempio/', attiva: async () => { chiave = 'x'; }, disattiva: async () => { chiave = null; }, controlla: async () => ({ n: 0, ultimo: null }) };
   window.claude = { use: async (n) => n === 'db' ? db : n === 'downloads' ? { save: async () => ({ status: 'saved' }) } : null };
 }
 

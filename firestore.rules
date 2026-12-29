@@ -60,13 +60,15 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/friendships/$(ba)).data.to == a
           && get(/databases/$(database)/documents/friendships/$(ba)).data.status == 'accepted'));
     }
+    // Someone closing the account: the public profile is deleted first, then everything they shared can go too.
+    function leaving() { return signed() && !exists(/databases/$(database)/documents/socialProfiles/$(request.auth.uid)); }
     // Original private archive: no social access is granted here.
     match /users/{userId}/{document=**} {
       allow read, write: if owner(userId);
     }
     match /socialProfiles/{uid} {
-      allow get: if owner(uid);
-      allow list, delete: if false;
+      allow get, delete: if owner(uid);
+      allow list: if false;
       allow create, update: if owner(uid)
         && request.resource.data.keys().hasAll(['code','nickname','updatedAt'])
         && request.resource.data.keys().hasOnly(['code','nickname','updatedAt'])
@@ -116,7 +118,8 @@ service cloud.firestore {
     }
     match /friendShares/{uid} {
       allow get: if owner(uid) || (signed() && accepted(request.auth.uid, uid));
-      allow list, delete: if false;
+      allow list: if false;
+      allow delete: if owner(uid);
       allow create, update: if owner(uid)
         && request.resource.data.keys().hasAll(['enabled','prefs','revision','nickname','updatedAt'])
         && request.resource.data.keys().hasOnly(['enabled','prefs','revision','nickname','updatedAt'])
@@ -166,7 +169,7 @@ service cloud.firestore {
         allow get: if owner(uid) || (signed() && accepted(request.auth.uid,uid)
           && (!exists(/databases/$(database)/documents/friendShares/$(uid)/days/$(date))
             || (resource.data.revision == share().revision && visible(resource.data, share()))));
-        allow list: if false;
+        allow list: if owner(uid);
         allow create, update: if owner(uid) && validDay(request.resource.data,date);
         allow delete: if owner(uid);
       }
@@ -174,7 +177,8 @@ service cloud.firestore {
     // Optional profile photo: only the owner writes; accepted, unblocked friends read.
     match /friendAvatars/{uid} {
       allow get: if owner(uid) || (signed() && accepted(request.auth.uid, uid));
-      allow list, delete: if false;
+      allow list: if false;
+      allow delete: if owner(uid);
       allow create, update: if owner(uid)
         && request.resource.data.keys().hasAll(['enabled','image','updatedAt'])
         && request.resource.data.keys().hasOnly(['enabled','image','updatedAt'])
@@ -184,6 +188,36 @@ service cloud.firestore {
           || (request.resource.data.enabled && (request.resource.data.image == ''
             || request.resource.data.image.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))))
         && request.resource.data.updatedAt == request.time;
+    }
+
+    // Encouragements between accepted friends: one fixed phrase at a time, never free text.
+    match /friendCheers/{to}/from/{sender} {
+      allow get: if owner(to) || owner(sender);
+      allow list: if owner(to);
+      allow delete: if owner(to) || owner(sender);
+      allow create: if cheerOK();
+      allow update: if cheerOK() && resource.data.at <= request.time - duration.value(10, 'm');
+      function cheerOK() {
+        return owner(sender) && accepted(sender, to) && request.resource.data.keys().hasOnly(['k','at'])
+          && request.resource.data.k in ['bravo','forza','costanza','record','riposo','insieme'] && request.resource.data.at == request.time;
+      }
+    }
+
+    // Weight sent by the phone while the app is closed: one box per account, opened only by its long secret key.
+    match /pesoInbox/{key} {
+      allow get, delete: if signed() && resource.data.uid == request.auth.uid;
+      allow list, update: if false;
+      allow create: if signed() && key.matches('^[a-z0-9]{40}$')
+        && request.resource.data.keys().hasOnly(['uid','at']) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at == request.time;
+      match /v/{value} {
+        // The document is empty: the weight is its name. Whoever holds the key can only add.
+        allow create: if value.size() <= 40 && request.resource.data.size() == 0
+          && exists(/databases/$(database)/documents/pesoInbox/$(key));
+        allow get, list, delete: if signed()
+          && get(/databases/$(database)/documents/pesoInbox/$(key)).data.uid == request.auth.uid;
+        allow update: if false;
+      }
     }
 
     // Spark-only challenges. Competition has no writable point totals.
@@ -218,7 +252,8 @@ service cloud.firestore {
     }
     match /sparkGameMembers/{u} {
       allow get: if owner(u) || (signed() && accepted(request.auth.uid,u));
-      allow list, delete: if false;
+      allow list: if false;
+      allow delete: if owner(u);
       allow create, update: if owner(u)
         && request.resource.data.keys().hasAll(['enabled','timezone','frame','title','updatedAt'])
         && request.resource.data.keys().hasOnly(['enabled','timezone','frame','title','updatedAt'])
@@ -238,19 +273,19 @@ service cloud.firestore {
         && request.resource.data.badges.hasOnly(['first','rhythm','week','fortnight','month','comeback','team'])
         && request.resource.data.teams is map && request.resource.data.teams.size() <= 10000
         && request.resource.data.version == 'diario-spark-1' && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
+      allow delete: if owner(u) && leaving();
       match /calendar/{year} {
         allow read: if owner(u);
         allow create, update: if owner(u) && year.matches('^[0-9]{4}$')
           && request.resource.data.keys().hasOnly(['days','version'])
           && request.resource.data.days is map && request.resource.data.days.size() <= 366
           && request.resource.data.version == 'diario-spark-1';
-        allow delete: if false;
+        allow delete: if owner(u) && leaving();
       }
       match /inbox/{id} {
         allow read: if owner(u);
         allow create, update: if signed() && pointerOK();
-        allow delete: if false;
+        allow delete: if owner(u) && leaving();
         function pointerOK() {
           let p = request.resource.data;
           let g = getAfter(/databases/$(database)/documents/sparkGameRounds/$(id)).data;
@@ -267,7 +302,8 @@ service cloud.firestore {
     }
     match /sparkGameLocks/{u} {
       allow get: if owner(u) || (signed() && accepted(request.auth.uid,u));
-      allow list, delete: if false;
+      allow list: if false;
+      allow delete: if owner(u) && leaving() && resource.data.until <= request.time;
       allow create: if signed() && lockOK();
       allow update: if signed() && lockOK()
         && (resource.data.gameId == request.resource.data.gameId || resource.data.until <= request.time);
@@ -279,8 +315,10 @@ service cloud.firestore {
       }
     }
     match /sparkGameRounds/{id} {
-      allow get: if signed() && ((!exists(/databases/$(database)/documents/sparkGameRounds/$(id))) || sparkAccess(resource.data));
-      allow list, delete: if false;
+      allow get: if signed() && ((!exists(/databases/$(database)/documents/sparkGameRounds/$(id))) || sparkAccess(resource.data)
+        || (request.auth.uid in resource.data.participants && leaving()));
+      allow list: if false;
+      allow delete: if leaving() && request.auth.uid in resource.data.participants && !(resource.data.status in ['pending','active']);
       allow create: if signed() && createOK(request.resource.data);
       function createOK(g) {
         return g.keys().hasOnly(['id','from','to','participants','names','status','timezone','rulesVersion','createdAt','expiresMs','updatedAt'])
@@ -315,9 +353,9 @@ service cloud.firestore {
       }
       match /days/{key} {
         function game() { return get(/databases/$(database)/documents/sparkGameRounds/$(id)).data; }
-        allow get, list: if sparkAccess(game());
+        allow get, list: if sparkAccess(game()) || (leaving() && request.auth.uid in game().participants);
         allow create, update: if signed() && dayOK(request.resource.data);
-        allow delete: if false;
+        allow delete: if leaving() && request.auth.uid in game().participants;
         function kcalOK(d) {
           return d is map && 'st' in d && 'kcal' in d && d.st is map && 'kcal' in d.st
             && (d.kcal is number || (d.kcal is string && d.kcal.matches('^[0-9]+([.][0-9]+)?$')))
@@ -389,7 +427,8 @@ service cloud.firestore {
     }
     match /privatePhotoVaults/{uid} {
       allow get: if owner(uid);
-      allow list, delete: if false;
+      allow list: if false;
+      allow delete: if owner(uid) && leaving();
       allow create: if owner(uid) && pvValid(request.resource.data)
         && request.resource.data.usedBytes == 0 && request.resource.data.photoCount == 0
         && request.resource.data.lastPhoto == '' && request.resource.data.lastAction == 'setup';
@@ -406,14 +445,14 @@ service cloud.firestore {
         allow read: if owner(uid);
         allow create, update: if owner(uid) && pvLinked(uid,id)
           && pvEntry(request.resource.data,getAfter(paPath(uid,id)).data);
-        allow delete: if owner(uid) && pvLinked(uid,id) && getAfter(pvPath(uid)).data.lastAction == 'delete';
+        allow delete: if owner(uid) && (leaving() || (pvLinked(uid,id) && getAfter(pvPath(uid)).data.lastAction == 'delete'));
       }
       match /assets/{id} {
         allow get: if owner(uid);
         allow list: if false;
         allow create, update: if owner(uid) && pvLinked(uid,id)
           && pvEntry(getAfter(pePath(uid,id)).data,request.resource.data);
-        allow delete: if owner(uid) && pvLinked(uid,id) && getAfter(pvPath(uid)).data.lastAction == 'delete';
+        allow delete: if owner(uid) && (leaving() || (pvLinked(uid,id) && getAfter(pvPath(uid)).data.lastAction == 'delete'));
       }
     }
     match /privatePhotoCapacity/main {

@@ -83,3 +83,8 @@ html.semplice body:not(#zz):not(#zy) #tab-diario .dviews:not(#zz):not(#zy){grid-
 .sr-solo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #foto-body .imp-pick{position:relative;overflow:hidden}
 #foto-body .imp-pick input:not(#zz){position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+
+/* peso e promemoria */
+.peso-passi{margin:0;padding-left:22px;display:grid;gap:14px;font-size:.92rem;line-height:1.5}
+.peso-passi .btn{margin-top:8px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}

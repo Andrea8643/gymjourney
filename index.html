@@ -47,7 +47,7 @@ window.GJ_FIREBASE = {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
-<script>window.GJ_FOGLIO_CHIARO='tema-chiaro.css?v=3077f1e63c';</script><script>
+<script>window.GJ_FOGLIO_CHIARO='tema-chiaro.css?v=ff0a0172ba';</script><script>
 /* Aspetto dell'app, deciso prima che la pagina si disegni.
    Tema: scuro (come è nata), chiaro o come il telefono. Il foglio chiaro si scarica solo se serve e prende il posto degli stili
    scuri; se non arriva (prima volta senza rete) resta il tema scuro.
@@ -1981,6 +1981,51 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       if (changed) { var ch = await pull(); ch.forEach(emit); }
     } finally { yazioBusy = false; if (yazioPending.size) scheduleYazioDrain(15000); }
   }
+  /* Peso in arrivo dal telefono: una casella con chiave segreta (pesoInbox/{chiave}), riempita da Comandi Rapidi dell'iPhone anche ad
+     app chiusa. Il comando crea un documento vuoto con il peso nel nome; qui lo leggo, lo metto nel giorno in cui è arrivato, se quel
+     giorno non ha già un peso, e lo tolgo dalla casella. */
+  var pesoBusy = false, pesoT = 0, PESO_API = 'https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents/pesoInbox/';
+  function pesoChiave() { var c = store.get('settings/peso'); return c && /^[a-z0-9]{40}$/.test(c.chiave || '') ? c.chiave : null; }
+  function pesoLeggi(nome) {
+    var m = /^\s*(\d{2,3})(?:[.,](\d+))?\s*(kg|lb|lbs|libbre)?\s*$/i.exec(nome); if (!m) return null;
+    var w = parseFloat(m[1] + '.' + (m[2] || '0')) * (/^l/i.test(m[3] || '') ? 0.45359237 : 1); w = Math.round(w * 10) / 10;
+    return w >= 25 && w <= 400 ? w : null;
+  }
+  async function pesoControlla() {
+    var k = pesoChiave(), out = { n: 0, ultimo: null };
+    if (!k || !uid || pesoBusy || !lastPull || (window.GJ_backup && GJ_backup.restoring())) return out;
+    pesoBusy = true;
+    try {
+      var r = await fetch(PESO_API + k + '/v?pageSize=100', { headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, cache: 'no-store' });
+      if (!r.ok) { var er = new Error('casella del peso: ' + r.status); er.code = r.status === 403 ? 'permission-denied' : 'unavailable'; throw er; }
+      var L = ((await r.json()).documents || []).sort(function (a, b) { return a.createTime < b.createTime ? -1 : 1; });
+      for (var i = 0; i < L.length; i++) {
+        var nome = L[i].name.slice(L[i].name.lastIndexOf('/') + 1), w = pesoLeggi(nome), t = new Date(L[i].createTime), d = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2), cur = store.get('days/' + d);
+        if (w != null) {
+          if (!cur || !(cur.weight > 0)) { await edit('days/' + d, 'merge', cur ? { weight: w } : { date: d, _k: d, source: 'app', st: {}, weight: w }); out.n++; }
+          out.ultimo = { d: d, w: w };
+        }
+        await fs.doc('pesoInbox/' + k + '/v/' + nome).delete();
+      }
+      if (out.ultimo) edit('settings/peso', 'merge', { ultimo: out.ultimo });
+    } finally { pesoBusy = false; }
+    return out;
+  }
+  window.GJ_peso = {
+    stato: function () { var c = store.get('settings/peso') || {}; return { chiave: pesoChiave(), ultimo: c.ultimo || null }; },
+    url: function () { return PESO_API + pesoChiave() + '/v?documentId='; },
+    controlla: pesoControlla,
+    attiva: async function () {
+      var a = new Uint8Array(40); crypto.getRandomValues(a); var k = Array.prototype.map.call(a, function (x) { return 'abcdefghijkmnpqrstuvwxyz23456789'[x & 31]; }).join('');
+      await withTimeout(fs.doc('pesoInbox/' + k).set({ uid: uid, at: stamp() }), WAIT);
+      await edit('settings/peso', 'replace', { chiave: k, creata: new Date().toISOString() });
+    },
+    disattiva: async function () {
+      var k = pesoChiave(); if (!k) return;
+      await pesoControlla().catch(function () {});
+      await withTimeout(fs.doc('pesoInbox/' + k).delete(), WAIT); await edit('settings/peso', 'delete', {});
+    }
+  };
   async function pull() {
     /* 5 minuti di margine: un salvataggio arrivato al server quasi insieme all'ultima lettura non va perso.
        since = 0 vuol dire lettura completa: allora tolgo anche i documenti che sul server non esistono più. */
@@ -1998,6 +2043,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
     });
     if (full) conf.forEach(function (v, p) { if (!seen[p]) { conf.delete(p); orphan(p, v); if (refresh(p)) changed.push(p); } });
     since = max; lastPull = Date.now(); saveCache(); reconcileYazioInbox(); mandaProblemi();
+    clearTimeout(pesoT); if (pesoChiave()) pesoT = setTimeout(function () { pesoControlla().catch(function (e) { console.warn('Peso dal telefono:', errCode(e)); }); }, 1200);
     return changed;
   }
   /* documento presente solo nella copia di una versione precedente e mai arrivato al server */
@@ -2743,6 +2789,13 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
     <section id="tab-dati" class="view" hidden>
       <div class="segbar" role="tablist" aria-label="Profilo"><button type="button" role="tab" data-sub="dati">Il tuo profilo</button><button type="button" role="tab" data-sub="regole">Come funziona</button></div>
       <div class="area-lead" style="--area:#8ee0cf;--area2:#6bb6ca"><span class="area-kicker">PROFILO</span><strong>Il centro di controllo.</strong><p>Fonti, obiettivi e copie dei dati: ogni impostazione ha il suo posto.</p><span class="area-mark" aria-hidden="true">◉</span></div>
+      <div class="panel stack" id="peso-panel">
+        <h3 class="sd-tit" style="margin-top:0!important">Promemoria per pesarti</h3>
+        <p class="sd-nota">Una notifica ogni giorno all’ora che scegli, dal calendario del telefono. Per toglierla cancella l’evento «Pesati».</p>
+        <div class="row" style="align-items:end"><label class="f" style="flex:0 1 130px"><span>Ora</span><select id="pro-ora"></select></label><a class="btn fit small" id="pro-link" href="promemoria/pesati-0700.ics" target="_blank" rel="noopener">Aggiungi al calendario</a></div>
+        <h3 class="sd-tit">Il peso arriva da solo</h3>
+        <div id="peso-body"></div>
+      </div>
       <div class="panel stack" id="aspetto-panel">
         <h3 class="sd-tit" style="margin-top:0!important">Tema</h3>
         <div class="asp-scelta" role="group" aria-label="Tema"><button type="button" data-tema="scuro" aria-pressed="true">Scuro</button><button type="button" data-tema="chiaro" aria-pressed="false">Chiaro</button><button type="button" data-tema="auto" aria-pressed="false">Come il telefono</button></div>
@@ -10602,7 +10655,7 @@ function renderAll() {
   if (pending) return; pending = true;
   requestAnimationFrame(function () {
     pending = false; state.framing = true;
-    safeR(computeModel); safeR(renderAspetto); safeR(renderHeader); safeR(function () { var np = $('#nav-phase'); if (np) np.textContent = phaseDayText() ? cap(phaseWord()) + ' · ' + phaseDayText() : 'Percorso di ' + phaseWord() + (S().goalWeight > 0 ? ' · ' + fmt(S().goalWeight, 1) + '\u00a0kg' : ''); });
+    safeR(computeModel); safeR(renderAspetto); if (onScreen('tab-dati')) safeR(renderPeso); safeR(renderHeader); safeR(function () { var np = $('#nav-phase'); if (np) np.textContent = phaseDayText() ? cap(phaseWord()) + ' · ' + phaseDayText() : 'Percorso di ' + phaseWord() + (S().goalWeight > 0 ? ' · ' + fmt(S().goalWeight, 1) + '\u00a0kg' : ''); });
     [renderDash, function () { if (onScreen('d-stats')) renderDiary(); }, function () { if (onScreen('w-list')) renderWorkouts(); }, function () { if (onScreen('wk-muscles-list')) renderWeekMuscles(); },
       function () { if (onScreen('tab-corpo')) renderBody(); }, function () { if (onScreen('r-grid')) renderRecipes(); }, function () { if (onScreen('tab-dati')) renderSettings(); else { var pd = $('#tab-dati'); if (pd && !pd.dataset.pf) buildProfile(); } }].forEach(safeR);
     if (typeof renderMonthBanner === 'function') safeR(renderMonthBanner);
@@ -13480,7 +13533,7 @@ function buildProfile(){
   menu.appendChild(advanced);var dc=$('#dati-count');if(dc)advanced.lastElementChild.appendChild(dc);var unsaved=$('#unsaved-panel');if(unsaved)menu.insertBefore(unsaved,menu.firstChild);
   var tools=document.createElement('div');tools.className='profile-menu-group';tools.innerHTML='<h3>Dati e account</h3><div class="pf-list"></div>';menu.appendChild(tools);
   function tool(panel,id,title,copy,ic,color,archive){if(!panel)return;var d=document.createElement('details');d.id='profile-tool-'+id;d.className='profile-tool profile-menu-row';d.dataset.profileTool=id;d.dataset.ibt=title;d.dataset.desc=copy+'.';d.innerHTML='<summary>'+pfIcon(ic,color)+'<span class="pf-summary-copy"><span class="pf-t">'+title+'</span><small class="pf-sub">'+copy+'</small></span><span class="pf-chev" aria-hidden="true">›</span></summary><div class="profile-tool-body"></div>';panel.classList.add('pf-panel');d.lastElementChild.appendChild(panel);(archive?advanced.lastElementChild:tools.lastElementChild).appendChild(d);d.addEventListener('toggle',function(){if(d.open&&(!ProfileUX.active||ProfileUX.active.node!==d))profileOpen('tool:'+id);});}
-  tool($('#aspetto-panel'),'aspetto','Aspetto','Tema chiaro o scuro, vista semplice','look','#BF8AFF');tool(hevy,'import','Importa gli allenamenti','Carica o aggiorna i dati da Hevy','up','#BF8AFF');tool(backup,'backup','Backup ed esportazioni','Conserva o ripristina il tuo percorso','shield','#75CBE6');tool(acct,'account','Account','Accesso e indirizzo email','user','#98A9AF');tool(legacy,'legacy','Importa dal vecchio sito','Recupera i dati della versione precedente','up','#98A9AF',true);
+  tool($('#peso-panel'),'peso','Peso e promemoria','Un avviso per pesarti e il peso che arriva da solo','bell','#0A84FF');tool($('#aspetto-panel'),'aspetto','Aspetto','Tema chiaro o scuro, vista semplice','look','#BF8AFF');tool(hevy,'import','Importa gli allenamenti','Carica o aggiorna i dati da Hevy','up','#BF8AFF');tool(backup,'backup','Backup ed esportazioni','Conserva o ripristina il tuo percorso','shield','#75CBE6');tool(acct,'account','Account','Accesso e indirizzo email','user','#98A9AF');tool(legacy,'legacy','Importa dal vecchio sito','Recupera i dati della versione precedente','up','#98A9AF',true);
   var dialog=document.createElement('dialog');dialog.id='profile-dialog';dialog.className='profile-modal';dialog.setAttribute('aria-labelledby','profile-dialog-title');dialog.setAttribute('aria-describedby','profile-dialog-description');dialog.innerHTML='<div class="profile-modal-inner"><header class="profile-modal-head"><div><span class="profile-eyebrow">LE TUE IMPOSTAZIONI</span><h2 id="profile-dialog-title" tabindex="-1"></h2><p id="profile-dialog-description"></p></div><button type="button" class="profile-modal-close" data-profile-close aria-label="Chiudi la modifica">×</button></header><div class="profile-modal-body"></div><footer class="profile-modal-foot"><div id="profile-save-status" role="status" aria-live="polite" aria-atomic="true"></div><div class="profile-modal-actions"><button type="button" class="btn ghost fit" data-profile-discard>Annulla</button><button type="button" class="btn ghost fit" data-profile-prev hidden>Indietro</button><button type="button" class="btn fit" data-profile-commit>Salva</button></div></footer></div>';
   box.appendChild(dialog);dialog.addEventListener('cancel',function(e){e.preventDefault();profileClose();});dialog.addEventListener('click',function(e){if(e.target===dialog){var r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)profileClose();}});
   dialog.addEventListener('keydown',function(e){if(e.key!=='Tab')return;var list=Array.prototype.filter.call(dialog.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]'),function(x){return !x.disabled&&x.getClientRects().length;});if(!list.length)return;var first=list[0],last=list[list.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('#profile-dialog-title'))){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
@@ -13795,6 +13848,7 @@ var PF_IC = {
   user: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/>',
   up: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
   shield: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/>',
+  bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/>',
   look: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>'
 };
@@ -14244,6 +14298,49 @@ document.addEventListener('click', function (e) {
     state.settings = main; saveDoc('settings/main', main);
   }
   renderAspetto(); renderAll();
+});
+/* ===================== peso che arriva da solo e promemoria =====================
+   Promemoria: un evento del calendario che si ripete ogni giorno (file già pronti in promemoria/), così avvisa il telefono e non serve
+   nessun servizio. Peso: Comandi Rapidi dell'iPhone legge l'app Salute e lo mette nella casella segreta (window.GJ_peso). */
+var ORE_PESATA = (function () { var o = []; for (var m = 5 * 60; m <= 12 * 60; m += 15) o.push(pad(Math.floor(m / 60)) + ':' + pad(m % 60)); return o; })();
+function renderPeso() {
+  var s = $('#pro-ora'), box = $('#peso-body'); if (!box) return;
+  if (!s.options.length) { s.innerHTML = ORE_PESATA.map(function (o) { return '<option' + (o === '07:00' ? ' selected' : '') + '>' + o + '</option>'; }).join(''); proLink(); }
+  if (!window.GJ_peso) { box.innerHTML = '<p class="sd-nota">Entra con il tuo account per collegare il telefono.</p>'; return; }
+  var st = GJ_peso.stato(), iphone = /iPhone|iPad|Macintosh/.test(navigator.userAgent), h = '';
+  if (!st.chiave) {
+    h = '<p class="sd-nota">Se la tua bilancia manda il peso all’app Salute, l’iPhone può passarlo qui da solo ogni mattina, anche con GymJourney chiuso. Si prepara una volta, in pochi minuti.</p>'
+      + (iphone ? '' : '<p class="sd-nota">Per ora funziona solo con l’iPhone.</p>') + '<div class="row"><button type="button" class="btn fit small" data-peso="attiva">Prepara il collegamento</button><span class="sd-nota" id="peso-msg" role="status"></span></div>';
+  } else {
+    var passo = function (t) { return '<li>' + t + '</li>'; };
+    h = '<p class="sd-nota">' + (st.ultimo ? 'Ultimo peso arrivato: <b>' + fmt(st.ultimo.w, 1) + ' kg</b>, ' + fmtDay(st.ultimo.d) + '.' : 'Collegamento pronto: ora prepara il comando sull’iPhone.') + '</p>'
+      + '<details class="more"' + (st.ultimo ? '' : ' open') + '><summary>Come si prepara il comando</summary><div class="in"><ol class="peso-passi">'
+      + passo('Copia questo indirizzo. È segreto: serve solo al tuo comando.<br><button type="button" class="btn ghost fit small" data-peso="copia">Copia l’indirizzo</button>')
+      + passo('Apri <b>Comandi Rapidi</b> e tocca <b>+</b>. Cerca «campioni» e aggiungi l’azione di Salute che <b>trova i campioni</b>.')
+      + passo('Impostala così: tipo <b>Peso</b>; aggiungi il filtro <b>data di inizio: è oggi</b>; ordina per <b>data di inizio</b>, dal più recente; limita a <b>1</b>.')
+      + passo('Cerca «URL» e aggiungi <b>Ottieni contenuti di URL</b>. Incolla l’indirizzo e, subito dopo l’ultimo carattere, inserisci la variabile <b>Campioni di salute</b>: toccala e scegli <b>Valore</b>.')
+      + passo('Nella stessa azione apri le opzioni e metti il metodo <b>POST</b>.')
+      + passo('Vai in <b>Automazione</b>, tocca <b>+</b>, scegli <b>Ora del giorno</b> (un’ora in cui ti sei già pesato), ogni giorno, <b>esegui subito</b>, e scegli il comando.')
+      + passo('Prova: pesati, avvia il comando e poi tocca «Controlla adesso».') + '</ol></div></details>'
+      + '<div class="row"><button type="button" class="btn fit small" data-peso="controlla">Controlla adesso</button><button type="button" class="btn ghost fit small" data-peso="disattiva">Scollega</button></div><p class="sd-nota" id="peso-msg" role="status"></p>'
+      + '<p class="sd-nota">Se quel giorno hai già scritto tu un peso, resta il tuo.</p>';
+  }
+  if (box._html !== h) { box.innerHTML = h; box._html = h; }
+}
+function proLink() { $('#pro-link').href = 'promemoria/pesati-' + $('#pro-ora').value.replace(':', '') + '.ics'; }
+document.addEventListener('change', function (e) { if (e.target.id === 'pro-ora') proLink(); });
+document.addEventListener('click', async function (e) {
+  var b = e.target.closest && e.target.closest('[data-peso]'); if (!b || !window.GJ_peso) return;
+  var a = b.dataset.peso, dire = function (t) { var m = $('#peso-msg'); if (m) m.textContent = t; };
+  try {
+    if (a === 'attiva') { b.disabled = true; dire('Preparo…'); await GJ_peso.attiva(); renderPeso(); return; }
+    if (a === 'copia') { await navigator.clipboard.writeText(GJ_peso.url()); b.textContent = 'Copiato'; return; }
+    if (a === 'controlla') { dire('Controllo…'); var r = await GJ_peso.controlla(); renderPeso(); dire(r.n ? 'Arrivato: ' + fmt(r.ultimo.w, 1) + ' kg, ' + fmtDay(r.ultimo.d) + '.' : r.ultimo ? 'Arrivato ' + fmt(r.ultimo.w, 1) + ' kg, ma quel giorno avevi già un peso: ho lasciato il tuo.' : 'Per ora non è arrivato niente.'); return; }
+    if (a === 'disattiva') { if (!confirm('Scollego il telefono? L’indirizzo che hai copiato smette di funzionare; i pesi già arrivati restano.')) return; await GJ_peso.disattiva(); renderPeso(); }
+  } catch (x) {
+    b.disabled = false;
+    dire(/permission-denied/.test(x && x.code || '') ? 'Questa funzione non è ancora attiva su questo account: riprova dopo il prossimo aggiornamento.' : 'Non riesco a collegarmi: controlla la connessione e riprova.');
+  }
 });
 /* ===== P3 · Il tuo mese: un riassunto a schede da scorrere ===== */
 function monthStats(ym) {
@@ -18376,6 +18473,11 @@ html.semplice body:not(#zz):not(#zy) #tab-diario .dviews:not(#zz):not(#zy){grid-
 .sr-solo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #foto-body .imp-pick{position:relative;overflow:hidden}
 #foto-body .imp-pick input:not(#zz){position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+
+/* peso e promemoria */
+.peso-passi{margin:0;padding-left:22px;display:grid;gap:14px;font-size:.92rem;line-height:1.5}
+.peso-passi .btn{margin-top:8px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 </style><script>GJ_aspetto.giro()</script>
 <script>
 /* Correzioni: la pagina interna comunica la sua altezza e quando cambia esercizio */

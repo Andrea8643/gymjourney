@@ -31,10 +31,10 @@ node strumenti/costruisci.mjs
 ricompone `index.html` dopo una modifica in `sorgenti/`.
 
 ```bash
-node --test tests/reliability.test.cjs tests/yazio-sync.test.cjs tests/firestore-reset.test.cjs
+node --test tests/reliability.test.cjs tests/yazio-sync.test.cjs
 ```
 
-prova il motore e i dati.
+prova il motore e i dati. Le regole di Firestore si provano con l'emulatore ufficiale: i comandi sono in `.github/workflows/prove.yml`.
 
 ```bash
 node tests/schermate/prova.mjs

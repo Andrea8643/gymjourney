@@ -509,6 +509,13 @@
     <section id="tab-dati" class="view" hidden>
       <div class="segbar" role="tablist" aria-label="Profilo"><button type="button" role="tab" data-sub="dati">Il tuo profilo</button><button type="button" role="tab" data-sub="regole">Come funziona</button></div>
       <div class="area-lead" style="--area:#8ee0cf;--area2:#6bb6ca"><span class="area-kicker">PROFILO</span><strong>Il centro di controllo.</strong><p>Fonti, obiettivi e copie dei dati: ogni impostazione ha il suo posto.</p><span class="area-mark" aria-hidden="true">◉</span></div>
+      <div class="panel stack" id="peso-panel">
+        <h3 class="sd-tit" style="margin-top:0!important">Promemoria per pesarti</h3>
+        <p class="sd-nota">Una notifica ogni giorno all’ora che scegli, dal calendario del telefono. Per toglierla cancella l’evento «Pesati».</p>
+        <div class="row" style="align-items:end"><label class="f" style="flex:0 1 130px"><span>Ora</span><select id="pro-ora"></select></label><a class="btn fit small" id="pro-link" href="promemoria/pesati-0700.ics" target="_blank" rel="noopener">Aggiungi al calendario</a></div>
+        <h3 class="sd-tit">Il peso arriva da solo</h3>
+        <div id="peso-body"></div>
+      </div>
       <div class="panel stack" id="aspetto-panel">
         <h3 class="sd-tit" style="margin-top:0!important">Tema</h3>
         <div class="asp-scelta" role="group" aria-label="Tema"><button type="button" data-tema="scuro" aria-pressed="true">Scuro</button><button type="button" data-tema="chiaro" aria-pressed="false">Chiaro</button><button type="button" data-tema="auto" aria-pressed="false">Come il telefono</button></div>

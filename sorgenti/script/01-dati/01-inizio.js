@@ -336,6 +336,51 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       if (changed) { var ch = await pull(); ch.forEach(emit); }
     } finally { yazioBusy = false; if (yazioPending.size) scheduleYazioDrain(15000); }
   }
+  /* Peso in arrivo dal telefono: una casella con chiave segreta (pesoInbox/{chiave}), riempita da Comandi Rapidi dell'iPhone anche ad
+     app chiusa. Il comando crea un documento vuoto con il peso nel nome; qui lo leggo, lo metto nel giorno in cui è arrivato, se quel
+     giorno non ha già un peso, e lo tolgo dalla casella. */
+  var pesoBusy = false, pesoT = 0, PESO_API = 'https://firestore.googleapis.com/v1/projects/' + CFG.projectId + '/databases/(default)/documents/pesoInbox/';
+  function pesoChiave() { var c = store.get('settings/peso'); return c && /^[a-z0-9]{40}$/.test(c.chiave || '') ? c.chiave : null; }
+  function pesoLeggi(nome) {
+    var m = /^\s*(\d{2,3})(?:[.,](\d+))?\s*(kg|lb|lbs|libbre)?\s*$/i.exec(nome); if (!m) return null;
+    var w = parseFloat(m[1] + '.' + (m[2] || '0')) * (/^l/i.test(m[3] || '') ? 0.45359237 : 1); w = Math.round(w * 10) / 10;
+    return w >= 25 && w <= 400 ? w : null;
+  }
+  async function pesoControlla() {
+    var k = pesoChiave(), out = { n: 0, ultimo: null };
+    if (!k || !uid || pesoBusy || !lastPull || (window.GJ_backup && GJ_backup.restoring())) return out;
+    pesoBusy = true;
+    try {
+      var r = await fetch(PESO_API + k + '/v?pageSize=100', { headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, cache: 'no-store' });
+      if (!r.ok) { var er = new Error('casella del peso: ' + r.status); er.code = r.status === 403 ? 'permission-denied' : 'unavailable'; throw er; }
+      var L = ((await r.json()).documents || []).sort(function (a, b) { return a.createTime < b.createTime ? -1 : 1; });
+      for (var i = 0; i < L.length; i++) {
+        var nome = L[i].name.slice(L[i].name.lastIndexOf('/') + 1), w = pesoLeggi(nome), t = new Date(L[i].createTime), d = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2), cur = store.get('days/' + d);
+        if (w != null) {
+          if (!cur || !(cur.weight > 0)) { await edit('days/' + d, 'merge', cur ? { weight: w } : { date: d, _k: d, source: 'app', st: {}, weight: w }); out.n++; }
+          out.ultimo = { d: d, w: w };
+        }
+        await fs.doc('pesoInbox/' + k + '/v/' + nome).delete();
+      }
+      if (out.ultimo) edit('settings/peso', 'merge', { ultimo: out.ultimo });
+    } finally { pesoBusy = false; }
+    return out;
+  }
+  window.GJ_peso = {
+    stato: function () { var c = store.get('settings/peso') || {}; return { chiave: pesoChiave(), ultimo: c.ultimo || null }; },
+    url: function () { return PESO_API + pesoChiave() + '/v?documentId='; },
+    controlla: pesoControlla,
+    attiva: async function () {
+      var a = new Uint8Array(40); crypto.getRandomValues(a); var k = Array.prototype.map.call(a, function (x) { return 'abcdefghijkmnpqrstuvwxyz23456789'[x & 31]; }).join('');
+      await withTimeout(fs.doc('pesoInbox/' + k).set({ uid: uid, at: stamp() }), WAIT);
+      await edit('settings/peso', 'replace', { chiave: k, creata: new Date().toISOString() });
+    },
+    disattiva: async function () {
+      var k = pesoChiave(); if (!k) return;
+      await pesoControlla().catch(function () {});
+      await withTimeout(fs.doc('pesoInbox/' + k).delete(), WAIT); await edit('settings/peso', 'delete', {});
+    }
+  };
   async function pull() {
     /* 5 minuti di margine: un salvataggio arrivato al server quasi insieme all'ultima lettura non va perso.
        since = 0 vuol dire lettura completa: allora tolgo anche i documenti che sul server non esistono più. */
@@ -353,6 +398,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
     });
     if (full) conf.forEach(function (v, p) { if (!seen[p]) { conf.delete(p); orphan(p, v); if (refresh(p)) changed.push(p); } });
     since = max; lastPull = Date.now(); saveCache(); reconcileYazioInbox(); mandaProblemi();
+    clearTimeout(pesoT); if (pesoChiave()) pesoT = setTimeout(function () { pesoControlla().catch(function (e) { console.warn('Peso dal telefono:', errCode(e)); }); }, 1200);
     return changed;
   }
   /* documento presente solo nella copia di una versione precedente e mai arrivato al server */
