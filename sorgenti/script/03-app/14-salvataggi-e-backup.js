@@ -115,7 +115,7 @@ function dpRender(dir) {
   for (var i = 0; i < off; i++) cells += '<span></span>';
   for (var dd = 1; dd <= nd; dd++) {
     var ds = dp.ym + '-' + pad(dd), v = state.days.get(ds), st = v && v.kcal > 0 ? kcalStatus(v.kcal, ds) : '';
-    var cls = [st, wdays[ds] ? 'wo' : '', ds === t ? 'today' : '', ds === state.sel ? 'sel' : '', ds === s.startDate ? 'start' : ''].filter(Boolean).join(' ');
+    var cls = [st === 'none' ? 'reg' : st, wdays[ds] ? 'wo' : '', ds === t ? 'today' : '', ds === state.sel ? 'sel' : '', ds === s.startDate ? 'start' : ''].filter(Boolean).join(' ');
     cells += '<button type="button" data-dp="' + ds + '" class="' + cls + '"' + (ds > t ? ' disabled' : '') + ' aria-label="' + fmtLong(ds) + '">' + dd + '</button>';
   }
   pop.innerHTML = '<div class="dp-h"><button type="button" data-dpm="-1" aria-label="Mese precedente"' + (dp.ym <= minYm ? ' disabled' : '') + '>‹</button><b>' + MESI_L[m - 1] + ' ' + y + '</b><button type="button" data-dpm="1" aria-label="Mese successivo"' + (dp.ym >= maxYm ? ' disabled' : '') + '>›</button></div>'

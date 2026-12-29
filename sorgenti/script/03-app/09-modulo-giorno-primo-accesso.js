@@ -39,24 +39,26 @@ var OB = null;
 function obField(label, inner, hint) { return '<label class="f"><span>' + label + '</span>' + inner + (hint ? '<small class="muted">' + hint + '</small>' : '') + '</label>'; }
 function obIn(name, val, attrs) { return '<input name="' + name + '" value="' + esc(val == null ? '' : val) + '"' + (attrs || '') + '>'; }
 function obSel(name, map, cur) { return '<select name="' + name + '">' + opts(map, cur == null ? '' : cur) + '</select>'; }
+/* un numero e la sua unità, nella stessa riga */
+function obUnita(campo, unita, nome) { return '<span class="con-unita">' + campo + unita.replace('<select', '<select aria-label="' + nome + '"') + '</span>'; }
 function obStepHTML() {
   var s = OB.s, a = OB.a, h = '<div class="ob-steps">' + [1, 2, 3, 4, 5].map(function (i) { return '<i class="' + (i === s ? 'on' : i < s ? 'ok' : '') + '"></i>'; }).join('') + '</div>';
   if (s === 1) h += '<h2>Benvenuto in GymJourney</h2><p class="muted">Pochi dati per partire; tutto si cambia poi dal Profilo.</p><div class="df-grid">'
     + obField('Come ti chiami?', obIn('name', a.name, ' autocomplete="given-name"'))
-    + obField('Sesso (per la formula del riposo)', obSel('sex', { '': 'Preferisco non indicarlo', M: 'Maschile', F: 'Femminile' }, a.sex), 'senza, la stima dal profilo non è disponibile')
+    + obField('Sesso', obSel('sex', { '': 'Preferisco non dirlo', M: 'Maschile', F: 'Femminile' }, a.sex), 'serve a stimare quanto consumi')
     + obField('Età', obIn('age', a.age, ' type="number" min="10" max="110" inputmode="numeric"'))
-    + obField('Altezza', obIn('h', a.h, ' type="number" step="0.5" inputmode="decimal"')) + obField('Unità', obSel('hU', { cm: 'cm', 'in': 'pollici' }, a.hU || 'cm'))
-    + obField('Peso di oggi', obIn('w', a.w, ' type="number" step="0.1" inputmode="decimal"'), 'diventa la prima pesata del diario') + obField('Unità', obSel('wU', { kg: 'kg', lb: 'libbre' }, a.wU || 'kg'))
+    + obField('Altezza', obUnita(obIn('h', a.h, ' type="number" step="0.5" inputmode="decimal"'), obSel('hU', { cm: 'cm', 'in': 'pollici' }, a.hU || 'cm'), 'Unità dell’altezza'))
+    + obField('Peso di oggi', obUnita(obIn('w', a.w, ' type="number" step="0.1" inputmode="decimal"'), obSel('wU', { kg: 'kg', lb: 'libbre' }, a.wU || 'kg'), 'Unità del peso'), 'diventa la prima pesata del diario')
     + '</div>';
   if (s === 2) h += '<h2>Come vuoi impostare il piano?</h2><div class="ped-paths">' + Object.keys(PATHS).map(function (k) { return '<button type="button" class="ped-path' + (a.path === k ? ' on' : '') + '" data-obpath="' + k + '"><b>' + esc(PATHS[k].t) + '</b><span>' + esc(PATHS[k].s) + '</span></button>'; }).join('') + '</div>';
   if (s === 3) {
-    h += '<h2>' + esc(PATHS[a.path].t) + '</h2><div class="df-grid">' + obField('Fase', obSel('phase', LBL.fase, a.phase || 'mantenimento'));
+    h += '<h2>' + esc(PATHS[a.path].t) + '</h2><div class="df-grid">' + obField('Che cosa vuoi fare', obSel('phase', LBL.fase, a.phase || 'mantenimento'));
     h += obField('Peso obiettivo (kg)', obIn('gw', a.gw, ' type="number" step="0.1" inputmode="decimal"'), 'facoltativo in mantenimento');
     if (a.path === 'piano_mio' || a.path === 'so_calorie') h += obField('Calorie al giorno', obIn('kcal', a.kcal, ' type="number" step="10" inputmode="numeric"')) + obField('Indicate da', obSel('kOrig', { utente: 'Me', professionista: 'Un professionista' }, a.kOrig));
     if (a.path === 'piano_mio') h += obField('Proteine (g)', obIn('p', a.p, ' type="number" step="1"')) + obField('Carboidrati (g)', obIn('c', a.c, ' type="number" step="1"')) + obField('Grassi (g)', obIn('f', a.f, ' type="number" step="1"'));
-    if (a.path === 'so_calorie') h += obField('Proteine fisse (facoltativo)', obIn('pFix', a.pFix, ' type="number" step="0.1"')) + obField('Unità', obSel('pU', { 'g/kg': 'g per kg', g: 'g fissi' }, a.pU || 'g/kg'));
+    if (a.path === 'so_calorie') h += obField('Proteine fisse (facoltativo)', obUnita(obIn('pFix', a.pFix, ' type="number" step="0.1"'), obSel('pU', { 'g/kg': 'g per kg', g: 'g al giorno' }, a.pU || 'g/kg'), 'Unità delle proteine'));
     if (a.path === 'so_mantenimento') h += obField('Quanto consumi (kcal al giorno)', obIn('tdee', a.tdee, ' type="number" step="10" inputmode="numeric"')) + obField('Come usarlo', obSel('tdeeMode', { manuale_fisso: LBL.tdee.manuale_fisso, manuale_da_calibrare: LBL.tdee.manuale_da_calibrare }, a.tdeeMode || 'manuale_fisso')) + obField('Provenienza', obSel('tOrig', { utente: 'Stima mia', professionista: 'Professionista', misura: 'Misura', app: 'Altra app o dispositivo' }, a.tOrig));
-    if (a.path === 'so_mantenimento' || a.path === 'aiutami') h += obField('Ritmo', obSel('pace', LBL.pace, a.pace || 'standard'), 'conta solo in cut o surplus') + obField('Data obiettivo (facoltativa, obbligatoria con «Con una data»)', obIn('end', a.end, ' type="date"')) + obField('Deficit o surplus in kcal al giorno (solo con «Deficit o surplus in kcal»)', obIn('dk', a.dk, ' type="number" step="10" min="1" max="3000" inputmode="numeric"'), 'bilancio desiderato, con digestione coerente: per esempio mantenimento 2.500 e deficit 300 corrispondono a circa 2.167 kcal') + obField('Aggiornamenti', obSel('upd', { proposta: LBL.update.proposta, automatico: LBL.update.automatico }, a.upd || 'proposta'));
+    if (a.path === 'so_mantenimento' || a.path === 'aiutami') h += obField('Ritmo', obSel('pace', LBL.pace, a.pace || 'standard'), 'vale se vuoi dimagrire o aumentare') + obField('Entro quando', obIn('end', a.end, ' type="date"'), 'serve solo se scegli «Con una data»') + obField('Calorie in meno o in più al giorno', obIn('dk', a.dk, ' type="number" step="10" min="1" max="3000" inputmode="numeric"'), 'serve solo se scegli «Deficit o surplus in kcal»') + obField('Aggiornamenti', obSel('upd', { proposta: LBL.update.proposta, automatico: LBL.update.automatico }, a.upd || 'proposta'));
     if (a.path !== 'piano_mio') h += obField('Preferenza dei macro', obSel('pref', LBL.pref, a.pref || 'bilanciata'));
     h += '</div>';
   }

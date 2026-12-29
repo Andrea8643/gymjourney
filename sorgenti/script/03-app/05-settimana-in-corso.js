@@ -119,7 +119,7 @@ function renderHeader() {
   $('#h-greet').textContent = 'Ciao' + (s.name ? ', ' + s.name : '');
   renderHeaderDate(state.tab === 'oggi' ? ringDay() : t);
   var ph = phaseLabel().toLowerCase(), phase = '';
-  if (s.startDate && s.endDate) { var tot = Math.max(1, diffDays(s.startDate, s.endDate) + 1), day = diffDays(s.startDate, t) + 1; phase = day < 1 ? 'Il ' + ph + ' parte il ' + fmtShort(s.startDate) : day > tot ? 'Hai superato la data obiettivo del ' + fmtShort(s.endDate) : 'Giorno ' + day + ' di ' + tot + ' del ' + ph; }
+  if (s.startDate && s.endDate) { var tot = Math.max(1, diffDays(s.startDate, s.endDate) + 1), day = diffDays(s.startDate, t) + 1; phase = day < 1 ? (/^a/.test(ph) ? 'L’' : 'Il ') + ph + ' parte il ' + fmtShort(s.startDate) : day > tot ? 'Hai superato la data obiettivo del ' + fmtShort(s.endDate) : 'Giorno ' + day + ' di ' + tot + (/^a/.test(ph) ? ' dell’' : ' del ') + ph; }
   else if (s.startDate) phase = cap(ph) + ' dal ' + fmtShort(s.startDate);
   $('#h-sub').textContent = cap(DOWL[(now.getDay() + 6) % 7]) + ' ' + now.getDate() + ' ' + MESI_L[now.getMonth()] + '.' + (phase ? ' ' + phase + '.' : '');
 }

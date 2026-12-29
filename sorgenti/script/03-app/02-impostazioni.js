@@ -2,7 +2,7 @@
 
 /* ---------- grafica: utilità ---------- */
 var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-var HEX = { accent: '#0A84FF', kcal: '#FA114F', prot: '#A6FF00', carb: '#FF9F0A', fat: '#BF5AF2', steps: '#00E0FF', sleep: '#5E5CE6', good: '#30D158', warn: '#FFD60A', under: '#40C4FF' };
+var HEX = { accent: '#0A84FF', kcal: '#FA114F', prot: '#A6FF00', carb: '#FF9F0A', fat: '#BF5AF2', steps: '#00E0FF', sleep: '#5E5CE6', good: '#30D158', warn: '#FFD60A', under: '#40C4FF', reg: '#A99BFF' };
 var DOWL = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
 function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }

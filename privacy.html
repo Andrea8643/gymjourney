@@ -3,27 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Kp+yfVo4GdbTtChfvLLPdcg2GlFXBIm1LTpC/c+Ck/Y='; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Privacy · GymJourney</title>
 <meta name="description" content="Quali dati usa GymJourney, dove stanno, chi li vede e come cancellarli.">
 <link rel="icon" type="image/svg+xml" href="brand-icon.svg">
+<script>(function(){var r=document.documentElement,t='scuro';try{t=localStorage.getItem('gj-tema')||t}catch(e){}if(t==='chiaro'||(t==='auto'&&matchMedia('(prefers-color-scheme:light)').matches))r.setAttribute('data-tema','chiaro')})()</script>
 <style>
-:root{color-scheme:light dark;--fondo:#F4F4F7;--carta:#fff;--testo:#1C1C22;--tenue:#4A4A55;--linea:#dcdce4;--link:#B0003A}
-@media (prefers-color-scheme:dark){:root{--fondo:#000;--carta:#1C1C1E;--testo:#F2F2F7;--tenue:#B4B4BC;--linea:#2F2F33;--link:#FF7A9C}}
+:root{color-scheme:dark;--fondo:#000;--carta:radial-gradient(120% 220px at 0 0,rgba(250,17,79,.24),transparent 70%),linear-gradient(165deg,rgba(250,17,79,.1),rgba(250,17,79,.035) 78%),#121217;--testo:#fff;--tenue:#D3C6CC;--linea:rgba(250,17,79,.3);--pieno:rgba(250,17,79,.2);--link:#FF8FA9}
+:root[data-tema="chiaro"]{color-scheme:light;--fondo:#F3F3F3;--carta:radial-gradient(120% 220px at 0 0,rgba(250,17,79,.14),transparent 70%),linear-gradient(165deg,rgba(250,17,79,.06),rgba(250,17,79,.015) 78%),#fff;--testo:#161616;--tenue:#4A434B;--linea:rgba(250,17,79,.26);--pieno:rgba(250,17,79,.13);--link:#A80038}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fondo);color:var(--testo);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
-main{max-width:680px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 18px 60px}
-h1{font-size:1.9rem;line-height:1.2;margin:18px 0 6px}
-h2{font-size:1.15rem;margin:0 0 6px}
-section{background:var(--carta);border:1px solid var(--linea);border-radius:18px;padding:18px;margin:14px 0}
+body{margin:0;background:var(--fondo);color:var(--testo);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:760px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 16px 60px}
+h1{font-size:clamp(1.7rem,5vw,2.3rem);line-height:1.15;letter-spacing:-.025em;margin:22px 0 8px}
+h2{font-size:1.15rem;line-height:1.3;margin:0 0 8px}
+section{background:var(--carta);border:1px solid var(--linea);border-radius:22px;padding:20px 22px;margin:12px 0}
 p{margin:0 0 10px}p:last-child,ul:last-child{margin-bottom:0}
-ul{margin:0 0 10px;padding-left:20px}li{margin:4px 0}
-.t{color:var(--tenue)}a{color:var(--link)}
+ul{margin:0 0 10px;padding-left:20px}li{margin:5px 0}li::marker{color:var(--link)}
+section p,section li{color:var(--tenue)}section b{color:var(--testo)}
+.t{color:var(--tenue)}a{color:var(--link);text-underline-offset:3px}
+.indietro{display:inline-flex;align-items:center;min-height:42px;padding:8px 17px;border:1px solid var(--linea);border-radius:999px;background:var(--pieno);color:var(--testo);font-weight:600;font-size:.95rem;text-decoration:none}
+.indietro:hover{border-color:var(--link)}a:focus-visible{outline:2px solid var(--link);outline-offset:3px}
 </style>
 </head>
 <body>
 <main>
-<p><a href="./">‹ Torna a GymJourney</a></p>
+<p><a class="indietro" href="./">‹ Torna a GymJourney</a></p>
 <h1>La tua privacy, in parole semplici</h1>
 <p class="t">GymJourney è un progetto personale e gratuito: niente pubblicità, niente statistiche su di te, niente dati venduti o ceduti.</p>
 

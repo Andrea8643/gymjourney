@@ -4,7 +4,7 @@
    vince sui fogli precedenti senza bisogno di selettori pesanti. */
 
 /* ---------- il colore di ogni posto ---------- */
-:root{--tinta:#FA114F;--su-tinta:#fff;--btn:#EE0F4B;--st-ok:#30D158;--st-over:#FFD60A;--st-under:#40C4FF;
+:root{--tinta:#FA114F;--su-tinta:#fff;--btn:#EE0F4B;--st-ok:#30D158;--st-over:#FFD60A;--st-under:#40C4FF;--st-reg:#A99BFF;
   /* quanto colore: scheda (alto, centro, fondo) e superfici dentro la scheda */
   --g-a:27%;--g-b:12%;--g-c:5%;--g-2:10%;--g-3:22%;--g-4:36%}
 #tab-diario{--tinta:#64D2FF;--su-tinta:#04222E;--btn:var(--tinta)}
@@ -199,16 +199,17 @@ details>summary:focus-visible{outline-offset:-3px!important;border-radius:16px!i
 .cal .cell.ok,.dp-g button.ok{--st:var(--st-ok)}
 .cal .cell.over,.dp-g button.over{--st:var(--st-over)}
 .cal .cell.under,.dp-g button.under{--st:var(--st-under)}
+.cal .cell.reg,.dp-g button.reg{--st:var(--st-reg)}
 .cal .cell:not(.blank){background:var(--field)!important;border:1px solid var(--line)!important;box-shadow:none!important;transition:border-color .16s ease,filter .16s ease!important}
-.cal .cell:is(.ok,.over,.under){background:linear-gradient(155deg,color-mix(in srgb,var(--st) 40%,var(--fondo)),color-mix(in srgb,var(--st) 22%,var(--fondo)))!important;border-color:color-mix(in srgb,var(--st) 52%,transparent)!important}
+.cal .cell:is(.ok,.over,.under,.reg){background:linear-gradient(155deg,color-mix(in srgb,var(--st) 40%,var(--fondo)),color-mix(in srgb,var(--st) 22%,var(--fondo)))!important;border-color:color-mix(in srgb,var(--st) 52%,transparent)!important}
 .cal .cell .d{color:var(--ink)!important}
 .cal .cell .k{color:color-mix(in oklab,var(--st,#A6A6B4) 34%,#FFFFFF)!important}
-.cal .cell:not(.ok):not(.over):not(.under) .d{color:var(--ink-3)!important}
+.cal .cell:not(.ok):not(.over):not(.under):not(.reg) .d{color:var(--ink-3)!important}
 .cal .cell.sel{border-color:#fff!important;box-shadow:0 0 0 1px #fff!important}
 @media (hover:hover){.cal .cell:not(.blank):not(.sel):hover{border-color:var(--ink-2)!important;filter:brightness(1.1)}}
-.legend i:is(.ok,.over,.under),.dp-f .lg i:is(.ok,.over,.under){background:var(--st)!important}
-i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}
-.dp-g button:is(.ok,.over,.under):not(.sel){background:color-mix(in srgb,var(--st) 34%,var(--pop))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--st) 40%,transparent)!important;color:var(--ink)!important}
+.legend i:is(.ok,.over,.under,.reg),.dp-f .lg i:is(.ok,.over,.under,.reg){background:var(--st)!important}
+i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i.reg{--st:var(--st-reg)}
+.dp-g button:is(.ok,.over,.under,.reg):not(.sel){background:color-mix(in srgb,var(--st) 34%,var(--pop))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--st) 40%,transparent)!important;color:var(--ink)!important}
 
 /* ---------- riquadri con un numero ---------- */
 #d-stats .ds,.bstats .ds,.bratios .ds,.wk-t,.impact-tile,.impact-hero,.w-tile,.mini-stats .ms,.need-sum>*,.fc-line,.pe-stats>*,.x-next,.se-esito{
@@ -679,7 +680,7 @@ select{text-overflow:ellipsis!important}
 
 :is(.pl-empty,.p2-empty):not(.panel):not(:last-child){margin:0 0 18px!important}
 .p2-evl:empty::after{content:"Ancora nessuna registrazione.";color:var(--ink-3)}
-.dp-g button.sel,.dp-g button.sel:is(.ok,.over,.under){background:var(--acceso)!important;border-color:transparent!important;color:#15151D!important;box-shadow:0 2px 12px var(--alone)!important;font-weight:800!important}
+.dp-g button.sel,.dp-g button.sel:is(.ok,.over,.under,.reg){background:var(--acceso)!important;border-color:transparent!important;color:#15151D!important;box-shadow:0 2px 12px var(--alone)!important;font-weight:800!important}
 .dp-g button:not(.ok):not(.over):not(.under):not(.sel):not(:disabled){background:var(--surface-2)!important;color:var(--ink-2)!important}
 .dp-g button{transition:filter .16s ease!important}
 .dp-g .w{color:var(--ink-3)!important}
@@ -818,7 +819,8 @@ body:has(#gj-login) .qa-fab,body:has(#gj-welcome) .qa-fab{display:none!important
 .dp-g button:disabled{background:none!important;color:var(--ink-3)!important;opacity:.45}
 .dp-h button{border:1px solid var(--line)!important;background:var(--surface-3)!important;color:var(--ink)!important}
 .dp-h button:disabled{opacity:.38!important}
-.impact-sim>li,.hevy-filter,.rf-photo-prev{border:1px solid var(--line)!important;border-radius:14px!important;background:var(--field)!important}
+.impact-sim>li,.hevy-filter{border:1px solid var(--line)!important;border-radius:14px!important;background:var(--field)!important}
+.rf-photo-prev{border:1px solid var(--line)!important;border-radius:12px!important;background-color:var(--field)!important}
 .gjb-bar{background:var(--surface-3)!important}
 .gjb-tile{border:1px solid var(--line)!important;border-radius:17px!important;background:var(--surface-2)!important;transition:background-color .16s ease,border-color .16s ease!important}
 .gjb-tile.is-on{border-color:color-mix(in srgb,var(--c,var(--tinta)) 55%,transparent)!important;background:linear-gradient(160deg,color-mix(in srgb,var(--c,var(--tinta)) 28%,transparent),color-mix(in srgb,var(--c,var(--tinta)) 8%,transparent)),var(--fondo)!important}
@@ -875,4 +877,44 @@ details.day-alerts>summary>.disclosure-cue{grid-column:2!important;grid-row:1/3!
 /* vista semplice: solo l'essenziale; le quattro schede rimaste occupano tutta la riga */
 @media (min-width:761px){html.semplice #tab-diario .dviews:not(#z):not(#y):not(#x){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,#proj-panel,.energy-reference-extra,.wk-muscles,.workout-progression,.eh-card,.ex-group,.maintenance-bottom,.maintenance-routine,.maintenance-details,.day-alerts,[data-avanzato],.dviews [data-dview="storico"],.dviews [data-dview="curiosita"],#tab-allenamenti .segbar [data-sub="corpo"],#tab-correzioni .segbar [data-sub="corpo"]):not(#zz):not(#zy):not(#zx){display:none!important}
+
+/* ---------- primo accesso e moduli: etichette, campi e note sulla stessa riga ---------- */
+.con-unita{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(86px,auto)!important;gap:8px!important;align-items:stretch!important}
+.con-unita select{padding-right:32px!important}
+.ob-card .df-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 14px!important;align-items:start!important;margin:4px 0 0!important}
+.ob-card .df-grid>.f{display:grid!important;grid-row:span 3!important;grid-template-rows:subgrid!important;align-content:start!important;gap:7px!important;margin:0!important;padding:0 0 14px!important}
+.ob-card .df-grid>.f>span:first-child{align-self:end!important;line-height:1.35!important}
+.ob-card .df-grid>.f :is(input,select){height:46px!important;min-height:46px!important}
+.ob-card .df-grid>.f>small{font-size:.8rem!important;line-height:1.4!important;color:var(--ink-3)!important}
+.ob-card .ob-steps i{background:var(--surface-4)!important}
+.ob-card .ob-steps i.on{background:var(--btn)!important}
+.ob-card .ob-steps i.ok{background:color-mix(in srgb,var(--btn) 62%,transparent)!important}
+.ob-card .ped-chk{display:flex!important;align-items:center!important;gap:12px!important;min-height:46px!important;margin:0!important;padding:8px 14px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--surface-2)!important;color:var(--ink)!important;line-height:1.35!important;cursor:pointer}
+.ob-card .ped-chk:has(input:checked){border-color:var(--tinta)!important;background:var(--surface-3)!important}
+.ob-card .kvl{margin:6px 0 4px!important;padding:4px 16px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--surface-2)!important}
+.ob-card .kvl .r{padding:11px 0!important;border:0!important;border-radius:0!important;background:none!important}
+.ob-card .kvl .r+.r{border-top:1px solid var(--line)!important}
+/* ricetta nuova o da modificare: tutto allineato in alto */
+.recipe-create-box form>.row:first-child{display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) auto auto!important;gap:14px 18px!important;align-items:start!important}
+.recipe-create-box form>.row:first-child>.f:not(.rf-photo){margin:0!important}
+.recipe-create-box form>.row:first-child>.recipe-duration{order:2!important}
+.recipe-create-box form>.row:first-child>.rf-photo{order:3!important}
+.recipe-duration legend,.rf-photo>span:first-child{display:block!important;margin:0!important;padding:0!important;color:var(--ink-2)!important;font:500 .86rem/1.35 var(--f-body)!important}
+.recipe-duration legend>span{display:none!important}
+.recipe-duration-inputs{display:flex!important;align-items:center!important;gap:8px!important;margin-top:9px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important}
+.recipe-duration .f{display:flex!important;flex-direction:row-reverse!important;align-items:center!important;gap:7px!important}
+.recipe-duration .f>span{color:var(--ink-3)!important;font-size:.86rem!important;text-transform:lowercase!important}
+.recipe-basis-fields :is(input,select):not(#z):not(#y){height:46px!important;min-height:46px!important}
+#spesa-body .row>.btn,#spesa-body form>.btn{min-height:46px!important}
+.recipe-duration .f>input:not(#z):not(#y){width:64px!important;height:46px!important;min-height:46px!important}
+.recipe-duration-colon{display:none!important}
+.rf-photo-row{margin-top:9px!important;min-height:46px!important}
+.rf-photo-prev{display:grid!important;place-items:center!important;width:62px!important;height:46px!important;background-size:cover!important;background-position:center!important}
+.rf-photo-prev:not(.on)::before{content:"";width:22px;height:22px;background:var(--ink-3);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='3'/%3E%3Ccircle cx='8.5' cy='10' r='1.6'/%3E%3Cpath d='m4 17 5-4.5 3.5 3 3-2.5L20 17'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='3'/%3E%3Ccircle cx='8.5' cy='10' r='1.6'/%3E%3Cpath d='m4 17 5-4.5 3.5 3 3-2.5L20 17'/%3E%3C/svg%3E") center/contain no-repeat}
+@media (max-width:900px){.recipe-create-box form>.row:first-child{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}}
+@media (max-width:600px){.recipe-create-box form>.row:first-child{grid-template-columns:minmax(0,1fr)!important}}
+/* dopo l'obiettivo: aria fra i riquadri e il testo */
+#fc-rows>p:first-child{margin:18px 0 8px!important}
+#fc-rows>.btn{margin:12px 0 4px!important}
+#fc-rows>p{line-height:1.6!important}
 }

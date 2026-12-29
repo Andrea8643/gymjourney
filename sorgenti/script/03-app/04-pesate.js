@@ -183,7 +183,7 @@ var LBL = {
   origine: { consumo_manuale: 'Consumo manuale', calibrato_sul_diario: 'Calibrato sul diario', iniziale_da_profilo: 'Stima iniziale dal profilo' },
   conf: { 'più alta': 'Molto sicura', media: 'Abbastanza sicura', bassa: 'Ancora poco sicura', dichiarato: 'Scritta da te', non_disponibile: 'Non disponibile' },
   esito: { 1: 'Va tutto come previsto', 2: 'Servono altri dati', 3: 'Una pesata fuori dal solito', 4: 'Peso poco leggibile in questi giorni', 5: 'Aggiornamento pronto', 6: 'Obiettivo o data da rivedere', raggiunto: 'Obiettivo raggiunto', 7: 'Due scelte del piano non vanno d’accordo', 8: 'Fuori dal piano automatico' },
-  fase: { cut: 'Cut', mantenimento: 'Mantenimento', surplus: 'Surplus' },
+  fase: { cut: 'Dimagrimento', mantenimento: 'Mantenimento', surplus: 'Aumento di peso' },
   pace: { graduale: 'Graduale', standard: 'Standard', rapido: 'Più rapido', data: 'Con una data', kcal: 'Deficit o surplus in kcal' },
   stepsVar: { '': 'Non lo so', poco: 'Poco (circa ± 1.000)', medio: 'Abbastanza (circa ± 3.000)', molto: 'Molto (circa ± 5.000)' },
   trainType: { '': 'Non lo so', pesi: 'Pesi', misto: 'Pesi e cardio', cardio: 'Soprattutto cardio' },

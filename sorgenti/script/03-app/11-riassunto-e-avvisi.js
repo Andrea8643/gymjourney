@@ -287,7 +287,7 @@ function drawSplitEdit() {
     }).join('') + '</div>'
     + '<button type="button" class="btn ghost fit" data-add>+ Aggiungi un giorno</button>'
     + '<div class="row"><button type="button" class="btn fit" data-save>Salva</button><button type="button" class="btn ghost fit" data-auto>Usa l\'ordine automatico</button></div></div>';
-  box.hidden = false;
+  tingi(box); box.hidden = false;
 }
 document.addEventListener('click', function (e) {
   if (!e.target.closest('[data-split-edit]')) return;

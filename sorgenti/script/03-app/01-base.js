@@ -51,7 +51,7 @@ var db = null, dl = null, offline = false;
 
 /* impostazioni viste dall'interfaccia: il piano attivo (settings/piano) sopra il vecchio settings/main, che resta intatto */
 function S() { return state.sv || state.settings; }
-function phaseLabel() { return ({ cut: 'Cut', mantenimento: 'Mantenimento', surplus: 'Surplus' })[S().phase] || 'Fase'; }
+function phaseLabel() { return ({ cut: 'Dimagrimento', mantenimento: 'Mantenimento', surplus: 'Aumento di peso' })[S().phase] || 'Percorso'; }
 
 /* ---------- persistenza ---------- */
 var queues = {};
@@ -137,9 +137,10 @@ function renderCalendar() {
   for (var i = 0; i < lead; i++) html += '<div class="blank cell"></div>';
   for (var d = 1; d <= nd; d++) {
     var ds = ym + '-' + pad(d), v = state.days.get(ds), k = v && v.kcal > 0 ? v.kcal : 0, fz = isFast(v), st = fz ? 'under' : kcalStatus(k, ds);
-    html += '<button class="cell ' + (st === 'none' ? '' : st) + (ds === state.sel ? ' sel' : '') + (ds === t ? ' today' : '') + '" data-day="' + ds + '" aria-label="' + fmtLong(ds) + (k ? ', ' + fmt(k, 0) + ' kcal' : fz ? ', digiuno confermato' : ', nessun dato') + '"><span class="d">' + d + '</span><span class="k">' + (k ? fmt(k, 0) : fz ? '0' : '') + '</span></button>';
+    html += '<button class="cell ' + (st === 'none' ? (k ? 'reg' : '') : st) + (ds === state.sel ? ' sel' : '') + (ds === t ? ' today' : '') + '" data-day="' + ds + '" aria-label="' + fmtLong(ds) + (k ? ', ' + fmt(k, 0) + ' kcal' : fz ? ', digiuno confermato' : ', nessun dato') + '"><span class="d">' + d + '</span><span class="k">' + (k ? fmt(k, 0) : fz ? '0' : '') + '</span></button>';
   }
   $('#cal').innerHTML = html;
+  $('#cal-leg-reg').hidden = html.indexOf('"cell reg') < 0;
 }
 
 /* ---------- allenamenti ---------- */

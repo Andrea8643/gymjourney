@@ -37,11 +37,12 @@ function renderKcalChart() {
   segs.forEach(function (w) { if (w.v * 1.1 > max) max = w.v * 1.1; });
   $('#cal-range').textContent = 'Ultime 4 settimane';
   $('#k-leg-goal').textContent = 'Obiettivo ' + KR.label;
+  $('#k-leg-goal').parentNode.hidden = !!KR.none; $('#k-leg-reg').hidden = !KR.none;
   var kAt = function (d) { var r = kRange(d); return r.none ? null : { lines: r.fixed ? [r.T] : [r.lo, r.hi], band: [r.lo, r.hi] }; }, kRuns = targetRuns(dates, kAt).filter(function (u) { return u.r; });
   barChart($('#k-chart'), { dates: dates, ymax: max, min: KR.lo || 0, max: KR.hi || 0, weeks: segs, targets: KR.none ? [] : KR.fixed ? [KR.T] : [KR.lo, KR.hi], targetAt: kAt, val: function (d) { var v = state.days.get(d); return v ? v.kcal || 0 : 0; } });
   if (kRuns.length > 1) $('#k-leg-goal').textContent = 'Obiettivo di ogni giorno (oggi ' + KR.label + ')';
   $('#k-leg-wk').hidden = !on;
-  $('#k-leg-td').textContent = 'Consumo medio (' + (R ? fmt(R, 0) : '—') + ')';
+  $('#k-leg-td').textContent = 'Consumo medio (' + (R ? fmt(R, 0) : '—') + ')'; $('#k-leg-td').parentNode.hidden = !R;
   $('#k-readout').textContent = (KR.none ? 'Nessun obiettivo attivo.' : kRuns.length > 1 ? 'La linea verde segue l\'obiettivo di ogni giorno: ' + kRuns.map(function (u, j) { var lab = u.r.lines.length > 1 ? fmt(u.r.lines[0], 0) + '–' + fmt(u.r.lines[1], 0) : fmt(u.r.lines[0], 0); return lab + ' kcal ' + (j === kRuns.length - 1 ? 'dal ' + fmtShort(dates[u.i0]) : 'fino al ' + fmtShort(dates[u.i1])); }).join(', ') + '. Un giorno è verde se ci sei andato vicino, entro 50 kcal.' : KR.fixed ? 'La linea verde è l\'obiettivo di oggi (' + KR.label + ' kcal). Un giorno è verde se ci sei andato vicino, entro 50 kcal.' : 'La fascia verde è l\'intervallo del piano: ' + KR.label + ' kcal.') + ' La linea tratteggiata è quanto consumi in media: sopra quella, e non sopra l\'obiettivo, il peso sale.';
 }
 /* bilancio stimato cumulativo: solo giornate complete, consumo ricostruito di ciascun giorno */
@@ -232,7 +233,7 @@ function barChart(svg, cfg) {
   var any = vals.some(function (v) { return v > 0; }), first = any && !svg.dataset.drawn && !RM;
   if (any) svg.dataset.drawn = '1';
   var defs = el('defs');
-  [['ok', HEX.good], ['over', HEX.warn], ['under', HEX.under], ['none', '#9AA0B4']].forEach(function (g) {
+  [['ok', HEX.good], ['over', HEX.warn], ['under', HEX.under], ['none', HEX.reg]].forEach(function (g) {
     var lg = el('linearGradient', { id: svg.id + '-' + g[0], x1: 0, y1: 0, x2: 0, y2: 1 });
     lg.appendChild(el('stop', { offset: '0%', 'stop-color': g[1], 'stop-opacity': 1 }));
     lg.appendChild(el('stop', { offset: '100%', 'stop-color': g[1], 'stop-opacity': .35 }));

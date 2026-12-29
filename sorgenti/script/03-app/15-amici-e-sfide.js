@@ -747,7 +747,7 @@ function snapshot(E,date){
 }
 function view(g){
  if(!g||!validDate(g.asOf))return {title:'Non disponibile',sub:'La previsione non è ancora stata condivisa per questo giorno.'};
- var label=g.phase==='cut'?'Cut':g.phase==='surplus'?'Massa':g.phase==='mantenimento'?'Mantenimento':'';
+ var label=g.phase==='cut'?'Dimagrimento':g.phase==='surplus'?'Aumento di peso':g.phase==='mantenimento'?'Mantenimento':'';
  var kg=typeof g.target==='number'&&g.target>0&&isFinite(g.target)?g.target.toLocaleString('it-IT',{maximumFractionDigits:1,minimumFractionDigits:1})+' kg':null;
  var goal=label+(kg?' · '+kg:'');
  if(g.status==='maintenance')return {title:'Mantenimento',sub:'Stabilità del peso: nessuna data di arrivo.'};
