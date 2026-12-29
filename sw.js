@@ -1,10 +1,10 @@
 /* GymJourney · Percorso Mosaico · app shell, Firebase SDK and fonts, so the app also opens without a connection. */
-var CACHE = 'gymjourney-reliability-v20-margine-chiaro';
+var CACHE = 'gymjourney-v21-gennaio-2027';
 /* librerie con la versione nell'indirizzo: non cambiano mai, quindi restano in una cache a parte anche dopo un aggiornamento */
 var LIB = 'gymjourney-lib-firebase-10.12.2';
 var FONTS = 'gymjourney-fonts-1';
 var KEEP = [CACHE, LIB, FONTS];
-var FILES = ["./","index.html","yazio-sync.js","manifest.webmanifest","brand-icon.svg","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-32.png","favicon-16.png","favicon.ico"];
+var FILES = ["./","index.html","privacy.html","yazio-sync.js","manifest.webmanifest","brand-icon.svg","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon-32.png","favicon-16.png","favicon.ico"];
 var SDK = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'].map(function (f) { return 'https://www.gstatic.com/firebasejs/10.12.2/' + f; });
 var SCOPE = self.registration.scope;
 var STATIC_PATHS = FILES.map(function (p) { return new URL(p, SCOPE).pathname; });
@@ -98,6 +98,8 @@ self.addEventListener('fetch', function (event) {
   if (url.origin === 'https://fonts.gstatic.com') { event.respondWith(cacheFirst(event, req, FONTS)); return; }
   if (url.origin === 'https://fonts.googleapis.com' && url.pathname === '/css2') { event.respondWith(staleWhileRevalidate(event, req, FONTS)); return; }
   if (url.origin !== self.location.origin || url.href.indexOf(SCOPE) !== 0) return;
+  /* il tema chiaro ha l'impronta nell'indirizzo: la copia va bene finché l'indirizzo non cambia */
+  if (url.pathname === new URL('tema-chiaro.css', SCOPE).pathname && url.search) { event.respondWith(cacheFirst(event, req, CACHE)); return; }
   var navigation = req.mode === 'navigate';
   if (!navigation && STATIC_PATHS.indexOf(url.pathname) < 0) return;
   event.respondWith(networkFirst(event, req, navigation));

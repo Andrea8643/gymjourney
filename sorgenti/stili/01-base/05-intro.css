@@ -1,0 +1,43 @@
+/* ---------- intro rifatta: anelli che si riempiono ---------- */
+.intro { background: var(--bg); }
+.intro::before { background: radial-gradient(45% 35% at 50% 35%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); }
+.in-scene { width: min(94vw, 540px); }
+.intro.up .in-scene { transform: translateY(-5vh) scale(.8); opacity: 1; }
+/* scena della panca piana: disegno a linee che si traccia, poi l'atleta fa le ripetizioni */
+.lf { width: 100%; height: auto; display: block; overflow: visible; }
+.lf .ln { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: gDraw 1s var(--ease) forwards; }
+.lf .fd { opacity: 0; animation: gFade .7s ease forwards; }
+.lf .light { opacity: 0; animation: gFade 1.6s ease forwards; }
+.lf .wall { stroke: color-mix(in srgb, var(--accent) 34%, transparent); stroke-width: 1.4; }
+.lf .floor { stroke: color-mix(in srgb, var(--accent) 55%, transparent); stroke-width: 1.8; }
+.lf .rack { stroke: color-mix(in srgb, var(--accent-2) 60%, transparent); stroke-width: 5; }
+.lf .bench { stroke: var(--accent); stroke-width: 3.2; }
+.lf .benchpad { fill: color-mix(in srgb, var(--accent) 24%, transparent); stroke: var(--accent); stroke-width: 2.6; }
+.lf rect.benchpad.ln { fill-opacity: 0; animation: gDraw 1s var(--ease) forwards, lfFill .8s ease .9s forwards; }
+@keyframes lfFill { to { fill-opacity: 1; } }
+.lf .body { fill: none; stroke: var(--ink); stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round; }
+.lf .body-f { fill: var(--ink); }
+.lf .plate { fill: color-mix(in srgb, var(--kcal) 26%, #06070B); stroke: var(--kcal); stroke-width: 3.2; transition: filter .35s ease; }
+.lf .plate2 { fill: none; stroke: var(--prot); stroke-width: 2.2; }
+.lf .hub { fill: var(--ink); }
+.lf .eff { fill: none; stroke: var(--prot); stroke-width: 2.6; stroke-linecap: round; opacity: 0; transform: translateY(4px); transition: opacity .25s ease, transform .35s var(--ease); }
+.lf #lf-bar.lock .eff { opacity: 1; transform: none; }
+.lf #lf-bar.lock .plate { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--kcal) 80%, transparent)); }
+.lf .db { fill: color-mix(in srgb, var(--steps) 18%, transparent); stroke: var(--steps); stroke-width: 2.4; }
+.lf .kb { fill: none; stroke: var(--fat); stroke-width: 2.8; }
+.lf .kbf { fill: color-mix(in srgb, var(--fat) 30%, #06070B); stroke: var(--fat); stroke-width: 2.8; }
+.lf .shine { opacity: 0; animation: gShine 3.4s ease-in-out 1.4s infinite; }
+.in-rings { width: 100%; height: auto; display: block; }
+.in-rings .trk { fill: none; stroke-opacity: .2; }
+.in-rings .prg { fill: none; stroke-linecap: round; transition: stroke-dashoffset 1.6s var(--ease); }
+.in-title { font-weight: 800; letter-spacing: -.03em; }
+.in-title em { animation: none; background: none; color: var(--accent-2); -webkit-background-clip: border-box; background-clip: border-box; }
+.in-stat { background: var(--surface); border-color: var(--line); backdrop-filter: none; }
+.in-stat b { font-family: var(--f-display); font-stretch: 112%; font-weight: 800; }
+.in-bar i { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .chart .draw { stroke-dashoffset: 0; }
+}
+

@@ -788,3 +788,75 @@ test('with fixed calories the date matches a body that slows down as expected', 
     assert(Math.abs(days + forecast.days - late) <= 4, `${days}: ${days + forecast.days} ${late} ${arrival}`);
   }
 });
+
+test('weigh-ins around a marked cycle count less and nothing else changes', () => {
+  const data = input();
+  data.profile.sex = 'F';
+  data.jobs = [];
+  data.plan.versions[0].goal = { phase: 'cut', startDate: start, startWeight: 72, goalWeight: 60 };
+  data.plan.versions[0].kcal = { mode: 'manuale', manual: { v: 1600 }, update: 'mai' };
+  const base = M.engine(data, start).base;
+  const path = M.simulate({ w0: 72, B0: base.Bh, perKg: base.perKg, rho: M.K.RHO, I: 1600, ad: 0, days: 80 });
+  const first = [20, 48, 76];
+  const withCycle = (bump) => {
+    const seen = structuredClone(data);
+    for (let i = 0; i <= 73; i++) {
+      const near = Math.min(...first.map((c) => (i <= c ? (c - i) / 5 : (i - c) / 4)));
+      seen.days[day(i)] = { weight: Math.round((path[i] + bump * Math.max(0, 1 - near)) * 100) / 100, wOk: true, kcal: 1600, steps: 7200, st: { kcal: 'completo' } };
+    }
+    return seen;
+  };
+  const events = [20, 48].map((c) => ({ id: 'c' + c, kind: 'ciclo', from: day(c) }));
+  const at = day(73);
+  const truth = M.engine(withCycle(0), at).base.R;
+  const without = M.engine(withCycle(1.2), at).base.R;
+  const marked = M.engine({ ...withCycle(1.2), events }, at).base.R;
+  assert(Math.abs(marked - truth) < Math.abs(without - truth) * 0.8, `${truth} ${without} ${marked}`);
+  /* the next cycle is expected from the distance between the last two */
+  const days = M.cicloDays({ memo: {}, events });
+  assert(days[day(48)] && days[day(43)] && days[day(71)] && days[day(80)] && !days[day(60)] && !days[day(81)]);
+  assert.equal(Object.keys(M.cicloDays({ memo: {}, events: [] })).length, 0);
+});
+
+const slice = (first, last) => { const a = html.indexOf(first), b = html.indexOf(last, a); assert(a >= 0 && b > a, first); return html.slice(a, b); };
+
+test('the next load follows what was actually lifted', () => {
+  const page = vm.createContext({ diffDays: M.date.diff, todayStr: () => day(60), isAssisted: (n) => /assist/i.test(n), setsOf: (ex) => ex.sets, fmt: (v, d) => v.toFixed(d || 0).replace('.', ',') });
+  vm.runInContext(slice('function mediana(a)', '/* carichi per la prossima seduta'), page);
+  const log = (...s) => s.map(([at, kg, ...reps]) => ({ date: day(at), exercises: [{ name: 'Panca', sets: [{ kg: 20, reps: 12, w: true }, ...reps.map((r) => ({ kg, reps: r }))] }] }));
+  const next = (name, list) => page.prossimoCarico(name, list);
+  assert.equal(next('Panca', []), null);
+  /* all sets at the usual number of repetitions: go up by one step */
+  let r = next('Panca', log([46, 60, 8, 8, 7], [50, 60, 8, 8, 8]));
+  assert.deepEqual([r.kg, r.su, r.testo], [62.5, true, '62,5 kg × 6']);
+  /* not there yet: same load, one more repetition */
+  r = next('Panca', log([46, 60, 8, 6, 6], [50, 60, 8, 7, 7]));
+  assert.deepEqual([r.kg, r.reps, !!r.su], [60, 8, false]);
+  /* own habits win over defaults: goes up after 10 repetitions, two kilos at a time */
+  r = next('Panca', log([20, 30, 10, 10], [25, 32, 10, 10], [30, 34, 10, 10], [50, 36, 9, 8]));
+  assert.deepEqual([r.kg, r.reps], [36, 9]);
+  r = next('Panca', log([20, 30, 10, 10], [25, 32, 10, 10], [30, 34, 10, 10], [50, 36, 10, 10]));
+  assert.deepEqual([r.kg, r.su], [38, true]);
+  /* three sessions without improving: a lighter one; a long break: start lighter */
+  r = next('Panca', log([44, 60, 7, 6, 6], [48, 60, 7, 6, 6], [52, 60, 6, 6, 6]));
+  assert(r.kg < 60 && /più leggera/.test(r.perche));
+  assert.equal(next('Panca', log([5, 60, 8, 8, 8])).kg, 55);
+  /* assisted machine: progress means less help; bodyweight: one more repetition */
+  const assisted = [{ date: day(55), exercises: [{ name: 'Trazioni (assistite)', sets: [{ kg: 20, reps: 8 }, { kg: 20, reps: 8 }] }] }];
+  assert.equal(next('Trazioni (assistite)', assisted).kg, 17.5);
+  assert.equal(next('Piegamenti', [{ date: day(55), exercises: [{ name: 'Piegamenti', sets: [{ bw: true, kg: 0, reps: 14 }] }] }]).reps, 15);
+});
+
+test('the shopping list adds up equal ingredients and scales the portions', () => {
+  const recipes = new Map([
+    ['a', { name: 'Riso', servings: 2, ingredients: ['200 g di riso', 'Pollo: 300 g', '1/2 cipolla', 'sale q.b.', '1 cucchiaio olio'] }],
+    ['b', { name: 'Insalata', servings: 1, ingredients: ['0,1 kg riso', '2 cucchiai di olio', '2 uova'] }]
+  ]);
+  const page = vm.createContext({ state: { recipes }, recipeServings: (r) => r.servings, fmt: (v, d) => v.toFixed(d || 0).replace('.', ',') });
+  vm.runInContext(slice('var SP_UNITA', 'function subscribeSpesa') + slice('function spLeggi(t)', 'function spSalva'), page);
+  page.state.spesa = { ric: { a: 4, b: 1, gone: 3 }, fatte: {}, extra: ['Caffè'] };
+  const list = Object.fromEntries(Array.from(page.spLista(), (o) => [o.nome, page.spQuanto(o)]));
+  assert.equal(page.spQuanto({ n: 1, u: 'cucchiai' }), '1 cucchiaio');
+  assert.deepEqual(list, { riso: '500 g', Pollo: '600 g', cipolla: '1', 'sale q.b.': '', olio: '4 cucchiai', uova: '2', 'Caffè': '' });
+});
+

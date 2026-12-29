@@ -1,0 +1,632 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="@@protezione@@"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Il tuo percorso in un solo spazio: progressi, allenamenti, ricette e dati da Google Drive."><title>GymJourney — Il tuo percorso</title>
+<link rel="manifest" href="manifest.webmanifest?v=mosaico-20261027-obiettivi-amici2">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GymJourney">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=mosaico-20261027-obiettivi-amici2">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=mosaico-20261027-obiettivi-amici2">
+<link rel="icon" type="image/svg+xml" href="brand-icon.svg?v=mosaico-20261027-obiettivi-amici2">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=mosaico-20261027-obiettivi-amici2">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="./yazio-sync.js"></script>
+
+<script>@@script/00-firebase.js@@</script>
+<script>window.GJ_FOGLIO_CHIARO='@@foglio-chiaro@@?v=@@impronta-tema@@';</script><script>@@script/00-aspetto.js@@</script>
+<style>@@stili/01-base/@@</style><style>@@stili/02-colori.css@@</style><style>@@stili/03-indaco/@@</style><style id="avvisi-style">@@stili/04-avvisi.css@@</style><style id="friend-goals-style">
+</style><style>@@stili/05-settimana.css@@</style><script>GJ_aspetto.giro()</script>
+</head><body>
+<div id="intro" class="intro" role="dialog" aria-label="Benvenuto">
+  <button type="button" class="in-skip">Salta</button>
+  <div class="intro-content">
+  <div class="in-scene">
+    <svg class="lf" id="lf" viewBox="0 0 400 250" aria-hidden="true">
+      <defs>
+        <radialGradient id="lf-gO"><stop offset="0" stop-color="#FF6A3D" stop-opacity=".55"/><stop offset="1" stop-color="#FF6A3D" stop-opacity="0"/></radialGradient>
+        <radialGradient id="lf-gB"><stop offset="0" stop-color="#7B8CFF" stop-opacity=".5"/><stop offset="1" stop-color="#7B8CFF" stop-opacity="0"/></radialGradient>
+        <radialGradient id="lf-gG"><stop offset="0" stop-color="#2FE3A5" stop-opacity=".4"/><stop offset="1" stop-color="#2FE3A5" stop-opacity="0"/></radialGradient>
+      </defs>
+      <!-- luci di colore -->
+      <circle class="light" cx="158" cy="104" r="110" fill="url(#lf-gO)"/>
+      <circle class="light" cx="250" cy="176" r="130" fill="url(#lf-gB)" style="animation-delay:.2s"/>
+      <circle class="light" cx="356" cy="184" r="72" fill="url(#lf-gG)" style="animation-delay:.4s"/>
+      <!-- parete con gli specchi e pavimento -->
+      <path class="ln wall" pathLength="1" d="M34 30 h150 a10 10 0 0 1 10 10 v124 M206 164 V40 a10 10 0 0 1 10 -10 h150"/>
+      <path class="shine" d="M64 150 L104 44 M80 150 L120 44 M244 150 L284 44" stroke="rgba(174,184,255,.14)" stroke-width="7" stroke-linecap="round"/>
+      <path class="ln floor" pathLength="1" style="animation-delay:.05s" d="M10 218 H390"/>
+      <path class="ln wall" pathLength="1" style="animation-delay:.15s" d="M70 218 L52 248 M150 218 L144 248 M250 218 L256 248 M330 218 L348 248"/>
+      <!-- kettlebell e rastrelliera dei manubri -->
+      <path class="ln kb" pathLength="1" style="animation-delay:.5s" d="M55.5 200 V193 a6.5 6.5 0 0 1 13 0 V200"/><circle class="fd kbf" cx="62" cy="208" r="10.5" style="animation-delay:.6s"/>
+      <path class="ln rack" pathLength="1" style="animation-delay:.35s;stroke-width:3" d="M332 218 V172 M388 218 V172 M328 190 H392 M328 210 H392"/>
+      <g class="fd" style="animation-delay:.8s"><circle class="db" cx="342" cy="183" r="5"/><circle class="db" cx="356" cy="183" r="5"/><circle class="db" cx="370" cy="183" r="5.5"/><circle class="db" cx="384" cy="183" r="5.5"/><circle class="db" cx="343" cy="202" r="6.5"/><circle class="db" cx="360" cy="202" r="6.5"/><circle class="db" cx="377" cy="202" r="7"/></g>
+      <!-- rack della panca -->
+      <path class="ln rack" pathLength="1" style="animation-delay:.2s" d="M118 218 V62 M104 218 H132 M118 86 h12 v-7 M118 140 h22"/>
+      <!-- panca -->
+      <path class="ln bench" pathLength="1" style="animation-delay:.3s" d="M142 178 V218 M282 178 V218 M130 218 h24 M270 218 h24"/>
+      <rect class="ln benchpad" pathLength="1" style="animation-delay:.35s" x="118" y="166" width="186" height="12" rx="6"/>
+      <!-- atleta -->
+      <circle class="fd body-f" cx="130" cy="153" r="10.5" style="animation-delay:.6s"/>
+      <path class="ln body" pathLength="1" style="animation-delay:.55s" d="M143 159 Q190 149 238 160"/>
+      <path class="ln body" pathLength="1" style="animation-delay:.7s" d="M238 160 L280 145 L294 216 L311 217"/>
+      <path class="fd body arm" id="lf-arm" style="animation-delay:.85s" d="M152 158 L159 179 L153 93"/>
+      <!-- bilanciere visto di lato: i dischi -->
+      <g id="lf-bar" transform="translate(153 93)">
+        <g class="fd" style="animation-delay:.9s">
+          <path class="eff" d="M-10 -30 l-4 -7 M0 -33 v-8 M10 -30 l4 -7"/>
+          <circle class="plate" r="21"/><circle class="plate2" r="14"/><circle class="hub" r="4.5"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <div class="in-text"><div class="intro-brand">GymJourney</div>
+    <div class="in-kick" id="in-kick">Benvenuto</div>
+    <div class="in-title" id="in-title">Il tuo percorso prende forma</div>
+    <div class="in-day" id="in-day"></div>
+    <div class="in-bar"><i id="in-bar"></i></div>
+  </div>
+  <div class="in-stats" id="in-stats"></div>
+  <button type="button" class="in-go" id="in-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Ecco i tuoi dati di oggi</span></button>
+  </div>
+</div>
+<script>@@script/01-dati/@@</script>
+
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <span class="h-date" id="h-date"></span><h1 id="h-greet">Ciao</h1><h1 id="h-page" hidden></h1><span id="h-streak" class="streak" hidden></span>
+      <div class="sub" id="h-sub"></div>
+      <div class="fresh" id="h-fresh"></div>
+    </div>
+    <div class="top-actions"><button type="button" id="sync-pill" hidden></button><button type="button" id="acct-pill" class="sync" hidden>Account</button><button type="button" id="h-avatar" class="h-av" aria-label="Apri il tuo profilo"></button></div>
+  </header>
+
+  <div class="nav">
+    <div class="nav-brand"><b>GymJourney</b><span id="nav-phase">Percorso di cut</span></div>
+    <nav class="tabs" role="tablist" aria-label="Sezioni">
+      <span class="ind" aria-hidden="true"></span>
+      <button class="tab" role="tab" data-tab="oggi" data-group="oggi" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg><span>Oggi</span></button>
+      <button class="tab" role="tab" data-tab="diario" data-group="diario" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M5 15l4-5 4 3 6-7"/></svg><span>Progressi</span></button>
+      <button class="tab" role="tab" data-tab="allenamenti" data-group="allenamenti corpo correzioni" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span class="nav-label-wide">Allenamenti</span><span class="nav-label-compact">Palestra</span></button>
+      <button class="tab" role="tab" data-tab="ricette" data-group="ricette" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-1.5 1-2 1-3.5M13 8c0-1.5 1-2 1-3.5"/></svg><span>Ricette</span></button>
+      <button class="tab" role="tab" data-tab="amici" data-group="amici" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg><span>Amici</span><i class="friend-request-badge" id="friend-request-badge" aria-hidden="true" hidden></i></button>
+      <button class="tab" role="tab" data-tab="dati" data-group="dati regole" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg><span>Profilo</span></button>
+    </nav>
+
+    <span class="friend-request-status" id="friend-request-status" role="status" aria-live="polite" aria-atomic="true"></span>
+  </div>
+
+  <main>
+@@prova@@    <div id="banner" class="banner" hidden></div>
+    <div id="sync-banner" class="banner" role="status" hidden></div>
+
+    <!-- OGGI -->
+    <section id="tab-oggi" class="view">
+      <div class="panel hero-today" id="hero-today" data-cat="giorno">
+        <div class="ht-head"><button type="button" class="ht-nav" data-htgo="-1" aria-label="Giorno precedente">‹</button><span class="ht-lbl" id="ht-lbl">Calorie di oggi</span><button type="button" class="ht-nav" data-htgo="1" aria-label="Giorno successivo">›</button><span class="ht-pct" id="ht-pct"></span></div>
+        <div class="ht-body"><svg id="ht-rings" viewBox="0 0 200 200" role="img" aria-label="Cerchi di calorie, proteine e passi"></svg><div class="ht-main"><div class="ht-left" id="ht-left"></div><div class="ht-legend" id="ht-legend"></div></div></div>
+        <div class="ht-macros" id="ht-macros"></div>
+        <div class="ht-quick" id="ht-quick"></div>
+        <div class="ht-foot" id="ht-foot"></div>
+        <button type="button" class="linkbtn small ht-all" id="ht-add">Tutti i dati di oggi ›</button>
+      </div>
+      <div class="panel need-card" id="need-card" data-cat="energia">
+        <div class="panel-head"><div class="ph-t"><h2>Il tuo piano di oggi</h2><button type="button" class="rq nc-why-btn" id="nc-why-btn" data-why="nc-why" aria-expanded="false" aria-controls="nc-why">Spiega<svg class="disclosure-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+        <div id="need-body"></div>
+        <div class="nc-why" id="nc-why" hidden>
+          <p><b>Obiettivo</b> e <b>consumo</b> sono due numeri diversi: l'obiettivo è quanto mangiare secondo il piano, il consumo è una stima di quanto spendi.</p>
+          <p>Senza un piano l'app non calcola obiettivi: il diario e le stime del consumo restano disponibili.</p>
+          <button type="button" class="linkbtn small" data-gorule="fabbisogno">Come si calcola, passo per passo ›</button>
+        </div>
+      </div>
+      <div class="panel rings-card rings-top" data-cat="giorno">
+          <div class="panel-head" style="margin:0"><div class="ph-t"><h2>La tua giornata</h2><button type="button" class="rq" data-rule="anelli" aria-label="Come si calcola" title="Come si calcola">?</button></div><button class="linkbtn small" id="go-diary">Apri il giorno</button></div>
+          <button type="button" class="btn fit add-data" data-adddata="today">+ Inserisci i dati di oggi</button>
+          <div class="daynav"><button type="button" class="btn ghost icon" id="rg-prev" aria-label="Giorno precedente">‹</button><div class="dn-t" id="r-day"></div><button type="button" class="btn ghost icon" id="rg-next" aria-label="Giorno successivo">›</button></div>
+          <div id="r-note"></div>
+          <div class="rings-wrap">
+            <svg id="rings" viewBox="0 0 200 200" role="img" aria-label="Anelli di calorie, proteine, carboidrati, grassi e passi"></svg>
+            <div id="ring-legend"></div>
+          </div>
+        </div>
+      <div class="hero-row">
+        <div class="panel hero-main" data-cat="peso">
+          <div class="ph-t hero-top"><div class="hero-lbl" id="h-lbl">Peso attuale</div><button type="button" class="rq h-why-btn" id="h-why-btn" data-why="h-why" aria-expanded="false" aria-controls="h-why">Spiega<svg class="disclosure-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <div class="big"><span class="val" id="h-weight">—</span><span class="unit">kg</span></div>
+          <div class="chips" id="h-chips"></div>
+          <div class="journey" aria-label="Percorso verso l'obiettivo">
+            <div class="j-track"><div class="j-fill" id="j-fill"></div><div class="j-plan" id="j-plan" title="Dove dovresti essere oggi secondo il piano"></div><div class="j-dot" id="j-dot"></div></div>
+            <div class="j-labels"><span>Partenza <b id="j-start">—</b></span><span style="text-align:right">Obiettivo <b id="j-goal">—</b></span></div>
+          </div>
+          <div class="hero-stats" id="h-stats"></div>
+          <div class="nc-why" id="h-why" hidden>
+            <p><b>Tendenza stimata</b> è il tuo peso «di fondo», lo stesso usato in tutti i calcoli: unisce le pesate con le calorie e l’attività, così una pesata isolata o una giornata molto abbondante non lo spostano. Prima che il mantenimento sia calibrato è una retta sulle pesate degli ultimi 14 giorni. Si muove meno della bilancia e dice meglio dove stai andando.</p>
+            <p><b>Ritmo</b> sono i kg a settimana che stai cambiando adesso, accanto a quelli previsti dal piano. <b>Ti mancano</b> sono i kg fino al tuo obiettivo, <b>Giorni</b> quelli fino alla scadenza.</p>
+            <button type="button" class="linkbtn small" data-gorule="peso-adesso">Come si calcola, passo per passo ›</button>
+          </div>
+        </div>
+        <div class="tiles" id="tiles"></div>
+      </div>
+      <details class="model-note"><summary>Come leggere numeri, stime e previsioni</summary><div class="model-note-body">Consumo, bilancio e date previste sono stime di un solo motore di calcolo: usano le giornate segnate complete, le pesate e il piano attivo in ogni data. I passi che scrivi sono quelli quotidiani, palestra esclusa; il cardio e la camminata in palestra arrivano dalle sedute di Hevy. Ogni stima ha un intervallo: i pasti stimati a occhio lo allargano.</div></details>
+
+      <div class="panel energy-now" id="energy-now" data-cat="energia">
+        <div class="panel-head"><div><span class="estimate-tag">Stima</span><h2>Consumo stimato di oggi</h2></div><button type="button" class="rq" data-rule="consumo" aria-label="Come si calcola" title="Come si calcola">?</button></div>
+        <div id="energy-now-body"></div>
+      </div>
+      <div class="panel sumbox">
+        <div class="sem" id="sum-sem" role="img"></div>
+        <div style="min-width:0"><div class="ph-t"><h2 id="sum-head">Come stai andando</h2><button type="button" class="rq" data-rule="semaforo" aria-label="Come si calcola" title="Come si calcola">?</button></div><div class="kvl" id="sum-kv"></div><details class="more" id="sum-more"><summary><span class="disclosure-copy"><b>I 5 numeri, spiegati uno per uno</b><small>Significato · dati utilizzati · come leggere il risultato</small></span></summary><div class="sumlines in" id="sum-lines"></div></details></div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel" data-cat="avvisi"><details class="day-alerts"><summary><h2>Da tenere d'occhio</h2><span class="hint" id="al-count"></span></summary><div class="day-alerts-body"><div id="alerts"></div><div class="day-alerts-help"><button type="button" class="rq" data-rule="av-dati" aria-label="Come si calcolano gli avvisi" title="Come si calcolano gli avvisi">?</button></div></div></details></div>
+        <div class="panel" data-cat="allen"><div class="panel-head"><div class="ph-t"><h2>Settimana di allenamento</h2><button type="button" class="rq" data-rule="split" aria-label="Come si calcola" title="Come si calcola">?</button></div><span class="hint">Da Hevy</span></div><div id="split-oggi"></div></div>
+      </div>
+      <div class="panel cu-teaser" id="curio-teaser" hidden></div>
+      <div class="panel golinks">
+        <div class="panel-head"><div class="ph-t"><h2>Tutti i dettagli in Progressi</h2></div></div>
+        <div class="golist">
+          <button type="button" class="gol" data-goview="giorno" style="--c:var(--prot)"><b>Giorno per giorno</b><span>calorie, macro, peso e seduta di ogni giorno, calendario, cose da tenere d'occhio</span></button>
+          <button type="button" class="gol" data-goview="peso" style="--c:var(--accent)"><b>Peso e previsione</b><span>grafico del peso, data di arrivo, prospetto dei prossimi mesi, peso previsto per domattina</span></button>
+          <button type="button" class="gol" data-goview="calorie" style="--c:var(--kcal)"><b>Calorie e consumo</b><span>mantenimento della settimana, consumo stimato, bilancio dall'inizio, grafico delle calorie</span></button>
+          <button type="button" class="gol" data-goview="storico" style="--c:var(--carb)"><b>Settimane</b><span>riepilogo per settimana e mese, resoconto da copiare</span></button>
+          <button type="button" class="gol" data-goview="curiosita" style="--c:var(--good)"><b>Curiosità</b><span>le cose inaspettate del percorso, spiegate con i tuoi numeri</span></button>
+        </div>
+      </div>
+</section>
+
+    <!-- DIARIO -->
+    <section id="tab-diario" class="view" hidden>
+      <div class="dviews" role="tablist" aria-label="Sezioni del diario">
+        <button type="button" role="tab" data-dview="giorno" style="--c:var(--prot)">Giorno</button>
+        <button type="button" role="tab" data-dview="peso" style="--c:var(--accent)">Peso</button>
+        <button type="button" role="tab" data-dview="calorie" style="--c:var(--kcal)">Calorie</button>
+        <button type="button" role="tab" data-dview="settimana" style="--c:#30D158">Settimana in corso</button>
+        <button type="button" role="tab" data-dview="storico" style="--c:var(--carb)">Settimane</button>
+        <button type="button" role="tab" data-dview="curiosita" style="--c:var(--good)">Curiosità</button>
+      </div>
+      <div class="dsec" data-dsec="giorno">
+      <div class="area-lead" style="--area:#ffbd82;--area2:#ed83a3"><span class="area-kicker">PROGRESSI / DIARIO</span><strong>Un giorno alla volta.</strong><p>Apri una data per leggere insieme bilancia, cibo, passi e allenamento.</p><span class="area-mark" aria-hidden="true">◌</span></div>
+      <div class="panel">
+        <div class="daybar">
+          <button class="btn ghost icon fit" id="d-prev" aria-label="Giorno precedente">‹</button>
+          <div class="f dp-wrap"><span class="dp-l">Giorno</span>
+            <button type="button" class="dp-btn" id="d-date" aria-haspopup="dialog" aria-expanded="false"><span id="d-date-txt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/></svg></button>
+            <div class="dp-pop" id="dp-pop" role="dialog" aria-label="Scegli il giorno" hidden></div>
+          </div>
+          <button class="btn ghost icon fit" id="d-next" aria-label="Giorno successivo">›</button>
+          <button class="btn ghost fit" id="d-today">Oggi</button>
+        </div>
+      </div>
+      <div class="day-sections stack">
+          <div class="panel stack">
+            <div class="dayhead"><h2 id="d-title">Giorno</h2><span class="src" id="d-src" hidden>Dal diario</span><button type="button" class="btn ghost fit small add-data" data-adddata="sel">Modifica i dati</button></div>
+            <div class="daystats" id="d-stats"></div><div id="d-energy-guide"></div>
+            <div class="daynote" id="d-note" hidden></div>
+            <div class="bars" id="d-bars"></div>
+          </div>
+          <div class="panel">
+            <div class="cal-head">
+              <button class="btn ghost icon fit" id="c-prev" aria-label="Mese precedente">‹</button>
+              <h2 id="c-title">Mese</h2>
+              <button class="btn ghost icon fit" id="c-next" aria-label="Mese successivo">›</button>
+            </div>
+            <div class="cal" id="cal"></div>
+            <div class="legend">
+              <span><i style="background:rgba(48,209,88,.5)"></i>Nell’obiettivo</span>
+              <span><i style="background:rgba(255,214,10,.55)"></i>Sopra</span>
+              <span><i style="background:rgba(255,255,255,.18)"></i>Sotto</span>
+            </div>
+          </div>
+          <div class="panel stack" data-cat="allen">
+            <div class="panel-head" style="margin:0"><h2>Allenamento del giorno</h2><span class="hint">Le tue sedute</span></div>
+            <div id="d-work"></div>
+          </div>
+      </div>
+      <div class="panel" data-cat="storico">
+        <div class="panel-head" style="margin-bottom:6px"><h2>Ultimi giorni</h2><span class="hint" id="d-recent-n"></span></div>
+        <button type="button" class="rc-tog" id="d-recent-tog" aria-expanded="false" aria-controls="d-recent-box"><span id="d-recent-lbl">Mostra gli ultimi 30 giorni</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="rc-box" id="d-recent-box"><div class="rc-in"><p class="recent-scroll-hint">Scorri per confrontare tutti i dati <span aria-hidden="true">↔</span></p><div class="tw" id="d-recent" tabindex="0" role="region" aria-label="Ultimi giorni, tabella a scorrimento orizzontale"></div></div></div>
+      </div>
+          </div>
+      <div class="dsec" data-dsec="peso" hidden>
+      <div class="area-lead" style="--area:#b8abff;--area2:#8a9df8"><span class="area-kicker">PROGRESSI / PESO</span><strong>La tendenza oltre la singola pesata.</strong><p>Metti a confronto bilancia, andamento stimato e scenari per l’obiettivo.</p><span class="area-mark" aria-hidden="true">↗</span></div>
+      <div class="panel" data-cat="peso">
+        <div class="panel-head">
+          <div class="ph-t"><h2>Andamento del peso</h2><button type="button" class="rq" data-rule="grafico-peso" aria-label="Come si calcola" title="Come si calcola">?</button></div>
+          <span class="hint">Dal diario</span>
+        </div>
+        <div class="chart-box"><svg id="w-chart" class="chart" role="img" aria-label="Andamento del peso"></svg><div class="tip"></div></div>
+        <div class="legend w-legend">
+          <span><i class="lg-avg"></i>Media 7 giorni</span>
+          <span><i class="lg-dot"></i>Pesate</span>
+          <span><i class="lg-plan"></i>Piano</span>
+          <span><i class="lg-proj"></i>Previsione</span>
+          <span><i class="lg-goal"></i>Obiettivo</span>
+        </div>
+        <div class="caption" id="w-readout" aria-live="polite"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel mcard" data-cat="prev">
+          <div class="panel-head"><div class="ph-t"><h2 id="fc-title">Quando arrivi all'obiettivo</h2><button type="button" class="rq" data-rule="arrivo" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
+          <div class="forecast-kicker" id="fc-kicker">Data di arrivo prevista</div><div class="big2"><span id="fc-v">—</span></div><p class="fc-sub" id="fc-sub"></p><div id="fc-origin" class="forecast-origin"></div>
+          <div class="chips" id="fc-chips"></div>
+          <div id="fc-rows" style="margin-top:14px"></div>
+          <p class="caption">Scenari condizionati al peso di tendenza, alle calorie registrate e al consumo stimato. Le date possono cambiare.</p>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="panel mcard" data-cat="prev" id="se-panel" hidden>
+          <div class="panel-head"><div class="ph-t"><h2>E se mangiassi…?</h2></div></div>
+          <p class="sd-nota">Prova altre calorie o più passi: la data cambia subito. Il tuo piano resta com’è.</p>
+          <div class="se-riga"><label for="se-kcal">Calorie al giorno</label><output id="se-kcal-v" for="se-kcal">—</output><input type="range" id="se-kcal" min="500" max="3000" step="50"></div>
+          <div class="se-riga"><label for="se-passi">Passi in più al giorno</label><output id="se-passi-v" for="se-passi">come ora</output><input type="range" id="se-passi" min="0" max="8000" step="1000" value="0"></div>
+          <div class="se-esito" aria-live="polite"><span id="se-titolo">Arriveresti il</span><b id="se-data">—</b><small class="se-diff" id="se-diff"></small></div>
+          <button type="button" class="btn ghost small fit" id="se-torna" hidden>Torna al mio piano</button>
+          <p class="sd-nota" id="se-mille"></p>
+        </div>
+        <div class="panel mcard" data-cat="prev" id="storia-panel" hidden>
+          <div class="panel-head"><div class="ph-t"><h2>Come si è mossa la data</h2></div></div>
+          <div id="storia-grafico-box" hidden><svg id="storia-grafico" role="img" aria-label="Data di arrivo prevista, giorno per giorno"></svg></div>
+          <p class="caption" id="storia-nota" style="margin:0"></p>
+          <div id="storia-righe"></div>
+          <div id="storia-perche"></div>
+        </div>
+      </div>
+      <div class="panel" id="impact-panel" data-cat="prev"><div class="panel-head"><div class="ph-t"><h2>Quando mangi più o meno del piano</h2></div></div><div id="impact-body"></div></div>
+      <div class="panel" id="proj-panel" data-cat="prev">
+        <div class="panel-head"><div class="ph-t"><h2>Se continui così</h2><button type="button" class="rq" data-rule="prospetto" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
+        <p class="muted small" id="proj-text"></p>
+        <div id="proj-context"></div><div id="proj-cards"></div>
+        <p class="caption" id="proj-note"></p>
+        <details class="more" data-ibfold><summary>Come lo calcolo</summary><div class="in" id="proj-more"></div></details>
+      </div>
+      <div class="panel" id="misure-panel" data-cat="prev">
+        <div class="panel-head"><div class="ph-t"><h2>Misure e foto</h2></div></div>
+        <div id="mis-body"></div>
+        <h3 class="sd-tit">Foto dei progressi</h3>
+        <div id="foto-body"></div>
+      </div>
+
+      </div>
+      <div class="dsec" data-dsec="calorie" hidden>
+      <div class="area-lead" style="--area:#ffad77;--area2:#ff745d"><span class="area-kicker">PROGRESSI / ENERGIA</span><strong>La tua energia, giorno dopo giorno.</strong><p>Calorie registrate, consumo stimato e differenza: guarda il quadro prima di aprire i dettagli.</p><span class="area-mark" aria-hidden="true">⚡</span></div>
+      <div class="grid2">
+        <div class="panel mcard" data-cat="energia">
+          <div class="panel-head"><div class="ph-t"><h2 id="td-h">Quanto consumi al giorno</h2><button type="button" class="rq" data-rule="fabbisogno" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
+          <div class="big2"><span id="td-v">—</span><small>kcal al giorno</small><span class="td-arr" id="td-arr" hidden aria-hidden="true" title="La settimana da cui viene questo numero è scritta qui sotto"><svg viewBox="0 0 24 24"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div id="td-chips"></div>
+          <div class="chart-box" style="margin-top:10px" hidden><svg id="td-chart" class="chart" role="img" aria-label="Andamento del consumo stimato"></svg><div class="tip"></div></div>
+          <details class="more" data-ibfold><summary>Come l'ho calcolato</summary><div class="in"><p class="muted small" id="td-text"></p><div id="td-how"></div></div></details>
+        </div>
+      </div>
+      <div class="panel" data-cat="energia" id="tot-panel">
+        <div class="panel-head"><div class="ph-t"><h2 id="tot-title">Deficit totale</h2><button type="button" class="rq" data-rule="deficit-tot" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
+        <div class="big2"><span id="tot-v">—</span><small id="tot-u">kcal</small></div>
+        <div class="chips" id="tot-chips"></div>
+        <p class="muted small" id="tot-text" style="margin-top:14px"></p>
+        <div id="tot-body"></div>
+      </div>
+
+      <div class="panel" data-cat="energia">
+        <div class="panel-head"><div class="ph-t"><h2>Calorie</h2><button type="button" class="rq" data-rule="grafico-kcal" aria-label="Come si calcola" title="Come si calcola">?</button></div><span class="hint" id="cal-range"></span></div>
+        <div class="sw-row" id="k-allwk-row"><span>Consumo stimato di ogni giorno<span class="sw-s" id="k-allwk-s">Spento: vedi solo il consumo di riferimento</span></span><button type="button" class="sw" id="k-allwk" role="switch" aria-checked="false" aria-label="Mostra il consumo stimato di ogni giorno"><i></i></button></div>
+        <div class="chart-box"><svg id="k-chart" class="chart" role="img" aria-label="Calorie giornaliere"></svg><div class="tip"></div></div>
+        <div class="legend">
+          <span><i style="background:var(--good)"></i>Nell’obiettivo</span>
+          <span><i style="background:var(--warn)"></i>Sopra</span>
+          <span><i style="background:var(--ink-3)"></i>Sotto</span>
+          <span><i style="border-top:2px solid var(--good);height:0;width:16px;border-radius:0"></i><span id="k-leg-goal">Obiettivo</span></span>
+          <span><i style="border-top:2px dashed var(--ink-3);height:0;width:16px;border-radius:0"></i><span id="k-leg-td">Quanto consumi al giorno</span></span>
+          <span id="k-leg-wk" hidden><i style="border-top:2px dashed var(--accent-2);height:0;width:16px;border-radius:0"></i>Consumo di ogni giorno</span>
+        </div>
+        <div class="caption" id="k-readout" aria-live="polite"></div>
+      </div>
+
+      </div>
+      <div class="dsec" data-dsec="settimana" hidden></div>
+      <div class="dsec" data-dsec="storico" hidden>
+      <div class="area-lead" style="--area:#7de2e7;--area2:#5199dd"><span class="area-kicker">PROGRESSI / STORICO</span><strong>Ogni settimana lascia una traccia.</strong><p>Confronta i periodi e scopri quali dati hanno davvero contribuito alle medie.</p><span class="area-mark" aria-hidden="true">▥</span></div>
+      <div class="panel" data-cat="storico">
+        <div class="panel-head">
+          <div class="ph-t"><h2>Riepilogo</h2><button type="button" class="rq" data-rule="riepilogo" aria-label="Come si calcola" title="Come si calcola">?</button></div>
+          <div class="seg" role="group" aria-label="Periodo">
+            <button type="button" data-range="sett" aria-pressed="true">Settimane</button>
+            <button type="button" data-range="mese" aria-pressed="false">Mesi</button>
+          </div>
+        </div>
+        <div id="summary" role="region" aria-label="Riepilogo settimane e mesi"></div>
+        <details class="more" data-ibfold><summary>Come leggere i dati del riepilogo</summary><div class="sum-legend in" id="summary-legend"></div></details>
+      </div>
+
+      <div class="panel" data-cat="storico">
+        <div class="panel-head">
+          <div class="ph-t"><h2>Resoconto della settimana</h2><button type="button" class="rq" data-rule="resoconto" aria-label="Come si calcola" title="Come si calcola">?</button></div>
+          <div class="weeknav"><button class="btn ghost icon" id="rep-prev" aria-label="Settimana precedente">‹</button><span id="rep-title"></span><button class="btn ghost icon" id="rep-next" aria-label="Settimana successiva">›</button></div>
+        </div>
+        <button type="button" class="rc-tog" id="rep-tog" aria-expanded="false" aria-controls="rep-box" data-lbl="il resoconto"><span>Mostra il resoconto</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="rc-box" id="rep-box"><div class="rc-in">
+        <p class="muted small" style="margin-bottom:12px">Pronto da incollare nel diario, nello stesso formato che usi tu. Il bilancio usa il consumo stimato dal motore e solo le giornate complete.</p>
+        <pre class="report" id="rep-text"></pre>
+        <div class="row" style="margin-top:14px; align-items:center"><button class="btn fit" id="rep-copy">Copia il resoconto</button><span class="muted small" id="rep-msg" style="flex:1 1 200px"></span></div>
+        </div></div>
+      </div>
+          </div>
+      <div class="dsec" data-dsec="curiosita" hidden>
+        <div class="area-lead cu-head" style="--area:#ffb68e;--area2:#e472a7"><span class="area-kicker">PROGRESSI / CURIOSITÀ</span><strong>Il tuo percorso ha sempre qualcosa da raccontare.</strong><p>Nuovi episodi, cambiamenti e traguardi dai tuoi dati. Ogni storia mostra come è nata.</p><span class="area-mark" aria-hidden="true">✦</span><span class="cu-count" id="curio-count"></span></div>
+        <div id="curio-status" role="status" data-ib-keep></div><div class="cu-toolbar"><div class="cu-views" role="group" aria-label="Scegli quali curiosità leggere"><button type="button" data-curio-view="highlights" aria-pressed="true">In evidenza</button><button type="button" data-curio-view="archive" aria-pressed="false">Il tuo archivio</button><button type="button" data-curio-view="learn" aria-pressed="false">Da sapere</button></div><label class="f cu-search"><span>Cerca nelle curiosità</span><input type="search" id="curio-search" placeholder="Cerca una storia, una data, un esercizio…" autocomplete="off"></label></div><div id="curio-filters" class="cu-filters" role="group" aria-label="Filtra le curiosità"></div><p id="curio-context" data-ib-keep></p>
+        <div id="curio-list" class="cu-list"></div><div class="cu-more-wrap"><button type="button" class="btn ghost fit" id="curio-more" hidden>Mostra altre storie</button></div>
+      </div>
+    </section>
+
+    <!-- ALLENAMENTI -->
+    <section id="tab-allenamenti" class="view" hidden>
+      <div class="segbar" role="tablist" aria-label="Allenamenti"><button type="button" role="tab" data-sub="allenamenti">Sedute</button><button type="button" role="tab" data-sub="corpo">Corpo</button><button type="button" role="tab" data-sub="correzioni">Correzioni</button></div>
+      <div class="area-lead" style="--area:#8ab9ff;--area2:#6d7fff"><span class="area-kicker">ALLENAMENTO / SEDUTE</span><strong>Ogni seduta lascia un segno.</strong><p>Lo split racconta cosa hai fatto, cosa viene dopo e come evolve la tua costanza.</p><span class="area-mark" aria-hidden="true">◈</span></div>
+      <div class="panel" data-cat="allen"><div class="panel-head"><div class="ph-t"><h2>Questa settimana</h2><button type="button" class="rq" data-rule="split" aria-label="Come si calcola" title="Come si calcola">?</button></div><span class="hint">Da Hevy</span></div><div id="split-all"></div></div>
+      <div class="panel wk-muscles" data-cat="allen"><div class="panel-head"><div class="ph-t"><h2>Muscoli della settimana</h2></div><button type="button" class="linkbtn small" data-wk-body>Apri la mappa ›</button></div><div class="wkm-grid"><div class="wkm-figs" aria-hidden="true"><svg id="wk-body-front" viewBox="0 0 100 200"></svg><svg id="wk-body-back" viewBox="0 -1 100 222"></svg></div><div class="wkm-list" id="wk-muscles-list"></div></div></div>
+      <div class="panel workout-calendar" data-cat="allen">
+        <div class="panel-head"><div class="ph-t"><h2>Calendario delle sedute</h2><button type="button" class="rq" data-rule="costanza" aria-label="Come si calcola" title="Come si calcola">?</button></div>
+          <div class="calctl"><span class="calctl-l">Mostra:</span><div class="seg" role="group" aria-label="Periodo della costanza"><button type="button" data-calmode="30">Ultimi 30 giorni</button><button type="button" data-calmode="mese">Mese in corso</button></div></div>
+        </div>
+        <div class="calnav" id="cal-nav"></div>
+        <p class="muted small" id="heat-hint" style="margin:-4px 0 14px"></p>
+        <div class="heat-row">
+          <div style="min-width:0"><div class="cal30" id="heat"></div><div class="legend" id="heat-legend"></div></div>
+          <div class="mini-stats" id="heat-stats"></div>
+        </div>
+        <div class="caldetail" id="cal-detail" aria-live="polite"></div>
+      </div>
+      <div class="panel workout-progression" data-cat="allen">
+        <div class="panel-head">
+          <h2>Progressione</h2>
+          <label class="f" style="flex:0 1 300px">Esercizio<select id="x-select"></select></label>
+        </div>
+        <div class="chart-box"><svg id="x-chart" class="chart" role="img" aria-label="Progressione dell'esercizio"></svg><div class="tip"></div></div>
+        <div class="caption" id="x-readout" aria-live="polite"></div>
+        <div class="muted small" id="x-note" style="margin-top:6px"></div>
+        <div class="x-next" id="x-next" hidden></div>
+      </div>
+      <div class="panel" data-cat="allen">
+        <div class="panel-head"><h2>Sedute</h2><span class="hint" id="w-count"></span></div>
+        <div id="w-list"></div>
+        <div style="margin-top:14px"><button class="btn ghost" id="w-more" hidden>Mostra altre</button></div>
+      </div>
+      <div class="panel stack" data-cat="allen"><div class="panel-head" style="margin:0"><h2>Nuove sedute</h2><button type="button" class="btn fit" id="go-hevy">Importa da Hevy</button></div><p class="muted" style="margin:0">Le sedute arrivano solo dal file che esporti da Hevy: serie, ripetizioni e carichi non si scrivono a mano.</p></div>
+      <details class="form-box" hidden>
+        <summary>Registra una seduta a mano</summary>
+        <form id="w-form" class="stack">
+          <div class="row">
+            <label class="f"><span>Data</span><input id="w-date" type="date" required></label>
+            <label class="f" style="flex:2 1 180px"><span>Nome seduta</span><input id="w-title" type="text" required></label>
+          </div>
+          <div id="w-exs" class="stack"></div>
+          <div class="row">
+            <button class="btn ghost fit" type="button" id="w-addex">Aggiungi esercizio</button>
+            <button class="btn fit" type="submit">Salva seduta</button>
+          </div>
+        </form>
+      </details>
+    </section>
+
+    <!-- CORPO -->
+    <section id="tab-corpo" class="view" hidden>
+      <div class="segbar" role="tablist" aria-label="Allenamenti"><button type="button" role="tab" data-sub="allenamenti">Sedute</button><button type="button" role="tab" data-sub="corpo">Corpo</button><button type="button" role="tab" data-sub="correzioni">Correzioni</button></div>
+      <div class="area-lead" style="--area:#dc9cf5;--area2:#a46fee"><span class="area-kicker">ALLENAMENTO / CORPO</span><strong>Il tuo allenamento, muscolo per muscolo.</strong><p>Esplora la mappa, scegli un muscolo e scopri dove hai concentrato il lavoro.</p><span class="area-mark" aria-hidden="true">◎</span></div>
+      <div class="panel body-map-panel" data-cat="corpo">
+        <div class="panel-head">
+          <div class="ph-t"><h2><span class="body-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.3"/><path d="M8.5 21 9 15 7 10l5-1 5 1-2 5 .5 6M9 15h6M4 15l3-5m13 5-3-5M12 9v6"/></svg></span>Mappa muscolare</h2><button type="button" class="rq" data-rule="muscoli" aria-label="Come si calcola" title="Come si calcola">?</button></div>
+          <div class="bctrl">
+            <div class="body-control-group"><span class="body-control-label">Periodo da analizzare</span><div class="seg" role="group" aria-label="Periodo"><button type="button" data-brange="week">Settimana</button><button type="button" data-brange="4w">4 settimane</button><button type="button" data-brange="cut">Da inizio fase</button><button type="button" data-brange="all">Tutto</button></div></div>
+            <div class="body-control-group"><span class="body-control-label">Visualizzazione</span><div class="seg" role="group" aria-label="Vista"><button type="button" data-bview="heat">Mappa di calore</button><button type="button" data-bview="plain">Muscoli</button></div></div>
+          </div>
+        </div>
+        <div class="body-period-strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg><p class="muted small" id="body-period"></p></div>
+        <div class="body-grid">
+          <div class="figs">
+            <figure><svg id="body-front" viewBox="0 0 100 200" role="group" aria-label="Muscoli visti davanti"></svg><figcaption>Davanti</figcaption></figure>
+            <figure><svg id="body-back" viewBox="0 -1 100 222" role="group" aria-label="Muscoli visti dietro"></svg><figcaption>Dietro</figcaption></figure>
+            <div class="bscale" id="body-scale"><span>Meno allenato</span><i></i><span id="body-scale-max"></span></div>
+            <p class="bhint">Tocca un muscolo per vedere i dettagli.</p>
+          </div>
+          <div class="caldetail bdetail" id="body-detail" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="panel body-balance-panel" data-cat="corpo">
+        <div class="panel-head"><h2>Equilibrio tra i muscoli</h2><span class="hint">Serie a settimana nel periodo scelto</span></div>
+        <div class="bratios" id="body-ratios" data-ib-keep></div>
+        <div class="body-rank-heading"><h3>Il lavoro sui tuoi muscoli</h3><span>Tocca un muscolo per esplorarlo</span></div><div class="brank" id="body-rank"></div>
+        <p class="caption">Ogni serie conta 1 per il muscolo principale dell'esercizio e meno (0,5 o 0,25) per i muscoli che aiutano. Esempio: la panca inclinata conta 1 per i pettorali e 0,5 per tricipiti e spalle. Gli esercizi di cardio, come la macchina delle scale, non contano.</p>
+        <p class="caption" id="body-unknown" hidden></p>
+      </div>
+    </section>
+
+    <!-- CORREZIONI -->
+    <section id="tab-correzioni" class="view" hidden>
+      <div class="segbar" role="tablist" aria-label="Allenamenti"><button type="button" role="tab" data-sub="allenamenti">Sedute</button><button type="button" role="tab" data-sub="corpo">Corpo</button><button type="button" role="tab" data-sub="correzioni">Correzioni</button></div>
+      <div class="area-lead" style="--area:#7ff0c4;--area2:#3fb58f"><span class="area-kicker">ALLENAMENTO / CORREZIONI</span><strong>Le correzioni del tuo coach.</strong><p>Cosa sbagli e come correggerti, esercizio per esercizio, da più angolazioni.</p><span class="area-mark" aria-hidden="true">◇</span></div>
+      <div class="corr-wrap"><iframe id="corr-frame" class="corr-frame" src="correzioni/?embed=1" title="Correzioni" loading="lazy"></iframe></div>
+    </section>
+
+    <!-- RICETTE -->
+    <section id="tab-ricette" class="view" hidden>
+      <section class="recipe-workspace" aria-labelledby="recipe-workspace-title"><header class="recipe-workspace-head"><span>IL TUO RICETTARIO</span><h2 id="recipe-workspace-title">Idee da mettere nel piatto.</h2><p>Cerca per nome o ingrediente, confronta i valori e aggiungi le tue ricette.</p></header>
+      <div class="stack recipe-search-panel">
+        <div class="row">
+          <label class="f" style="flex:2 1 200px">Cerca<input id="r-search" type="search" placeholder="Nome o ingrediente"></label>
+          <div class="recipe-sort-control" id="recipe-sort-control"><span class="recipe-sort-label" id="r-sort-label">Ordina per</span><select id="r-sort" hidden aria-hidden="true" tabindex="-1"><option value="name">Nome</option><option value="prot">Più proteine</option><option value="ratio">Proteine per kcal</option><option value="kcal">Meno kcal</option></select><button type="button" class="recipe-sort-trigger" id="r-sort-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="r-sort-menu" aria-labelledby="r-sort-label r-sort-current"><span data-sort-label id="r-sort-current">Nome</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="recipe-sort-menu" id="r-sort-menu" role="listbox" aria-label="Ordina ricette" hidden><button type="button" role="option" tabindex="-1" data-sort-value="name" aria-selected="true"><span><b>Nome</b><small>In ordine alfabetico</small></span><i aria-hidden="true">✓</i></button><button type="button" role="option" tabindex="-1" data-sort-value="prot" aria-selected="false"><span><b>Più proteine</b><small>Più grammi di proteine per porzione</small></span><i aria-hidden="true">✓</i></button><button type="button" role="option" tabindex="-1" data-sort-value="ratio" aria-selected="false"><span><b>Proteine per kcal</b><small>Più proteine rispetto alle calorie</small></span><i aria-hidden="true">✓</i></button><button type="button" role="option" tabindex="-1" data-sort-value="kcal" aria-selected="false"><span><b>Meno kcal</b><small>Meno calorie per porzione</small></span><i aria-hidden="true">✓</i></button></div></div>
+        </div>
+        <div class="tags" id="r-tags"></div>
+      </div>
+      </section>
+      <div class="rgrid" id="r-grid"></div>
+      <details class="form-box" id="spesa-box"><summary>Lista della spesa <small id="spesa-n"></small></summary><div class="in" id="spesa-body"></div></details>
+      <details class="form-box recipe-create-box">
+        <summary>Nuova ricetta</summary>
+        <form id="r-form" class="stack">
+          <div class="row">
+            <label class="f" style="flex:2 1 200px">Nome<input id="rf-name" type="text" required></label>
+            <div class="f rf-photo" data-photo-field="rf-"><span>Foto della copertina (facoltativa)</span><div class="rf-photo-row"><span class="rf-photo-prev" aria-hidden="true"></span><label class="btn ghost sm rf-photo-pick">Scegli foto<input type="file" accept="image/*" data-recipe-photo="rf-" hidden></label><button type="button" class="linkbtn small" data-recipe-photo-del="rf-" hidden>Rimuovi</button></div><input type="hidden" id="rf-photo"></div>
+            <label class="f" style="flex:1 1 160px">Etichette, separate da virgola<input id="rf-tags" type="text" placeholder="colazione, alto proteico"></label>
+            <fieldset class="recipe-duration"><legend><span aria-hidden="true">◷</span> Tempo della ricetta</legend><div class="recipe-duration-inputs"><label class="f"><span>Ore</span><input id="rf-hours" name="hours" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label><span class="recipe-duration-colon" aria-hidden="true">:</span><label class="f"><span>Minuti</span><input id="rf-time" name="time" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="00"></label></div></fieldset>
+          </div>
+          <div class="recipe-basis-fields"><label class="f"><span>Porzioni ottenute dalla ricetta</span><input id="rf-servings" type="number" min="1" step="1" inputmode="numeric" placeholder="es. 10 muffin"></label><label class="f"><span>Valori che stai inserendo</span><select id="rf-basis"><option value="total">Totale ricetta</option><option value="portion">Per una porzione</option></select></label></div><div class="recipe-form-heading" id="rf-nutrition-heading">Valori totali della ricetta</div>
+          <div class="row">
+            <label class="f">kcal<input id="rf-kcal" type="number" min="0" step="any" required></label>
+            <label class="f">Proteine g<input id="rf-p" type="number" min="0" step="any"></label>
+            <label class="f">Carboidrati g<input id="rf-c" type="number" min="0" step="any"></label>
+            <label class="f">Grassi g<input id="rf-f" type="number" min="0" step="any"></label>
+          </div>
+          <div id="rf-nutrition-preview" class="recipe-form-preview"></div><label class="f">Ingredienti, uno per riga<textarea id="rf-ing"></textarea></label>
+          <label class="f">Procedimento, un passaggio per riga<textarea id="rf-steps"></textarea></label>
+          <div class="row"><button class="btn fit" type="submit">Salva ricetta</button></div>
+        </form>
+      </details>
+
+    </section>
+
+    <!-- DATI -->
+    <section id="tab-regole" class="view" hidden>
+      <div class="segbar" role="tablist" aria-label="Profilo"><button type="button" role="tab" data-sub="dati">Il tuo profilo</button><button type="button" role="tab" data-sub="regole">Come funziona</button></div>
+      <div class="area-lead" style="--area:#c5a9ff;--area2:#8e8bff"><span class="area-kicker">PROFILO / COME FUNZIONA</span><strong>Dietro ogni numero c’è una scelta.</strong><p>Cerca un termine, apri la sua spiegazione e scopri su quali dati si basa.</p><span class="area-mark" aria-hidden="true">?</span></div>
+      <div class="panel rules-top">
+        <div class="panel-head"><h2>Regole: come si calcola ogni numero</h2><span class="hint" id="rules-count"></span></div>
+        <p class="r-intro">Qui trovi le voci per leggere i numeri senza confondere osservazioni, impostazioni e stime. Apri ciò che ti incuriosisce.</p>
+        <ol class="r-how3"><li><b>Che cosa vedi</b><span>il significato del numero</span></li><li><b>Da dove arriva</b><span>i dati e i passaggi quando sono disponibili</span></li><li><b>Quanto fidarti</b><span>i limiti che contano davvero</span></li></ol>
+        <p class="muted small">Il pulsante <b>Spiega</b> accanto ai riquadri apre la spiegazione lì dove sei; qui trovi tutte le voci. Una spiegazione del modello non trasforma una stima in una misura.</p>
+        <details class="more r-gloss"><summary>Le parole da sapere</summary><div class="in" id="rules-gloss"></div></details>
+        <label class="f rules-search"><span>Cerca una regola</span><input type="search" id="rules-q" placeholder="Scrivi una o più parole: consumo, obiettivo, allenamento, peso…" autocomplete="off"></label>
+        <div class="chips" id="rules-index"></div>
+      </div>
+      <div id="rules-list"></div>
+    </section>
+
+    <section id="tab-amici" class="view" hidden><div class="segbar friends-switch" role="tablist" aria-label="Sezioni amici"><button type="button" role="tab" id="friends-tab-list" data-friends-view="list" aria-controls="friends-list-panel" aria-selected="true" tabindex="0">Confronto</button><button type="button" role="tab" id="friends-tab-games" data-friends-view="games" aria-controls="friends-games-panel" aria-selected="false" tabindex="-1">Sfide<span id="friends-view-requests" class="friends-view-badge" aria-hidden="true" hidden></span></button><button type="button" role="tab" id="friends-tab-settings" data-friends-view="settings" aria-controls="friends-settings-panel" aria-selected="false" tabindex="-1">Impostazioni</button></div><div id="friends-status" role="status" aria-live="polite"></div><template id="friends-intro-template"><div class="friends-intro"><div><div class="friends-kicker">IL TUO PERCORSO, IN COMPAGNIA</div><h2>Ognuno il suo passo.<br>Un percorso insieme.</h2><p>Aggiungi gli amici, scegli cosa condividere e ritrova qui le impostazioni del tuo spazio.</p></div><div class="gg-welcome-symbol" aria-hidden="true">✦</div></div></template><div id="friends-body"></div></section>
+    <section id="tab-dati" class="view" hidden>
+      <div class="segbar" role="tablist" aria-label="Profilo"><button type="button" role="tab" data-sub="dati">Il tuo profilo</button><button type="button" role="tab" data-sub="regole">Come funziona</button></div>
+      <div class="area-lead" style="--area:#8ee0cf;--area2:#6bb6ca"><span class="area-kicker">PROFILO</span><strong>Il centro di controllo.</strong><p>Fonti, obiettivi e copie dei dati: ogni impostazione ha il suo posto.</p><span class="area-mark" aria-hidden="true">◉</span></div>
+      <div class="panel stack" id="peso-panel">
+        <h3 class="sd-tit" style="margin-top:0!important">Promemoria per pesarti</h3>
+        <p class="sd-nota">Una notifica ogni giorno all’ora che scegli, dal calendario del telefono. Per toglierla cancella l’evento «Pesati».</p>
+        <div class="row" style="align-items:end"><label class="f" style="flex:0 1 130px"><span>Ora</span><select id="pro-ora"></select></label><a class="btn fit small" id="pro-link" href="promemoria/pesati-0700.ics" target="_blank" rel="noopener">Aggiungi al calendario</a></div>
+        <h3 class="sd-tit">Il peso arriva da solo</h3>
+        <div id="peso-body"></div>
+      </div>
+      <div class="panel stack" id="aspetto-panel">
+        <h3 class="sd-tit" style="margin-top:0!important">Tema</h3>
+        <div class="asp-scelta" role="group" aria-label="Tema"><button type="button" data-tema="scuro" aria-pressed="true">Scuro</button><button type="button" data-tema="chiaro" aria-pressed="false">Chiaro</button><button type="button" data-tema="auto" aria-pressed="false">Come il telefono</button></div>
+        <h3 class="sd-tit">Quanto vedere</h3>
+        <div class="asp-scelta" role="group" aria-label="Quanto vedere"><button type="button" data-vista="semplice" aria-pressed="false">Semplice</button><button type="button" data-vista="completa" aria-pressed="true">Completa</button></div>
+        <p class="sd-nota">Semplice mostra solo l’essenziale: la giornata, il peso, la data di arrivo e gli allenamenti. I calcoli restano gli stessi e puoi tornare indietro quando vuoi.</p>
+      </div>
+      <div class="panel stack">
+        <div class="panel-head" style="margin:0"><h2>Il tuo account</h2><button class="btn ghost fit" type="button" id="acct-out">Esci</button></div>
+        <p class="muted" style="margin:0">Sei entrato come <b id="acct-email">—</b>. I tuoi dati sono salvati online e li vedi solo tu, da qualsiasi telefono o computer su cui entri.</p>
+        <details class="more" id="problemi-box" hidden><summary>Problemi dell’app su questo telefono</summary><div class="in"><p class="sd-nota">Errori tecnici capitati qui. Non contengono i dati del tuo diario.</p><ul class="sd-lista" id="problemi-lista"></ul><div class="row"><button type="button" class="btn ghost small fit" data-problemi="copia">Copia</button><button type="button" class="btn ghost small fit" data-problemi="svuota">Svuota</button></div></div></details>
+        <p class="sd-nota"><a href="privacy.html">Come trattiamo i tuoi dati</a></p>
+        <details class="more" id="elimina-box" hidden><summary>Elimina l’account</summary><div class="in"><p class="sd-nota">Cancella per sempre l’account e tutto quello che contiene: diario, allenamenti, ricette, misure, amici e sfide. Non si può tornare indietro.</p><div class="row"><button type="button" class="btn ghost fit small" data-elimina="copia">Scarica prima una copia</button></div><label class="f"><span>La tua password, per conferma</span><input type="password" id="elimina-pw" autocomplete="current-password"></label><div class="row"><button type="button" class="btn danger fit small" data-elimina="ok">Elimina per sempre</button></div><p class="sd-nota" id="elimina-msg" role="status"></p></div></details>
+      </div>
+      <div class="panel stack" hidden>
+        <div class="panel-head" style="margin:0"><h2>Importa dal vecchio sito</h2></div>
+        <p class="muted" style="margin:0">Se usavi GymJourney con i Google Documenti, qui copi nel tuo account il diario (pesate, calorie, macro, passi, sonno), il profilo e le ricette. Gli allenamenti invece si caricano dal file di Hevy, qui sotto. Basta farlo una volta; se lo ripeti non si crea niente di doppio.</p>
+        <div class="row">
+          <label class="f" style="flex:3 1 260px"><span>Indirizzo del vecchio sito (finisce con /exec)</span><input id="old-url" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+          <label class="f" style="flex:1 1 110px"><span>PIN</span><input id="old-pin" type="password" inputmode="numeric" autocomplete="off"></label>
+        </div>
+        <div class="row"><button class="btn fit" type="button" id="sync-btn">Importa</button></div>
+        <div class="status-box" id="sync-detail" aria-live="polite">Nessuna importazione fatta.</div>
+      </div>
+      <div class="panel stack" id="plan-panel">
+        <div id="plan-box"></div>
+        <p class="muted small" id="dati-count" style="margin:0"></p>
+      </div>
+
+      <div class="panel stack" id="hevy-panel">
+        <h2>Importa da Hevy</h2>
+        <div class="row" style="align-items:end">
+          <label class="f"><span>Importa le sedute Hevy dal</span><input id="hevy-from" type="text" inputmode="numeric" placeholder="GG/MM/AAAA" maxlength="10" enterkeyhint="done" autocomplete="off" disabled><small class="muted">La data resta salvata nel tuo profilo e vale per tutti i prossimi file, finché non la cambi tu. Lascia vuoto per importare tutte le date.</small></label>
+          <button type="button" class="btn fit" id="hevy-from-save" disabled>Salva data</button>
+        </div>
+        <p id="hevy-from-msg" class="muted small" role="status" hidden></p>
+        <p id="hevy-filter" class="hevy-filter" role="status" hidden></p>
+        <div class="row" style="align-items:center"><label class="btn fit imp-pick">Scegli il file di Hevy<input id="imp-file" type="file" accept=".csv,text/csv,.txt"></label><span class="muted small imp-name" id="imp-name"></span></div>
+        <details class="more" data-ibfold><summary>Come esportare il file da Hevy</summary><div class="in"><p class="muted" style="margin:0">Nell'app Hevy vai su <b>Profilo → Impostazioni (⚙️) → Esporta e importa dati → Esporta allenamenti</b> e salva il file. Poi sceglilo qui. Puoi caricare ogni volta l'export completo: le sedute già presenti non si duplicano.</p></div></details>
+        <pre class="prev" id="imp-prev" hidden></pre>
+        <div id="imp-amb" class="stack" hidden></div>
+        <label class="f" id="imp-steps-l" hidden><span>Che cosa contano i passi di questo file?</span><select id="imp-steps"><option value="totali_giornata">Tutti i passi della giornata, palestra compresa (di solito telefono e contapassi)</option><option value="quotidiani_esclusa_palestra">Solo i passi quotidiani, palestra esclusa</option><option value="semantica_sconosciuta">Non lo so</option></select><small class="muted">Il campo passi dell'app conta solo i passi quotidiani, palestra esclusa. Un file con tutti i passi della giornata non viene trasformato togliendo passi inventati: resta «palestra compresa» e, nei giorni con cardio in palestra, il consumo mostra un intervallo invece di contare due volte gli stessi passi. Puoi cambiarlo per un periodo in Profilo › Passi.</small></label>
+        <label class="ped-chk" id="imp-st-l" hidden><input type="checkbox" id="imp-st"> Le calorie di questo file sono giornate complete (ho registrato tutto). Se non lo spunti restano «da confermare» e non entrano nel calcolo finché non le confermi.</label>
+        <div class="row"><button class="btn fit" id="imp-go" hidden>Importa</button><span class="muted small" id="imp-msg" style="flex:1 1 200px"></span></div>
+      </div>
+
+      <div class="panel stack" id="unsaved-panel" hidden>
+        <h2>Modifiche non salvate</h2>
+        <p class="muted" style="margin:0">Il server ha rifiutato queste modifiche. L'app mostra il valore salvato, ma quello che avevi inserito è conservato qui: «Riprova» lo rimanda al server, «Scarta» lo toglie dall'elenco. Puoi anche scaricare l'elenco e reinserire i valori a mano.</p>
+        <div id="unsaved-list" class="stack"></div>
+        <div class="row" style="align-items:center"><button class="btn ghost fit" id="unsaved-dl">Scarica l'elenco</button><span class="muted small" id="unsaved-msg"></span></div>
+      </div>
+      <div class="panel stack">
+        <h2>Copia di sicurezza</h2>
+        <p class="muted">Il backup completo contiene tutto: profilo e impostazioni, ogni giorno del diario con tutti i campi, le sedute di Hevy complete e le ricette. Con «Ripristina» lo ricarichi qui, anche in un account nuovo.</p>
+        <div class="row" style="align-items:center">
+          <button class="btn fit" id="bk-down">Scarica il backup completo</button>
+          <button type="button" class="btn danger fit" id="bk-reset">Azzera il percorso e i traguardi</button>
+          <label class="btn ghost fit imp-pick">Ripristina da un backup<input id="bk-file" type="file" accept=".json,application/json"></label>
+        </div>
+        <span class="muted small" id="bk-msg"></span>
+        <div id="bk-prev" class="stack" hidden></div>
+        <details class="more"><summary>Esportazioni CSV, solo da consultare</summary><div class="in">
+          <p class="muted" style="margin:0 0 8px">Per aprire i dati in un foglio di calcolo. Non contengono tutto (note, orari, durate, impostazioni) e non si possono reimportare: per conservare i dati usa il backup completo.</p>
+          <div class="row">
+            <button class="btn ghost fit" id="ex-days">Scarica il diario</button>
+            <button class="btn ghost fit" id="ex-work">Scarica gli allenamenti</button>
+            <span class="muted small" id="ex-msg" style="flex:1 1 200px"></span>
+          </div>
+        </div></details>
+      </div>
+    </section>
+  <p class="solo-semplice" id="solo-semplice">Stai usando la vista semplice. <button type="button" class="linkbtn" data-vista="completa">Mostra tutto</button></p>
+  </main><footer class="product-footer"><span>GYMJOURNEY · Il tuo percorso in palestra.</span></footer>
+</div>
+
+<script>@@script/02-motore/@@</script>
+<script>@@script/03-app/@@</script>
+<script>@@script/04-modulo-giorno.js@@</script>
+<script>@@script/05-installazione.js@@</script>
+<style id="tema-cerchi-vetro">@@stili/06-cerchi-vetro.css@@</style>
+<style id="tema-oggi-b">@@stili/07-oggi.css@@</style>
+<style id="tema-rifiniture">@@stili/08-rifiniture.css@@</style>
+<style id="tema-coerenza">@@stili/09-coerenza.css@@</style>
+<style id="tema-colori">@@stili/10-colori-schede.css@@</style>
+<style id="tema-giro2">@@stili/11-piano-settimana.css@@</style>
+<style id="tema-giro3">@@stili/12-ordine.css@@</style>
+<script id="giro3">@@script/06-spiegazioni.js@@</script>
+<style id="tema-giro3b">@@stili/13-schede/@@</style>
+
+<!-- G9 · registrare in un tocco da ogni sezione -->
+<button type="button" class="qa-fab" id="qa-fab" aria-haspopup="dialog" aria-controls="qa-sheet" aria-expanded="false" aria-label="Registra un dato di oggi"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="qa-sheet" id="qa-sheet" role="dialog" aria-modal="true" aria-labelledby="qa-title" hidden>
+  <div class="qa-back" data-qa-close></div>
+  <div class="qa-panel">
+    <span class="qa-grab" aria-hidden="true"></span>
+    <div class="qa-head"><button type="button" class="qa-x qa-backbtn" data-qa-back aria-label="Indietro" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="qa-title">Registra oggi</h2><button type="button" class="qa-x" data-qa-close aria-label="Chiudi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="qa-grid"><button type="button" class="qa-item" data-qa-field="weight" style="--c:#0A84FF"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 0 1 6 0M12 10l1.5-2"/></svg></span><b>Peso</b></button><button type="button" class="qa-item" data-qa-field="kcal" style="--c:#FA114F"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.6 2.4-5 .4 1.5 1.1 2.3 2.1 2.6C11.4 8 11 5.6 12 3z"/></svg></span><b>Calorie e macro</b></button><button type="button" class="qa-item" data-qa-field="steps" style="--c:#00E0FF"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3c2 0 3 2.5 3 5s-1 4-3 4-3-1.5-3-4 1-5 3-5zM6 15h4v2a2 2 0 0 1-4 0zM16 7c2 0 3 2.5 3 5s-1 4-3 4-3-1.5-3-4 1-5 3-5zM14 19h4v.5a2 2 0 0 1-4 0z"/></svg></span><b>Passi</b></button><button type="button" class="qa-item" data-qa-hevy style="--c:#30D158"><span class="qa-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><b>Allenamenti</b></button></div>
+    <button type="button" class="qa-all" data-qa-field="">Tutti i dati di oggi</button>
+    <div class="qa-hevy" id="qa-hevy" hidden></div>
+  </div>
+</div>
+<script>@@script/07-pannello-rapido.js@@</script>
+
+<style id="friend-goals-polish-style">@@stili/14-amici.css@@</style><style>@@stili/15-correzioni.css@@</style>
+<style id="novita">@@stili/16-novita.css@@</style><script>GJ_aspetto.giro()</script>
+<script>@@script/08-correzioni.js@@</script>
+</body></html>
+
+
+
+
+
+

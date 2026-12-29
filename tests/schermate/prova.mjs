@@ -1,0 +1,147 @@
+// Apre l'app in un browser vero con conti di prova e preme ogni comando di ogni sezione.
+// Fallisce se una schermata dà un errore, resta vuota, mostra valori rotti, testo che non si legge o testo non protetto.
+//   node tests/schermate/prova.mjs            tutte le prove (poco più di un minuto)
+//   node tests/schermate/prova.mjs pieno:oggi solo un conto e una sezione
+//   TEMA=chiaro VISTA=semplice                cambia tema e vista; SECONDI=20 cerca più a lungo in ogni sezione
+// Non usa la rete: Firebase non c'è, l'archivio è finto e vive nella pagina.
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
+import { dirname, extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { conti } from './conti.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = process.env.RADICE || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const SEZIONI = ['oggi', 'diario', 'allenamenti', 'ricette', 'amici', 'dati'];
+const PROVE = [['pieno', SEZIONI], ['ostile', SEZIONI], ['vuoto', ['oggi', 'diario', 'dati']], ['pocheSettimane', ['diario', 'dati']], ['conData', ['diario', 'dati']], ['massa', ['diario']], ['raggiunto', ['diario', 'oggi']], ['senzaPiano', ['oggi', 'diario']]];
+/* un giro in più con il tema chiaro e la vista semplice */
+if (!process.argv[2]) PROVE.push(['pieno', SEZIONI, { tema: 'chiaro' }], ['pieno', ['oggi', 'diario', 'allenamenti', 'dati'], { tema: 'chiaro', vista: 'semplice' }]);
+const SECONDI = +(process.env.SECONDI || 9), INSIEME = +(process.env.INSIEME || 4);
+
+const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/json' };
+const server = createServer(async (q, r) => {
+  let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  try { const b = await readFile(join(root, normalize(p).replace(/^(\.\.[/\\])+/, ''))); r.writeHead(200, { 'Content-Type': TIPI[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); }
+});
+
+/* archivio finto: stessa forma di quello usato dall'app (doc, collection, onSnapshot) */
+function archivio(docs) {
+  const S = new Map(Object.entries(docs)), dl = {}, cl = {}, copia = (v) => v == null ? v : JSON.parse(JSON.stringify(v));
+  const sd = (p) => ({ exists: S.has(p), id: p.split('/')[1], data: () => copia(S.get(p)) });
+  const sc = (k) => { const out = []; S.forEach((v, p) => { const s = p.split('/'); if (s[0] === k && s.length === 2) out.push({ id: s[1], data: () => copia(v) }); }); return { docs: out, size: out.length, metadata: { fromCache: false } }; };
+  const avvisa = (p) => { (dl[p] || []).forEach((l) => l(sd(p))); const k = p.split('/')[0]; (cl[k] || []).forEach((l) => l(sc(k))); };
+  const db = {
+    doc: (p) => ({ set: async (v) => { S.set(p, copia(v)); avvisa(p); }, delete: async () => { S.delete(p); avvisa(p); }, get: async () => sd(p), onSnapshot: (cb) => { (dl[p] = dl[p] || []).push(cb); setTimeout(() => cb(sd(p)), 0); return () => {}; } }),
+    collection: (k) => ({ get: async () => sc(k), onSnapshot: (cb) => { (cl[k] = cl[k] || []).push(cb); setTimeout(() => cb(sc(k)), 0); return () => {}; } })
+  };
+  window.__archivio = S;
+  /* casella del peso dal telefono, che nella pagina vera vive con l'account */
+  let chiave = null; window.GJ_peso = { stato: () => ({ chiave, ultimo: chiave && S.has('settings/main') ? { d: '2026-12-01', w: 75.7 } : null }), url: () => 'https://esempio/', attiva: async () => { chiave = 'x'; }, disattiva: async () => { chiave = null; }, controlla: async () => ({ n: 0, ultimo: null }) };
+  window.claude = { use: async (n) => n === 'db' ? db : n === 'downloads' ? { save: async () => ({ status: 'saved' }) } : null };
+}
+
+/* gira dentro la pagina: preme i comandi visibili non ancora provati, entra nelle finestre e le chiude */
+async function esplora({ tab, visti, ms }) {
+  const attesa = (m) => new Promise((r) => setTimeout(r, m)), errori = [], fine = performance.now() + ms;
+  let ora = 'apertura', n = 0;
+  const pulito = (s) => String(s).split('\n').slice(0, 3).join(' | ').replace(/http:\/\/[^/]+\//g, ''), segna = (m) => { const k = ora + ' ⇒ ' + m; if (!errori.includes(k)) errori.push(k); };
+  const suErrore = (e) => segna(pulito(e.error && e.error.stack || e.message)), suPromessa = (e) => segna('promessa: ' + pulito(e.reason && e.reason.stack || e.reason));
+  document.addEventListener('securitypolicyviolation', (e) => { if (e.violatedDirective.startsWith('script') || !/^https?:/.test(e.blockedURI)) segna('bloccato dalla protezione: ' + e.violatedDirective + ' ' + e.blockedURI + ' ' + (e.sample || '')); });
+  window.addEventListener('error', suErrore); window.addEventListener('unhandledrejection', suPromessa); window.open = () => null; window.print = () => {};
+  const txt = (e) => (e.textContent || '').replace(/\s+/g, ' ').trim();
+  const firma = (e) => e.tagName + '#' + (e.id || '').replace(/\d+/g, '#') + '[' + Array.from(e.attributes).filter((a) => /^data-/.test(a.name)).map((a) => a.name + '=' + a.value.replace(/\d+/g, '#').slice(0, 24)).join(',') + ']' + txt(e).replace(/[\d.,]+/g, '#').slice(0, 22);
+  const vis = (e) => { const b = e.getBoundingClientRect(); if (!b.width || !b.height) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && !e.disabled; };
+  const finestra = () => Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"]')).filter(vis).pop() || null;
+  const COMANDI = 'button, summary, [role="tab"], [role="button"], a[href^="#"], input, select, textarea', CHIUDI = /^(×|✕|chiudi|annulla|esci|scarta|non salvare|continua senza|ho capito|va bene|ok|più tardi|non ora)/i;
+  const prossimo = (r) => { const inF = r.matches && r.matches('dialog,[role="dialog"],[aria-modal="true"]'); for (const e of r.querySelectorAll(COMANDI)) { if (e.matches('.tab[data-tab]') || !vis(e) || (inF && CHIUDI.test(txt(e)))) continue; if ((visti[firma(e)] || 0) < 2) return e; } return null; };
+  const sezione = () => document.getElementById('tab-' + tab);
+  const pagina = () => sezione() && vis(sezione()) ? sezione() : Array.from(document.querySelectorAll('[id^="tab-"]')).filter((e) => e.matches('section,div,main') && vis(e))[0] || document.body;
+  const controlla = () => {
+    const t = pagina().innerText || '', rotto = t.match(/.{0,30}(\bundefined\b|\bNaN\b|\[object Object\]|\bInfinity\b).{0,30}/);
+    if (rotto) segna('valore rotto: ' + rotto[0]);
+    if (/Non riesco a preparare/.test(t)) segna('pagina non preparata');
+    if (window.__xss || document.querySelector('[data-bad]')) { segna('testo non protetto'); window.__xss = 0; document.querySelectorAll('[data-bad]').forEach((e) => e.remove()); }
+  };
+  /* testo che non si legge: contrasto sotto 2,2 fra la scritta e quello che ha dietro (immagini escluse) */
+  const col = (t) => (t.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)|oklab\([^)]*\)/g) || []).map((x) => { const c = col.c || (col.c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })); c.clearRect(0, 0, 1, 1); c.fillStyle = x; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; });
+  const sopra = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])), lum = (c) => { const f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const leggibile = (r) => {
+    for (const e of r.querySelectorAll('*')) {
+      if (e.ownerSVGElement || !Array.from(e.childNodes).some((c) => c.nodeType === 3 && c.data.trim().length > 1) || !vis(e) || e.closest('[disabled],[aria-disabled="true"],[aria-hidden="true"]')) continue;
+      const s = getComputedStyle(e); if (/text/.test(s.webkitBackgroundClip)) continue;
+      const tx = col(s.webkitTextFillColor)[0]; if (!tx || tx[3] < 0.2) continue;
+      const strati = []; let q = e, noto = true, op = 1;
+      for (; q; q = q.parentElement) {
+        const z = getComputedStyle(q); op *= +z.opacity; if (/url\(/.test(z.backgroundImage)) { noto = false; break; }
+        const g = z.backgroundImage === 'none' ? [] : col(z.backgroundImage); if (g.length) strati.push([0, 1, 2, 3].map((i) => g.reduce((a, x) => a + x[i], 0) / g.length));
+        const b = col(z.backgroundColor)[0]; if (b && b[3] > 0) { strati.push(b); if (b[3] > 0.98) break; }
+      }
+      if (!noto || op < 0.6) continue;
+      let fondo = document.documentElement.classList.contains('chiaro') ? [255, 255, 255] : [0, 0, 0]; strati.reverse().forEach((x) => { fondo = sopra(x, fondo); });
+      const t = sopra(tx, fondo), a = lum(t), b = lum(fondo), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      if (k < 2.2) segna('testo che non si legge (' + k.toFixed(1) + '): «' + txt(e).slice(0, 40) + '» ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ').slice(0, 2).join('.'));
+    }
+  };
+  const premi = async (e) => {
+    const s = firma(e); visti[s] = (visti[s] || 0) + 1; ora = s; n++;
+    try {
+      const avvisa = () => { e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+      if (e.tagName === 'SELECT') { const q = e.options[(e.selectedIndex + 1) % e.options.length]; if (q) e.value = q.value; avvisa(); }
+      else if (/^(INPUT|TEXTAREA)$/.test(e.tagName) && !/checkbox|radio/.test(e.type)) { if (e.type !== 'file') for (const v of e.type === 'number' || e.type === 'range' || e.inputMode === 'decimal' ? ['', '70'] : e.type === 'date' ? ['', '2027-03-08'] : e.type === 'time' ? ['07:30'] : ['', 'prova']) { e.value = v; avvisa(); await attesa(3); } }
+      else e.click();
+    } catch (x) { segna('eccezione: ' + x.message); }
+    await attesa(25); if (n % 8 === 0) controlla(); else if (window.__xss || document.querySelector('[data-bad]')) controlla();
+  };
+  const torna = async () => { const b = document.querySelector('.tab[data-tab="' + tab + '"]'); if (b) b.click(); await attesa(110); if (sezione() && !vis(sezione())) { location.hash = '#' + tab; await attesa(140); } };
+  /* prima di tutto apre ogni pagina una volta: nessuna deve dipendere dal tempo che resta */
+  if (tab === 'dati' && !visti.pagine) { visti.pagine = 1; for (const p of ['oggi', 'diario', 'allenamenti', 'corpo', 'correzioni', 'ricette', 'amici', 'dati', 'regole']) { ora = 'pagina ' + p; const b = document.querySelector('.tab[data-tab="' + p + '"]') || document.querySelector('.segbar button[data-sub="' + p + '"]') || (p === 'regole' ? document.querySelector('[data-profile-help]') : null); if (b) b.click(); await attesa(260); const s = document.getElementById('tab-' + p); if (!s || !vis(s)) segna('non si apre'); controlla(); } }
+  await torna(); controlla(); if ((pagina().innerText || '').trim().length < 40) segna('sezione vuota');
+  await attesa(500); leggibile(document.body); visti.lette = visti.lette || {};
+  let finita = false, calma = 0;
+  while (performance.now() < fine) {
+    const f = finestra();
+    if (f) {
+      if ((f.innerText || '').trim().length < 12) segna('finestra vuota');
+      const nome = (f.id || '') + txt(f).replace(/[\d.,]+/g, '#').slice(0, 60); if (!visti.lette[nome]) { visti.lette[nome] = 1; await attesa(300); leggibile(f); }
+      const e = prossimo(f); if (e) { await premi(e); continue; }
+      let chiusa = false;
+      for (let i = 0; i < 4 && !chiusa; i++) { const c = finestra(); if (!c) { chiusa = true; break; } const b = Array.from(c.querySelectorAll('button')).filter((x) => vis(x) && (CHIUDI.test(txt(x)) || /chiudi/i.test(x.getAttribute('aria-label') || ''))).pop(); if (b) b.click(); else (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await attesa(80); chiusa = finestra() !== f; }
+      if (!chiusa) break; /* finestra che chiede conferma: si riparte da una pagina nuova, ricordando i comandi già provati */
+      continue;
+    }
+    if (sezione() && !vis(sezione()) && !prossimo(pagina())) await torna();
+    const e = prossimo(pagina()) || prossimo(document.body);
+    if (!e) { if (calma++ > 1) { finita = true; break; } await torna(); continue; }
+    calma = 0; await premi(e);
+  }
+  controlla(); window.removeEventListener('error', suErrore); window.removeEventListener('unhandledrejection', suPromessa);
+  return { n, visti, errori, finita };
+}
+
+const solo = process.argv[2], lavori = [];
+for (const [c, sez, asp] of PROVE) for (const s of sez) if (!solo || solo === c || solo === c + ':' + s) lavori.push([c, s, Object.assign({ tema: process.env.TEMA || 'scuro', vista: process.env.VISTA || 'completa' }, asp)]);
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = 'http://127.0.0.1:' + server.address().port + '/', browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+let guasti = 0, comandi = 0; const t0 = Date.now();
+
+async function lavoro([nome, tab, asp]) {
+  const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block' }), pg = await cx.newPage(), errori = new Set();
+  pg.on('dialog', (d) => (d.type() === 'beforeunload' ? d.accept() : d.dismiss()).catch(() => {})); pg.on('filechooser', () => {});
+  pg.on('pageerror', (e) => errori.add('errore della pagina: ' + e.message.slice(0, 200)));
+  await cx.route('**/*', (r) => r.request().url().startsWith(base) ? r.continue() : r.abort());
+  const docs = conti[nome](); if (docs['settings/main']) docs['settings/main'].vista = asp.vista;
+  await cx.addInitScript(archivio, docs); await cx.addInitScript((a) => { try { localStorage.setItem('gj-tema', a.tema); localStorage.setItem('gj-vista', a.vista); } catch {} }, asp);
+  let visti = {}, finita = false, giri = 0, n = 0; const inizio = Date.now();
+  while (!finita && Date.now() - inizio < SECONDI * 1000 && giri < 25) {
+    await pg.goto(base + '?giro=' + giri++); await pg.waitForFunction(() => window.__archivio && document.querySelector('.tab[data-tab]'), null, { timeout: 15000 }); await pg.waitForTimeout(700);
+    const r = await pg.evaluate(esplora, { tab, visti, ms: Math.max(1000, SECONDI * 1000 - (Date.now() - inizio)) }).catch((e) => ({ n: 0, visti, errori: /navigation|context was destroyed/i.test(e.message) ? [] : ['pagina: ' + e.message.slice(0, 200)], finita: false }));
+    visti = r.visti; n += r.n; finita = r.finita; r.errori.forEach((e) => errori.add(e));
+  }
+  await cx.close(); comandi += n; if (errori.size) guasti++;
+  console.log((errori.size ? 'NO  ' : 'ok  ') + (nome + ' › ' + tab + (asp.tema === 'chiaro' ? ' · chiaro' : '') + (asp.vista === 'semplice' ? ' · semplice' : '')).padEnd(42) + String(n).padStart(4) + ' comandi' + (finita ? '' : ' (tempo finito)')); Array.from(errori).slice(0, 6).forEach((e) => console.log('      ' + e.slice(0, 380)));
+}
+await Promise.all(Array.from({ length: INSIEME }, async () => { while (lavori.length) await lavoro(lavori.shift()); }));
+await browser.close(); server.close();
+console.log((guasti ? guasti + ' sezioni con errori' : 'Tutte le schermate a posto') + ': ' + comandi + ' comandi in ' + Math.round((Date.now() - t0) / 1000) + ' secondi');
+process.exit(guasti ? 1 : 0);

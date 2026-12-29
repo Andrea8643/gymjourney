@@ -1,0 +1,11 @@
+
+/* ===== ritocchi a mano del tema chiaro ===== */
+/* installata sul telefono, l'ora e la batteria sono scritte in bianco: dietro serve una fascia scura */
+@media (display-mode:standalone){body::after{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:#1C1C1E;z-index:9999;pointer-events:none}}
+/* bottoni vuoti e frecce: la scritta segue il tema */
+html body :is(.btn.ghost,.btn.icon):not(#zz):not(#zy):not(#zx){color:#1c1c22!important;-webkit-text-fill-color:#1c1c22!important}
+/* la crocetta sulle foto resta bianca: sotto c'è un'immagine */
+.foto-tutte button{color:#fff;text-shadow:0 0 4px #000,0 0 2px #000}
+/* toni un po' più scuri dove il contrasto era al limite */
+@layer progress-theme{#tab-diario .dviews button[data-dview]:not([aria-selected="true"]):not(#zz){color:color-mix(in oklab,var(--sel-c,#39393d) 40%,#12121c)!important}}
+html body #tab-diario .wk-t small:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs),html body .disclosure-cue .cue-open:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs){color:#33333d!important}

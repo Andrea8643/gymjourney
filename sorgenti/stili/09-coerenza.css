@@ -1,0 +1,91 @@
+
+/* ===================== coerenza: stessi colori e stessa grafica in tutte le schede ===================== */
+/* niente pallini luminosi davanti ai titoli di Progressi */
+body #sum-head:not(#z):not(#y){padding-left:0!important}
+body #tiles .tile .l i:not(#z):not(#y){box-shadow:none!important}
+/* numeri grandi: niente alone, colore della misura (calorie rosa, peso blu) */
+body .dsec[data-dsec] .big2>span:first-child:not(#z):not(#y){text-shadow:none!important;color:#fff!important;-webkit-text-fill-color:currentColor!important;background:none!important}
+body .dsec[data-dsec="calorie"] .big2>span:first-child:not(#z):not(#y){color:#FA114F!important}
+body .dsec[data-dsec="peso"] .big2>span:first-child:not(#z):not(#y){color:#0A84FF!important}
+body .summary-metric.tone-weight b:not(#z):not(#y),body .weigh-value b:not(#z):not(#y),#h-stats .hs .v.acc:not(#z):not(#y){color:#0A84FF!important;text-shadow:none!important}
+body .summary-metric.tone-energy b:not(#z):not(#y){color:#FA114F!important;text-shadow:none!important}
+/* riquadri dei 7 giorni: il numero ha il colore della sua misura, come il pallino e la linea */
+body #tiles .tile .v:not(#z):not(#y){color:var(--c)!important}
+/* calendario e scelta del giorno: verde = nel target, giallo = sopra, come nel grafico delle calorie */
+body .cal .cell.ok:not(#z):not(#y),body .dp-g button.ok:not(#z):not(#y){background:rgba(48,209,88,.18)!important}
+body .cal .cell.over:not(#z):not(#y),body .dp-g button.over:not(#z):not(#y){background:rgba(255,214,10,.16)!important}
+body .cal .cell.sel:not(#z):not(#y){box-shadow:none!important;border-color:#fff!important}
+/* resti del tema vecchio (blu notte, lavanda, pesca) */
+body #fc-rows .fc-line:not(#z):not(#y){background:#2C2C2E!important;border-radius:14px!important}
+body .context-chip:not(#z):not(#y){background:#2C2C2E!important;border:0!important;color:#AEAEB2!important}
+body .weigh-value:not(#z):not(#y){background:#2C2C2E!important;border:0!important}
+body .energy-distinction:not(#z):not(#y){background:#2C2C2E!important;border:0!important}
+body .energy-distinction b:not(#z):not(#y),body .alert .at:not(#z):not(#y){color:#fff!important}
+body .dsec[data-dsec] .caption:not(#z):not(#y),body .caption:not(#z):not(#y){border-left:0!important;padding-left:0!important;color:#8E8E93!important}
+body .cu-topic:not(#z):not(#y),body .area-kicker:not(#z):not(#y){color:#8E8E93!important}
+body .area-lead.cu-head:not(#z):not(#y){background:#1C1C1E!important;background-image:none!important;border:0!important;box-shadow:none!important}
+body .area-lead.cu-head:not(#z):not(#y)::before,body .area-lead.cu-head:not(#z):not(#y)::after,body .area-lead.cu-head .area-mark:not(#z):not(#y){display:none!important}
+body .nav-brand b:not(#z):not(#y)::before{background:#FA114F!important;background-image:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:none!important}
+/* barra di avanzamento del peso: piatta, nel blu del peso */
+#j-fill:not(#z):not(#y){box-shadow:none!important;background:#0A84FF!important}
+#j-dot:not(#z):not(#y){box-shadow:0 0 0 4px rgba(10,132,255,.3)!important}
+/* Il tuo fabbisogno: stessa intestazione con icona del riquadro del peso */
+.need-card .ph-t h2:not(#z):not(#y){display:flex!important;align-items:center;gap:12px;font:700 1.3rem/1.2 var(--f-display)!important;letter-spacing:-.015em!important}
+.need-card .ph-t h2:not(#z):not(#y)::before{content:"";display:block!important;flex:none;margin:0!important;box-shadow:none!important;vertical-align:0!important;width:32px;height:32px;border-radius:9px;background:#FA114F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1 1 2 2 3 4 0-3 0-5 0-7z'/%3E%3C/svg%3E") center/19px no-repeat}
+@media (max-width:430px){.need-card .ph-t h2:not(#z):not(#y){font-size:1.15rem!important}}
+@media (max-width:374px){.need-card .ph-t h2:not(#z):not(#y){font-size:1.05rem!important;gap:10px}}
+/* Progressi > Calorie: prima il grafico delle calorie, poi i fabbisogni */
+body .dsec[data-dsec="calorie"]>.panel:has(#k-chart):not(#z):not(#y){order:-1}
+body #energy-now .energy-distinction:not(#z):not(#y){display:none!important}
+@media (max-width:760px){
+  body #td-chips .kvl .r:not(#z):not(#y){display:block!important}
+  body #td-chips .kvl .r .v:not(#z):not(#y){text-align:left!important;margin-top:6px!important;font-size:1.05rem!important}
+}
+body #td-chips .kvl .r .v:not(#z):not(#y){color:#fff!important}
+/* titolo con "Spiega" e nota a destra: la nota va sotto, "Spiega" resta in fondo alla riga del titolo */
+@media (max-width:760px){
+  body .panel-head:has(>.hint):has(>.ph-t .rq):not(#z):not(#y){flex-wrap:wrap!important}
+  body .panel-head:has(>.hint):has(>.ph-t .rq)>.ph-t:not(#z):not(#y){flex:1 1 100%!important}
+  body .panel-head:has(>.hint):has(>.ph-t .rq)>.hint:not(#z):not(#y){margin:4px 0 0!important;text-align:left!important}
+}
+/* Progressi > Settimane: dopo le medie viene il riepilogo; il riassunto del percorso va in fondo */
+#tab-diario .dsec[data-dsec="storico"]>.sumbox:not(#z):not(#y){order:9!important}
+/* Progressi > Giorno su computer: il calendario non si allunga a vuoto */
+@media (min-width:1024px){
+  #tab-diario .dsec[data-dsec="giorno"] .grid2:not(#z):not(#y){align-items:start!important}
+  #tab-diario .dsec[data-dsec="giorno"] .grid2>.stack:not(#z):not(#y){display:contents!important}
+  #tab-diario .dsec[data-dsec="giorno"] .grid2>.stack:first-child>.panel:first-child:not(#z):not(#y){grid-column:1;grid-row:1}
+  #tab-diario .dsec[data-dsec="giorno"] .grid2>.stack:first-child>.panel[data-cat="allen"]:not(#z):not(#y){grid-column:1;grid-row:2}
+  #tab-diario .dsec[data-dsec="giorno"] .grid2>.stack:last-child>.panel:not(#z):not(#y){grid-column:2;grid-row:1/span 2}
+}
+#d-stats:not(#z):not(#y){align-items:start!important}
+/* Allenamenti > Costanza: sotto il calendario solo l'allenamento del giorno (i dati della dieta sono in Progressi > Giorno) */
+#cal-detail .daystats:not(#z):not(#y),#cal-detail .bars:not(#z):not(#y),#cal-detail .cd-sub:not(#z):not(#y),#cal-detail .daynote:not(#z):not(#y){display:none!important}
+/* split su telefono: riquadri più bassi, senza alone */
+@media (max-width:600px){
+  #split-all .sp:not(#z):not(#y){min-height:0!important;padding:10px 12px 11px!important;box-shadow:none!important;border-width:1px!important}
+  #split-all .sp .sp-index:not(#z):not(#y){display:none!important}
+  #split-all .sp .sp-top:not(#z):not(#y){justify-content:flex-start!important;margin:0 0 4px!important}
+  #split-all .sp .k:not(#z):not(#y){font-size:1.45rem!important;line-height:1.1!important;text-shadow:none!important;margin:0!important}
+  #split-all .sp .k .ok:not(#z):not(#y){text-shadow:none!important}
+  #split-all .sp .g:not(#z):not(#y){margin-top:2px!important}
+  #split-all .sp .d:not(#z):not(#y){margin-top:6px!important}
+}
+#split-all .sp .k:not(#z):not(#y),#split-all .sp .k .ok:not(#z):not(#y){text-shadow:none!important}
+/* Profilo > Allenamenti: un pulsante al posto del campo file del sistema */
+#hevy-panel .imp-pick:not(#z):not(#y){position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;width:auto}
+#hevy-panel .imp-pick:focus-within:not(#z):not(#y){outline:2px solid #fff;outline-offset:2px}
+#imp-file:not(#z):not(#y){position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer;font-size:0!important}
+#hevy-panel .imp-name:empty:not(#z):not(#y){display:none!important}
+.alert .al-act{margin-top:8px;gap:8px}
+#tab-oggi>#wchk-today{order:-10}
+.unsaved-row{display:grid;gap:4px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(246,178,90,.3)}
+#sync-banner{cursor:default}
+#tab-dati .imp-pick:has(#bk-file):not(#z):not(#y){position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;width:auto}
+#bk-file:not(#z):not(#y){position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;cursor:pointer;font-size:0!important}
+#bk-msg:empty:not(#z):not(#y){display:none}
+#hevy-panel .imp-name:not(#z):not(#y){flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Profilo su computer: righe non troppo larghe */
+@media (min-width:1024px){
+  body #tab-dati .pf-settings:not(#z):not(#y),body #tab-dati .pf-gt-out:not(#z):not(#y),body #tab-dati .pf-panel:not(#z):not(#y),body #tab-dati #pf-card:not(#z):not(#y){max-width:760px;width:100%}
+}
