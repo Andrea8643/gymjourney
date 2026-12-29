@@ -115,7 +115,7 @@ function installWeightConditionPicker(form, box) {
     box.style.setProperty('--df-top',(v?v.offsetTop:0)+'px');
   }
   window.openDayForm = function (date, field) {
-    opener=document.activeElement;fill(date || todayStr());if(window.GJ&&GJ.tingi)GJ.tingi(box,opener);box.hidden=false;
+    opener=document.activeElement;fill(date || todayStr());box.hidden=false;
     document.documentElement.classList.add('dayform-open');fitViewport();
     box.querySelector('.df-content').scrollTop=0;
     requestAnimationFrame(function(){if(box.hidden)return;var el=field&&f[field]&&f[field].focus?f[field]:null;if(el){el.focus({preventScroll:true});try{el.scrollIntoView({block:'center'});}catch(e){}if(el.select)el.select();}else box.querySelector('.df-close').focus({preventScroll:true});});

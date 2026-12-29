@@ -45,7 +45,7 @@ function obStepHTML() {
   var s = OB.s, a = OB.a, h = '<div class="ob-steps">' + [1, 2, 3, 4, 5].map(function (i) { return '<i class="' + (i === s ? 'on' : i < s ? 'ok' : '') + '"></i>'; }).join('') + '</div>';
   if (s === 1) h += '<h2>Benvenuto in GymJourney</h2><p class="muted">Pochi dati per partire; tutto si cambia poi dal Profilo.</p><div class="df-grid">'
     + obField('Come ti chiami?', obIn('name', a.name, ' autocomplete="given-name"'))
-    + obField('Sesso', obSel('sex', { '': 'Preferisco non dirlo', M: 'Maschile', F: 'Femminile' }, a.sex), 'serve a stimare quanto consumi')
+    + obField('Sesso', obSel('sex', { '': 'Non indicato', M: 'Maschile', F: 'Femminile' }, a.sex), 'serve a stimare quanto consumi')
     + obField('Età', obIn('age', a.age, ' type="number" min="10" max="110" inputmode="numeric"'))
     + obField('Altezza', obUnita(obIn('h', a.h, ' type="number" step="0.5" inputmode="decimal"'), obSel('hU', { cm: 'cm', 'in': 'pollici' }, a.hU || 'cm'), 'Unità dell’altezza'))
     + obField('Peso di oggi', obUnita(obIn('w', a.w, ' type="number" step="0.1" inputmode="decimal"'), obSel('wU', { kg: 'kg', lb: 'libbre' }, a.wU || 'kg'), 'Unità del peso'), 'diventa la prima pesata del diario')
@@ -69,7 +69,7 @@ function obStepHTML() {
     + obField('Allenamenti a settimana', obIn('train', a.train, ' type="number" step="1" min="0" max="14"'))
     + obField('Tipo di allenamento', obSel('trainType', LBL.trainType, a.trainType || ''))
     + obField('Durata tipica (minuti)', obIn('trainMin', a.trainMin, ' type="number" step="5" min="0" max="300"'))
-    + obField('Lavoro', obSel('job', Object.assign({ '': 'Nessuno o non lo indico' }, (function () { var o = {}; Object.keys(GJM.JOB).forEach(function (k) { o[k] = GJM.JOB[k].nome; }); return o; })()), a.job))
+    + obField('Lavoro', obSel('job', Object.assign({ '': 'Non indicato' }, (function () { var o = {}; Object.keys(GJM.JOB).forEach(function (k) { o[k] = GJM.JOB[k].nome; }); return o; })()), a.job))
     + obField('Ore di lavoro a settimana', obIn('jobH', a.jobH, ' type="number" step="1" min="0" max="80"'))
     + '</div><p class="muted small">Se una di queste ti riguarda, spuntala (puoi lasciarle vuote):</p>'
     + [['gravidanza', 'Gravidanza'], ['allattamento', 'Allattamento'], ['disturbi', 'Disturbi alimentari dichiarati'], ['condizioni', 'Condizioni o terapie che cambiano liquidi, appetito o metabolismo']].map(function (x) { return '<label class="ped-chk"><input type="checkbox" name="sc_' + x[0] + '"' + (a['sc_' + x[0]] ? ' checked' : '') + '> ' + x[1] + '</label>'; }).join('');
@@ -143,7 +143,7 @@ function obFinish() {
 function obRender() { OB.el.querySelector('form').innerHTML = obStepHTML(); }
 function obOpen() {
   if (document.getElementById('gj-welcome')) return;
-  var el = document.createElement('div'); el.id = 'gj-welcome'; el.className = 'df-bg ob-bg';
+  var el = document.createElement('div'); el.id = 'gj-welcome'; el.className = 'df-bg ob-bg'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Primo accesso');
   el.innerHTML = '<form class="panel stack df-card ob-card" novalidate></form>';
   document.body.appendChild(el);
   OB = { el: el, s: 1, a: { wU: 'kg', hU: 'cm' }, msg: '' };

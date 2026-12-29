@@ -1,5 +1,6 @@
 // Apre l'app in un browser vero con conti di prova e preme ogni comando di ogni sezione.
-// Fallisce se una schermata dà un errore, resta vuota, mostra valori rotti, testo che non si legge o testo non protetto.
+// Fallisce se una schermata dà un errore, resta vuota, mostra valori rotti, testo che non si legge o testo non protetto,
+// se è più larga del telefono, se due comandi si accavallano o se un campo si comporterebbe male su iPhone.
 //   node tests/schermate/prova.mjs            tutte le prove (poco più di un minuto)
 //   node tests/schermate/prova.mjs pieno:oggi solo un conto e una sezione
 //   TEMA=chiaro VISTA=semplice                cambia tema e vista; SECONDI=20 cerca più a lungo in ogni sezione
@@ -83,6 +84,23 @@ async function esplora({ tab, visti, ms }) {
       if (k < 2.2) segna('testo che non si legge (' + k.toFixed(1) + '): «' + txt(e).slice(0, 40) + '» ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ').slice(0, 2).join('.'));
     }
   };
+  /* telefono: niente più largo dello schermo, comandi mai uno sull'altro, campi che l'iPhone non ingrandisce e non deforma.
+     Si conta solo quello che resta: una scheda che sta ancora entrando non è un difetto */
+  const comodo = async (r) => {
+    const guarda = () => {
+      const D = new Set(), V = document.documentElement.clientWidth; if (document.scrollingElement.scrollWidth > V + 1) D.add('pagina larga ' + document.scrollingElement.scrollWidth + ' su uno schermo di ' + V);
+      const fisso = (e) => { for (let q = e; q && q !== r; q = q.parentElement) if (/fixed|sticky/.test(getComputedStyle(q).position)) return true; return false; };
+      const visto = (e) => { let b = e.getBoundingClientRect(); b = { l: b.left, r: b.right, t: b.top, b: b.bottom }; for (let q = e.parentElement; q && q !== document.body; q = q.parentElement) { const z = getComputedStyle(q); if (/auto|scroll|hidden|clip/.test(z.overflowX + z.overflowY)) { const a = q.getBoundingClientRect(); b = { l: Math.max(b.l, a.left), r: Math.min(b.r, a.right), t: Math.max(b.t, a.top), b: Math.min(b.b, a.bottom) }; } if (z.position === 'fixed') break; } return b; };
+      const C = Array.from(r.querySelectorAll('button,input:not([type=hidden]):not([type=file]),select,textarea,summary,a[href]')).filter((e) => vis(e) && e.checkVisibility({ opacityProperty: true }) && getComputedStyle(e).pointerEvents !== 'none' && !e.closest('#intro,.ms-story,.sr-solo')), B = C.map(visto), F = C.map(fisso);
+      C.forEach((e, i) => {
+        const z = getComputedStyle(e);
+        if (/^(SELECT|TEXTAREA)$/.test(e.tagName) || (e.tagName === 'INPUT' && !/checkbox|radio|range/.test(e.type))) { if (parseFloat(z.fontSize) < 16) D.add('campo sotto i 16 punti: ' + firma(e)); if ((e.tagName === 'SELECT' || /date|time|month/.test(e.type)) && z.appearance !== 'none') D.add('campo con l\'aspetto di sistema: ' + firma(e)); }
+        for (let j = i + 1; j < C.length; j++) if (F[i] === F[j] && !e.contains(C[j]) && !C[j].contains(e) && Math.min(B[i].r, B[j].r) - Math.max(B[i].l, B[j].l) > 3 && Math.min(B[i].b, B[j].b) - Math.max(B[i].t, B[j].t) > 3) D.add('comandi uno sull\'altro: ' + firma(e) + ' e ' + firma(C[j]));
+      });
+      return D;
+    };
+    const prima = guarda(); if (!prima.size) return; await attesa(1100); const dopo = guarda(); prima.forEach((x) => { if (dopo.has(x)) segna(x); });
+  };
   const premi = async (e) => {
     const s = firma(e); visti[s] = (visti[s] || 0) + 1; ora = s; n++;
     try {
@@ -97,13 +115,13 @@ async function esplora({ tab, visti, ms }) {
   /* prima di tutto apre ogni pagina una volta: nessuna deve dipendere dal tempo che resta */
   if (tab === 'dati' && !visti.pagine) { visti.pagine = 1; for (const p of ['oggi', 'diario', 'allenamenti', 'corpo', 'correzioni', 'ricette', 'amici', 'dati', 'regole']) { ora = 'pagina ' + p; const b = document.querySelector('.tab[data-tab="' + p + '"]') || document.querySelector('.segbar button[data-sub="' + p + '"]') || (p === 'regole' ? document.querySelector('[data-profile-help]') : null); if (b) b.click(); await attesa(260); const s = document.getElementById('tab-' + p); if (!s || !vis(s)) segna('non si apre'); controlla(); } }
   await torna(); controlla(); if ((pagina().innerText || '').trim().length < 40) segna('sezione vuota');
-  await attesa(500); leggibile(document.body); visti.lette = visti.lette || {};
+  await attesa(500); leggibile(document.body); await comodo(document.body); visti.lette = visti.lette || {};
   let finita = false, calma = 0;
   while (performance.now() < fine) {
     const f = finestra();
     if (f) {
       if ((f.innerText || '').trim().length < 12) segna('finestra vuota');
-      const nome = (f.id || '') + txt(f).replace(/[\d.,]+/g, '#').slice(0, 60); if (!visti.lette[nome]) { visti.lette[nome] = 1; await attesa(300); leggibile(f); }
+      const nome = (f.id || '') + txt(f).replace(/[\d.,]+/g, '#').slice(0, 60); if (!visti.lette[nome]) { visti.lette[nome] = 1; await attesa(300); leggibile(f); await comodo(f); }
       const e = prossimo(f); if (e) { await premi(e); continue; }
       let chiusa = false;
       for (let i = 0; i < 4 && !chiusa; i++) { const c = finestra(); if (!c) { chiusa = true; break; } const b = Array.from(c.querySelectorAll('button')).filter((x) => vis(x) && (CHIUDI.test(txt(x)) || /chiudi/i.test(x.getAttribute('aria-label') || ''))).pop(); if (b) b.click(); else (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await attesa(80); chiusa = finestra() !== f; }

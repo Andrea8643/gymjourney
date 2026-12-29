@@ -4,9 +4,15 @@
    vince sui fogli precedenti senza bisogno di selettori pesanti. */
 
 /* ---------- il colore di ogni posto ---------- */
-:root{--tinta:#FA114F;--su-tinta:#fff;--btn:#E80E48;--st-ok:#30D158;--st-over:#FFD60A;--st-under:#40C4FF;--st-reg:#A99BFF;
+/* senza un colore proprio una cosa è neutra: blu notte, poco carico. Valgono così Oggi, le finestre dove si inseriscono i dati e il
+   Profilo; il rosso del marchio resta solo sul pulsante principale */
+:root{--tinta:#93A0E0;--su-tinta:#fff;--btn:#E80E48;--st-ok:#30D158;--st-over:#FFD60A;--st-under:#40C4FF;--st-reg:#A99BFF;
   /* quanto colore: scheda (alto, centro, fondo) e superfici dentro la scheda */
-  --g-a:27%;--g-b:12%;--g-c:5%;--g-2:10%;--g-3:22%;--g-4:36%}
+  --g-a:17%;--g-b:8%;--g-c:4%;--g-2:8%;--g-3:16%;--g-4:27%;
+  /* fascia in alto: sull'iPhone la sfocatura di sistema sotto l'orologio copre anche quello che gli sta vicino. Altrove è zero */
+  --fascia:calc(env(safe-area-inset-top,0px)*1.64)}
+/* le sezioni con un colore proprio ne usano di più */
+#tab-diario,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#streak-card,#need-card,.pe-num{--g-a:27%;--g-b:12%;--g-c:5%;--g-2:10%;--g-3:22%;--g-4:36%}
 #tab-diario{--tinta:#64D2FF;--su-tinta:#04222E;--btn:var(--tinta)}
 #tab-diario .dsec[data-dsec="giorno"]{--tinta:#FF9F0A;--su-tinta:#2B1700;--btn:#FFA71F}
 #tab-diario .dsec[data-dsec="peso"]{--tinta:#2F96FF;--su-tinta:#fff;--btn:#0B74E5}
@@ -19,6 +25,7 @@
 #tab-amici{--tinta:#FF7059;--su-tinta:#2C0A05;--btn:#FF8570}
 #tab-regole{--tinta:#8C8AFF;--su-tinta:#fff;--btn:#6664E8}
 #oggi-peso{--tinta:#2F96FF}
+#need-card{--tinta:#FF2F68}
 #streak-card{--tinta:#FF9F0A}
 .cu-story,.sess,#d-stats .ds,.bstats .ds,.bratios .ds{--tinta:var(--c)}
 .wk-t{--tinta:var(--wc)}.wk-deficit{--tinta:#40C4FF}
@@ -33,14 +40,14 @@
 .pe-num:nth-child(1){--tinta:#30D158}.pe-num:nth-child(2){--tinta:#BF6BF5}.pe-num:nth-child(3){--tinta:#2F96FF}
 
 /* la voce accesa nella barra ha il colore della sua sezione */
-.tabs .tab{--tinta:#FF3B6F}
+.tabs .tab{--tinta:#C3CBF7}
 .tabs .tab[data-tab="diario"]{--tinta:#64D2FF}
 .tabs .tab[data-tab="allenamenti"]{--tinta:#B98BFF}
 .tabs .tab[data-tab="ricette"]{--tinta:#FFAE52}
 .tabs .tab[data-tab="amici"]{--tinta:#FF8260}
 
 /* ---------- quello che ne discende ---------- */
-:root:not(#z):not(#y),#tab-diario,#tab-diario .dsec,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#streak-card,.cu-story,.sess,#d-stats .ds,.bstats .ds,.bratios .ds,.wk-t,.impact-tile,.fc-line,.need-sum>*,.impact-hero,.wk-deficit,.wk-day,.pe-num,.rgroup,.tabs .tab,.tinta{
+:root:not(#z):not(#y),#tab-diario,#tab-diario .dsec,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#streak-card,#need-card,.cu-story,.sess,#d-stats .ds,.bstats .ds,.bratios .ds,.wk-t,.impact-tile,.fc-line,.need-sum>*,.impact-hero,.wk-deficit,.wk-day,.pe-num,.rgroup,.tabs .tab,.tinta{
   --ink-2:color-mix(in oklab,var(--tinta) 12%,#CFCFDA);
   --ink-3:color-mix(in oklab,var(--tinta) 14%,#A6A6B4);
   --tinta-l:color-mix(in oklab,var(--tinta) 46%,#FFFFFF);
@@ -531,7 +538,7 @@ svg.wchart .w-goal-off,.chart text.t-goal{font-weight:700}
 .profile-help>span{border:0!important;background:var(--surface-4)!important;color:var(--tinta-l)!important}
 .notice-count{background:var(--btn)!important;color:#fff!important}
 button[aria-selected="true"] .notice-count{background:#15151D!important;color:#fff!important}
-.pe-av{border:1px solid var(--line-2)!important;background:linear-gradient(145deg,color-mix(in oklab,var(--tinta) 78%,#FFFFFF),var(--btn))!important;color:#fff!important;font:800 2.5rem/1 var(--f-display)!important}
+.pe-av{border:1px solid var(--line-2)!important;background:linear-gradient(145deg,#FF6A92,var(--btn))!important;color:#fff!important;font:800 2.5rem/1 var(--f-display)!important}
 .pe-phase,.pe-lv-main small,.pf-journey-meta,.pf-journey-meta small,.pe-medal small{color:var(--ink-2)!important}
 .pe-link{color:var(--tinta-l)!important;font-weight:650!important}
 .pe-count{color:var(--tinta-l)!important}
@@ -811,7 +818,7 @@ select{text-overflow:ellipsis!important}
 
 /* ---------- accesso ---------- */
 body:has(#gj-login) .qa-fab,body:has(#gj-welcome) .qa-fab{display:none!important}
-#gj-login{background:radial-gradient(70% 60% at 50% 0,rgba(238,15,75,.26),transparent 70%),#08080C!important}
+#gj-login{background:radial-gradient(70% 60% at 50% 0,rgba(147,160,224,.2),transparent 70%),#08080C!important}
 #gj-login form{border:1px solid var(--pan-b)!important;border-radius:24px!important;background:radial-gradient(120% 260px at 0 0,var(--pan-1),transparent),var(--pop)!important;box-shadow:0 30px 80px rgba(0,0,0,.6)!important}
 #gj-login form>span,#gj-login label{color:var(--ink-2)!important}
 #gj-login form b{color:var(--ink)!important}
@@ -889,7 +896,7 @@ html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,
 .ob-card .df-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 14px!important;align-items:start!important;margin:4px 0 0!important}
 .ob-card .df-grid>.f{display:grid!important;grid-row:span 3!important;grid-template-rows:subgrid!important;align-content:start!important;gap:7px!important;margin:0!important;padding:0 0 14px!important}
 .ob-card .df-grid>.f>span:first-child{align-self:end!important;line-height:1.35!important}
-.ob-card .df-grid>.f :is(input,select){height:46px!important;min-height:46px!important}
+.ob-card .df-grid>.f :is(input,select){height:48px!important;min-height:48px!important}
 .ob-card .df-grid>.f>small{font-size:.8rem!important;line-height:1.4!important;color:var(--ink-3)!important}
 .ob-card .ob-steps i{background:var(--surface-4)!important}
 .ob-card .ob-steps i.on{background:var(--btn)!important}
@@ -909,12 +916,12 @@ html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,
 .recipe-duration-inputs{display:flex!important;align-items:center!important;gap:8px!important;margin-top:9px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important}
 .recipe-duration .f{display:flex!important;flex-direction:row-reverse!important;align-items:center!important;gap:7px!important}
 .recipe-duration .f>span{color:var(--ink-3)!important;font-size:.86rem!important;text-transform:lowercase!important}
-.recipe-basis-fields :is(input,select):not(#z):not(#y){height:46px!important;min-height:46px!important}
+.recipe-basis-fields :is(input,select):not(#z):not(#y){height:48px!important;min-height:48px!important}
 #spesa-body .row>.btn,#spesa-body form>.btn{min-height:46px!important}
-.recipe-duration .f>input:not(#z):not(#y){width:64px!important;height:46px!important;min-height:46px!important}
+.recipe-duration .f>input:not(#z):not(#y){width:64px!important;height:48px!important;min-height:48px!important}
 .recipe-duration-colon{display:none!important}
 .rf-photo-row{margin-top:9px!important;min-height:46px!important}
-.rf-photo-prev{display:grid!important;place-items:center!important;width:62px!important;height:46px!important;background-size:cover!important;background-position:center!important}
+.rf-photo-prev{display:grid!important;place-items:center!important;width:62px!important;height:48px!important;background-size:cover!important;background-position:center!important}
 .rf-photo-prev:not(.on)::before{content:"";width:22px;height:22px;background:var(--ink-3);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='3'/%3E%3Ccircle cx='8.5' cy='10' r='1.6'/%3E%3Cpath d='m4 17 5-4.5 3.5 3 3-2.5L20 17'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='3'/%3E%3Ccircle cx='8.5' cy='10' r='1.6'/%3E%3Cpath d='m4 17 5-4.5 3.5 3 3-2.5L20 17'/%3E%3C/svg%3E") center/contain no-repeat}
 @media (max-width:900px){.recipe-create-box form>.row:first-child{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}}
 @media (max-width:600px){.recipe-create-box form>.row:first-child{grid-template-columns:minmax(0,1fr)!important}}
@@ -924,4 +931,128 @@ html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,
 #fc-rows>p{line-height:1.6!important}
 /* barra in basso sul telefono: scuro caldo come la barra laterale, non grigio */
 @media (max-width:1023px){.nav .tabs{background:rgba(19,17,27,.82)!important;border-color:rgba(190,176,235,.16)!important}}
+
+/* ================= telefoni: iPhone, Nothing e tutti gli altri ================= */
+
+/* ---------- campi ---------- */
+.f{grid-template-columns:minmax(0,1fr)!important;min-width:0!important}
+:is(.f,.settings-fields label)>:is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select){height:48px!important;min-height:48px!important;padding-block:0!important;line-height:1.3!important}
+/* campi data e ora: sull'iPhone l'aspetto di sistema impone la sua larghezza e li fa finire sopra il campo vicino */
+input:is([type="date"],[type="time"],[type="month"]):not(#z){-webkit-appearance:none!important;appearance:none!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;text-align:left!important}
+input::-webkit-date-and-time-value{min-width:0!important;margin:0!important;text-align:left!important}
+/* tolto l'aspetto di sistema, sull'iPhone manca il disegno che fa capire che si apre un calendario */
+@supports (-webkit-touch-callout:none){
+  input:is([type="date"],[type="time"],[type="month"]):not(#z){display:flex!important;align-items:center!important}
+  input:is([type="date"],[type="month"]):not(#z){padding-right:40px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA0BE' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5.5' width='16' height='15' rx='3'/%3E%3Cpath d='M4 10.5h16M8.5 3.5v4M15.5 3.5v4'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 13px center!important;background-size:19px!important}
+  input[type="time"]:not(#z){padding-right:40px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA0BE' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 13px center!important;background-size:19px!important}
+}
+@media (max-width:1023px),(pointer:coarse){
+  /* sotto i 16 punti l'iPhone ingrandisce la pagina da solo quando si tocca un campo */
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select,textarea):not(#z):not(#y):not(#x){font-size:16px!important}
+  /* i pulsanti piccoli si toccano su un'area più grande di quella che si vede */
+  :is(.ib,.rq):not(.ib-abs){position:relative!important}
+  :is(.ib,.rq,.sw)::after{content:""!important;position:absolute!important;inset:-9px!important;width:auto!important;height:auto!important;border:0!important;background:none!important;box-shadow:none!important;transform:none!important}
+  .sw,.linkbtn{position:relative!important}
+  .linkbtn::after{content:"";position:absolute;inset:-10px -6px}
+  .pe-link{min-height:40px!important;padding:8px 6px!important}
+  .pe-count,.gp-link{min-height:40px!important}
+  #gj-login form>button:not([data-go]),#gj-login form>a{min-height:40px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+  button,summary,a,label,select,input{touch-action:manipulation}
+}
+
+/* ---------- barra in basso: ogni nome ha lo spazio che gli serve ---------- */
+@media (max-width:1023px){
+  .tabs{grid-template-columns:minmax(0,.8fr) minmax(0,1.18fr) minmax(0,1.02fr) 58px minmax(0,1.04fr) minmax(0,.94fr) minmax(0,1.02fr)!important}
+  .tabs .tab{padding-inline:0!important;overflow:visible!important}
+  .tabs .tab>span:not(.nav-badge):not(.friend-request-badge){font-size:min(10.5px,2.7vw)!important;line-height:1.25!important;letter-spacing:0!important;white-space:nowrap!important;overflow:visible!important}
+  .tabs .tab[data-tab="oggi"][aria-selected="true"],.tabs .tab[data-tab="dati"][aria-selected="true"]{color:#fff!important}
+}
+
+/* ---------- testata: il titolo per primo, fuori dalla sfocatura dell'iPhone ---------- */
+@media (max-width:1023px){
+  .top:not(#z):not(#y){padding:max(16px,calc(var(--fascia) + 2px)) 2px 0!important;margin-bottom:12px!important;align-items:center!important}
+  .top>div:first-child{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+  .top>div:first-child>*{order:3}
+  .top>div:first-child>h1{order:1!important;margin:0!important;line-height:1.12!important}
+  .top .h-date{order:2!important;margin:0!important;color:var(--ink-3)!important;font:500 .95rem/1.3 var(--f-body)!important;letter-spacing:0!important;text-transform:none!important}
+}
+
+/* ---------- Oggi in una schermata sola ---------- */
+@media (max-width:760px){
+  #hero-today{padding:15px 16px 6px!important;gap:0!important}
+  html body #hero-today .ht-body:not(#a):not(#b):not(#c){margin:12px 0 14px!important;gap:16px!important;grid-template-columns:minmax(0,144px) minmax(0,1fr)!important}
+  #hero-today #ht-rings{width:144px!important;height:144px!important}
+  .ht-left b{margin:2px 0 1px!important}
+  html body #hero-today .ht-legend:not(#a):not(#b):not(#c):not(#d):not(#e){gap:0!important;margin-top:7px!important}
+  html body #hero-today .ht-row:not(#a):not(#b):not(#c):not(#d):not(#zz):not(#zy){min-height:32px!important}
+  #hero-today .ht-main{gap:0!important}
+  .ht-macros{padding-top:12px!important}
+  #hero-today .ht-work{margin-top:15px!important;min-height:52px!important}
+  #hero-today .ht-quick{margin-top:10px!important}
+  .htq{min-height:74px!important;padding-block:9px!important}
+  html body #hero-today .ht-all:not(#a):not(#b):not(#c):not(#d):not(#e){min-height:42px!important;margin:2px auto 0!important;padding:0 16px!important}
+}
+
+/* numero e unità: stessa altezza, stessa riga */
+.pf-unit-pair{align-items:stretch!important}
+.pf-unit-pair>*{margin:0!important}
+/* una finestra sta sempre sopra la barra e il «+» */
+#split-edit,#gj-welcome{z-index:9996!important}
+.profile-modal :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),select){height:48px!important;min-height:48px!important;padding-block:0!important}
+
+/* ---------- finestre: sul telefono salgono dal basso e si fermano sotto l'orologio ---------- */
+@media (max-width:760px){
+  :root{--alto-finestra:max(22px,var(--fascia))}
+  #dayform,#split-edit,#gj-welcome{display:flex!important;align-items:flex-end!important;justify-content:center!important;justify-items:initial!important;padding:var(--alto-finestra) 0 0!important;overflow:hidden!important}
+  :is(#dayform,#split-edit,#gj-welcome)[hidden]{display:none!important}
+  :is(#dayform,#split-edit,#gj-welcome) .df-card{width:100%!important;max-width:none!important;max-height:100%!important;margin:0!important;border-width:1px 0 0!important;border-radius:24px 24px 0 0!important}
+  #dayform .df-footer{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))!important}
+  :is(#split-edit,#gj-welcome) .df-card{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}
+  #gj-welcome .df-card{min-height:100%!important;align-content:start!important}
+  .ob-card .df-grid{grid-auto-flow:row dense!important}
+  .ob-card .df-grid>.f:is(:has(.con-unita),:has(select:not([name="sex"]):not([name="pref"]))){grid-column:1/-1!important}
+  .con-unita{grid-template-columns:minmax(0,1fr) 124px!important}
+  body #tab-dati dialog.profile-modal:not(#z):not(#y){inset:calc(var(--profile-vtop,0px) + var(--alto-finestra)) 0 auto 0!important;width:100vw!important;height:calc(var(--profile-vh,100dvh) - var(--alto-finestra))!important;max-height:none!important;border-width:1px 0 0!important;border-radius:24px 24px 0 0!important}
+  .profile-modal-head{padding:16px 18px 14px!important}
+  dialog:is(.recipe-dialog,.gg-dialog):not(#z):not(#y),body dialog#gj-game-dialog.gg-dialog{inset:auto 0 0 0!important;width:100vw!important;max-width:none!important;margin:0!important;max-height:calc(100dvh - var(--alto-finestra))!important;border-width:1px 0 0!important;border-radius:24px 24px 0 0!important}
+  :is(.recipe-dialog-layout,.gg-dialog-layout,#gj-game-dialog .gg-dialog-layout){max-height:calc(100dvh - var(--alto-finestra) - 1px)!important}
+  .recipe-dialog footer{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+  .gg-dialog-layout>:last-child{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}
+  .ib-card{max-height:calc(100dvh - max(64px,var(--fascia)))!important}
+  .gj-share{padding-top:max(16px,var(--fascia))!important}
+  .ms-story{padding-top:calc(14px + var(--fascia))!important}
+  .ms-x{top:calc(30px + var(--fascia))!important}
+  .in-skip{top:max(14px,calc(var(--fascia) + 2px))!important}
+}
+
+/* ---------- moduli: i campi vicini partono e finiscono alla stessa altezza ---------- */
+#dayform .df-grid{align-items:stretch!important}
+#dayform .df-grid>.f{justify-content:flex-start!important}
+#dayform :is(#day-state-trigger,#weight-condition-trigger){flex:1 1 auto!important;min-height:52px!important}
+@media (max-width:760px){
+  #w-rng button{padding-inline:4px!important;font-size:.86rem!important}
+  .pe-medal small,.need-sum>* small,.need-sum>* span{font-size:max(11px,.72rem)!important}
+  #tab-amici .friends-intro{grid-template-columns:minmax(0,1fr)!important;padding:22px 20px!important}
+  .gg-welcome-symbol{position:absolute!important;top:18px!important;right:18px!important;left:auto!important;bottom:auto!important;font-size:2.2rem!important;line-height:1!important;transform:none!important;opacity:.3!important;pointer-events:none!important}
+  #tab-amici .friends-intro>div:not(.gg-welcome-symbol){padding-right:34px!important}
+  .fx-e .tk{display:inline!important;white-space:normal!important;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+}
+
+/* ---------- impostazioni: ogni voce ha la sua icona colorata, il resto è neutro ---------- */
+.pf-ic{background:linear-gradient(150deg,color-mix(in oklab,var(--icona,#7C89D6) 82%,#FFFFFF),var(--icona,#7C89D6))!important}
+#pf-modifica{--icona:#E80E48}#pf-tu{--icona:#2F86F5}#pf-lavoro{--icona:#F08A12}#pf-eventi{--icona:#9B5BE8}#pf-integratori{--icona:#1FA55A}
+#pf-storia{--icona:#E0567C}#pf-passi{--icona:#0FA3C2}#pf-hevy{--icona:#8E55EA}#pf-conferma{--icona:#D69A00}#pf-migrazione,#profile-tool-legacy{--icona:#6D7AA8}
+#profile-tool-peso{--icona:#2F86F5}#profile-tool-aspetto{--icona:#6664E8}#profile-tool-import{--icona:#8E55EA}#profile-tool-backup{--icona:#1FA55A}#profile-tool-account{--icona:#6D7AA8}
+.pf-plan-card .pf-ic{--icona:#E80E48}
+.pf-journey-track>i,.pf-journey-fill{background:linear-gradient(90deg,#1F7BF0,#6DB7FF)!important}
+.pe-lv-bar>i{background:linear-gradient(90deg,#FF9F0A,#FFD60A)!important}
+/* ---------- nomi e titoli lunghissimi vanno a capo, non allargano la pagina ---------- */
+:is(h1,h2,h3,.recipe-title,.r-name,.pe-name,.friends-person b,.x-name,.sess .tt){overflow-wrap:anywhere!important}
+.top>div:first-child{flex:1 1 auto!important;min-width:0!important;max-width:100%!important}
+#tab-ricette{grid-template-columns:minmax(0,1fr)!important}
+#spesa-body li>:first-child{min-width:0!important;overflow-wrap:anywhere!important}
+#spesa-body .sp-por{flex:none!important}
+.pe-medal small,.gp-medal small{font-size:.74rem!important}
+#tab-amici li>small{font-size:max(11px,.7rem)!important}
+#tab-ricette>*,.rgrid>*{min-width:0!important;max-width:100%!important}
 }

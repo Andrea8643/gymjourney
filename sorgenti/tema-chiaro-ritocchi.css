@@ -10,7 +10,8 @@ html body :is(.btn.ghost,.btn.icon):not(#zz):not(#zy):not(#zx){color:#1c1c22!imp
 @layer progress-theme{#tab-diario .dviews button[data-dview]:not([aria-selected="true"]):not(#zz){color:color-mix(in oklab,var(--sel-c,#39393d) 40%,#12121c)!important}}
 html body #tab-diario .wk-t small:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs),html body .disclosure-cue .cue-open:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs){color:#33333d!important}
 /* quantità di colore nelle superfici: su fondo chiaro ne basta meno */
-:root{--g-a:17%;--g-b:8%;--g-c:3%;--g-2:9%;--g-3:20%;--g-4:32%}
+:root{--g-a:13%;--g-b:6%;--g-c:2%;--g-2:8%;--g-3:17%;--g-4:28%}
+#tab-diario,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#streak-card,#need-card,.pe-num{--g-a:17%;--g-b:8%;--g-c:3%;--g-2:9%;--g-3:20%;--g-4:32%}
 @layer rifiniture{
 /* numeri grandi: la tinta della sezione, un po' più scura */
 #tab-diario :is(#fc-v,#td-v,#tot-v){color:color-mix(in oklab,var(--tinta) 78%,#12121C)!important}
