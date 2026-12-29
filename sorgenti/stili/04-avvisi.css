@@ -14,17 +14,17 @@ html body #tab-dati .profile-switch:not(#z):not(#y):not(#x):not(#w) button:not(#
 #notices-body{display:grid;gap:18px;margin-top:6px}
 #notices-body .notices-head h2{margin:0 0 4px;font-size:1.35rem}
 #notices-body .notices-head p{margin:0}
-#notices-body .notice-group h3{margin:0 0 2px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:#d7d7d7}
+#notices-body .notice-group h3{margin:0 0 2px;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
 #notices-body .notice-group>p{margin:0 0 10px}
 #notices-body .notice-list{display:grid;gap:10px}
-#notices-body .notice-list>.alert{margin:0;padding:12px 14px;border:1px solid #ffffff14;border-radius:14px;background:#191919}
+#notices-body .notice-list>.alert{margin:0;padding:12px 14px;border:1px solid #ffffff14;border-radius:14px;background:var(--surface)}
 #notices-body .notice-list>.wcheck-notice{margin:0}
 #notices-body .al-act{margin-top:10px;gap:8px;flex-wrap:wrap}
-#notices-body .notice-empty{display:flex;align-items:center;gap:10px;padding:16px;border:1px solid #ffffff14;border-radius:14px;background:#151515}
+#notices-body .notice-empty{display:flex;align-items:center;gap:10px;padding:16px;border:1px solid #ffffff14;border-radius:14px;background:var(--surface)}
 #notices-body .notice-empty span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1f3b2c;color:#5FD49E;font-weight:700}
 .notice-link{margin-top:10px}
 /* avviso a comparsa */
-.gj-toast{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 -8px;box-sizing:border-box;padding:12px 10px 12px 16px;border:1px solid #FA114F66;border-radius:16px;background:#1d1517;color:#fff;opacity:0;transition:opacity .2s}
+.gj-toast{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 -8px;box-sizing:border-box;padding:12px 10px 12px 16px;border:1px solid #FA114F66;border-radius:16px;background:var(--surface);color:#fff;opacity:0;transition:opacity .2s}
 .gj-toast.in{opacity:1}
 .gj-toast.out{opacity:0}
 .gj-toast[hidden]{display:none}
@@ -32,6 +32,6 @@ html body #tab-dati .profile-switch:not(#z):not(#y):not(#x):not(#w) button:not(#
 .gj-toast-copy{flex:1;min-width:0;display:grid;gap:2px;font-size:.86rem;line-height:1.35}
 .gj-toast-copy span{color:#d9c9cd}
 html body .gj-toast .btn:not(#a):not(#b):not(#c){flex:none;background:#E00D46!important;color:#fff!important}
-.gj-toast-x{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:#cfcfcf;font-size:1rem;cursor:pointer}
+.gj-toast-x{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--ink-2);font-size:1rem;cursor:pointer}
 .gj-toast-x:focus-visible,.gj-toast .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.gj-toast{transition:none}}

@@ -76,7 +76,7 @@ function ibSheet() {
 function ibOpen(scope, btn) {
   if (!scope) return;
   ibClose(true);
-  var sh = ibSheet(), body = $('.ib-body', sh); IB.busy = true; body.innerHTML = '';
+  var sh = ibSheet(), body = $('.ib-body', sh); IB.busy = true; body.innerHTML = ''; tingi(sh, scope);
   ibNotes(scope).forEach(function (n) {
     var ph = document.createComment('ib'), sec = document.createElement('div'); n.parentNode.insertBefore(ph, n);
     sec.className = 'ib-sec'; if (n.dataset.ibl) sec.innerHTML = '<h4>' + esc(n.dataset.ibl) + '</h4>';
@@ -365,12 +365,10 @@ function renderBody() {
   /* dettaglio muscolo */
   var k = state.bodySel, m = M[k], ti = trendInfo(m.trend);
   var wk = muscleWeekly(k, 8), wmax = Math.max.apply(null, wk.map(function (x) { return x.v; }).concat([1]));
-  var bars = '<svg viewBox="0 0 240 80" class="wkbars" aria-hidden="true">' + wk.map(function (x, i) {
-    var h = x.v > 0 ? Math.max(3, x.v / wmax * 46) : 2, X = i * 30 + 5;
-    return '<rect x="' + X + '" y="' + (62 - h) + '" width="20" height="' + h + '" rx="4" fill="' + (x.v > 0 ? '#8EA8FF' : 'rgba(255,255,255,.12)') + '"/>'
-      + (x.v > 0 ? '<text x="' + (X + 10) + '" y="' + (58 - h) + '" text-anchor="middle">' + fmt(x.v, x.v % 1 ? 1 : 0) + '</text>' : '')
-      + '<text x="' + (X + 10) + '" y="76" text-anchor="middle">' + fmtShort(x.ws) + '</text>';
-  }).join('') + '</svg>';
+  var bars = '<div class="wkbars" aria-hidden="true">' + wk.map(function (x) {
+    var dm = fmtShort(x.ws).split(' ');
+    return '<div class="wkb' + (x.v > 0 ? '' : ' vuota') + '"><b>' + (x.v > 0 ? fmt(x.v, x.v % 1 ? 1 : 0) : '') + '</b><i style="height:' + (x.v > 0 ? Math.max(4, x.v / wmax * 96).toFixed(0) : 4) + 'px"></i><span>' + dm[0] + '<br>' + (dm[1] || '') + '</span></div>';
+  }).join('') + '</div>';
   var exRows = Object.keys(m.ex).sort(function (a, b) { return m.ex[b].pts.length - m.ex[a].pts.length; }).map(function (name) {
     var e = m.ex[name], last = e.pts[e.pts.length - 1], tri = trendInfo(e.pct);
     return '<div class="frow"><span><b style="color:var(--ink);font-weight:500">' + esc(name) + '</b><br><span class="faint small">' + e.pts.length + (e.pts.length === 1 ? ' seduta' : ' sedute') + ', ultima ' + fmtShort(last.d) + ': ' + esc(fmtSet(last.top)) + '</span></span><b class="tr ' + tri.cls + '">' + (e.pct == null ? '—' : (e.pct > 3 ? '↑ ' : e.pct < -3 ? '↓ ' : '→ ') + sgn(e.pct, 1) + '%') + '</b></div>';
@@ -381,7 +379,7 @@ function renderBody() {
       ? '<div class="bstats"><div class="ds" style="--c:#8EA8FF"><div class="l"><i></i>Sedute</div><div class="v">' + m.nSess + '</div><div class="s">come muscolo principale</div></div>'
         + '<div class="ds" style="--c:#A897FF"><div class="l"><i></i>Serie a settimana</div><div class="v">' + fmt(m.perWeek, 1) + '</div><div class="s">' + fmt(m.sets, m.sets % 1 ? 1 : 0) + ' in totale</div></div>'
         + '<div class="ds" style="--c:#FF9466"><div class="l"><i></i>Volume</div><div class="v">' + (m.vol > 0 ? fmt(m.vol, 0) + '<small>kg</small>' : (m.bwReps ? fmt(m.bwReps, 0) + '<small>rip</small>' : '—')) + '</div><div class="s">' + (m.vol > 0 ? 'kg × ripetizioni' : m.bwReps ? 'a corpo libero' : '') + '</div></div>'
-        + '<div class="ds" style="--c:#5DD6C3"><div class="l"><i></i>Ultima volta</div><div class="v" style="font-size:1.15rem">' + (m.last ? fmtShort(m.last) : '—') + '</div><div class="s">' + (m.last ? (diffDays(m.last, todayStr()) === 0 ? 'oggi' : diffDays(m.last, todayStr()) + ' giorni fa') : 'solo come secondario') + '</div></div></div>'
+        + '<div class="ds" style="--c:#5DD6C3"><div class="l"><i></i>Ultima volta</div><div class="v" style="font-size:1.15rem">' + (m.last ? fmtShort(m.last) : '—') + '</div><div class="s">' + (m.last ? (diffDays(m.last, todayStr()) === 0 ? 'oggi' : diffDays(m.last, todayStr()) === 1 ? 'ieri' : diffDays(m.last, todayStr()) + ' giorni fa') : 'solo come secondario') + '</div></div></div>'
         + '<div tabindex="0" role="group" aria-label="Serie a settimana, ultime 8 settimane"><div class="small muted" style="margin:14px 0 4px">Serie a settimana, ultime 8 settimane</div>' + bars + '</div>'
         + (exRows ? '<div><div class="small muted" style="margin:10px 0 2px">Esercizi e progressione (carico migliore, prime sedute contro ultime)</div>' + exRows + '</div>' : '')
       : '<div class="empty">Non hai allenato questo muscolo nel periodo scelto.' + (function () { var a = bodyStats('all').M[k]; return a.last ? ' L\'ultima volta è stata ' + ilD(a.last) + '.' : ' Nelle sedute di Hevy non c\'è nessun esercizio che lo alleni.'; })() + '</div><div tabindex="0" role="group" aria-label="Serie a settimana, ultime 8 settimane"><div class="small muted" style="margin:10px 0 4px">Serie a settimana, ultime 8 settimane</div>' + bars + '</div>');

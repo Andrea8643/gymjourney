@@ -2,7 +2,7 @@
 
 /* ---------- grafica: utilità ---------- */
 var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-var HEX = { accent: '#0A84FF', kcal: '#FA114F', prot: '#A6FF00', carb: '#FF9F0A', fat: '#BF5AF2', steps: '#00E0FF', sleep: '#5E5CE6', good: '#30D158', warn: '#FFD60A' };
+var HEX = { accent: '#0A84FF', kcal: '#FA114F', prot: '#A6FF00', carb: '#FF9F0A', fat: '#BF5AF2', steps: '#00E0FF', sleep: '#5E5CE6', good: '#30D158', warn: '#FFD60A', under: '#40C4FF' };
 var DOWL = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
 function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
 function clamp01(v) { return Math.max(0, Math.min(1, v)); }
@@ -33,9 +33,15 @@ function smoothPath(p) {
   }
   return d;
 }
+/* una finestra prende il colore della sezione da cui nasce */
+function tingi(el, da) {
+  if (!el || !da || !da.closest) return;
+  var s = getComputedStyle(da); el.classList.add('tinta');
+  ['--tinta', '--su-tinta', '--btn'].forEach(function (k) { var v = s.getPropertyValue(k).trim(); if (v) el.style.setProperty(k, v); });
+}
 function chartW(svg) {
   var w = svg.clientWidth || (svg.parentNode && svg.parentNode.clientWidth) || 0;
-  return w ? Math.round(Math.max(300, Math.min(1000, w))) : 720;
+  return w ? Math.round(Math.max(280, Math.min(1500, w))) : 720;
 }
 function gradDef(svg, id, hex, top) {
   var defs = el('defs'), lg = el('linearGradient', { id: id, x1: 0, y1: 0, x2: 0, y2: 1 });

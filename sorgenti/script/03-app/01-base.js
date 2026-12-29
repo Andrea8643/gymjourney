@@ -176,7 +176,7 @@ function renderProgress(list) {
     svg.appendChild(el('text', { x: 4, y: 30 }, 'Dopo la prima seduta vedrai qui la progressione.'));
     $('#x-readout').textContent = ''; $('#x-note').textContent = ''; return;
   }
-  var x0 = pts[0].d, x1 = pts[pts.length - 1].d; if (diffDays(x0, x1) < 7) x1 = addDays(x0, 7);
+  var x0 = pts[0].d, x1 = pts[pts.length - 1].d; if (pts.length === 1) { x0 = addDays(x0, -7); x1 = addDays(x1, 7); } else if (diffDays(x0, x1) < 7) x1 = addDays(x0, 7);
   var vs = pts.map(function (p) { return p.v; }), pad1 = (Math.max.apply(null, vs) - Math.min.apply(null, vs)) * 0.15 + (weighted ? 2 : 1);
   var dec = weighted ? 1 : timed ? 0 : 0;
   lineChart(svg, {

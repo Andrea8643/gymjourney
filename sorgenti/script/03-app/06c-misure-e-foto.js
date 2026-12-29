@@ -11,7 +11,7 @@ function misSalva(d, v) {
 }
 /* linea semplice: punti {d, y}, etichette a sinistra e prima/ultima data sotto */
 function miniLinea(svg, P, f) {
-  var W = 340, H = 150, m = { l: 46, r: 12, t: 12, b: 24 }, d0 = P[0].d, n = Math.max(1, diffDays(d0, P[P.length - 1].d)), ys = P.map(function (p) { return p.y; });
+  var W = chartW(svg), H = W < 520 ? 170 : 230, m = { l: 48, r: 12, t: 12, b: 26 }, d0 = P[0].d, n = Math.max(1, diffDays(d0, P[P.length - 1].d)), ys = P.map(function (p) { return p.y; });
   var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), pad = Math.max(0.6, (hi - lo) * 0.25); lo -= pad; hi += pad;
   var X = function (d) { return m.l + diffDays(d0, d) / n * (W - m.l - m.r); }, Y = function (v) { return m.t + (hi - v) / (hi - lo) * (H - m.t - m.b); };
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = '';

@@ -3,7 +3,8 @@ function renderTdee() {
   var E = state.E, h = $('#td-h');
   if (h) h.textContent = 'Dettagli del mantenimento attuale';
   var legacyPanel = h && h.closest('.panel'), legacyGrid = legacyPanel && legacyPanel.parentElement;
-  if (legacyGrid && !legacyGrid.closest('.energy-reference-extra')) { var wrap = document.createElement('details'); wrap.className = 'energy-reference-extra'; wrap.innerHTML = '<summary>Altri dettagli</summary>'; legacyGrid.parentElement.insertBefore(wrap, legacyGrid); wrap.appendChild(legacyGrid); }
+  /* i numeri di questa scheda sono già in «Quanto consumi»: resta nella pagina solo per il codice che la aggiorna */
+  if (legacyGrid) legacyGrid.style.display = 'none';
   countTo($('#td-v'), E && E.base && E.base.ok ? Math.round(E.base.R) : null, 0);
   $('#td-arr').hidden = true;
   var chips = '';
@@ -225,13 +226,13 @@ function barChart(svg, cfg) {
   var sig = JSON.stringify([W, cfg.dates[0], vals, cfg.min, cfg.max, cfg.ymax, R, wks, cfg.targets, runs && runs.map(function (u) { return u.key + u.i0; }), state.E && state.E.version]);
   if (svg.dataset.sig === sig) return;
   svg.dataset.sig = sig;
-  var vb = { w: W, h: narrow ? 210 : 250 }, m = { l: 44, r: 14, t: 20, b: 30 };
+  var vb = { w: W, h: narrow ? 210 : W > 900 ? 300 : 250 }, m = { l: 44, r: 14, t: 20, b: 30 };
   svg.setAttribute('viewBox', '0 0 ' + vb.w + ' ' + vb.h);
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   var any = vals.some(function (v) { return v > 0; }), first = any && !svg.dataset.drawn && !RM;
   if (any) svg.dataset.drawn = '1';
   var defs = el('defs');
-  [['ok', HEX.good], ['over', HEX.warn], ['under', '#6F7793'], ['none', '#9AA0B4']].forEach(function (g) {
+  [['ok', HEX.good], ['over', HEX.warn], ['under', HEX.under], ['none', '#9AA0B4']].forEach(function (g) {
     var lg = el('linearGradient', { id: svg.id + '-' + g[0], x1: 0, y1: 0, x2: 0, y2: 1 });
     lg.appendChild(el('stop', { offset: '0%', 'stop-color': g[1], 'stop-opacity': 1 }));
     lg.appendChild(el('stop', { offset: '100%', 'stop-color': g[1], 'stop-opacity': .35 }));
@@ -267,7 +268,7 @@ function barChart(svg, cfg) {
   });
   if (R > 0) {
     svg.appendChild(el('line', { class: 'l-target', x1: m.l, x2: vb.w - m.r, y1: ys(R), y2: ys(R) }));
-    if (!wks.length) svg.appendChild(el('text', { x: vb.w - m.r, y: ys(R) - 7, 'text-anchor': 'end' }, 'mantenimento ' + fmt(R, 0)));
+    if (!wks.length) svg.appendChild(el('text', { x: vb.w - m.r, y: ys(R) - 7, 'text-anchor': 'end' }, 'consumo medio ' + fmt(R, 0)));
   }
   /* interruttore acceso: un tratto per ogni giorno passato, all'altezza del suo consumo ricostruito */
   wks.forEach(function (w) {

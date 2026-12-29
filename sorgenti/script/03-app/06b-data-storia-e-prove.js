@@ -26,6 +26,7 @@ function renderSe(f) {
 function seMostra(f) {
   var T = f.plan.I, k = state.seK, p = state.seP, same = Math.abs(k - T) < 25 && !p, kk = same ? T : k;
   var n0 = giorniCon(f, T, 0), n = giorniCon(f, kk, p), gw = fmt(S().goalWeight, 1);
+  [$('#se-kcal'), $('#se-passi')].forEach(function (x) { x.style.setProperty('--pos', ((x.value - x.min) / Math.max(1, x.max - x.min) * 100).toFixed(1) + '%'); });
   $('#se-kcal-v').textContent = fmt(kk, 0) + ' kcal'; $('#se-passi-v').textContent = p ? '+' + fmt(p, 0) : 'come ora';
   /* con le calorie di adesso la data è quella della scheda; le altre si contano da lì, così i due numeri tornano sempre */
   var d = n == null ? null : f.plan.closed || n0 == null ? addDays(f.from, n) : addDays(f.plan.central, n - n0), diff = d ? diffDays(f.plan.central, d) : null;
@@ -61,7 +62,7 @@ function storiaPunti(f) {
   return out;
 }
 function storiaGrafico(svg, P) {
-  var W = 340, H = 170, m = { l: 50, r: 12, t: 12, b: 24 }, d0 = P[0].d, n = Math.max(1, diffDays(d0, P[P.length - 1].d)), base = P[0].c, y = function (d) { return diffDays(base, d); };
+  var W = chartW(svg), H = W < 520 ? 180 : 330, m = { l: 52, r: 12, t: 12, b: 26 }, d0 = P[0].d, n = Math.max(1, diffDays(d0, P[P.length - 1].d)), base = P[0].c, y = function (d) { return diffDays(base, d); };
   var v = P.map(function (p) { return y(p.c); }), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), pad = Math.max(4, (hi - lo) * 0.25); lo = Math.floor(lo - pad); hi = Math.ceil(hi + pad);
   var X = function (d) { return m.l + diffDays(d0, d) / n * (W - m.l - m.r); }, Y = function (k) { return m.t + (hi - k) / (hi - lo) * (H - m.t - m.b); };
   svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.innerHTML = '';
