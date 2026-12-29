@@ -11,14 +11,8 @@ service cloud.firestore {
     }
     // Accept any finite, nonnegative nutrition total; subtracting itself excludes infinities and NaN.
     function yazioNutrition(v) { return v is number && v >= 0 && v - v == 0; }
-    function yazioInput(d, date) {
-      return d.keys().hasOnly(['date','kcal','protein','carbs','fat','steps','capturedAt','pending'])
-        && d.keys().hasAll(['date','kcal','protein','carbs','fat','steps','capturedAt','pending'])
-        && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d.date == date && d.pending == true
-        && yazioNutrition(d.kcal) && d.kcal > 0
-        && yazioNutrition(d.protein)
-        && yazioNutrition(d.carbs)
-        && yazioNutrition(d.fat)
+    function yazioCommon(d, date) {
+      return date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && d.date == date && d.pending == true
         && d.steps is int && d.steps >= 0 && d.steps <= 100000
         && d.capturedAt is timestamp
         && d.capturedAt >= request.time - duration.value(10, 'm')
@@ -26,6 +20,17 @@ service cloud.firestore {
         // Europe/Rome day: UTC+1 or UTC+2, accepting the overlap at DST boundaries.
         && d.capturedAt.toMillis() >= utcDay(date) - 7200000
         && d.capturedAt.toMillis() < utcDay(date) + 82800000;
+    }
+    function yazioInput(d, id) {
+      return d.date is string && yazioCommon(d, d.date) && (
+        (id == d.date
+          && d.keys().hasOnly(['date','kcal','protein','carbs','fat','steps','capturedAt','pending'])
+          && d.keys().hasAll(['date','kcal','protein','carbs','fat','steps','capturedAt','pending'])
+          && yazioNutrition(d.kcal) && d.kcal > 0
+          && yazioNutrition(d.protein) && yazioNutrition(d.carbs) && yazioNutrition(d.fat))
+        || (id == d.date + '-steps'
+          && d.keys().hasOnly(['date','steps','capturedAt','pending'])
+          && d.keys().hasAll(['date','steps','capturedAt','pending'])));
     }
     // Grants contain only a private owner binding, set/revoked by the Firebase project owner.
     match /yazioSyncGrants/{syncUid} { allow read, write: if false; }
