@@ -1009,7 +1009,8 @@ input::-webkit-date-and-time-value{min-width:0!important;margin:0!important;text
   #dayform .df-footer{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))!important}
   :is(#split-edit,#gj-welcome) .df-card{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))!important}
   #gj-welcome .df-card{min-height:100%!important;align-content:start!important}
-  .ob-card .df-grid>.f:has(.con-unita){grid-column:1/-1!important}
+  .ob-card .df-grid{grid-auto-flow:row dense!important}
+  .ob-card .df-grid>.f:is(:has(.con-unita),:has(select:not([name="sex"]):not([name="pref"]))){grid-column:1/-1!important}
   .con-unita{grid-template-columns:minmax(0,1fr) 124px!important}
   body #tab-dati dialog.profile-modal:not(#z):not(#y){inset:calc(var(--profile-vtop,0px) + var(--alto-finestra)) 0 auto 0!important;width:100vw!important;height:calc(var(--profile-vh,100dvh) - var(--alto-finestra))!important;max-height:none!important;border-width:1px 0 0!important;border-radius:24px 24px 0 0!important}
   .profile-modal-head{padding:16px 18px 14px!important}

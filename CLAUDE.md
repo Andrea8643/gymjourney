@@ -40,6 +40,7 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 
 - `tema-chiaro.css` è generato: tutti i testi diventano scuri, tutti gli sfondi chiari. Un ritocco va in `sorgenti/tema-chiaro-ritocchi.css`.
 - **Un solo sistema grafico**, in `sorgenti/stili/17-sistema.css` (l'ultimo foglio: gli stili nuovi vanno lì). Ogni sezione dichiara la sua `--tinta` (e `--su-tinta`, `--btn`); superfici, bordi, testi e stati si ricavano da quella: `--surface-2/3/4`, `--field`, `--line`, `--line-2`, `--ink-2/3`, `--tinta-l`, `--scheda`, `--acceso`. Mai un colore scritto a mano e mai un grigio: passando il mouse un comando si accende nel colore della sua sezione.
+- **Neutro = blu notte.** Senza una tinta propria una cosa prende quella di `:root`, poco carica (`--g-*`): così sono il primo riquadro di Oggi, tutte le finestre dove si inseriscono i dati e il Profilo. Il proprietario li vuole neutri. Il rosso resta alle Calorie (`#need-card`, Progressi › Calorie) e al solo pulsante principale (`--btn`).
 - I componenti stanno in `@layer rifiniture`, dichiarato per primo: lì un `!important` vince su tutti gli altri fogli. Le variabili `--tinta` si dichiarano fuori dal livello, e un selettore nuovo che la cambia va aggiunto all'elenco «quello che ne discende».
 - Giorni: verde nell'obiettivo, giallo sopra, azzurro sotto, viola registrato senza obiettivo (`--st-ok/over/under/reg`). Un giorno con dei dati non è mai grigio.
 - Ogni `details` riceve da solo la pastiglia «Apri / Chiudi» (`apriChiudi`); una finestra prende i colori della sezione da cui nasce con `tingi(finestra, pulsante)`. I fogli delle «i» hanno un solo livello di riquadri.
@@ -51,5 +52,6 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 
 - Niente deve poter tenere ferma l'apertura dell'app: un file in più si chiede con `fetch` e un limite di tempo, mai con `<link>` o `<script>` che la pagina aspetta.
 - Gli stili sono a strati, con molti `!important`: controlla sempre a 390 px di larghezza.
+- L'app si usa su **iPhone 14 e Nothing Phone**, oltre che al computer. Sull'iPhone, e non su Chrome: un campo data con l'aspetto di sistema impone la sua larghezza (serve `appearance:none`); il testo che esce da un `<button>` viene tagliato; un campo sotto i 16 px fa ingrandire la pagina; nell'app installata una fascia sfocata sotto l'orologio copre circa 78 px, quindi titoli e finestre partono da `--fascia`. `tests/schermate/prova.mjs` controlla larghezza, accavallamenti e campi.
 - Le funzioni di `03-app` vivono in un unico blocco e non sono globali; `window.GJ` espone il minimo.
 - Ogni testo dell'utente o di altri (titoli, note, nomi, ricette) passa da `esc()` prima di entrare nell'HTML.
