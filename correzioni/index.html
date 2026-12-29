@@ -49,8 +49,9 @@ body.embed .wrap{max-width:none;padding:0 0 8px}
 .muted{color:var(--ink3)}
 .seg{display:flex;gap:4px;padding:4px;background:var(--field);border:1px solid var(--line);border-radius:16px;overflow-x:auto;scrollbar-width:none}
 .seg button{flex:1 0 auto;border-radius:12px}
-:is(.seg,.steps,.act) button[aria-pressed=true]{background:var(--acceso);border-color:transparent;color:#15151D;box-shadow:0 2px 12px var(--alone)}
-@media(hover:hover){.seg button:not([aria-pressed=true]):hover{background:var(--s3);color:var(--ink)}}
+.seg a{flex:1;display:grid;place-items:center;min-height:40px;padding:8px 10px;border-radius:12px;text-align:center;font-weight:600;font-size:12.5px;line-height:1.3;color:var(--ink2);transition:background-color .16s ease,color .16s ease}
+:is(.seg,.steps,.act) button[aria-pressed=true],.seg a[aria-pressed=true]{background:var(--acceso);border-color:transparent;color:#15151D;box-shadow:0 2px 12px var(--alone)}
+@media(hover:hover){:is(.seg button,.seg a):not([aria-pressed=true]):hover{background:var(--s3);color:var(--ink)}}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips span{background:var(--s3);color:var(--ink);border-radius:999px;font-size:11px;font-weight:600;padding:5px 10px}
 .pill{display:inline-flex;align-items:center;gap:6px;background:var(--s3);border:1px solid var(--line);color:var(--ink);transition:background-color .16s ease;border-radius:999px;font-weight:600;font-size:13px;padding:9px 14px}
@@ -139,9 +140,8 @@ body.embed .top{display:none}
  .card .cap{font-size:12.5px;line-height:1.3;min-height:4em;margin-top:4px}
  .card .feel{font-size:11px;line-height:1.3;min-height:2.7em}
  .card svg{margin:2px auto;max-height:none;overflow:visible}
- .steps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}
- .steps::-webkit-scrollbar{display:none}
- .steps button{flex:none}
+ .steps button{flex:1 0 auto}
+ .panel.cmp>.muted{padding:0 4px}
  .bars{grid-template-columns:1fr;gap:5px;font-size:10.5px}
  .pair p{font-size:12px;line-height:1.4}
  .act{display:grid;grid-template-columns:1fr 1fr}
@@ -192,7 +192,7 @@ function backView(s,pu,front,uid){
   return defs(uid)+(pu?'':top)+`<g transform="translate(0,${f(dy)})">${legs}
   <path d="M${L[0]},${f(ys)} Q150,${f(ys-10)} ${R[0]},${f(ys)} L188,264 Q150,276 112,264 Z" fill="${C.body}" stroke="${C.line}" stroke-width="2"/>
   ${glow(uid,two(lat),C.good,s.lat)}${glow(uid,two(trap),C.bad,s.trap)}${chest}
-  <line x1="92" y1="136" x2="208" y2="136" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="5 5" opacity=".5"/>${txt(212,132,'partenza',C.mute,{size:13,w:500})}
+  <line x1="92" y1="136" x2="208" y2="136" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="5 5" opacity=".5"/>${txt(297,132,'partenza',C.mute,{size:13,w:500,a:'end'})}
   <rect x="141" y="108" width="18" height="${f(Math.max(4,ys-104))}" rx="7" fill="${C.body}"/>
   <ellipse cx="128" cy="96" rx="5" ry="9" fill="${C.limb}"/><ellipse cx="172" cy="96" rx="5" ry="9" fill="${C.limb}"/><circle cx="150" cy="92" r="21" fill="${C.limb}"/>${face}
   ${seg2([118,110],[118,ys-6],4,nc)}${seg2([112,110],[124,110],3,nc)}${seg2([112,ys-6],[124,ys-6],3,nc)}
@@ -486,7 +486,7 @@ const EX=[
  key:'Da appeso, prima abbassi spalle e scapole, poi ti tiri su.',
  quotes:[['Nelle trazioni prima devi abbassare le spalle e le scapole, poi devi tirarti su.','Risposta a una domanda'],[BOBO_LAT,'Commento a un video di schiena']],
  kind:'back',pu:true,T:7.2,steps:[[0.5,'Partenza'],[1.95,'Scapole giù'],[3.7,'Salita'],[4.9,'Discesa']],
- views:[['dietro','Da dietro','0 -70 300 470',(s,u)=>backView(s,true,false,u)],['lato','Di lato','0 -40 300 470',(s,u)=>sideView(s,true,u)],['fronte','Di fronte','0 -70 300 470',(s,u)=>backView(s,true,true,u)]],
+ views:[['dietro','Da dietro','0 -70 300 470',(s,u)=>backView(s,true,false,u)],['lato','Di lato','0 -78 300 512',(s,u)=>sideView(s,true,u)],['fronte','Di fronte','0 -70 300 470',(s,u)=>backView(s,true,true,u)]],
  cg:['Partenza: appeso, spalle vicino alle orecchie','Prima abbassi le spalle: il corpo sale un po\', gomiti dritti','Poi tiri: gomiti verso i fianchi, spalle sempre giù','In cima: collo lungo, dorsale acceso','Scendi controllato','Solo alla fine le spalle risalgono'],
  cb:['Partenza: appeso','Tiri subito con le braccia e le spalle salgono','In cima il collo è sparito: lavorano trapezio e braccia','Scendi'],
  drill:['Solo il movimento delle scapole','Spalle giù, braccia tese: il corpo sale di qualche cm','Spalle su, sempre a braccia tese'],
@@ -534,15 +534,27 @@ const EX=[
 
 /* ---------- pagine ---------- */
 /* scritte delle animazioni leggibili su ogni telefono: almeno ~11px reali, qualunque sia la larghezza */
-const fit=svg=>svg;
+/* le scritte stanno sempre sopra il disegno, dentro il riquadro e mai una sull'altra */
+const inCima=svg=>{const NS='http://www.w3.org/2000/svg';svg.querySelectorAll('g[transform]:not([data-scritte])').forEach(g=>{const T=g.querySelectorAll('text');if(!T.length)return;const n=document.createElementNS(NS,'g');n.dataset.scritte='1';n.setAttribute('transform',g.getAttribute('transform'));n.append(...T);svg.append(n);});svg.append(...[...svg.querySelectorAll('text')].filter(t=>!t.closest('g[data-scritte]')));};
 function sizeText(svg){
   if(!svg||!svg.viewBox||!svg.viewBox.baseVal.width)return;
-  const k=svg.getBoundingClientRect().width/svg.viewBox.baseVal.width;if(!k)return;
-  const S=Math.max(1,Math.min(2,11/(13*k)));
-  const vb=svg.viewBox.baseVal;
-  svg.querySelectorAll('text').forEach(t=>{const o=+(t.dataset.fs||t.getAttribute('font-size')||15);t.dataset.fs=o;t.setAttribute('font-size',(o*S).toFixed(1));
-    if(t.dataset.x===undefined)t.dataset.x=t.getAttribute('x')||0;t.setAttribute('x',t.dataset.x);
-    if(S>1){try{const bb=t.getBBox(),r=bb.x+bb.width-(vb.x+vb.width-3),l=vb.x+3-bb.x;if(r>0)t.setAttribute('x',(+t.dataset.x-r).toFixed(1));else if(l>0)t.setAttribute('x',(+t.dataset.x+l).toFixed(1));}catch(e){}}});
+  const m=svg.getScreenCTM();if(!m||!m.a)return;
+  const k=m.a,S=Math.max(1,Math.min(2,11/(13*k))),vb=svg.viewBox.baseVal,messi=[];
+  inCima(svg);
+  svg.querySelectorAll('text').forEach(t=>{
+    const o=+(t.dataset.fs||t.getAttribute('font-size')||15);t.dataset.fs=o;t.setAttribute('font-size',(o*S).toFixed(1));
+    if(t.dataset.x===undefined){t.dataset.x=t.getAttribute('x')||0;t.dataset.y=t.getAttribute('y')||0;}
+    let x=+t.dataset.x,y=+t.dataset.y;t.setAttribute('x',x);t.setAttribute('y',y);
+    const r=t.getBoundingClientRect(),b={x:(r.left-m.e)/k,y:(r.top-m.f)/k,w:r.width/k,h:r.height/k};
+    const dx=Math.min(0,vb.x+vb.width-3-b.x-b.w)||Math.max(0,vb.x+3-b.x);
+    if(dx){x+=dx;b.x+=dx;}
+    for(let g=0;g<4;g++){
+      const c=messi.find(q=>b.x<q.x+q.w+4&&q.x<b.x+b.w+4&&b.y<q.y+q.h-2&&q.y<b.y+b.h-2);if(!c)break;
+      const giu=c.y+c.h-b.y,su=c.y-b.y-b.h,dy=b.y+b.h+giu<=vb.y+vb.height-2?giu:su;y+=dy;b.y+=dy;
+    }
+    const fuori=Math.max(0,vb.y+2-b.y)||Math.min(0,vb.y+vb.height-2-b.y-b.h);if(fuori){y+=fuori;b.y+=fuori;}
+    t.setAttribute('x',x.toFixed(1));t.setAttribute('y',y.toFixed(1));messi.push(b);
+  });
 }
 const sizeAll=()=>document.querySelectorAll('.card svg').forEach(sizeText);
 addEventListener('resize',sizeAll);
@@ -572,7 +584,7 @@ function page(e){
   const vis=VIS(),main=e.hide?EX.find(x=>x.group===e.group&&!x.hide):e,i=vis.indexOf(main),prev=vis[i-1],next=vis[i+1],row=e.kind==='row',G=GRP(e);
   const vb=e.realVB||(row?'0 0 300 330':'0 0 300 280'),R=(id,w)=>e.real?e.real(id,w):row?humanTop(id,w):human(id,w,e.pu);
   app.innerHTML=`<article>
-  <header class="exh"><a class="pill" href="#" style="align-self:flex-start">‹ Tutte le correzioni</a><h2>${e.name}</h2>${G.length>1?`<div class="seg" style="align-self:stretch">${G.map(x=>`<a href="#${x.id}" role="button" aria-pressed="${x===e}" style="flex:1;text-align:center;padding:10px 8px;border-radius:999px;font-weight:600;font-size:12.5px;${x===e?'background:#F2F2F7;color:#141216':'color:#C7C7CC'}">${x.vlabel}</a>`).join('')}</div>`:''}<p class="fix">${e.fix}</p><div class="chips">${e.tags.map(t=>`<span>${t}</span>`).join('')}</div></header>
+  <header class="exh"><a class="pill" href="#" style="align-self:flex-start">‹ Tutte le correzioni</a><h2>${e.name}</h2>${G.length>1?`<div class="seg" style="align-self:stretch">${G.map(x=>`<a href="#${x.id}" role="button" aria-pressed="${x===e}">${x.vlabel}</a>`).join('')}</div>`:''}<p class="fix">${e.fix}</p><div class="chips">${e.tags.map(t=>`<span>${t}</span>`).join('')}</div></header>
   <section class="panel"><div class="ph"><h2>Il punto chiave</h2></div><p class="key">${e.key}</p><ul class="quotes">${e.quotes.map(q=>`<li>"${q[0]}"<small>Bobo · ${q[1]}</small></li>`).join('')}</ul></section>
   ${e.photo?`<section class="panel"><div class="ph"><h2>Il fotogramma corretto dal coach</h2></div><div class="photo"><img src="${e.photo.src}" alt="Fotogramma di ${e.name.toLowerCase()} con i segni del coach: in rosso l'errore, in verde il movimento giusto" loading="lazy" onerror="this.closest('section').remove()"><div class="lg"><div class="r"><b>IN ROSSO · ERRORE</b>${e.photo.bad}</div><div class="g"><b>IN VERDE · CORRETTO</b>${e.photo.good}</div></div></div></section>`:''}
   <section class="panel cmp"><div class="ph"><h2>Sbagliato e corretto</h2><span class="hint opt">Tocca per mettere in pausa</span></div>

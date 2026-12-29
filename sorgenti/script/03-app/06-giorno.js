@@ -104,7 +104,7 @@ function renderWeightHero() {
   var td = state.days.get(t) || {}, left = gw > 0 ? (gw - now.w) * (dir || -1) : null, F = state.E && state.E.forecast, arr = F && !F.none && !F.done && !F.maint && F.plan && F.plan.central ? F.plan.central : null;
   var tile = function (l, v2, sub) { return '<div class="w-tile"><small>' + l + '</small><b>' + v2 + '</b><span>' + sub + '</span></div>'; };
   box.innerHTML = '<div class="w-big"><b>' + fmt(now.w, 1) + '</b><span>kg</span></div>' + chip
-    + '<div class="w-tiles">' + tile('Pesata di oggi', td.weight > 0 ? fmt(td.weight, 1) : '<button type="button" class="w-add" data-addfield="weight" data-adddate="' + t + '">+ Aggiungi</button>', td.weight > 0 ? 'kg' : 'non ancora')
+    + '<div class="w-tiles">' + tile('Pesata di oggi', td.weight > 0 ? fmt(td.weight, 1) + ' kg' : '<button type="button" class="w-add" data-addfield="weight" data-adddate="' + t + '">+ Aggiungi</button>', td.weight > 0 ? 'sulla bilancia' : 'non ancora')
     + tile('Ti mancano', left != null ? (left > 0.05 ? fmt(left, 1) + ' kg' : 'Arrivato') : '—', gw > 0 ? 'a ' + fmt(gw, 1) + ' kg' : 'nessun obiettivo')
     + tile('Ritmo', sl != null ? (sl > 0.05 ? '+' : sl < -0.05 ? '−' : '') + fmt(Math.abs(sl), 1) + ' kg' : '—', sl != null ? 'a settimana' + (tr0 != null ? ' · piano ' + (tr0 > 0 ? '+' : tr0 < 0 ? '−' : '') + fmt(Math.abs(tr0), 1) : '') : 'servono più pesate') + '</div>';
 }

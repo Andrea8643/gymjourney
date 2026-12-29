@@ -856,7 +856,7 @@ function bindFriends() {
     if(F.interacting){F.renderQueued=true;return;}
     updateRequestBadge();
     var box=$('#friends-body');if(!box)return;
-    if(!F.uid){var login='<div class="friends-empty"><b>Amici ti aspetta nel tuo account</b><p>Accedi online con l’account Firebase per inviare richieste e scegliere cosa condividere.</p></div>';fillPanels(login,login);return;}
+    if(!F.uid){var login='<div class="friends-empty"><b>Amici ti aspetta nel tuo account</b><p>Entra con il tuo account per aggiungere amici e scegliere cosa condividere.</p></div>';fillPanels(login,login);return;}
     if(!F.ready){var loading='<div class="friends-empty">Caricamento della sezione Amici…</div>';fillPanels(loading,loading);return;}
     if(!F.profile){fillPanels('<div class="friends-list-heading"><h3>I tuoi amici <span>0</span></h3></div><div class="friends-empty"><b>Il primo confronto inizia con un amico</b><p>Apri le impostazioni per creare il tuo codice e aggiungere le persone che conosci.</p><button type="button" class="btn fit small" data-friends-view-go="settings">Aggiungi il tuo primo amico</button></div>','<div class="friends-onboarding"><div class="friends-symbol" aria-hidden="true">＋</div><h2>Crea il tuo codice amico</h2><p>Nessun dato del diario viene condiviso finché non lo scegli.</p><label class="f"><span>Nome visibile agli amici</span><input id="friend-nickname" maxlength="40" value="'+esc(safeName(S().name)||'Utente')+'" autocomplete="nickname"></label>'+actionButton('activate','Crea il mio codice amico')+'</div>');return;}
     var cfg=F.config||defaults(),friends=friendList(),incoming=incomingRequests(),outgoing=F.links.filter(function(x){return x.status==='pending'&&x.from===F.uid;});

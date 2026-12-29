@@ -129,7 +129,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $(
 (function () {
   var go = function () { IB.timer = 0; ibScan(); apriChiudi(); };
   var mo = new MutationObserver(function () { if (!IB.busy && !IB.timer) IB.timer = requestAnimationFrame(go); });
-  var start = function () { var m = document.querySelector('main') || document.body; mo.observe(m, { childList: true, subtree: true }); ibScan(); };
+  var start = function () { mo.observe(document.body, { childList: true, subtree: true }); ibScan(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 /* ---------- grafici a linee: sul telefono niente scritte sovrapposte ---------- */

@@ -102,6 +102,7 @@ export function temaChiaro(css, ritocchi) {
     return sel + '{' + D.map((d) => {
       const i = d.indexOf(':'); if (i < 0) return d;
       const p = d.slice(0, i).trim().toLowerCase(); let v = d.slice(i + 1), f = ruolo(p);
+      if (p === '--field') return d.slice(0, i + 1) + 'color-mix(in srgb,var(--tinta) 6%,rgba(255,255,255,.62))'; /* campi e grafici: quasi bianchi */
       if (p === 'color-scheme') return d.slice(0, i + 1) + v.replace(/dark/g, 'light');
       if (!f || (pieno && (/^background/.test(p) || f === testo)) || (bottone && f === testo)) return d;
       if (clip && f === sfondo) f = testo;

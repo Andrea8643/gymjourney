@@ -25,4 +25,9 @@ svg.wchart .w-future{fill:var(--tinta)!important}
 #tab-corpo polygon:not(.m){fill:color-mix(in srgb,var(--tinta) 24%,#C6C4D2)!important}
 .rc-time{background:rgba(12,12,18,.66)!important;color:#fff!important}
 .ms-story{background:#07070B!important;color:#fff!important}
+/* racconto del mese: resta scuro in tutti e due i temi */
+.ms-story{--ink:#fff;--ink-2:#D8D2DC;--ink-3:#B3AABA;--tinta-l:#FF8FA9;--line:rgba(255,255,255,.2);--surface-3:rgba(255,255,255,.14);--surface-4:rgba(255,255,255,.24)}
+.ms-slide p,.ms-big em{color:#CFCFDA!important}
+.ms-story .ms-k{color:var(--c)!important}
+select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2358535F' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important}
 }
