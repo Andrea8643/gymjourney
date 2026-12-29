@@ -77,8 +77,11 @@ function ibOpen(scope, btn) {
   if (!scope) return;
   ibClose(true);
   var sh = ibSheet(), body = $('.ib-body', sh); IB.busy = true; body.innerHTML = ''; tingi(sh, scope);
-  ibNotes(scope).forEach(function (n) {
-    var ph = document.createComment('ib'), sec = document.createElement('div'); n.parentNode.insertBefore(ph, n);
+  var solo = !!btn && btn.matches('.context-link');
+  var prima = null; /* i testi brevi che si seguono stanno nello stesso riquadro */
+  if (!solo) ibNotes(scope).forEach(function (n) {
+    var ph = document.createComment('ib'), breve = n.tagName !== 'DETAILS' && !n.dataset.ibl && !n.querySelector('h3,h4,table,dl,.p2-prop,.p2-res'), sec = breve && prima || document.createElement('div'); n.parentNode.insertBefore(ph, n);
+    prima = breve ? sec : null;
     sec.className = 'ib-sec'; if (n.dataset.ibl) sec.innerHTML = '<h4>' + esc(n.dataset.ibl) + '</h4>';
     var o = n.tagName === 'DETAILS' ? n.open : null; if (o === false) n.open = true;
     sec.appendChild(n); body.appendChild(sec); IB.moved.push([n, ph, o]);
@@ -89,9 +92,10 @@ function ibOpen(scope, btn) {
     var x = document.createElement('div'); x.className = 'ib-sec ib-rule'; try { x.innerHTML = inlineExplanationHTML(rule); } catch (e) { x.innerHTML = ''; }
     if (x.textContent.trim()) body.appendChild(x);
   }
-  if (rule && !body.querySelector('[data-gorule]')) body.insertAdjacentHTML('beforeend', '<button type="button" class="linkbtn small ib-more" data-gorule="' + esc(rule) + '">Come si calcola, passo per passo ›</button>');
+  if (rule && !body.querySelector('[data-gorule]')) body.insertAdjacentHTML('beforeend', '<button type="button" class="linkbtn small ib-more" data-gorule="' + esc(rule) + '">Tutti i dettagli in Come funziona ›</button>');
   if (!body.children.length) body.innerHTML = '<p class="muted">Per questo riquadro non c\'è altro da spiegare.</p>';
-  $('#ib-title', sh).textContent = ibTitle(scope);
+  apriChiudi();
+  $('#ib-title', sh).textContent = solo ? btn.textContent.trim() : ibTitle(scope);
   IB.btn = btn || null; if (btn) btn.setAttribute('aria-expanded', 'true');
   sh.hidden = false; document.documentElement.classList.add('ib-on');
   void sh.offsetWidth; sh.classList.add('on'); body.scrollTop = 0;
@@ -110,7 +114,7 @@ function ibClose(now) {
 }
 /* prima dei gestori di prima: la «i» apre il foglio invece della spiegazione dentro la scheda */
 document.addEventListener('click', function (e) {
-  var b = e.target.closest('.ib, .rq, .metric-explain');
+  var b = e.target.closest('.ib, .rq, .metric-explain, .context-link[data-rule]');
   if (b && !b.closest('#tab-regole') && !b.closest('#ib-sheet')) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (b.getAttribute('aria-expanded') === 'true' && IB.btn === b) { ibClose(); return; }
@@ -123,7 +127,7 @@ document.addEventListener('click', function (e) {
 }, true);
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#ib-sheet') && !$('#ib-sheet').hidden) { e.stopPropagation(); ibClose(); } }, true);
 (function () {
-  var go = function () { IB.timer = 0; ibScan(); };
+  var go = function () { IB.timer = 0; ibScan(); apriChiudi(); };
   var mo = new MutationObserver(function () { if (!IB.busy && !IB.timer) IB.timer = requestAnimationFrame(go); });
   var start = function () { var m = document.querySelector('main') || document.body; mo.observe(m, { childList: true, subtree: true }); ibScan(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

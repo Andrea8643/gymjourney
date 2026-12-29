@@ -182,6 +182,7 @@ var LBL = {
   qualita: { calibrato: 'Calibrato sul diario', dati_insufficienti: 'Dati insufficienti', diario_incompleto: 'Diario incompleto', in_transizione: 'In transizione', modello_al_limite: 'Modello al limite', non_disponibile: 'Non disponibile', non_applicabile: 'Non applicabile (consumo fisso)' },
   origine: { consumo_manuale: 'Consumo manuale', calibrato_sul_diario: 'Calibrato sul diario', iniziale_da_profilo: 'Stima iniziale dal profilo' },
   conf: { 'più alta': 'Molto sicura', media: 'Abbastanza sicura', bassa: 'Ancora poco sicura', dichiarato: 'Scritta da te', non_disponibile: 'Non disponibile' },
+  esito: { 1: 'Va tutto come previsto', 2: 'Servono altri dati', 3: 'Una pesata fuori dal solito', 4: 'Peso poco leggibile in questi giorni', 5: 'Aggiornamento pronto', 6: 'Obiettivo o data da rivedere', raggiunto: 'Obiettivo raggiunto', 7: 'Due scelte del piano non vanno d’accordo', 8: 'Fuori dal piano automatico' },
   fase: { cut: 'Cut', mantenimento: 'Mantenimento', surplus: 'Surplus' },
   pace: { graduale: 'Graduale', standard: 'Standard', rapido: 'Più rapido', data: 'Con una data', kcal: 'Deficit o surplus in kcal' },
   stepsVar: { '': 'Non lo so', poco: 'Poco (circa ± 1.000)', medio: 'Abbastanza (circa ± 3.000)', molto: 'Molto (circa ± 5.000)' },
@@ -200,23 +201,23 @@ function confidenceDetail(E) {
   var date = function (s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.slice(8) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : s || 'non disponibile'; };
   var add = function (s) { if (s && o.reasons.indexOf(s) < 0) o.reasons.push(s); };
   if (!E || level === 'non_disponibile') {
-    o.summary = 'La fiducia nel fabbisogno non è ancora valutabile.';
+    o.summary = 'Servono ancora un piano e le prime pesate.';
     add(cf.why || 'Completa il profilo e imposta un piano per ottenere una prima stima.'); return o;
   }
   if (level === 'dichiarato') {
-    o.summary = 'Il fabbisogno è un valore manuale: questa modalità non lo verifica con pesate e calorie.';
-    add('Il numero resta quello scelto da te; non è una valutazione positiva o negativa del diario.'); return o;
+    o.summary = 'Il numero l’hai scritto tu: qui non lo confronto con pesate e calorie.';
+    add('Resta quello che hai scelto finché non lo cambi.'); return o;
   }
   var calibrated = cal && cal.status === 'calibrato', u = cal && cal.uncertainty;
-  o.summary = level === 'bassa' ? (calibrated ? 'Il diario è utilizzabile, ma il consumo ricostruito conserva abbastanza incertezza da restare nel livello Bassa.' : 'La stima del fabbisogno ha ancora pochi riscontri utilizzabili oppure riscontri non abbastanza stabili.') : level === 'media' ? 'Lo storico restringe l’incertezza del fabbisogno, ma rimangono differenze fra le ricostruzioni e limiti dei dati.' : 'Secondo i controlli interni, lo storico sostiene una stima del fabbisogno più stabile. Non è una misura esatta delle calorie bruciate.';
+  o.summary = level === 'bassa' ? (calibrated ? 'Il diario aiuta già, ma il margine è ancora largo.' : 'Ho ancora pochi dati: servono più pesate e più giornate complete.') : level === 'media' ? 'Il tuo diario ha già ristretto parecchio il margine, ma non del tutto.' : 'Il tuo diario conferma bene il numero. Resta comunque una stima, non una misura.';
   var w = cal && cal.window, c = cal && cal.completeness;
-  if (w) o.data.push((calibrated ? 'Dati usati' : 'Periodo esaminato') + ': ' + date(w.from) + '–' + date(w.to) + (w.nW != null ? ', ' + w.nW + ' pesate accettate' : '') + (w.nDays != null ? ', ' + w.nDays + ' giorni fra le pesate' : '') + '.');
-  if (c && c.nDays > 0) o.data.push('Alimentazione: ' + c.nComplete + ' giornate complete su ' + c.nDays + ' (' + num(c.frac * 100) + '%)' + (c.nComplete === c.nDays ? '. Nel periodo usato non mancano giornate alimentari complete.' : '; le giornate mancanti rendono la ricostruzione meno certa.'));
+  if (w) o.data.push('Dal ' + date(w.from) + ' al ' + date(w.to) + (w.nW != null ? ': ' + w.nW + (w.nW === 1 ? ' pesata' : ' pesate') : '') + '.');
+  if (c && c.nDays > 0) o.data.push(c.nComplete + ' giornate complete su ' + c.nDays + (c.nComplete === c.nDays ? ': non ne manca nessuna.' : ': quelle che mancano allargano il margine.'));
   var rcn = cal && cal.recent;
-  if (rcn && rcn.nDays >= 10 && rcn.nComplete / rcn.nDays < 0.5) { add('Nelle ultime ' + rcn.nDays + ' giornate ' + (rcn.nComplete ? 'solo ' + rcn.nComplete + ' hanno' : 'nessuna ha') + ' le calorie complete' + (rcn.lastComplete ? ' (l’ultima è del ' + date(rcn.lastComplete) + ')' : '') + '. Durante una pausa del diario le pesate aggiornano il peso di tendenza ma non il consumo: riprendi a registrare per tornare a una stima verificata.'); if (level === 'bassa') o.summary = 'Il diario delle calorie è fermo o quasi: il fabbisogno resta quello stimato prima della pausa e non può dirsi verificato.'; }
+  if (rcn && rcn.nDays >= 10 && rcn.nComplete / rcn.nDays < 0.5) { add('Nelle ultime ' + rcn.nDays + ' giornate ' + (rcn.nComplete ? 'solo ' + rcn.nComplete + ' hanno' : 'nessuna ha') + ' le calorie complete' + (rcn.lastComplete ? ' (l’ultima è del ' + date(rcn.lastComplete) + ')' : '') + '. Finché il diario è fermo il consumo resta quello di prima: riprendi a registrare e si aggiorna.'); if (level === 'bassa') o.summary = 'Il diario delle calorie è fermo o quasi: il numero resta quello di prima della pausa.'; }
   else if (c && c.nDays >= 7 && c.frac < 0.5) add('Solo il ' + num(c.frac * 100) + '% delle giornate ha le calorie complete: con così pochi dati la stima non può dirsi verificata dal diario.');
   var vo = E.verifiedOn;
-  if (vo && vo.d) o.data.push('Ultimo controllo utilizzabile del fabbisogno: ' + date(vo.d) + '.');
+  if (vo && vo.d) o.data.push('Ultimo aggiornamento: ' + date(vo.d) + '.');
   if (cal && cal.since) add('Non viene usato automaticamente tutto il diario: la finestra riparte dopo «' + cal.since.label + '» (' + date(cal.since.d) + '). I dati precedenti restano salvati.');
   if (cal && !calibrated) {
     (cal.reasons || []).forEach(add);
@@ -225,12 +226,12 @@ function confidenceDetail(E) {
   }
   if (calibrated && u) {
     var estimates = [cal.C].concat((cal.windows || []).map(function (x) { return x.meanC; })).filter(function (v) { return typeof v === 'number' && isFinite(v); });
-    if (estimates.length > 1 && u.windows > 0) add('Periodi diversi danno consumi medi ricostruiti diversi: da circa ' + num(Math.min.apply(null, estimates)) + ' a ' + num(Math.max.apply(null, estimates)) + ' kcal al giorno. Sono ricostruzioni su periodi differenti, non i limiti del consumo di oggi. Il modello tiene conto di questa discordanza.');
+    if (estimates.length > 1 && u.windows > 0) add('Periodi diversi danno risultati diversi: da circa ' + num(Math.min.apply(null, estimates)) + ' a ' + num(Math.max.apply(null, estimates)) + ' kcal al giorno. Ne tengo conto nel margine.');
     var names = {
-      statistical: 'Le pesate oscillano rispetto al percorso spiegato da calorie e attività: più giorni con pesata e diario completo restringono questa parte.',
-      density: 'Mentre il peso cambia non si sa con certezza quanta energia vale un chilo perso o preso (dipende da quanto è grasso, muscolo o acqua): il calcolo è rifatto con 5.000 e 9.400 kcal/kg. Quando il peso si stabilizza questa parte si annulla.',
-      diary: 'Anche le giornate complete conservano possibili errori nelle calorie. Il modello include un margine convenzionale, senza affermare che tu abbia registrato male.',
-      floor: 'Rimane un margine minimo previsto dal modello: una serie di pesate regolare non dimostra da sola un consumo esatto.'
+      statistical: 'Il peso sale e scende per acqua e cibo: con più pesate e più giornate complete si capisce meglio.',
+      density: 'Un chilo perso o preso non vale sempre le stesse calorie: dipende da quanto è grasso, muscolo o acqua. Quando il peso si stabilizza questo dubbio sparisce.',
+      diary: 'Anche registrando tutto, le quantità non sono mai perfette: ne tengo conto con un piccolo margine.',
+      floor: 'Un piccolo margine resta sempre, anche con tanti dati.'
     };
     Object.keys(names).filter(function (k) { return u[k] > 0; }).sort(function (a, b) { return u[b] - u[a]; }).slice(0, 2).forEach(function (k) { add(names[k]); });
     Object.keys(u).forEach(function (k) { if (u[k] > 0) o.technical.push(({ statistical: 'Variabilità delle pesate', diary: 'Margine alimentare convenzionale', density: 'Sensibilità kcal/kg', windows: 'Differenze fra periodi', floor: 'Margine minimo del modello' }[k] || k) + ': ' + num(u[k]) + ' kcal/giorno di contributo all’incertezza del consumo medio ricostruito.'); });
@@ -243,7 +244,7 @@ function confidenceDetail(E) {
     if (age > 7) add('Sono passati ' + age + ' giorni dall’ultimo controllo utilizzabile: il modello aumenta l’incertezza invece di considerare il solo tempo trascorso una nuova prova.');
   }
   if (!o.reasons.length) add(cf.why || 'Il livello dipende dall’incertezza interna del fattore personale ricavato da profilo, attività, calorie e pesate.');
-  if (cf.activityRelativeSD > 0) { add('Anche l’attività abituale conserva incertezza: il calendario di lavoro è quello inserito, ma il suo costo energetico e l’intensità degli allenamenti non sono misurati individualmente. Questo margine contribuisce al livello di fiducia.'); o.technical.push('Componente attività abituale: circa ' + num(cf.activityRelativeSD * base.R) + ' kcal/giorno di incertezza sul mantenimento medio.'); }
+  if (cf.activityRelativeSD > 0) { add('Quanto ti costano davvero il lavoro e gli allenamenti si può solo stimare.'); o.technical.push('Componente attività abituale: circa ' + num(cf.activityRelativeSD * base.R) + ' kcal/giorno di incertezza sul mantenimento medio.'); }
   if (typeof cf.relativeSD === 'number' && isFinite(cf.relativeSD)) o.technical.push('Indice relativo d’incertezza sul mantenimento: ' + num(cf.relativeSD, 3) + '. Combina l\'incertezza del fattore personale (pesate e calorie), quella dell\'energia per kg e, prima della calibrazione, quella delle attività, in rapporto al mantenimento stimato. Soglie convenzionali: Bassa sopra 0,080; Media fino a 0,080; Più alta fino a 0,050. Questi numeri non sono percentuali di accuratezza dimostrata.');
   else if (typeof cf.kSD === 'number' && isFinite(cf.kSD)) o.technical.push('Indice interno conservato: ' + num(cf.kSD, 3) + '. Non è una percentuale di accuratezza.');
   o.technical.push('I contributi sono combinati nel modello, non sommati direttamente. I livelli sono criteri del programma, non una validazione del tuo consumo reale.');
@@ -251,12 +252,12 @@ function confidenceDetail(E) {
 }
 function confidenceExplanationHTML(E) {
   var d = confidenceDetail(E);
-  return '<section class="confidence-explanation"><h4>Perché la tua fiducia è ' + esc(d.label.toLowerCase()) + '</h4><p>' + esc(d.summary) + '</p>'
-    + '<p>La fiducia riguarda la <b>stima del fabbisogno</b>: non significa che mangi poco o che tutto il diario sia sbagliato. È un’indicazione di quanto il modello riesce a restringere l’incertezza del consumo.</p>'
-    + (d.data.length ? '<h4>Quali dati sta usando</h4><ul>' + d.data.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '')
-    + '<h4>Che cosa determina il livello</h4><ul>' + d.reasons.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>'
-    + (d.technical.length ? '<details><summary>I numeri del controllo</summary><ul>' + d.technical.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></details>' : '')
-    + '<p>Non esiste un numero di giorni che garantisca il passaggio al livello successivo. Il livello può salire o scendere con nuovi dati; “Più alta” non significa 100% affidabile.</p></section>';
+  return '<section class="confidence-explanation"><h4>' + (d.level === 'non_disponibile' ? 'Questa stima non c’è ancora' : 'Questa stima è ' + esc(lb('conf', d.level).toLowerCase())) + '</h4><p>' + esc(d.summary) + '</p>'
+    + '<p>Riguarda solo quanto è preciso il numero, non se stai andando bene o male.</p>'
+    + (d.data.length ? '<h4>I dati che uso</h4><ul>' + d.data.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '')
+    + '<h4>Che cosa la tiene incerta</h4><ul>' + d.reasons.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>'
+    + (d.technical.length ? '<details class="more"><summary>I numeri del controllo</summary><div class="in"><ul>' + d.technical.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div></details>' : '')
+    + '<p>Può salire o scendere con i nuovi dati.</p></section>';
 }
 
 function confLabel(E) { var c = E && E.confidence; return c ? lb('conf', c.level) : '—'; }
@@ -343,9 +344,9 @@ function renderNeed() {
   } else if (B) {
     var ex = B.expected, word = Math.abs(ex) < 50 ? 'Equilibrio' : ex > 0 ? 'Deficit atteso' : 'Surplus atteso';
     bTxt = Math.abs(ex) < 50 ? word : '<em>' + word + '</em>' + kc(Math.abs(ex));
-    bSub = 'Consumo stimato con le calorie del piano ' + fmt(B.expected + B.T, 0) + ' − obiettivo ' + fmt(B.T, 0) + ' kcal. Il bilancio reale del diario usa invece le calorie effettivamente confermate. In media consumi ' + fmt(B.R, 0) + ' kcal al giorno.';
+    bSub = 'Oggi consumi circa ' + fmt(B.expected + B.T, 0) + ' kcal e il piano te ne fa mangiare ' + fmt(B.T, 0) + '. In media consumi ' + fmt(B.R, 0) + ' kcal al giorno.';
   }
-  var resid = Rs ? '<div class="p2-res"><span>Ti restano oggi</span><b>' + (Rs.v >= 0 ? kc(Rs.v) : 'oltre di ' + kc(-Rs.v)) + '</b><small>' + (Rs.intake != null ? fmt(Rs.intake, 0) + ' kcal registrate (' + lb('fstate', Rs.state).toLowerCase() + ')' : 'nessuna caloria registrata oggi') + ' · calcolato sull\'obiettivo alimentare, non sul consumo</small></div>' : '';
+  var resid = Rs ? '<div class="p2-res"><span>Ti restano oggi</span><b>' + (Rs.v >= 0 ? kc(Rs.v) : 'oltre di ' + kc(-Rs.v)) + '</b><small>' + (Rs.intake != null ? fmt(Rs.intake, 0) + ' kcal registrate (' + lb('fstate', Rs.state).toLowerCase() + ')' : 'nessuna caloria registrata oggi') + '</small></div>' : '';
   rows.push(p2tile('Rispetto al piano', bTxt, bSub + resid, { rule: 'deficit-sett' }));
   /* 5. stato dei dati e fiducia */
   var q = E.states.qualita, cf = E.confidence || {};
@@ -359,7 +360,7 @@ function renderNeed() {
   var dataTxt = period && period.from && period.to ? 'Dati: ' + alD('dal', period.from) + ' ' + alD('al', period.to) + (rv.data.completeness ? ', giornate complete ' + Math.round(rv.data.completeness.frac * 100) + '%' : '') + (rv.data.slope != null ? ', tendenza ' + sgn(rv.data.slope * 7, 1) + ' kg a settimana' : '') + '.' : '';
   if ((rv.n === 5 || (rv.n === 6 && rv.goalReached)) && rev.candidate) {
     var z = rev.candidate.resolved || {};
-    rx = '<div class="p2-prop"><b>' + (rev.kind === 'da_applicare' ? 'Aggiornamento applicato' : 'Proposta') + (rev.goalReached ? ' di mantenimento' : '') + ' ' + alD('dal', rev.date) + '</b><p>Calorie ' + kc(z.kcal) + ', macro ' + macroLine(z, rv.locked) + '. Motivo: ' + esc(rev.why) + '. ' + dataTxt + (rv.locked && rv.locked.length ? ' Restano bloccati: ' + rv.locked.join(', ').replace('p', 'proteine').replace('c', 'carboidrati').replace('f', 'grassi') + '.' : '') + '</p></div>';
+    rx = '<div class="p2-prop"><b>' + (rev.kind === 'da_applicare' ? 'Aggiornamento applicato' : 'Proposta') + (rev.goalReached ? ' di mantenimento' : '') + ' ' + alD('dal', rev.date) + '</b><p>' + kc(z.kcal) + ' al giorno, ' + macroLine(z, rv.locked) + '.' + (rv.locked && rv.locked.length ? ' Restano bloccati: ' + rv.locked.join(', ').replace('p', 'proteine').replace('c', 'carboidrati').replace('f', 'grassi') + '.' : '') + '</p></div>';
     rvis = '<div class="p2-act"><span>' + (rev.kind === 'da_applicare' ? 'Applicato' : 'Proposta') + ' dal ' + fmtShort(rev.date) + ': ' + kc(z.kcal) + '</span>'
       + (rev.kind === 'proposta' && !proposalDismissed(E) ? '<div class="row"><button type="button" class="btn fit small" data-rev-apply>Applica dal ' + fmtShort(rev.date) + '</button><button type="button" class="btn ghost fit small" data-rev-skip>Non ora</button></div>' : proposalDismissed(E) ? '<small>Non applicata: resta il piano attuale.</small>' : '') + '</div>';
   } else if (rv.alternatives && rv.alternatives.length) rx = '<ul class="p2-alt">' + rv.alternatives.map(function (a) { return '<li>' + esc(a.msg) + '</li>'; }).join('') + '</ul>';
@@ -370,7 +371,7 @@ function renderNeed() {
     rvis += '<div class="p2-note p2-act"><span>' + tcN + (tcN === 1 ? ' giornata' : ' giornate') + ' da confermare</span><button type="button" class="linkbtn small" data-goto-confirm>Conferma le giornate</button></div>';
   }
   var next = rv.next || (rev && rev.next);
-  rows.push(p2tile('Revisione del piano', esc(rv.title || '—'), '<p>' + esc(rv.text || '') + (rv.why ? ' Perché: ' + esc(rv.why) + '.' : '') + (rv.n !== 5 && dataTxt ? ' ' + dataTxt : '') + (next ? ' Prossima rivalutazione: ' + fmtDay(next) + '.' : '') + '</p>' + rx, { vis: rvis, rule: 'esiti', cls: 'wide' + (rv.n === 6 || rv.n === 7 ? ' warn' : rv.n === 8 ? ' bad' : '') }));
+  rows.push(p2tile('Revisione del piano', rv.n ? esc(lb('esito', rv.goalReached ? 'raggiunto' : rv.n)) : '—', '<p>' + esc(rv.text || '') + (rv.why && rv.n !== 5 ? ' Perché: ' + esc(rv.why) + '.' : '') + (rv.n !== 5 && dataTxt ? ' ' + dataTxt : '') + (next ? ' Prossima rivalutazione: ' + fmtDay(next) + '.' : '') + '</p>' + rx, { vis: rvis, rule: 'esiti', cls: 'wide' + (rv.n === 6 || rv.n === 7 ? ' warn' : rv.n === 8 ? ' bad' : '') }));
   /* ordine sullo schermo: due riquadri per riga, macro e revisione a tutta larghezza */
   /* ordine voluto: consumo di oggi, consumo medio della settimana scorsa, obiettivo; poi deficit, macro, fiducia, peso, revisione */
   /* qui solo ciò che non c'è altrove: obiettivo, scostamento dal piano, revisione. Mantenimento e consumo sono in Progressi › Calorie, macro nel riquadro in alto, peso in Progressi › Peso */
@@ -378,5 +379,5 @@ function renderNeed() {
   var view = energyView();
   box.innerHTML = needSummaryWrap(view, view, t, '<div class="p2-tiles">' + rows.join('') + '</div>') + (E.plan.status === 'fuori_ambito_automatico' ? '<p class="p2-warn">' + esc((fr.errors || [])[0] ? fr.errors[0].msg : '') + '</p>' : '');
   var why = $('#nc-why');
-  if (why) why.innerHTML = '<p>Il <b>mantenimento medio della settimana</b> è il riferimento giornaliero della routine, uguale mentre scorri i giorni della stessa settimana. Per quella in corso è aggiornato con i dati fino a oggi; per quelle concluse fino alla domenica. Nuovi dati e correzioni possono aggiornarlo.</p><p>Il <b>consumo stimato del giorno</b> segue invece lavoro, palestra, passi e calorie di quel giorno. Il dettaglio indica se le calorie sono complete o se è ancora una previsione.</p><p><b>In tutta la settimana</b> è la media moltiplicata per sette; la somma dei consumi giornalieri è distinta e si trova in «Come lo calcolo».</p><p>L’obiettivo alimentare è quanto mangiare secondo il piano; non è il consumo stimato. Il residuo si calcola sull’obiettivo.</p><button type="button" class="linkbtn small" data-gorule="consumo">Come si calcola, passo per passo ›</button>';
+  if (why) why.innerHTML = '<p><b>Consumi in media</b>: le calorie che consumi al giorno in una tua settimana normale. Si aggiorna con le pesate e con quello che registri.</p><p><b>Consumi oggi</b>: cambia con i passi, la palestra e il lavoro di oggi. Finché la giornata non è finita è una previsione.</p><p><b>Da mangiare</b>: le calorie del tuo piano. Non è quello che consumi.</p><button type="button" class="linkbtn small" data-gorule="consumo">Tutti i dettagli in Come funziona ›</button>';
 }

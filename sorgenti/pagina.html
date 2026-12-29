@@ -119,7 +119,7 @@
         <div class="nc-why" id="nc-why" hidden>
           <p><b>Obiettivo</b> e <b>consumo</b> sono due numeri diversi: l'obiettivo è quanto mangiare secondo il piano, il consumo è una stima di quanto spendi.</p>
           <p>Senza un piano l'app non calcola obiettivi: il diario e le stime del consumo restano disponibili.</p>
-          <button type="button" class="linkbtn small" data-gorule="fabbisogno">Come si calcola, passo per passo ›</button>
+          <button type="button" class="linkbtn small" data-gorule="fabbisogno">Tutti i dettagli in Come funziona ›</button>
         </div>
       </div>
       <div class="panel rings-card rings-top" data-cat="giorno">
@@ -145,12 +145,12 @@
           <div class="nc-why" id="h-why" hidden>
             <p><b>Tendenza stimata</b> è il tuo peso «di fondo», lo stesso usato in tutti i calcoli: unisce le pesate con le calorie e l’attività, così una pesata isolata o una giornata molto abbondante non lo spostano. Prima che il mantenimento sia calibrato è una retta sulle pesate degli ultimi 14 giorni. Si muove meno della bilancia e dice meglio dove stai andando.</p>
             <p><b>Ritmo</b> sono i kg a settimana che stai cambiando adesso, accanto a quelli previsti dal piano. <b>Ti mancano</b> sono i kg fino al tuo obiettivo, <b>Giorni</b> quelli fino alla scadenza.</p>
-            <button type="button" class="linkbtn small" data-gorule="peso-adesso">Come si calcola, passo per passo ›</button>
+            <button type="button" class="linkbtn small" data-gorule="peso-adesso">Tutti i dettagli in Come funziona ›</button>
           </div>
         </div>
         <div class="tiles" id="tiles"></div>
       </div>
-      <details class="model-note"><summary>Come leggere numeri, stime e previsioni</summary><div class="model-note-body">Consumo, bilancio e date previste sono stime di un solo motore di calcolo: usano le giornate segnate complete, le pesate e il piano attivo in ogni data. I passi che scrivi sono quelli quotidiani, palestra esclusa; il cardio e la camminata in palestra arrivano dalle sedute di Hevy. Ogni stima ha un intervallo: i pasti stimati a occhio lo allargano.</div></details>
+      <details class="model-note"><summary>Come leggere questi numeri</summary><div class="model-note-body">Consumi, bilancio e date sono stime: nascono dalle pesate, dalle giornate complete e dal tuo piano. Nei passi scrivi solo quelli di tutti i giorni: cammino e corsa in palestra arrivano da Hevy.</div></details>
 
       <div class="panel energy-now" id="energy-now" data-cat="energia">
         <div class="panel-head"><div><span class="estimate-tag">Stima</span><h2>Consumo stimato di oggi</h2></div><button type="button" class="rq" data-rule="consumo" aria-label="Come si calcola" title="Come si calcola">?</button></div>
@@ -162,7 +162,7 @@
       </div>
 
       <div class="grid2">
-        <div class="panel" data-cat="avvisi"><details class="day-alerts"><summary><h2>Da tenere d'occhio</h2><span class="hint" id="al-count"></span></summary><div class="day-alerts-body"><div id="alerts"></div><div class="day-alerts-help"><button type="button" class="rq" data-rule="av-dati" aria-label="Come si calcolano gli avvisi" title="Come si calcolano gli avvisi">?</button></div></div></details></div>
+        <div class="panel" data-cat="avvisi"><details class="day-alerts"><summary><h2>Da tenere d'occhio</h2><span class="hint" id="al-count"></span></summary><div class="day-alerts-body"><div id="alerts"></div><div class="day-alerts-help"><button type="button" class="context-link" data-rule="av-dati">Che cosa controllo</button></div></div></details></div>
         <div class="panel" data-cat="allen"><div class="panel-head"><div class="ph-t"><h2>Settimana di allenamento</h2><button type="button" class="rq" data-rule="split" aria-label="Come si calcola" title="Come si calcola">?</button></div><span class="hint">Da Hevy</span></div><div id="split-oggi"></div></div>
       </div>
       <div class="panel cu-teaser" id="curio-teaser" hidden></div>
@@ -256,7 +256,6 @@
           <div class="forecast-kicker" id="fc-kicker">Data di arrivo prevista</div><div class="big2"><span id="fc-v">—</span></div><p class="fc-sub" id="fc-sub"></p><div id="fc-origin" class="forecast-origin"></div>
           <div class="chips" id="fc-chips"></div>
           <div id="fc-rows" style="margin-top:14px"></div>
-          <p class="caption">Scenari condizionati al peso di tendenza, alle calorie registrate e al consumo stimato. Le date possono cambiare.</p>
         </div>
       </div>
       <div class="grid2">
@@ -497,7 +496,7 @@
         <div class="panel-head"><h2>Regole: come si calcola ogni numero</h2><span class="hint" id="rules-count"></span></div>
         <p class="r-intro">Qui trovi le voci per leggere i numeri senza confondere osservazioni, impostazioni e stime. Apri ciò che ti incuriosisce.</p>
         <ol class="r-how3"><li><b>Che cosa vedi</b><span>il significato del numero</span></li><li><b>Da dove arriva</b><span>i dati e i passaggi quando sono disponibili</span></li><li><b>Quanto fidarti</b><span>i limiti che contano davvero</span></li></ol>
-        <p class="muted small">Il pulsante <b>Spiega</b> accanto ai riquadri apre la spiegazione lì dove sei; qui trovi tutte le voci. Una spiegazione del modello non trasforma una stima in una misura.</p>
+        <p class="muted small">La <b>i</b> accanto ai titoli apre la spiegazione lì dove sei. Qui le trovi tutte.</p>
         <details class="more r-gloss"><summary>Le parole da sapere</summary><div class="in" id="rules-gloss"></div></details>
         <label class="f rules-search"><span>Cerca una regola</span><input type="search" id="rules-q" placeholder="Scrivi una o più parole: consumo, obiettivo, allenamento, peso…" autocomplete="off"></label>
         <div class="chips" id="rules-index"></div>

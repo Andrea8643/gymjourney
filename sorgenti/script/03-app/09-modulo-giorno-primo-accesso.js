@@ -225,7 +225,7 @@ function rulesData() {
     why: 'Contare zero passi o zero calorie per un giorno non registrato abbasserebbe la media in modo falso. Nel consumo stimato un dato di attività che manca non diventa zero: diventa un intervallo (passi tipici, allenamenti da 0 a 3 sedute a settimana), finché non lo scrivi o non indichi un\'abitudine. Nessuna seduta in Hevy non vuol dire riposo, a meno che tu non lo confermi o dichiari il periodo coperto da Hevy.' + rg('passi_ignoti') + rg('allenamenti_ignoti') });
   add({ id: 'colori', g: 'fonti', t: 'Colori del sito', w: 'Tutto il sito',
     what: 'Ogni tipo di dato ha sempre lo stesso colore, nelle formule, negli anelli e nei grafici.',
-    how: fx(L(P('peso') + ' ' + KC('calorie') + ' ' + PR('proteine') + ' ' + CA('carboidrati') + ' ' + GR('grassi'), 'dati del diario'), L(PA('passi') + ' ' + AL('allenamenti'), 'attività'), L(PF('profilo'), 'dati del tuo piano e profilo'), L(C('numero fisso') + ' · ' + O('risultato'), 'costanti e risultati del calcolo'), L('Colore dei giorni', '<span class="st-good">verde</span> vicino all\'obiettivo (±' + TOL_VIEW + ' kcal, scelta di visualizzazione) · <span class="st-warn">giallo</span> sopra · grigio sotto')),
+    how: fx(L(P('peso') + ' ' + KC('calorie') + ' ' + PR('proteine') + ' ' + CA('carboidrati') + ' ' + GR('grassi'), 'dati del diario'), L(PA('passi') + ' ' + AL('allenamenti'), 'attività'), L(PF('profilo'), 'dati del tuo piano e profilo'), L(C('numero fisso') + ' · ' + O('risultato'), 'costanti e risultati del calcolo'), L('Colore dei giorni', '<span class="st-good">verde</span> vicino all\'obiettivo (±' + TOL_VIEW + ' kcal, scelta di visualizzazione) · <span class="st-warn">giallo</span> sopra · <span class="st-under">azzurro</span> sotto')),
     why: 'Il giallo indica solo «sopra l\'obiettivo»: non è un giudizio e non dice che hai preso peso.' });
   add({ id: 'registro', g: 'fonti', t: 'Formule, coefficienti e fonti', w: 'Tutto il motore',
     what: 'L\'elenco completo di formule, coefficienti e assunzioni usati dal motore, con il tipo (pubblicato, convenzione, scelta del prodotto, vincolo del prodotto) e la fonte.',
@@ -295,7 +295,7 @@ function rulesData() {
     what: 'La settimana da lunedì a domenica: obiettivo della settimana, calorie registrate, residuo e consumo dei sette giorni. I giorni passati usano il consumo ricostruito, oggi e i futuri quello previsto.',
     how: fx(L(O('Budget'), '7 × calorie del piano, ripartite fra i giorni (uguali, o più nei giorni di allenamento); i giorni con calorie fissate restano e gli altri si dividono il resto'), L('Limiti per giorno', 'ogni giorno non fissato resta entro ±' + C(pct(K.DAY_SHIFT)) + ' dal suo obiettivo normale; se il resto non ci sta, la settimana è «in conflitto»: i giorni fissati restano, gli altri tengono il loro obiettivo e vedi di quanto la settimana supera il budget'), L(O('Residuo'), 'budget − calorie registrate'), L('Giorni sopra l\'obiettivo', 'mostro l\'effetto aritmetico sul residuo; non tolgo calorie al giorno dopo e non accumulo debiti')) + rg('giorni_margine'),
     why: 'Un giorno abbondante entra nei conti com\'è, senza punizioni automatiche.',
-    ex: function () { var w = E && E.week; return w ? row('Settimana', fmtShort(w.from) + '–' + fmtShort(w.to)) + row('Budget', w.target != null ? F(w.target, 0) : '—') + row('Registrate', F(w.logged, 0)) + row('Residuo', w.residual != null ? F(w.residual, 0) : '—') + (w.budget && w.budget.status === 'conflitto' ? row('Giorni fissati', 'in conflitto: ' + esc(w.budget.msg)) : '') : ''; } });
+    ex: function () { var w = E && E.week; return w ? row('Settimana', fmtShort(w.from) + '–' + fmtShort(w.to)) + row('Da mangiare in tutto', w.target != null ? KC(F(w.target, 0)) : '—') + row('Mangiate finora', KC(F(w.logged, 0))) + row('Ti restano', w.residual != null ? KC(F(w.residual, 0)) : '—') + (w.budget && w.budget.status === 'conflitto' ? row('Giorni fissati', 'in conflitto: ' + esc(w.budget.msg)) : '') : ''; } });
   add({ id: 'sgarri', g: 'energia', t: 'Giorni sopra l\'obiettivo', w: 'Calendario, grafico delle calorie',
     what: 'Tre confronti diversi, mai mescolati: sopra l\'obiettivo del piano, sopra il consumo stimato, diario parziale o incerto. Il primo non dimostra un surplus reale.',
     how: fx(L('Sopra l\'obiettivo', KC('calorie') + ' > obiettivo del giorno + ' + C(TOL_VIEW)), L('Sopra il consumo', 'bilancio stimato positivo, solo per giornate complete'), L('Parziale', 'nessun bilancio')),
@@ -383,7 +383,7 @@ function rulesData() {
     what: 'Ogni rivalutazione finisce in uno di otto esiti: 1 percorso compatibile, 2 dati insufficienti, 3 pesata isolata, 4 transizione, 5 cambiamento persistente (proposta o revisione), 6 obiettivo o data da rivedere (anche «obiettivo raggiunto»), 7 configurazione in conflitto, 8 fuori ambito.',
     how: fx(L('Ogni esito dice', 'che cosa cambia, da quando, perché, su quali dati, cosa resta bloccato e quando si rivaluta'), L('Obiettivo raggiunto', 'in cut o surplus, con la tendenza entro la fascia dell\'obiettivo: non continuo il deficit o il surplus solo perché la fase salvata è ancora quella. Propongo una versione «mantenimento» al consumo di riferimento (con gli aggiornamenti automatici si applica da sola); un piano con calorie manuali non lo riscrivo')),
     why: 'Anche «non cambio nulla» ha un motivo scritto.',
-    ex: function () { var rv = E && E.review; return rv ? row('Esito di oggi', rv.n + ' · ' + esc(rv.title)) + (rv.why ? row('Perché', esc(rv.why)) : '') + (rv.next ? row('Prossima rivalutazione', fmtDay(rv.next)) : '') : ''; } });
+    ex: function () { var rv = E && E.review; return rv ? row('Oggi', esc(lb('esito', rv.goalReached ? 'raggiunto' : rv.n))) + (rv.why ? row('Perché', esc(rv.why)) : '') + (rv.next ? row('Prossima rivalutazione', fmtDay(rv.next)) : '') : ''; } });
   add({ id: 'energia-sedute', g: 'allenamenti', t: 'Energia delle sedute', w: 'Progressi › Giorno, consumo',
     what: 'Ogni seduta è scomposta: il cardio con tipo, durata e distanza; il resto della durata totale (pause comprese) come pesi. Niente calorie dal tonnellaggio o dal massimale.',
     how: fx(L('Pesi', C(F(K.STRENGTH_MET, 1) + ' MET') + ' netti ' + C('(' + F(K.STRENGTH_LO, 1) + '–' + F(K.STRENGTH_HI, 1) + ')') + ' × ' + P('peso') + ' × minuti non di cardio'), L('Cardio', 'per tipo: con distanza e durata le equazioni ACSM, altrimenti i MET del Compendium; senza durata non la invento'), L('Dati incompatibili', 'cardio più lungo della seduta: conto solo il cardio e lo segnalo'), L('Durata stimata', 'da sedute simili o dall\'abitudine: stesso valore centrale, intervallo ±' + F(K.DUR_EST * 100, 0) + '% più largo'), L('Stessa attività nel diario e in Hevy', 'conto la più grande; l\'intervallo arriva fino alla somma'), L('Sedute nello stesso minuto', 'con titoli diversi restano due sedute'), L('Senza Hevy', 'fuori dai periodi coperti uso le abitudini dichiarate; «nessuna seduta» non è riposo confermato')) + rg('forza') + rg('met') + rg('corsa') + rg('durata_stimata') + rg('doppione_attivita') + rg('allenamenti_ignoti'),
@@ -441,6 +441,43 @@ function rulesData() {
     what: "Confronta le serie a settimana dei muscoli che spingono con quelli che tirano.",
     how: fx(L(O('Spinta'), 'pettorali + spalle anteriori + tricipiti'), L(O('Tirata'), 'dorsali + trapezio + spalle posteriori + bicipiti'), L(O('Rapporto'), 'spinta ÷ tirata: sopra ' + C('1,25') + ' prevale la spinta, sotto ' + C('0,8') + ' la tirata')),
     why: "È un conteggio delle serie che hai registrato: dice come è distribuito l'allenamento, non misura la postura né quanto crescono i muscoli." });
+  /* la frase semplice di ogni voce; il testo preciso resta dentro «Formula e dettagli» */
+  var FACILE = {
+    'fonti': 'Uso solo quello che scrivi nel diario, le sedute che importi da Hevy e il tuo piano. Se un dato manca, non lo invento.',
+    'stati': 'Segna «completa» la giornata in cui hai scritto tutto quello che hai mangiato: solo quelle entrano nel confronto con il peso.',
+    'alcol-fibre': 'Un grammo di proteine o di carboidrati vale 4 kcal, uno di grassi 9. Alcol e fibre hanno un valore loro: se li scrivi ne tengo conto. Le calorie che hai scritto non cambiano mai.',
+    'pesata-errata': 'Se una pesata è molto lontana dalle altre ti chiedo conferma: può essere un errore di battitura. Finché non la confermi resta nel diario ma non entra nei conti.',
+    'registro': 'Tutte le formule che uso, una per una, con la fonte di ognuna.',
+    'peso-adesso': 'L\'ultima pesata è quello che segna la bilancia. L\'andamento è il peso di fondo, senza gli sbalzi di acqua e cibo. Li vedi separati.',
+    'media7': 'La media delle pesate degli ultimi 7 giorni: è la linea piena del grafico.',
+    'ritmo': 'Quanti chili a settimana stai perdendo o prendendo davvero, accanto a quelli previsti dal piano.',
+    'grafico-peso': 'I puntini sono le pesate, la linea piena è la media di 7 giorni. A destra c\'è la previsione verso l\'obiettivo; i segni sotto le date sono gli eventi, come una malattia.',
+    'acqua': 'Dopo un cambio di piano, una malattia o la creatina il peso può spostarsi per l\'acqua, non per il grasso. Per qualche giorno ne tengo conto, senza togliere niente a mano.',
+    'fabbisogno': 'Quante calorie consumi al giorno, in media, in una tua settimana normale. Parto da peso, passi, allenamenti e lavoro e correggo con il tuo diario.',
+    'calibrazione': 'Ogni giorno confronto quello che mangi con come cambia il peso. Se scendi più o meno del previsto, correggo la stima di quanto consumi.',
+    'obiettivo-kcal': 'Sono le calorie del tuo piano. Se le hai scelte tu, restano quelle finché non le cambi.',
+    'macro': 'Proteine, carboidrati e grassi stanno sempre dentro le calorie del piano. Quelli che fissi tu non cambiano mai; gli altri li calcolo io.',
+    'settimana': 'Quanto puoi mangiare in tutta la settimana, quanto hai già mangiato e quanto ti resta, giorno per giorno.',
+    'sgarri': 'Mangiare sopra l\'obiettivo non vuol dire prendere peso: conta se superi quello che consumi. Per questo li tengo separati.',
+    'bilancio': 'Quello che hai mangiato meno quello che hai consumato. Con il segno meno sei sotto il consumo. Vale solo per le giornate complete.',
+    'deficit-sett': 'La differenza fra quello che consumi oggi e quello che il piano ti fa mangiare.',
+    'deficit-tot': 'La somma dei bilanci di tutte le giornate complete, dall\'inizio del piano. I chili sono indicativi.',
+    'margine': 'Dice quanto è preciso il numero di quanto consumi: con più pesate e più giornate complete, il margine si stringe.',
+    'kcalkg': 'Un chilo di peso vale circa ' + F(K.RHO, 0) + ' kcal. È una media: per questo intorno alla data trovi anche un prima e un dopo.',
+    'arrivo': 'Parto dal tuo peso di oggi e vado avanti un giorno alla volta, con le calorie del piano, finché arrivo all\'obiettivo. Ogni pesata e ogni giornata registrata aggiornano la data.',
+    'prospetto': 'Lo stesso calcolo della data, letto dopo 2, 4, 8 e 12 settimane.',
+    'per-scadenza': 'Se scegli una data, qui trovi quante calorie al giorno servono per arrivarci. Mostro il numero che serve davvero.',
+    'domani': 'Dove cade di solito la tua pesata, guardando le ultime due settimane. Se esce dalla fascia non vuol dire che hai sbagliato qualcosa.',
+    'anelli': 'Gli anelli mostrano quanto manca agli obiettivi di quel giorno: calorie, proteine e passi.',
+    'grafico-kcal': 'Ogni barra è un giorno: verde nell\'obiettivo, gialla sopra, azzurra sotto. La linea verde è l\'obiettivo, quella tratteggiata è quanto consumi in media.',
+    'riepilogo': 'Una riga per settimana o per mese, con le medie di peso, calorie, macro, passi e allenamenti.',
+    'resoconto': 'Il testo della tua settimana, pronto da copiare e incollare dove vuoi.',
+    'semaforo': 'Cinque numeri per capire subito come sta andando: il peso, quanto consumi, i dati, l\'ultima pesata e la data di arrivo.',
+    'av-dati': 'Guardo se ci sono pesate strane, dati che mancano o numeri che non tornano. Non valuto la tua salute.',
+    'esiti': 'Ogni giorno guardo i dati e dico se il piano va bene così, se servono altri dati o se conviene rivederlo. Decidi sempre tu.',
+    'energia-sedute': 'Quanto consumi in palestra: il cardio dal tipo, dalla durata e dalla distanza; il resto dai minuti di allenamento, pause comprese.'
+  };
+  R.forEach(function (r) { if (FACILE[r.id]) { r.pl = r.pl || {}; r.pl.s = FACILE[r.id]; } });
   return R;
 }
 var RULE_GROUPS = [
@@ -457,22 +494,22 @@ var RULE_GROUPS = [
 var GLOSS = [
   ['Andamento del peso', 'il peso «di fondo» indicato dalle pesate recenti, senza farsi trascinare da una sola', 'tendenza'],
   ['Media di 7 giorni', 'la media semplice delle pesate dell\'ultima settimana', 'media7'],
-  ['Consumo stimato', 'quante calorie stimo che consumi in un giorno, componente per componente', 'consumo'],
-  ['Quanto consumi al giorno', 'il consumo usato dal piano per deficit o surplus', 'fabbisogno'],
-  ['Calibrato sul diario', 'stima corretta confrontando calorie complete e tendenza del peso; non è una misura', 'calibrazione'],
+  ['Consumo stimato', 'quante calorie consumi in un giorno preciso: cambia con passi, palestra e lavoro', 'consumo'],
+  ['Quanto consumi in media', 'le calorie che consumi al giorno in una tua settimana normale', 'fabbisogno'],
+  ['Calibrato sul diario', 'la stima è già corretta con quello che mangi e con come cambia il peso', 'calibrazione'],
   ['Giornata completa', 'una giornata in cui hai segnato tutto: solo queste entrano nel confronto col peso', 'stati'],
-  ['Bilancio', 'calorie meno consumo stimato; negativo vuol dire deficit stimato', 'bilancio'],
+  ['Bilancio', 'quello che mangi meno quello che consumi; con il segno meno sei sotto', 'bilancio'],
   ['Passi quotidiani', 'i passi della vita di tutti i giorni, palestra esclusa', 'passi-contratto'],
-  ['Intervallo', 'la fascia dentro cui può stare il valore; non è una probabilità', 'margine'],
-  ['Transizione', 'un periodo in cui il peso è meno leggibile (creatina, cambi di routine)', 'acqua']
+  ['Margine', 'quanto il numero vero può stare sopra o sotto quello scritto', 'margine'],
+  ['Periodo di passaggio', 'giorni in cui il peso si muove per l\'acqua: creatina, malattie, cambi di piano', 'acqua']
 ];
 function inlineExplanationHTML(id) {
   var r = null; try { r = rulesData().filter(function (x) { return x.id === id; })[0]; } catch (e) { r = null; }
   if (id === 'semaforo') return summaryExplanationHTML();
-  if (id === 'margine') return confidenceExplanationHTML(state.E) + '<button type="button" class="context-link" data-gorule="margine">Apri la voce in Come funziona ↗</button>';
+  if (id === 'margine') return confidenceExplanationHTML(state.E) + '<button type="button" class="context-link" data-gorule="margine">Tutti i dettagli in Come funziona ›</button>';
   if (!r) return '<p>La spiegazione di questo dato non è ancora disponibile.</p>';
   var ex = ''; try { ex = r.ex ? r.ex() : ''; } catch (e) { ex = ''; }
   var tone = /peso|tendenza|media7|ritmo|acqua/.test(id) ? 'weight' : /kcal|consumo|fabbisogno|deficit|bilancio|calibr|macro|settimana/.test(id) ? 'energy' : /av-|semaforo|esiti/.test(id) ? 'check' : /arrivo|prospetto|domani|scadenza/.test(id) ? 'goal' : 'history';
-  return explainBlock('', tone, r.t, '', r.pl && r.pl.s || r.what, [r.what !== (r.pl && r.pl.s || r.what) ? r.what : null, r.why].filter(Boolean), 'Formula, fonti e calcolo con i tuoi numeri sono nella voce completa.') + (ex ? '<div class="r-sec rex">' + ex + '</div>' : '') + '<button type="button" class="context-link" data-gorule="' + esc(id) + '">Apri la voce in Come funziona ↗</button>';
+  return explainBlock('', tone, r.t, '', r.pl && r.pl.s || r.what, [], '') + (ex ? '<div class="r-sec rex">' + ex + '</div>' : '') + '<button type="button" class="context-link" data-gorule="' + esc(id) + '">Tutti i dettagli in Come funziona ›</button>';
 }
 

@@ -299,8 +299,12 @@ function explainBlock(id, tone, title, value, lead, steps, note) {
   return '<article class="explain-card tone-'+tone+'"'+(id?' id="explain-'+id+'" tabindex="-1"':'')+'><div class="explain-heading"><h3>'+title+'</h3>'+(value?'<span class="explain-value">'+value+'</span>':'')+'</div><p class="explain-lead">'+lead+'</p>'+(steps&&steps.length?'<ol class="explain-steps">'+steps.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ol>':'')+(note?'<div class="explain-note"><b>Da ricordare</b><p>'+note+'</p></div>':'')+'</article>';
 }
 var helpSeq=0;
-function decorateHelpControls(){
+/* la pastiglia «Apri / Chiudi» su ogni riquadro apribile, anche su quelli disegnati dopo (amici, finestre) */
+function apriChiudi(){
   $$('details > summary').forEach(function(s){if(s.querySelector('.disclosure-cue'))return;var c=document.createElement('span');c.className='disclosure-cue';c.setAttribute('aria-hidden','true');c.innerHTML='<span class="cue-open">Apri</span><span class="cue-close">Chiudi</span><svg class="disclosure-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';s.appendChild(c);});
+}
+function decorateHelpControls(){
+  apriChiudi();
   $$('.rq[data-rule]').forEach(function(b){if(!b.closest('#tab-regole')){if(b.textContent!=='i'){b.textContent='i';}b.classList.add('ib');b.setAttribute('aria-label','Spiegazione');b.setAttribute('title','Spiegazione');if(!b.hasAttribute('aria-expanded'))b.setAttribute('aria-expanded','false');return;}b.innerHTML='Spiega<svg class="disclosure-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';b.setAttribute('aria-label','Spiega questo dato qui');if(!b.hasAttribute('aria-expanded'))b.setAttribute('aria-expanded','false');});
   $$('.context-help[data-context-rule]').forEach(function(p){p.querySelector('.context-help-body').innerHTML=inlineExplanationHTML(p.dataset.contextRule);});
 }

@@ -298,7 +298,7 @@ async function init() {
 
 /* ===================== intro e movimento ===================== */
 var intro = { t0: (window.performance && performance.now()) || 0, data: false, gone: false, timer: 0 };
-function phaseWord() { var p = S().phase; return p === 'mantenimento' ? 'mantenimento' : p === 'surplus' ? 'massa' : 'cut'; }
+function phaseWord() { var p = S().phase; return p === 'mantenimento' ? 'mantenimento' : p === 'surplus' ? 'massa' : 'dimagrimento'; }
 function introText() {
   var el = $('#intro'); if (!el || intro.gone) return;
   var ready = loaded2.main && loaded2.piano && loaded2.migr, v = ready ? activeVersion() : null;

@@ -50,7 +50,7 @@ html body .t-need>span:not(#zz),html body .t-days>span:not(#zz){color:var(--ink)
 .asp-scelta button[aria-pressed="true"]{background:#0A84FF;color:#fff}
 .solo-semplice{display:none;margin:18px 0 0;text-align:center;font-size:.88rem;color:var(--ink-2)}
 html.semplice .solo-semplice{display:block}
-html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,#proj-panel,.energy-reference-extra,.wk-muscles,.workout-progression,.eh-card,.ex-group,.maintenance-bottom,.maintenance-routine,.maintenance-details,.day-alerts,[data-avanzato],.dviews [data-dview="storico"],.dviews [data-dview="curiosita"],#tab-allenamenti .segbar [data-sub="corpo"],#tab-correzioni .segbar [data-sub="corpo"]):not(#zz):not(#zy):not(#zx){display:none!important}
+/* (la regola che nasconde le schede avanzate sta in fondo a 17-sistema.css, dove nessun'altra può riaccenderle) */
 /* giorno scelto nel calendario a comparsa: si distingue anche se è una giornata completa */
 html body .dp-g button.sel:not(#zz):not(#zy):not(#zx){background:#E00D46!important;color:#fff!important}
 /* quattro schede in due righe pari */

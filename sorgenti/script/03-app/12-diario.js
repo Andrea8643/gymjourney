@@ -38,7 +38,7 @@ function renderAll() {
   if (pending) return; pending = true;
   requestAnimationFrame(function () {
     pending = false; state.framing = true;
-    safeR(computeModel); safeR(renderAspetto); if (onScreen('tab-dati')) { safeR(renderPeso); safeR(renderAccount); } safeR(renderHeader); safeR(function () { var np = $('#nav-phase'); if (np) np.textContent = phaseDayText() ? cap(phaseWord()) + ' · ' + phaseDayText() : 'Percorso di ' + phaseWord() + (S().goalWeight > 0 ? ' · ' + fmt(S().goalWeight, 1) + '\u00a0kg' : ''); });
+    safeR(computeModel); safeR(renderAspetto); if (onScreen('tab-dati')) { safeR(renderPeso); safeR(renderAccount); } safeR(renderHeader); safeR(function () { var np = $('#nav-phase'); if (np) np.textContent = phaseDayText() ? cap(phaseWord()) + ' · ' + phaseDayText() : cap(phaseWord()) + (S().goalWeight > 0 ? '\nobiettivo ' + fmt(S().goalWeight, 1) + '\u00a0kg' : ''); });
     [renderDash, function () { if (onScreen('d-stats')) renderDiary(); }, function () { if (onScreen('w-list')) renderWorkouts(); }, function () { if (onScreen('wk-muscles-list')) renderWeekMuscles(); },
       function () { if (onScreen('tab-corpo')) renderBody(); }, function () { if (onScreen('r-grid')) { renderRecipes(); renderSpesa(); } }, function () { if (onScreen('tab-dati')) renderSettings(); else { var pd = $('#tab-dati'); if (pd && !pd.dataset.pf) buildProfile(); } }].forEach(safeR);
     if (typeof renderMonthBanner === 'function') safeR(renderMonthBanner);

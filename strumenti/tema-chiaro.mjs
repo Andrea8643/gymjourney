@@ -98,12 +98,12 @@ export function temaChiaro(css, ritocchi) {
     const D = corpo.split(';'), val = (p) => { const d = D.filter((x) => new RegExp('^\\s*' + p + '\\s*:', 'i').test(x)).pop(); return d ? d.slice(d.indexOf(':') + 1) : ''; };
     /* bottone pieno con la scritta bianca nella stessa regola: resta com'è, se il bianco si legge */
     const bg = (val('background') || val('background-color')).match(TOKEN), tx = val('color').match(TOKEN), pieno = bg && tx && !/var\(/.test(val('color')) && bg.every((x) => { if (/var\(/.test(x)) return false; const c = parse(x); return c[3] > 0.999 && toLch(c)[1] > 0.1 && 1.05 / (lum(c) + 0.05) >= 3; }) && lum(parse(tx[0])) > 0.85;
-    const clip = /background-clip\s*:\s*text/i.test(corpo);
+    const clip = /background-clip\s*:\s*text/i.test(corpo), bottone = /var\(--btn\)/.test(val('background') + val('background-color'));
     return sel + '{' + D.map((d) => {
       const i = d.indexOf(':'); if (i < 0) return d;
       const p = d.slice(0, i).trim().toLowerCase(); let v = d.slice(i + 1), f = ruolo(p);
       if (p === 'color-scheme') return d.slice(0, i + 1) + v.replace(/dark/g, 'light');
-      if (!f || (pieno && (/^background/.test(p) || f === testo))) return d;
+      if (!f || (pieno && (/^background/.test(p) || f === testo)) || (bottone && f === testo)) return d;
       if (clip && f === sfondo) f = testo;
       v = v.replace(TOKEN, (t) => (/var\(/.test(t) ? t : f(parse(t), sel)));
       if (f === testo || f === riempi) v = v.replace(/^\s+/, '').replace(/^(var|color-mix)\(.*$/, scurisci);

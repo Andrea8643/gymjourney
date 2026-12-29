@@ -147,7 +147,7 @@ function pickAvatar(file) {
   im.onload = function () {
     var N = 320, c = document.createElement('canvas'), side = Math.min(im.naturalWidth, im.naturalHeight);
     c.width = c.height = N;
-    var g = c.getContext('2d'); g.fillStyle = '#2C2C2E'; g.fillRect(0, 0, N, N);
+    var g = c.getContext('2d'); g.fillStyle = '#3A2029'; g.fillRect(0, 0, N, N);
     g.drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, N, N);
     URL.revokeObjectURL(url);
     var data = c.toDataURL('image/jpeg', 0.85);
@@ -316,7 +316,7 @@ var GJShare = (function () {
   var C = { me: '#FF9A72', pe: '#72B8FF', kcal: '#FA114F', prot: '#A6FF00', carb: '#FF9F0A', fat: '#BF5AF2', steps: '#00E0FF', sleep: '#7D7AFF', wt: '#0A84FF', gold: '#FFD60A', mute: '#9C9CA3' };
   function make() {
     var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
-    x.fillStyle = '#0B0B0D'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#0D080B'; x.fillRect(0, 0, W, H);
     var g = x.createRadialGradient(W * .85, 0, 40, W * .85, 0, 1100); g.addColorStop(0, 'rgba(250,17,79,.22)'); g.addColorStop(1, 'rgba(250,17,79,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
     return { c: c, x: x };
   }
@@ -328,7 +328,7 @@ var GJShare = (function () {
   }
   function rr(x, X, Y, w, h, r, fill, stroke) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = 2; x.stroke(); } }
   function brand(x) {
-    rr(x, 80, 96, 72, 72, 20, '#1C1C1E');
+    rr(x, 80, 96, 72, 72, 20, '#26161E');
     x.strokeStyle = '#FA114F'; x.lineWidth = 8; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(100, 150); x.lineTo(100, 128); x.quadraticCurveTo(100, 116, 112, 116); x.lineTo(134, 116); x.moveTo(124, 106); x.lineTo(134, 116); x.lineTo(124, 126); x.stroke();
     text(x, 'GymJourney', 172, 146, { px: 44, w: 800 });
   }
@@ -374,7 +374,7 @@ var GJShare = (function () {
     var own = (state.avatarUid ? state.avatar : null) || state.avatar, peerSrc = d.peerSrc || null;
     return Promise.all([img(own), img(peerSrc)]).then(function (im) {
       [[80, im[0], myName(), d.own, d.ownDays, C.me], [W / 2 + 20, im[1], d.peer, d.peerPts, d.peerDays, C.pe]].forEach(function (p) {
-        var X = p[0], cw = W / 2 - 100; rr(x, X, 580, cw, 640, 44, '#1C1C1E');
+        var X = p[0], cw = W / 2 - 100; rr(x, X, 580, cw, 640, 44, '#26161E');
         avatar(x, p[1], String(p[2] || '?').charAt(0).toUpperCase(), X + cw / 2 - 90, 630, 180, p[5]);
         text(x, p[2], X + cw / 2, 880, { px: 44, w: 750, align: 'center', max: cw - 40 });
         text(x, String(p[3]), X + cw / 2, 1050, { px: 170, w: 850, align: 'center', color: p[5] });
@@ -401,7 +401,7 @@ var GJShare = (function () {
     text(x, 'SEDUTA · ' + cap(fmtLong(w.date)).toUpperCase(), 80, 330, { px: 32, w: 800, color: C.mute, max: W - 160 });
     text(x, w.title || 'Allenamento', 80, 440, { px: 96, w: 850, color: col, max: W - 160 });
     if (pr) { rr(x, 80, 490, 380, 76, 38, 'rgba(255,214,10,.16)'); text(x, '🏅 ' + pr + (pr === 1 ? ' record personale' : ' record personali'), 108, 542, { px: 34, w: 800, color: C.gold }); }
-    var y0 = pr ? 660 : 590; rr(x, 80, y0, W - 160, 230, 40, '#1C1C1E');
+    var y0 = pr ? 660 : 590; rr(x, 80, y0, W - 160, 230, 40, '#26161E');
     [['Durata', w.durMin ? fmtDur(w.durMin) : '—', ''], ['Volume', vol > 0 ? fmt(vol, 0) : '—', vol > 0 ? 'kg' : ''], ['Serie', String(sets), '']].forEach(function (s, i) { stat(x, 130 + i * 300, y0 + 70, s[0], s[1], s[2]); });
     var y = y0 + 330; text(x, 'Esercizi', 80, y, { px: 40, w: 800 }); y += 30;
     (w.exercises || []).slice(0, 7).forEach(function (ex) {
@@ -423,7 +423,7 @@ var GJShare = (function () {
       ['Passi medi', m.steps != null ? fmt(m.steps, 0) : '—', '', C.steps],
       ['Calorie medie', m.kcal != null ? fmt(m.kcal, 0) : '—', m.kcal != null ? 'kcal' : '', C.kcal],
       ['Proteine medie', m.prot != null ? fmt(m.prot, 0) : '—', m.prot != null ? 'g' : '', C.prot]];
-    boxes.forEach(function (b, i) { var X = 80 + (i % 2) * 470, Y = 540 + Math.floor(i / 2) * 300; rr(x, X, Y, 450, 270, 40, '#1C1C1E'); x.fillStyle = b[3]; x.beginPath(); x.arc(X + 50, Y + 56, 10, 0, 6.3); x.fill(); text(x, b[0], X + 74, Y + 68, { px: 32, w: 650, color: C.mute, max: 340 }); var w = text(x, b[1], X + 40, Y + 190, { px: 92, w: 850, max: 280 }); if (b[2]) text(x, b[2], X + 40 + w + 12, Y + 190, { px: 32, w: 600, color: C.mute, max: 400 - w }); });
+    boxes.forEach(function (b, i) { var X = 80 + (i % 2) * 470, Y = 540 + Math.floor(i / 2) * 300; rr(x, X, Y, 450, 270, 40, '#26161E'); x.fillStyle = b[3]; x.beginPath(); x.arc(X + 50, Y + 56, 10, 0, 6.3); x.fill(); text(x, b[0], X + 74, Y + 68, { px: 32, w: 650, color: C.mute, max: 340 }); var w = text(x, b[1], X + 40, Y + 190, { px: 92, w: 850, max: 280 }); if (b[2]) text(x, b[2], X + 40 + w + 12, Y + 190, { px: 32, w: 600, color: C.mute, max: 400 - w }); });
     if (m.muscle) text(x, 'Muscolo più allenato: ' + m.muscle, 80, 1520, { px: 40, w: 700, color: '#E5E5EA', max: W - 160 });
     if (m.fav) text(x, 'Seduta preferita: ' + m.fav, 80, 1590, { px: 40, w: 700, color: '#E5E5EA', max: W - 160 });
     footer(x, 'Il mio mese su GymJourney'); deliver(k.c, 'gymjourney-' + m.ym + '.png', m.label + ' su GymJourney');
