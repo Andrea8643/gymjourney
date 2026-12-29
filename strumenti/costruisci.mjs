@@ -42,7 +42,8 @@ function protezione(html) {
 export function componi({ prova = false } = {}) {
   const pagina = read('pagina.html'), nomi = [...pagina.matchAll(/@@(stili\/[\w./-]+)@@/g)].map((m) => m[1]);
   const codice = pagina.replace(/@@([\w./-]+)@@/g, (_, p) => (p.startsWith('script/') ? pezzo(p) : '')) + readFileSync(join(root, 'yazio-sync.js'), 'utf8');
-  const { fogli } = alleggerisci(nomi.map(pezzo), codice), chiaro = temaChiaro(fogli.join('\n'), read('tema-chiaro-ritocchi.css'));
+  /* STILI_INTERI=1 salta l'alleggerimento: serve a confrontare le due versioni */
+  const { fogli } = process.env.STILI_INTERI ? { fogli: nomi.map(pezzo) } : alleggerisci(nomi.map(pezzo), codice), chiaro = temaChiaro(fogli.join('\n'), read('tema-chiaro-ritocchi.css'));
   const segni = { 'impronta-tema': impronta(chiaro), 'foglio-chiaro': prova ? 'prova-tema.css' : 'tema-chiaro.css', protezione: '@@protezione@@', prova: prova ? AVVISO_PROVA : '' };
   let intera = pagina.replace(/@@([\w./-]+)@@/g, (_, p) => (p in segni ? segni[p] : p.startsWith('stili/') ? fogli[nomi.indexOf(p)] : pezzo(p)));
   if (prova) intera = intera.replace('<meta name="viewport"', '<meta name="robots" content="noindex"><script>window.GJ_PROVA=true</script><meta name="viewport"');

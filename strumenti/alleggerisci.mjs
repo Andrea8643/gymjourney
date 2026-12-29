@@ -57,7 +57,8 @@ function riscritti(css) {
     for (const d of D.reverse()) {
       const k = d.indexOf(':'); if (k < 0) { if (d.trim()) restano.push(d); continue; }
       const p = d.slice(0, k).trim(), v = d.slice(k + 1).trim(), forte = /!\s*important$/i.test(v) ? 2 : 1;
-      const vinto = S.every((x) => Math.max(dopo.get('|' + x + '|' + p) || 0, dopo.get(r.c + '|' + x + '|' + p) || 0) >= forte);
+      /* dentro un @layer le precedenze degli !important si rovesciano: lì conta solo una regola dello stesso livello */
+      const vinto = S.every((x) => Math.max(/@layer/.test(r.c) ? 0 : dopo.get('|' + x + '|' + p) || 0, dopo.get(r.c + '|' + x + '|' + p) || 0) >= forte);
       if (vinto) continue;
       restano.push(d);
       if (!INCERTO.test(v)) for (const x of S) { const key = r.c + '|' + x + '|' + p; dopo.set(key, Math.max(dopo.get(key) || 0, forte)); }

@@ -24,5 +24,5 @@ html body :is(.btn.ghost,.btn.icon):not(#zz):not(#zy):not(#zx){color:#1c1c22!imp
 /* la crocetta sulle foto resta bianca: sotto c'è un'immagine */
 .foto-tutte button{color:#fff;text-shadow:0 0 4px #000,0 0 2px #000}
 /* toni un po' più scuri dove il contrasto era al limite */
-html body #tab-diario .dviews button:not([aria-selected="true"]):not(#zz):not(#zy):not(#zx){color:color-mix(in oklab,var(--c) 38%,#12121c)!important;-webkit-text-fill-color:currentColor!important}
-html body #tab-diario .wk-t small:not(#zz):not(#zy):not(#zx),html body .disclosure-cue .cue-open:not(#zz):not(#zy):not(#zx){color:#33333d!important;-webkit-text-fill-color:currentColor!important}
+@layer progress-theme{#tab-diario .dviews button[data-dview]:not([aria-selected="true"]):not(#zz){color:color-mix(in oklab,var(--sel-c,#39393d) 40%,#12121c)!important}}
+html body #tab-diario .wk-t small:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs),html body .disclosure-cue .cue-open:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs){color:#33333d!important}
