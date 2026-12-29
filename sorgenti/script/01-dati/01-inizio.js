@@ -117,7 +117,15 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   firebase.initializeApp(CFG);
   var auth = firebase.auth(), fs = firebase.firestore();
   auth.languageCode = 'it';
-  try { fs.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
+  /* versione di prova (prova.html): legge i dati veri, ma non scrive niente, né online né nelle copie sul telefono. Le modifiche si
+     vedono finché la pagina resta aperta. */
+  var PROVA = !!window.GJ_PROVA;
+  if (PROVA) (function () {
+    var no = function () { var e = new Error('versione di prova: non salva'); e.code = 'prova/sola-lettura'; return Promise.reject(e); }, C = firebase.firestore;
+    ['set', 'update', 'delete'].forEach(function (m) { C.DocumentReference.prototype[m] = no; });
+    C.WriteBatch.prototype.commit = no; C.Firestore.prototype.runTransaction = no;
+  })();
+  else try { fs.enablePersistence({ synchronizeTabs: true }).catch(function () {}); } catch (e) {}
 
   var COLS = ['settings', 'days', 'workouts', 'recipes', 'previsioni'];
   var BOX = 'width:min(100%,360px);display:grid;gap:12px;background:#151b33;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:22px;color:#EEF0F8;font-family:Onest,system-ui,sans-serif';
@@ -126,8 +134,8 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   var LNK = 'font:inherit;font-size:.92rem;padding:4px;border:0;background:none;color:#B9C7FF;cursor:pointer;text-decoration:underline';
   var LBL = 'display:grid;gap:6px;font-size:.88rem;color:#A6ADC4';
 
-  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function lsGet(k) { if (PROVA) return null; try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { if (PROVA) return; try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function copy(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
   function whenDom(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -233,7 +241,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   /* la copia locale serve ad aprire subito l'app; se lo spazio del browser non basta (foto delle ricette, foto profilo)
      salvo una copia senza i documenti più pesanti e con t: 0, così all'avvio si rilegge tutto dal server e non manca nulla.
      Se non entra neanche quella la tolgo: lo spazio serve prima alla coda delle modifiche non ancora confermate. */
-  function lsTry(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function lsTry(k, v) { if (PROVA) return true; try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
   function saveCache() {
     clearTimeout(saveT);
     saveT = setTimeout(function () {
@@ -246,6 +254,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   }
   /* la coda si salva subito, senza attese: è l'unica copia delle modifiche non confermate */
   function saveQueue() {
+    if (PROVA) return;
     var ok = true;
     function write() {
       if (Object.keys(queue).length) localStorage.setItem(queueKey(), JSON.stringify(queue)); else localStorage.removeItem(queueKey());
@@ -440,6 +449,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
     e.n = n;
     saveQueue();
     if (refresh(p)) emit(p);
+    if (PROVA) return Promise.resolve();
     var w = waitFor(p, n);
     flushOne(p);
     return w;
@@ -484,7 +494,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
     }
   }
   async function flushOne(p) {
-    var e = queue[p]; if (!e || inflight[p] || !uid) return;
+    var e = queue[p]; if (PROVA || !e || inflight[p] || !uid) return;
     inflight[p] = true;
     var snap = JSON.parse(JSON.stringify(e)), good = false;
     try {
@@ -715,20 +725,25 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   /* ---------- eliminare l'account ----------
      Prima le sfide aperte e il profilo pubblico (per le regole è il segno che la persona se ne va), poi tutto quello che era condiviso,
      poi il diario; l'accesso per ultimo. Ogni passo si può ripetere: se la rete cade si riparte senza danni. */
-  window.GJ_account = {
+  if (!PROVA) window.GJ_account = {
     elimina: async function (password, dire) {
       var u = auth.currentUser, me = u.uid, SRV = { source: 'server' };
       await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, password));
       var leggi = function (p) { return fs.doc(p).get(SRV).then(function (s) { return s.exists ? s.data() : null; }); }, togli = function (p) { return fs.doc(p).delete(); };
       var toglise = async function (p) { if (await leggi(p)) await togli(p); };
       var svuota = async function (q) { for (;;) { var s = await q.limit(200).get(SRV); if (s.empty) return; var b = fs.batch(); s.docs.forEach(function (d) { b.delete(d.ref); }); await b.commit(); } };
+      /* prova a vuoto: se le regole pubblicate non permettono ancora la chiusura mi fermo qui, prima di toccare qualsiasi cosa */
+      await fs.collection('friendShares/' + me + '/days').limit(1).get(SRV);
       dire('Chiudo sfide e amicizie…');
       var codice = (await leggi('socialProfiles/' + me) || {}).code, punt = (await fs.collection('sparkGamePersonal/' + me + '/inbox').get(SRV)).docs;
       for (var i = 0; i < punt.length; i++) if (punt[i].data().open && window.GJGameAPI) await window.GJGameAPI.cancelPeer(punt[i].data().peerUid);
       if (window.GJ_peso && pesoChiave()) await window.GJ_peso.disattiva();
-      if (codice) { await svuota(fs.collection('socialProfiles/' + me + '/blocks')); await togli('socialProfiles/' + me); }
-      /* da qui non si torna indietro: l'app smette di scrivere */
-      chiuso = true; queue = {}; saveQueue(); if (window.GJFriends && GJFriends.chiudi) GJFriends.chiudi();
+      if (codice) { await togli('socialProfiles/' + me); await svuota(fs.collection('socialProfiles/' + me + '/blocks')); }
+      /* da qui l'app smette di scrivere; se qualcosa si interrompe riprende, così quello che aggiungi dopo non va perso */
+      chiuso = true; try { await cancella(); } catch (e) { chiuso = false; throw e; }
+      dire('Ho cancellato tutto. Chiudo l’account…');
+      async function cancella() {
+      queue = {}; saveQueue(); if (window.GJFriends && GJFriends.chiudi) GJFriends.chiudi();
       if (codice) await toglise('friendCodes/' + codice);
       for (i = 0; i < punt.length; i++) { var g = 'sparkGameRounds/' + punt[i].id; if (await leggi(g)) { await svuota(fs.collection(g + '/days')); await togli(g); } }
       var lega = (await fs.collection('friendships').where('from', '==', me).get(SRV)).docs.concat((await fs.collection('friendships').where('to', '==', me).get(SRV)).docs);
@@ -741,7 +756,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       if (await leggi('privatePhotoVaults/' + me)) { var fo = (await fs.collection('privatePhotoVaults/' + me + '/entries').get(SRV)).docs; for (i = 0; i < fo.length; i++) { await togli('privatePhotoVaults/' + me + '/assets/' + fo[i].id); await fo[i].ref.delete(); } await togli('privatePhotoVaults/' + me); }
       dire('Cancello il diario…');
       for (var c of COLS.concat(['yazioInbox', 'problemi'])) await svuota(fs.collection('users/' + me + '/' + c));
-      dire('Ho cancellato tutto. Chiudo l’account…');
+      }
     },
     /* ultimo passo: copie sul dispositivo e accesso */
     chiudi: async function () {

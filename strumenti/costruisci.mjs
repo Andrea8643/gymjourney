@@ -1,12 +1,14 @@
 // Ricompone index.html, tema-chiaro.css e i promemoria del calendario (nessuna dipendenza da installare).
 //   node strumenti/costruisci.mjs              scrive i file
 //   node strumenti/costruisci.mjs --controlla  esce con errore se non corrispondono ai sorgenti
+//   node strumenti/costruisci.mjs --prova      scrive invece prova.html: la stessa app, che legge i dati veri ma non salva niente
 // In sorgenti/pagina.html i segni @@cartella/@@ e @@file@@ vengono sostituiti dal contenuto, in ordine di nome e senza aggiungere niente.
 import { mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { temaChiaro, impronta } from './tema-chiaro.mjs';
+import { alleggerisci } from './alleggerisci.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'sorgenti');
@@ -26,6 +28,8 @@ function promemoria() {
   return file;
 }
 
+const AVVISO_PROVA = '    <div class="banner" role="note"><b>Versione di prova.</b> Vedi i tuoi dati veri e puoi toccare tutto: qui non si salva niente. <a href="./" style="color:inherit">Torna all’app</a></div>\n';
+
 /* Protezione della pagina: il browser esegue solo gli script scritti qui (riconosciuti dalla loro impronta) e la libreria di Firebase.
    Se un testo malevolo riuscisse a entrare nella pagina, non potrebbe eseguire niente né mandare dati a siti estranei. */
 function protezione(html) {
@@ -35,15 +39,19 @@ function protezione(html) {
 }
 
 /* il tema chiaro nasce dagli stessi stili, nell'ordine in cui la pagina li carica; l'impronta nell'indirizzo fa scaricare la versione nuova */
-export function componi() {
-  const pagina = read('pagina.html'), stili = [...pagina.matchAll(/@@(stili\/[\w./-]+)@@/g)].map((m) => pezzo(m[1])).join('\n');
-  const chiaro = temaChiaro(stili, read('tema-chiaro-ritocchi.css'));
-  const intera = pagina.replace(/@@([\w./-]+)@@/g, (m, p) => (p === 'impronta-tema' ? impronta(chiaro) : p === 'protezione' ? m : pezzo(p)));
+export function componi({ prova = false } = {}) {
+  const pagina = read('pagina.html'), nomi = [...pagina.matchAll(/@@(stili\/[\w./-]+)@@/g)].map((m) => m[1]);
+  const codice = pagina.replace(/@@([\w./-]+)@@/g, (_, p) => (p.startsWith('script/') ? pezzo(p) : '')) + readFileSync(join(root, 'yazio-sync.js'), 'utf8');
+  const { fogli } = alleggerisci(nomi.map(pezzo), codice), chiaro = temaChiaro(fogli.join('\n'), read('tema-chiaro-ritocchi.css'));
+  const segni = { 'impronta-tema': impronta(chiaro), 'foglio-chiaro': prova ? 'prova-tema.css' : 'tema-chiaro.css', protezione: '@@protezione@@', prova: prova ? AVVISO_PROVA : '' };
+  let intera = pagina.replace(/@@([\w./-]+)@@/g, (_, p) => (p in segni ? segni[p] : p.startsWith('stili/') ? fogli[nomi.indexOf(p)] : pezzo(p)));
+  if (prova) intera = intera.replace('<meta name="viewport"', '<meta name="robots" content="noindex"><script>window.GJ_PROVA=true</script><meta name="viewport"');
+  if (prova) return { 'prova.html': intera.replace('@@protezione@@', protezione(intera)), 'prova-tema.css': chiaro };
   return { ...promemoria(), 'index.html': intera.replace('@@protezione@@', protezione(intera)), 'tema-chiaro.css': chiaro };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const file = componi();
+  const file = componi({ prova: process.argv.includes('--prova') });
   for (const [nome, testo] of Object.entries(file)) {
     const out = join(root, nome);
     if (process.argv.includes('--controlla')) {

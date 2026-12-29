@@ -10,6 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { conti } from '../schermate/conti.mjs';
+import { componi } from '../../strumenti/costruisci.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), deps = process.env.GJ_FIREBASE_TEST_DEPS ? resolve(process.env.GJ_FIREBASE_TEST_DEPS) : root;
@@ -22,9 +23,10 @@ await env.clearFirestore(); await fetch(`${ACCESSO}/emulator/v1/projects/${PROGE
 
 /* la pagina com'è, protezione compresa: in più può parlare con gli emulatori */
 const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json', '.ics': 'text/calendar' };
+const DI_PROVA = componi({ prova: true });
 const server = createServer(async (q, r) => {
   let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-  try { let b = await readFile(join(root, p)); if (p.endsWith('.html')) b = String(b).replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:*"); r.writeHead(200, { 'Content-Type': TIPI[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); }
+  try { let b = DI_PROVA[p.slice(1)] || await readFile(join(root, p)); if (p.endsWith('.html')) b = String(b).replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:*"); r.writeHead(200, { 'Content-Type': TIPI[extname(p)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); }
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}/`, browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
@@ -74,6 +76,12 @@ try {
 
   await a.pg.evaluate(() => GJ_peso.attiva()); const casella = await a.pg.evaluate(() => GJ_peso.url()); assert.equal((await fetch(casella.replace('https://firestore.googleapis.com', FS) + '74%2C3', { method: 'POST' })).status, 200);
   assert.deepEqual(await a.pg.evaluate(() => GJ_peso.controlla()), { n: 1, ultimo: { d: oggi, w: 74.3 } }); await a.premi('.tab[data-tab="oggi"]'); await a.pg.waitForFunction(() => /74,3 kg/.test(document.querySelector('#hero-today').innerText)); passo('il peso del telefono arriva nel diario');
+
+  /* versione di prova: vede i dati, lascia provare, non scrive */
+  const intatto = JSON.stringify(await archivio()), q = await a.pg.context().newPage(); q.on('pageerror', (e) => a.errori.push('prova: ' + e.message)); await q.goto(base + 'prova.html'); await q.waitForFunction(() => window.GJ_sync && GJ_sync.serverOk()); await q.waitForFunction(() => /74,3 kg/.test(document.querySelector('#hero-today').innerText));
+  assert.match(await q.$eval('main', (e) => e.innerText), /Versione di prova/); const copie = () => q.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /^gj-(cache|coda|nonsalvate)/.test(k)).sort())), copia = await copie();
+  await q.evaluate(() => { document.querySelector('.tab[data-tab="dati"]').click(); document.querySelector('[data-vista="semplice"]').click(); }); await q.waitForFunction(() => document.documentElement.classList.contains('semplice')); await attesa(2500);
+  assert.equal(JSON.stringify(await archivio()), intatto); assert.equal(await copie(), copia); assert.equal(await q.evaluate(() => window.GJ_account), undefined); await q.close(); await a.pg.evaluate(() => localStorage.setItem('gj-vista', 'completa')); passo('la versione di prova legge e non scrive');
 
   const prima = await archivio(), sue = (L) => L.filter((d) => d.p.includes(a.uid) || d.p.startsWith('/pesoInbox') || d.p.startsWith('/sparkGameRounds')), diBruno = (L) => L.filter((d) => d.p.startsWith('/users/' + b.uid)).map((d) => d.p).sort();
   await a.premi('.tab[data-tab="dati"]'); await a.premi('#profile-tab-settings'); await a.premi('#profile-tool-account summary'); await a.premi('#elimina-box summary'); await a.pg.fill('#elimina-pw', 'sbagliata'); await a.premi('[data-elimina="ok"]');

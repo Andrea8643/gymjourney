@@ -33,6 +33,8 @@ function seMostra(f) {
   $('#se-diff').textContent = !d ? 'Il peso si ferma prima di ' + gw + ' kg.' : same ? 'È la data di adesso.' : diff === 0 ? 'La stessa data di adesso.' : giorniTxt(diff) + (diff > 0 ? ' dopo' : ' prima') + ' rispetto ad adesso.';
   $('#se-diff').className = 'se-diff' + (d && diff < 0 ? ' prima' : d && diff > 0 ? ' dopo' : '');
   $('#se-torna').hidden = same;
+  var m = giorniCon(f, T, 1000), g = m != null && n0 != null ? n0 - m : 0;
+  $('#se-mille').textContent = g ? 'Mille passi in più al giorno valgono ' + giorniTxt(g) + (g > 0 ? ' in meno' : ' in più') + '.' : '';
 }
 document.addEventListener('input', function (e) {
   var id = e.target && e.target.id; if (id !== 'se-kcal' && id !== 'se-passi') return;

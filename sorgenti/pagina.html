@@ -15,7 +15,7 @@
 <script src="./yazio-sync.js"></script>
 
 <script>@@script/00-firebase.js@@</script>
-<script>window.GJ_FOGLIO_CHIARO='tema-chiaro.css?v=@@impronta-tema@@';</script><script>@@script/00-aspetto.js@@</script>
+<script>window.GJ_FOGLIO_CHIARO='@@foglio-chiaro@@?v=@@impronta-tema@@';</script><script>@@script/00-aspetto.js@@</script>
 <style>@@stili/01-base/@@</style><style>@@stili/02-colori.css@@</style><style>@@stili/03-indaco/@@</style><style id="avvisi-style">@@stili/04-avvisi.css@@</style><style id="friend-goals-style">
 </style><style>@@stili/05-settimana.css@@</style><script>GJ_aspetto.giro()</script>
 </head><body>
@@ -100,7 +100,7 @@
   </div>
 
   <main>
-    <div id="banner" class="banner" hidden></div>
+@@prova@@    <div id="banner" class="banner" hidden></div>
     <div id="sync-banner" class="banner" role="status" hidden></div>
 
     <!-- OGGI -->
@@ -267,6 +267,7 @@
           <div class="se-riga"><label for="se-passi">Passi in più al giorno</label><output id="se-passi-v" for="se-passi">come ora</output><input type="range" id="se-passi" min="0" max="8000" step="1000" value="0"></div>
           <div class="se-esito" aria-live="polite"><span id="se-titolo">Arriveresti il</span><b id="se-data">—</b><small class="se-diff" id="se-diff"></small></div>
           <button type="button" class="btn ghost small fit" id="se-torna" hidden>Torna al mio piano</button>
+          <p class="sd-nota" id="se-mille"></p>
         </div>
         <div class="panel mcard" data-cat="prev" id="storia-panel" hidden>
           <div class="panel-head"><div class="ph-t"><h2>Come si è mossa la data</h2></div></div>
