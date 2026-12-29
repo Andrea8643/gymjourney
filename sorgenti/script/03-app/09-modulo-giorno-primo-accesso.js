@@ -55,7 +55,7 @@ function obStepHTML() {
     if (a.path === 'piano_mio' || a.path === 'so_calorie') h += obField('Calorie al giorno', obIn('kcal', a.kcal, ' type="number" step="10" inputmode="numeric"')) + obField('Indicate da', obSel('kOrig', { utente: 'Me', professionista: 'Un professionista' }, a.kOrig));
     if (a.path === 'piano_mio') h += obField('Proteine (g)', obIn('p', a.p, ' type="number" step="1"')) + obField('Carboidrati (g)', obIn('c', a.c, ' type="number" step="1"')) + obField('Grassi (g)', obIn('f', a.f, ' type="number" step="1"'));
     if (a.path === 'so_calorie') h += obField('Proteine fisse (facoltativo)', obIn('pFix', a.pFix, ' type="number" step="0.1"')) + obField('Unità', obSel('pU', { 'g/kg': 'g per kg', g: 'g fissi' }, a.pU || 'g/kg'));
-    if (a.path === 'so_mantenimento') h += obField('Consumo di riferimento (kcal al giorno)', obIn('tdee', a.tdee, ' type="number" step="10" inputmode="numeric"')) + obField('Come usarlo', obSel('tdeeMode', { manuale_fisso: LBL.tdee.manuale_fisso, manuale_da_calibrare: LBL.tdee.manuale_da_calibrare }, a.tdeeMode || 'manuale_fisso')) + obField('Provenienza', obSel('tOrig', { utente: 'Stima mia', professionista: 'Professionista', misura: 'Misura', app: 'Altra app o dispositivo' }, a.tOrig));
+    if (a.path === 'so_mantenimento') h += obField('Quanto consumi (kcal al giorno)', obIn('tdee', a.tdee, ' type="number" step="10" inputmode="numeric"')) + obField('Come usarlo', obSel('tdeeMode', { manuale_fisso: LBL.tdee.manuale_fisso, manuale_da_calibrare: LBL.tdee.manuale_da_calibrare }, a.tdeeMode || 'manuale_fisso')) + obField('Provenienza', obSel('tOrig', { utente: 'Stima mia', professionista: 'Professionista', misura: 'Misura', app: 'Altra app o dispositivo' }, a.tOrig));
     if (a.path === 'so_mantenimento' || a.path === 'aiutami') h += obField('Ritmo', obSel('pace', LBL.pace, a.pace || 'standard'), 'conta solo in cut o surplus') + obField('Data obiettivo (facoltativa, obbligatoria con «Con una data»)', obIn('end', a.end, ' type="date"')) + obField('Deficit o surplus in kcal al giorno (solo con «Deficit o surplus in kcal»)', obIn('dk', a.dk, ' type="number" step="10" min="1" max="3000" inputmode="numeric"'), 'bilancio desiderato, con digestione coerente: per esempio mantenimento 2.500 e deficit 300 corrispondono a circa 2.167 kcal') + obField('Aggiornamenti', obSel('upd', { proposta: LBL.update.proposta, automatico: LBL.update.automatico }, a.upd || 'proposta'));
     if (a.path !== 'piano_mio') h += obField('Preferenza dei macro', obSel('pref', LBL.pref, a.pref || 'bilanciata'));
     h += '</div>';
@@ -233,7 +233,7 @@ function rulesData() {
     why: 'Una scelta del prodotto non è una legge fisiologica: è scritta come tale e provata nei test.' });
 
   /* ---------- peso ---------- */
-  add({ id: 'tendenza', g: 'peso', t: 'Tendenza del peso', w: 'Oggi, Progressi › Peso',
+  add({ id: 'tendenza', g: 'peso', t: 'Andamento del peso', w: 'Oggi, Progressi › Peso',
     what: 'Il tuo peso «di fondo», lo stesso numero in tutta l\'app. Con la stima adattiva del consumo è il peso stimato dal calcolo del mantenimento fin dalle prime pesate: unisce pesate, calorie e attività e separa il tessuto dall\'acqua, quindi una pesata alta dopo una giornata abbondante non lo trascina; all\'inizio del percorso e a ogni cambio di fase tiene conto del glicogeno atteso. Con un consumo manuale fisso è una retta robusta (Theil–Sen) sulle pesate degli ultimi ' + K.TREND_DAYS + ' giorni; con meno di ' + K.TREND_MIN + ' pesate, la mediana degli ultimi 7 giorni.',
     how: fx(L(O('Pendenza'), 'mediana delle pendenze fra tutte le coppie di ' + P('pesate')), L(O('Livello di oggi'), 'mediana di (' + P('pesata') + ' − pendenza × giorni) + pendenza × giorni fino a oggi'), L('Senza pesate da 7 giorni', 'la tendenza non viene prolungata: resta all\'ultima pesata, con fiducia bassa')) + rg('tendenza'),
     why: 'Un solo riferimento evita numeri diversi in schermate diverse. Nessuna quantità d\'acqua, glicogeno o creatina viene sottratta a mano: il calcolo la riconosce dalle pesate dei giorni seguenti.',
@@ -241,7 +241,7 @@ function rulesData() {
     ex: function () { if (!tw || tw.none) return row('Tendenza', 'nessuna pesata'); return row('Metodo', tw.ref === 'filtro' ? 'stima del mantenimento (retta delle pesate: ' + F(tw.line.v, 1) + ' kg)' : tw.method) + row('Pesate usate', tw.n + ' dal ' + fmtShort(tw.from) + ' al ' + fmtShort(tw.to)) + (tw.slope != null ? row('Pendenza', sgn(tw.slope * 7, 1) + ' kg a settimana') : '') + row('Livello di oggi', F(tw.v, 1) + ' kg') + (tw.estrapolato ? row('Prolungata', tw.age + ' giorni dopo l\'ultima pesata') : ''); } });
   add({ id: 'peso-adesso', g: 'peso', t: 'Ultima pesata e tendenza', w: 'Oggi, Profilo',
     what: 'L\'ultima pesata è un dato osservato; la tendenza è una stima. Le mostro separate, con la data della pesata.',
-    how: fx(L(P('Ultima pesata'), 'il valore del diario, com\'è'), L(O('Tendenza'), 'vedi «Tendenza del peso»')),
+    how: fx(L(P('Ultima pesata'), 'il valore del diario, com\'è'), L(O('Tendenza'), 'vedi «Andamento del peso»')),
     why: 'Una singola pesata oscilla di 0,5–1 kg per acqua e contenuto intestinale: non la uso da sola per decidere.',
     ex: function () { return (NW ? row('Ultima pesata', F(NW.last.w, 1) + ' kg ' + ilD(NW.last.d)) + row('Tendenza', F(NW.w, 1) + ' kg') : row('Pesate', 'nessuna')) + row('Pesate incluse ed escluse', esc(wCountsText())); } });
   add({ id: 'media7', g: 'peso', t: 'Media di 7 giorni', w: 'Progressi › Peso (linea del grafico)',
@@ -270,7 +270,7 @@ function rulesData() {
     why: 'Separare le componenti rende visibile la provenienza di ogni numero. Il fattore personale corregge l\'insieme: con questi dati non si può dire quale componente sbaglia.',
     pl: { s: 'Quanto stimo che tu consumi in un giorno, sommando riposo, attività di base, passi, palestra, lavoro e altre attività.', n: function () { var c = E && E.today && E.today.consumption; return c ? { l: 'Consumo stimato di oggi', v: F(c.v, 0) + ' kcal', sub: c.lo != null ? 'intervallo ' + F(c.lo, 0) + '–' + F(c.hi, 0) : '' } : null; } },
     ex: function () { if (!A || !A.ok) return row('Componenti', A && A.why || '—'); var p = A.parts; return row('Riposo', F(p.rmr, 0)) + row('Base', F(p.base, 0)) + row('Passi', F(p.steps, 0) + ' (' + esc(A.orig.steps) + ')') + row('Palestra', F(p.gym, 0) + ' (' + esc(A.gym.orig || '') + ')') + row('Lavoro', F(p.job, 0)) + row('Altre', F(p.other, 0)) + row('Fattore personale', F(E.today.consumption.k, 3)); } });
-  add({ id: 'fabbisogno', g: 'energia', t: 'Il tuo mantenimento medio attuale', w: 'Oggi, Progressi › Calorie, Profilo',
+  add({ id: 'fabbisogno', g: 'energia', t: 'Quanto consumi in media', w: 'Oggi, Progressi › Calorie, Profilo',
     what: 'Il consumo usato dal piano per calcolare deficit o surplus: la media della settimana tipo, moltiplicata per il fattore personale. La settimana tipo usa quello che registri quando c\'è (mediana dei passi delle ultime 4 settimane, sedute di Hevy se coprono almeno 21 degli ultimi 28 giorni), altrimenti le abitudini dichiarate. Da dove viene lo decidi nel Profilo: manuale fisso, manuale da calibrare, oppure stima dal profilo poi adattiva.',
     how: fx(L('Manuale fisso', 'il valore che inserisci; una stima adattiva compare solo come confronto, se la chiedi'), L('Manuale da calibrare', 'il tuo valore è il punto di partenza, poi si calibra sul diario'), L('Dal profilo', 'stima iniziale, poi calibrata sul diario'), L(O('Riferimento'), 'fattore × attività media della settimana tipo ÷ (1 − ' + C(pct(K.TEF)) + ')')),
     why: 'Un consumo manuale fisso non viene aggirato da una stima nascosta: per usare la stima devi cambiare modalità. Se cammini o ti alleni molto più (o meno) di quanto avevi dichiarato, la previsione di attività lo segue subito, perché è un dato osservato; il fattore personale invece viene rivalutato con il bilancio integrato; dati rumorosi ricevono meno peso. Dopo un cambiamento strutturale (nuovo lavoro, turni, infortunio, ripresa, dieta diversa) il fattore calcolato prima resta, ma conta meno: la sua incertezza torna quella dell\'inizio finché non ci sono dati nuovi. Un\'eccezione breve (ferie, viaggio, malattia) non lo cambia.',
@@ -300,7 +300,7 @@ function rulesData() {
     what: 'Tre confronti diversi, mai mescolati: sopra l\'obiettivo del piano, sopra il consumo stimato, diario parziale o incerto. Il primo non dimostra un surplus reale.',
     how: fx(L('Sopra l\'obiettivo', KC('calorie') + ' > obiettivo del giorno + ' + C(TOL_VIEW)), L('Sopra il consumo', 'bilancio stimato positivo, solo per giornate complete'), L('Parziale', 'nessun bilancio')),
     why: 'Tutte le giornate complete, anche le più abbondanti, entrano nei calcoli: niente viene tolto per rendere la curva più regolare.' });
-  add({ id: 'bilancio', g: 'energia', t: 'Bilancio stimato di un giorno', w: 'Progressi, Riepilogo, Resoconto',
+  add({ id: 'bilancio', g: 'energia', t: 'Bilancio di un giorno', w: 'Progressi, Riepilogo, Resoconto',
     what: 'Calorie registrate meno consumo stimato di quel giorno, solo per le giornate complete.',
     how: fx(L(O('Bilancio'), KC('calorie') + ' − ' + KC('consumo stimato del giorno')), L('Segno', 'negativo = deficit stimato, positivo = surplus stimato')),
     why: 'È una stima: il consumo non è misurato.' });
@@ -309,7 +309,7 @@ function rulesData() {
     how: fx(L(O('Atteso'), KC('consumo stimato del giorno') + ' − ' + KC('calorie del piano'))),
     why: 'Se il risultato è matematicamente un surplus, non lo chiamo deficit.',
     ex: function () { var b = E && E.today && E.today.balance; return b ? row(b.expected > 0 ? 'Deficit atteso' : b.expected < 0 ? 'Surplus atteso' : 'Equilibrio', F(Math.abs(b.expected), 0) + ' kcal (su ' + F(b.R, 0) + ')') : ''; } });
-  add({ id: 'deficit-tot', g: 'energia', t: 'Bilancio stimato dall\'inizio', w: 'Progressi › Calorie',
+  add({ id: 'deficit-tot', g: 'energia', t: 'Bilancio dall\'inizio', w: 'Progressi › Calorie',
     what: 'La somma dei bilanci stimati delle giornate complete dall\'inizio del piano. L\'equivalente in kg (a ' + F(K.RHO, 0) + ' kcal/kg) è teorico.',
     how: fx(L(O('Totale'), 'somma di (' + KC('calorie') + ' − ' + KC('consumo stimato del giorno') + ')'), L('Esclusi', 'giornate parziali, da confermare, senza calorie')),
     why: 'Non misura il grasso perso o preso.' });
@@ -362,11 +362,11 @@ function rulesData() {
   /* ---------- riepilogo ---------- */
   add({ id: 'riepilogo', g: 'riepilogo', t: 'Colonne del riepilogo', w: 'Progressi › Settimane',
     what: 'Una riga per settimana o per mese: peso medio, variazione, calorie medie, bilancio stimato medio (solo giornate complete, con il loro numero), macro, passi, sedute, giorni con calorie.',
-    how: fx(L(O('Bilancio stimato'), 'media di (' + KC('calorie') + ' − consumo stimato) sulle giornate complete')),
+    how: fx(L(O('Bilancio'), 'media di (' + KC('calorie') + ' − consumo stimato) sulle giornate complete')),
     why: 'Le medie usano solo i giorni con quel dato.' });
   add({ id: 'resoconto', g: 'riepilogo', t: 'Resoconto della settimana', w: 'Progressi › Settimane',
     what: 'Il testo della settimana da copiare: medie, bilancio stimato sulle giornate complete, macro con l\'obiettivo della versione, sedute, dettaglio giornaliero con lo stato delle calorie.',
-    how: fx(L('Bilancio stimato', 'solo giornate complete; le altre sono indicate come parziali o da confermare')),
+    how: fx(L('Bilancio', 'solo giornate complete; le altre sono indicate come parziali o da confermare')),
     why: 'I numeri delle settimane passate possono cambiare se correggi il diario; le previsioni di allora restano nelle fotografie salvate.' });
 
   /* ---------- avvisi ---------- */
@@ -455,13 +455,13 @@ var RULE_GROUPS = [
   { id: 'corpo', t: 'Corpo' }
 ];
 var GLOSS = [
-  ['Tendenza del peso', 'il peso «di fondo» indicato dalle pesate recenti, senza farsi trascinare da una sola', 'tendenza'],
+  ['Andamento del peso', 'il peso «di fondo» indicato dalle pesate recenti, senza farsi trascinare da una sola', 'tendenza'],
   ['Media di 7 giorni', 'la media semplice delle pesate dell\'ultima settimana', 'media7'],
   ['Consumo stimato', 'quante calorie stimo che consumi in un giorno, componente per componente', 'consumo'],
-  ['Consumo di riferimento', 'il consumo usato dal piano per deficit o surplus', 'fabbisogno'],
+  ['Quanto consumi al giorno', 'il consumo usato dal piano per deficit o surplus', 'fabbisogno'],
   ['Calibrato sul diario', 'stima corretta confrontando calorie complete e tendenza del peso; non è una misura', 'calibrazione'],
   ['Giornata completa', 'una giornata in cui hai segnato tutto: solo queste entrano nel confronto col peso', 'stati'],
-  ['Bilancio stimato', 'calorie meno consumo stimato; negativo vuol dire deficit stimato', 'bilancio'],
+  ['Bilancio', 'calorie meno consumo stimato; negativo vuol dire deficit stimato', 'bilancio'],
   ['Passi quotidiani', 'i passi della vita di tutti i giorni, palestra esclusa', 'passi-contratto'],
   ['Intervallo', 'la fascia dentro cui può stare il valore; non è una probabilità', 'margine'],
   ['Transizione', 'un periodo in cui il peso è meno leggibile (creatina, cambi di routine)', 'acqua']

@@ -3,7 +3,7 @@ function renderTdee() {
   var E = state.E, h = $('#td-h');
   if (h) h.textContent = 'Dettagli del mantenimento attuale';
   var legacyPanel = h && h.closest('.panel'), legacyGrid = legacyPanel && legacyPanel.parentElement;
-  if (legacyGrid && !legacyGrid.closest('.energy-reference-extra')) { var wrap = document.createElement('details'); wrap.className = 'energy-reference-extra'; wrap.innerHTML = '<summary>Riferimenti teorici e ricostruzioni storiche</summary>'; legacyGrid.parentElement.insertBefore(wrap, legacyGrid); wrap.appendChild(legacyGrid); }
+  if (legacyGrid && !legacyGrid.closest('.energy-reference-extra')) { var wrap = document.createElement('details'); wrap.className = 'energy-reference-extra'; wrap.innerHTML = '<summary>Altri dettagli</summary>'; legacyGrid.parentElement.insertBefore(wrap, legacyGrid); wrap.appendChild(legacyGrid); }
   countTo($('#td-v'), E && E.base && E.base.ok ? Math.round(E.base.R) : null, 0);
   $('#td-arr').hidden = true;
   var chips = '';
@@ -26,9 +26,9 @@ function renderKcalChart() {
   var row = $('#k-allwk-row');
   if (row && !row.dataset.bound) { row.dataset.bound = '1'; row.addEventListener('click', function () { state.kAllWk = !state.kAllWk; try { localStorage.setItem('ml-kallwk', state.kAllWk ? '1' : '0'); } catch (er) {} renderKcalChart(); }); }
   var on = !!state.kAllWk, segs = [];
-  var rl = row && row.querySelector('span'); if (rl && !rl.dataset.v2) { rl.dataset.v2 = '1'; rl.firstChild.textContent = 'Consumo stimato di ogni giorno'; }
+  var rl = row && row.querySelector('span'); if (rl && !rl.dataset.v2) { rl.dataset.v2 = '1'; rl.firstChild.textContent = 'Mostra quanto consumi ogni giorno'; }
   $('#k-allwk').setAttribute('aria-checked', on ? 'true' : 'false');
-  $('#k-allwk-s').textContent = on ? 'Acceso: un tratto per ogni giorno (ricostruito)' : 'Spento: vedi il mantenimento medio attuale';
+  $('#k-allwk-s').textContent = on ? 'Acceso: un tratto per ogni giorno' : 'Spento: vedi solo la media';
   if (on) dates.forEach(function (d, i) { var c = tdeeForDate(d); if (c != null && d < t) segs.push({ n: i, i0: i, i1: i, v: Math.round(c), prov: false }); });
   var R = TD(), KR = kRange(), max = Math.max(R || 0, KR.hi || 0) * 1.1 || 2500;
   dates.forEach(function (d) { var v = state.days.get(d); if (v && v.kcal > max) max = v.kcal; });
@@ -40,7 +40,7 @@ function renderKcalChart() {
   barChart($('#k-chart'), { dates: dates, ymax: max, min: KR.lo || 0, max: KR.hi || 0, weeks: segs, targets: KR.none ? [] : KR.fixed ? [KR.T] : [KR.lo, KR.hi], targetAt: kAt, val: function (d) { var v = state.days.get(d); return v ? v.kcal || 0 : 0; } });
   if (kRuns.length > 1) $('#k-leg-goal').textContent = 'Obiettivo di ogni giorno (oggi ' + KR.label + ')';
   $('#k-leg-wk').hidden = !on;
-  $('#k-leg-td').textContent = 'Mantenimento medio attuale (' + (R ? fmt(R, 0) : '—') + ')';
+  $('#k-leg-td').textContent = 'Consumo medio (' + (R ? fmt(R, 0) : '—') + ')';
   $('#k-readout').textContent = (KR.none ? 'Nessun obiettivo attivo.' : kRuns.length > 1 ? 'La linea verde segue l\'obiettivo di ogni giorno: ' + kRuns.map(function (u, j) { var lab = u.r.lines.length > 1 ? fmt(u.r.lines[0], 0) + '–' + fmt(u.r.lines[1], 0) : fmt(u.r.lines[0], 0); return lab + ' kcal ' + (j === kRuns.length - 1 ? 'dal ' + fmtShort(dates[u.i0]) : 'fino al ' + fmtShort(dates[u.i1])); }).join(', ') + '. I colori dei giorni usano l\'obiettivo di quel giorno, con 50 kcal di tolleranza.' : KR.fixed ? 'La linea verde è l\'obiettivo di oggi (' + KR.label + ' kcal); i colori dei giorni usano l\'obiettivo attivo quel giorno, con 50 kcal di tolleranza.' : 'La fascia verde è l\'intervallo del piano: ' + KR.label + ' kcal.') + ' La linea tratteggiata è il mantenimento. Sopra l\'obiettivo e sopra il consumo sono confronti diversi.';
 }
 /* bilancio stimato cumulativo: solo giornate complete, consumo ricostruito di ciascun giorno */
@@ -53,9 +53,9 @@ function renderTotal() {
     total += b.v; rows.push({ d: d, kcal: b.intake, td: b.C, delta: b.v });
   }
   var amount = Math.abs(Math.round(total));
-  $('#tot-title').textContent = 'Bilancio stimato ' + alD('dal', from);
-  countTo($('#tot-v'), rows.length ? amount : null, 0); $('#tot-u').textContent = rows.length ? 'kcal ' + (total <= 0 ? 'di deficit' : 'di surplus') + ' in ' + rows.length + ' giornate complete, fino a ieri' : 'kcal';
-  $('#tot-chips').innerHTML = rows.length ? '<span class="chip context-chip context-note">Equivalente teorico: ' + fmt(amount / KCAL_KG, 1) + ' kg a 7.700 kcal/kg; non misura il grasso</span>' : '';
+  $('#tot-title').textContent = (!rows.length ? 'Bilancio ' : total <= 0 ? 'Calorie in meno ' : 'Calorie in più ') + alD('dal', from);
+  countTo($('#tot-v'), rows.length ? amount : null, 0); $('#tot-u').textContent = rows.length ? 'kcal rispetto a quelle consumate, in ' + rows.length + ' giornate complete fino a ieri' : 'kcal';
+  $('#tot-chips').innerHTML = rows.length ? '<span class="chip context-chip context-note">Come circa ' + fmt(amount / KCAL_KG, 1) + ' kg di peso</span>' : '';
   $('#tot-text').textContent = 'Somma di calorie registrate meno consumo stimato di ogni giorno, solo per le giornate dichiarate complete.' + (skipped ? ' ' + skipped + ' giornate con calorie parziali o da confermare non sono contate.' : '') + ' Se il diario sottostima sempre le calorie, il consumo stimato è più basso dello stesso errore: il bilancio resta comunque un\'ipotesi.';
   box.innerHTML = rows.length ? '<details class="more" data-ibfold><summary>Controlla il calcolo giorno per giorno</summary><div class="in"><div class="tw"><table><thead><tr><th>Data</th><th>Mangiate</th><th>Consumo stimato</th><th>Bilancio</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + fmtShort(r.d) + '</td><td>' + fmt(r.kcal, 0) + '</td><td>' + fmt(r.td, 0) + '</td><td>' + sgn(r.delta, 0) + '</td></tr>'; }).join('') + '</tbody></table></div></div></details>' : '';
 }
@@ -100,7 +100,7 @@ function renderSummary() {
       + metric('Peso medio', value(r.w, 1), r.w != null ? 'kg' : '', 'weight')
       + metric('Variazione', r.dw == null ? '—' : sgn(r.dw, 1), r.dw != null ? 'kg' : '', changeTone)
       + metric('Calorie', value(r.k, 0), r.k != null ? 'kcal/giorno' : '', 'calories')
-      + metric('Bilancio stimato', r.bal == null ? '—' : sgn(r.bal, 0), r.bal != null ? 'kcal/giorno' : '', balanceTone)
+      + metric('Bilancio', r.bal == null ? '—' : sgn(r.bal, 0), r.bal != null ? 'kcal/giorno' : '', balanceTone)
       + '</dl></div><div class="progress-period-details"><dl class="progress-secondary">'
       + metric('Proteine', value(r.p, 0), r.p != null ? 'g/giorno' : '', 'protein')
       + metric('Carboidrati', value(r.c, 0), r.c != null ? 'g/giorno' : '', 'carbs')
@@ -112,7 +112,7 @@ function renderSummary() {
       + (r.nb ? '<small>Bilancio su ' + r.nb + (r.nb === 1 ? ' giorno' : ' giorni') + '</small>' : '')
       + '</div></div></article>';
   }).join('');
-  $('#summary-legend').innerHTML = '<p><b>Bilancio stimato</b>: calorie registrate meno consumo stimato di ciascun giorno, in media, solo sulle giornate dichiarate complete («Bilancio su» indica quante). Negativo = deficit stimato. Non è una misura.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
+  $('#summary-legend').innerHTML = '<p><b>Bilancio</b>: calorie registrate meno consumo stimato di ciascun giorno, in media, solo sulle giornate dichiarate complete («Bilancio su» indica quante). Negativo = deficit stimato. Non è una misura.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
 }
 /* ora e condizione della pesata, quando le hai scritte (sezione 11): restano accanto al valore osservato */
 var WCOND = { mattino_digiuno: 'mattino, a digiuno', mattino: 'mattino', sera: 'sera', dopo_pasto: 'dopo mangiato', altro: 'altro momento' };
@@ -121,7 +121,7 @@ function renderRecent() {
   var t = todayStr(), from = addDays(t, -29), days = dayList().filter(function (d) { return d >= from && d <= t; }).reverse();
   $('#d-recent-n').textContent = days.length ? days.length + (days.length === 1 ? ' giorno registrato' : ' giorni registrati') + ' negli ultimi 30' : '';
   if (!days.length) { $('#d-recent').innerHTML = '<div class="empty">Appena registri un giorno, lo ritrovi qui.</div>'; return; }
-  $('#d-recent').innerHTML = '<table aria-label="Dati degli ultimi 30 giorni"><thead><tr><th>Giorno<small>apri il diario</small></th><th>Peso<small>kg</small></th><th>Calorie<small>kcal</small></th><th style="text-align:left">Stato<small>calorie del giorno</small></th><th>Bilancio stimato<small>kcal</small></th><th>Proteine<small>g</small></th><th>Carboidrati<small>g</small></th><th>Grassi<small>g</small></th><th>Passi<small>registrati</small></th><th style="text-align:left">Note</th></tr></thead><tbody>' + days.map(function (ds) {
+  $('#d-recent').innerHTML = '<table aria-label="Dati degli ultimi 30 giorni"><thead><tr><th>Giorno<small>apri il diario</small></th><th>Peso<small>kg</small></th><th>Calorie<small>kcal</small></th><th style="text-align:left">Stato<small>calorie del giorno</small></th><th>Bilancio<small>kcal</small></th><th>Proteine<small>g</small></th><th>Carboidrati<small>g</small></th><th>Grassi<small>g</small></th><th>Passi<small>registrati</small></th><th style="text-align:left">Note</th></tr></thead><tbody>' + days.map(function (ds) {
     var v = state.days.get(ds), b = balOf(ds);
     return '<tr'+(ds===t?' class="recent-today"':'')+' data-day="' + ds + '"><td><button type="button" class="linkbtn recent-date" data-day="' + ds + '" aria-label="Apri il diario del '+esc(fmtDay(ds))+'">' + fmtShort(ds) + '<span aria-hidden="true">›</span></button></td><td>' + (v.weight > 0 ? fmt(v.weight) + (wInfo(v) ? '<small class="recent-weight-note">' + wInfo(v) + '</small>' : '') : '—') + '</td><td>' + (v.kcal > 0 ? fmt(v.kcal, 0) : '—') + '</td><td>' + (v.kcal > 0 ? '<span class="recent-state" data-state="'+esc(GJM.fieldState(v, 'kcal', ds === t))+'">'+lb('fstate', GJM.fieldState(v, 'kcal', ds === t)).toLowerCase()+'</span>' : '—') + '</td><td>' + (b ? sgn(b.v, 0) : '—') + '</td><td>' + (v.protein != null ? fmt(v.protein, 0) : '—') + '</td><td>' + (v.carbs != null ? fmt(v.carbs, 0) : '—') + '</td><td>' + (v.fat != null ? fmt(v.fat, 0) : '—') + '</td><td>' + (v.steps > 0 ? fmt(v.steps, 0) : '—') + '</td><td class="note" title="' + esc(v.note || '') + '">' + esc(v.note || '') + '</td></tr>';
   }).join('') + '</tbody></table>';
@@ -143,8 +143,8 @@ function buildReport(wsDate) {
   L.push(ww.length ? '• Media Ponderale (' + ww.length + 'gg): ' + fmt(mean(ww), 1) + ' kg (Min: ' + fmt(Math.min.apply(null, ww), 1) + ' kg | Max: ' + fmt(Math.max.apply(null, ww), 1) + ' kg)' : '• Media Ponderale: N/D');
   if (kk.length) {
     var kAvg = mean(kk.map(function (r) { return r.v.kcal; }));
-    if (kb.length) { var bal = kb.reduce(function (x, r) { return x + r.b.v; }, 0); L.push('• Bilancio stimato (' + kb.length + ' giornate complete): ' + plainSgn(Math.round(bal), 0) + ' kcal (Media: ' + plainSgn(bal / kb.length, 0) + ' kcal/die sul consumo stimato di ciascun giorno)'); }
-    else L.push('• Bilancio stimato: N/D (nessuna giornata dichiarata completa)');
+    if (kb.length) { var bal = kb.reduce(function (x, r) { return x + r.b.v; }, 0); L.push('• Bilancio (' + kb.length + ' giornate complete): ' + plainSgn(Math.round(bal), 0) + ' kcal (Media: ' + plainSgn(bal / kb.length, 0) + ' kcal/die sul consumo stimato di ciascun giorno)'); }
+    else L.push('• Bilancio: N/D (nessuna giornata dichiarata completa)');
     var tAvg = mean(kk.filter(function (r) { return r.T.kcal > 0; }).map(function (r) { return r.T.kcal; }));
     L.push('• Introito Calorico Medio: ' + fmt(kAvg, 0) + ' kcal/die' + (tAvg ? ' (obiettivo medio ' + fmt(tAvg, 0) + ') — ' + judge(kAvg, tAvg) : ''));
     var kv = kk.map(function (r) { return fastMacros(r.v); }), pAvg = mmean(kv, 'protein'), cAvg = mmean(kv, 'carbs'), fAvg = mmean(kv, 'fat'), T0 = dayTarget(wsDate > t ? t : wsDate);
@@ -163,13 +163,13 @@ function buildReport(wsDate) {
     var v = r.v, p = parseD(r.d);
     if (!(hasKcal(v) || v.weight > 0 || v.steps > 0)) return;
     var parts = ['Peso ' + (v.weight > 0 ? fmt(v.weight, 1) + ' kg' : 'N/D')];
-    if (isFast(v)) parts.push('In: 0 kcal (digiuno confermato)', 'Bilancio stimato: ' + (r.b ? plainSgn(Math.round(r.b.v), 0) + ' kcal' : 'N/D'));
-    else if (v.kcal > 0) parts.push('In: ' + fmt(v.kcal, 0) + ' kcal' + (r.b ? '' : ' (' + lb('fstate', GJM.fieldState(v, 'kcal', r.d === t)).toLowerCase() + ')'), 'Bilancio stimato: ' + (r.b ? plainSgn(Math.round(r.b.v), 0) + ' kcal' : 'N/D'), 'P: ' + (v.protein != null ? fmt(v.protein, 0) + 'g' : 'N/D'), 'C: ' + (v.carbs != null ? fmt(v.carbs, 0) + 'g' : 'N/D'), 'F: ' + (v.fat != null ? fmt(v.fat, 0) + 'g' : 'N/D'));
+    if (isFast(v)) parts.push('In: 0 kcal (digiuno confermato)', 'Bilancio: ' + (r.b ? plainSgn(Math.round(r.b.v), 0) + ' kcal' : 'N/D'));
+    else if (v.kcal > 0) parts.push('In: ' + fmt(v.kcal, 0) + ' kcal' + (r.b ? '' : ' (' + lb('fstate', GJM.fieldState(v, 'kcal', r.d === t)).toLowerCase() + ')'), 'Bilancio: ' + (r.b ? plainSgn(Math.round(r.b.v), 0) + ' kcal' : 'N/D'), 'P: ' + (v.protein != null ? fmt(v.protein, 0) + 'g' : 'N/D'), 'C: ' + (v.carbs != null ? fmt(v.carbs, 0) + 'g' : 'N/D'), 'F: ' + (v.fat != null ? fmt(v.fat, 0) + 'g' : 'N/D'));
     if (v.steps > 0) parts.push('Passi: ' + fmt(v.steps, 0));
     if (v.note) parts.push('Note: ' + v.note);
     L.push('- ' + cap(DOW[(p.getDay() + 6) % 7]) + ' ' + pad(p.getDate()) + '/' + pad(p.getMonth() + 1) + ': ' + parts.join(' | '));
   });
-  L.push('', 'Bilancio stimato = calorie registrate − consumo stimato del giorno (stima, non misura).');
+  L.push('', 'Bilancio = calorie registrate − consumo stimato del giorno (stima, non misura).');
   return { text: L.join('\n'), n: n, from: wsDate, to: we, has: !!(kk.length || ww.length) };
 }
 function renderReport() {

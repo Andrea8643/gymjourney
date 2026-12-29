@@ -121,7 +121,7 @@ function dpRender(dir) {
   pop.innerHTML = '<div class="dp-h"><button type="button" data-dpm="-1" aria-label="Mese precedente"' + (dp.ym <= minYm ? ' disabled' : '') + '>‹</button><b>' + MESI_L[m - 1] + ' ' + y + '</b><button type="button" data-dpm="1" aria-label="Mese successivo"' + (dp.ym >= maxYm ? ' disabled' : '') + '>›</button></div>'
     + (months.length > 1 ? '<div class="dp-mo">' + months.map(function (k) { return '<button type="button" data-dpy="' + k + '" class="' + (k === dp.ym ? 'on' : '') + '">' + MESI[+k.slice(5, 7) - 1] + (k.slice(0, 4) !== t.slice(0, 4) ? ' ' + k.slice(2, 4) : '') + '</button>'; }).join('') + '</div>' : '')
     + '<div class="dp-g' + (dir ? ' swap' : '') + '" style="--dd:' + (dir || 1) + '">' + cells + '</div>'
-    + '<div class="dp-f"><div class="lg"><span><i style="background:rgba(48,209,88,.5)"></i>in target</span><span><i style="background:rgba(255,214,10,.55)"></i>sopra</span><span><i style="background:var(--sleep);border-radius:50%"></i>allenamento</span></div>'
+    + '<div class="dp-f"><div class="lg"><span><i style="background:rgba(48,209,88,.5)"></i>nell’obiettivo</span><span><i style="background:rgba(255,214,10,.55)"></i>sopra</span><span><i style="background:var(--sleep);border-radius:50%"></i>allenamento</span></div>'
     + '<div class="bt"><button type="button" class="btn ghost sm" data-dp="' + s.startDate + '">Inizio</button><button type="button" class="btn sm" data-dp="' + t + '">Oggi</button></div></div>';
   var on = pop.querySelector('.dp-mo .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 }

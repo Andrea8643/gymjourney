@@ -39,7 +39,7 @@ function renderTiles() {
   var tc = function (id, c) { $('#tv-' + id).parentNode.style.color = c || ''; };
   tc('kcal', avgK == null ? '' : kcalStatus(avgK) === 'ok' ? 'var(--good)' : kcalStatus(avgK) === 'over' ? 'var(--warn)' : 'var(--accent-2)');
   var bl7 = dc7.map(balOf).filter(Boolean), balK = bl7.length ? mean(bl7.map(function (b) { return b.v; })) : null;
-  $('#ts-kcal').textContent = avgK == null ? 'Nessun dato negli ultimi 7 giorni' : balK != null ? 'Bilancio stimato ' + sgn(balK, 0) + ' al giorno, su ' + bl7.length + (bl7.length === 1 ? ' giornata completa' : ' giornate complete') : 'Bilancio: nessuna giornata completa';
+  $('#ts-kcal').textContent = avgK == null ? 'Nessun dato negli ultimi 7 giorni' : balK != null ? 'Bilancio ' + sgn(balK, 0) + ' al giorno, su ' + bl7.length + (bl7.length === 1 ? ' giornata completa' : ' giornate complete') : 'Bilancio: nessuna giornata completa';
   $('#tg-kcal').innerHTML = sparkSvg(dc14.map(function (d) { return get(d, 'kcal'); }), HEX.kcal);
   var st7 = dc7.map(function (d) { return get(d, 'steps'); }).filter(Boolean), avgS = mean(st7);
   countTo($('#tv-steps'), avgS != null ? Math.round(avgS) : null, 0);

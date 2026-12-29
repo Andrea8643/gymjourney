@@ -44,7 +44,7 @@ function htMetrics(d, day) {
     { k: 'sleep', n: 'Sonno', c: HEX.sleep, v: d.sleepH, g: s.sleepGoal || 8, f: fmtH, u: ' h' }
   ];
 }
-/* stessa regola dei cerchi originali: calorie nel target del profilo, carboidrati fino a +15%, grassi fino a +25% */
+/* stessa regola dei cerchi originali: calorie nell’obiettivo del profilo, carboidrati fino a +15%, grassi fino a +25% */
 function htState(m) {
   if (!(m.v > 0) || !(m.g > 0)) return '';
   var st = rchStatus(m.k, m.v, m.day); return st === 'ok' ? 'ok' : st === 'hi' ? 'over' : '';
@@ -87,7 +87,7 @@ function renderTodayRings() {
   $('#ht-legend').innerHTML = R3.map(function (m) {
     var has = m.v > 0 || (fast && m.k !== 'steps'), st = htState(m), rg2 = m.k === 'kcal' && rg;
     /* prima il testo che si vede, poi il resto: chi usa la voce può dire quello che legge */
-    var lab = (has ? m.f(m.v || 0) : '–') + ' / ' + (rg2 ? kRange(day).label : m.g > 0 ? m.f(m.g) : '—') + (m.k === 'kcal' ? ' kcal' : m.k === 'protein' ? ' g proteine' : ' passi') + (has ? '' : ', nessun dato') + (st === 'ok' ? ', nel target' : st === 'over' ? ', sopra il target' : '') + '. Apri il giorno in Progressi';
+    var lab = (has ? m.f(m.v || 0) : '–') + ' / ' + (rg2 ? kRange(day).label : m.g > 0 ? m.f(m.g) : '—') + (m.k === 'kcal' ? ' kcal' : m.k === 'protein' ? ' g proteine' : ' passi') + (has ? '' : ', nessun dato') + (st === 'ok' ? ', nell’obiettivo' : st === 'over' ? ', sopra l’obiettivo' : '') + '. Apri il giorno in Progressi';
     return '<button type="button" class="ht-row" data-htk="' + m.k + '" aria-label="' + esc(lab) + '"><i style="background:' + m.c + '"></i><span class="v">' + (has ? m.f(m.v || 0) : '–') + '</span><span class="n">/ ' + (rg2 ? kRange(day).label : m.g > 0 ? m.f(m.g) : '—') + (m.k === 'kcal' ? ' kcal' : m.k === 'protein' ? ' g proteine' : ' passi') + '</span>' + (st === 'ok' ? '<em aria-hidden="true">✓</em>' : st === 'over' ? '<em class="over" aria-hidden="true">▲</em>' : '') + '</button>';
   }).join('') + (d.weight > 0
     ? '<button type="button" class="ht-row" data-htk="weight" aria-label="' + fmt(d.weight, 1)
@@ -285,9 +285,9 @@ function renderOggiPeso() {
   var meta = [];
   if (slope != null) meta.push((slope > 0.05 ? '+' : slope < -0.05 ? '−' : '') + fmt(Math.abs(slope), 1) + ' kg/sett');
   if (rem != null) meta.push(rem > 0.05 ? 'mancano ' + fmt(rem, 1) + ' kg' : 'obiettivo raggiunto');
-  row.setAttribute('aria-label', 'Tendenza del peso: apri Progressi, Peso');
+  row.setAttribute('aria-label', 'Il tuo peso: apri Progressi, Peso');
   row.innerHTML = '<span class="op-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8.5 9.5a5 5 0 0 1 7 0M12 9.5l1.4-1.6"/></svg></span>'
-    + '<span class="op-main"><small>Tendenza del peso</small><b>' + (NW ? fmt(NW.w, 1) + ' <i>kg</i>' : 'Nessuna pesata') + '</b></span>'
+    + '<span class="op-main"><small>Il tuo peso</small><b>' + (NW ? fmt(NW.w, 1) + ' <i>kg</i>' : 'Nessuna pesata') + '</b></span>'
     + '<span class="op-meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</span><span class="op-chev" aria-hidden="true">›</span>';
 }
 

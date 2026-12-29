@@ -20,7 +20,7 @@ function dayStatsHTML(date) {
   var sSem = d.steps > 0 ? lb('stepsSem', GJM.steps.sem(d, date, planDoc() || {})) : '';
   return st('Peso', d.weight > 0 ? fmt(d.weight, 1) : add('weight'), 'kg', HEX.accent, d.weight > 0 ? wInfo(d) : '')
     + st('Calorie', d.kcal > 0 ? fmt(d.kcal, 0) : add('kcal'), 'kcal', HEX.kcal, d.kcal > 0 ? kSub : '')
-    + st('Bilancio stimato', b ? sgn(b.v, 0) : '—', 'kcal', b && b.v > 0 ? HEX.warn : HEX.good, bSub)
+    + st('Bilancio', b ? sgn(b.v, 0) : '—', 'kcal', b && b.v > 0 ? HEX.warn : HEX.good, bSub)
     + st('Passi', d.steps > 0 ? fmt(d.steps, 0) : add('steps'), '', HEX.steps, sSem)
     + wTile;
 }
@@ -38,7 +38,7 @@ function dayWorkHTML(date, compact) {
     var G = GROUP[wGroup(w)], vol = 0, nS = 0, e = se.filter(function (s) { return s.title === w.title; })[0] || se[i];
     (w.exercises || []).forEach(function (ex) { setsOf(ex, w.date).forEach(function (s) { vol += (s.kg || 0) * (s.reps || 0); nS++; }); });
     var meta = [w.start ? 'ore ' + esc(w.start) : '', w.durMin ? fmtDur(w.durMin) : 'durata non registrata', (w.exercises || []).length + ((w.exercises || []).length === 1 ? ' esercizio' : ' esercizi'), nS + ' serie', vol > 0 ? fmt(vol, 0) + ' kg sollevati' : ''].filter(Boolean).join(', ');
-    var en = e ? '<div class="p2-sess">Consumo stimato: <b>circa ' + fmt(e.k, 0) + ' kcal</b> oltre il riposo' + (e.strengthMin > 0 ? ' · pesi e pause: ' + fmt(e.strengthMin, 0) + ' min' : '') + (e.cardio && e.cardio.length ? ' · cardio: ' + e.cardio.map(function (c) { return esc(c.nome) + (c.min > 0 ? ' ' + fmt(c.min, c.min % 1 ? 1 : 0) + ' min' : '') + (c.unknown ? ' (consumo non stimabile: dati insufficienti)' : ', circa ' + fmt(c.k, 0) + ' kcal'); }).join('; ') : '') + (e.note && e.note.length ? ' · ' + esc(e.note.join('; ')) : '') + '</div>' : '';
+    var en = e ? '<div class="p2-sess">Hai consumato <b>circa ' + fmt(e.k, 0) + ' kcal</b>' + (e.strengthMin > 0 ? ' · ' + fmt(e.strengthMin, 0) + ' min di pesi, pause comprese' : '') + (e.cardio && e.cardio.length ? ' · cardio: ' + e.cardio.map(function (c) { return esc(c.nome) + (c.min > 0 ? ' ' + fmt(c.min, c.min % 1 ? 1 : 0) + ' min' : '') + (c.unknown ? ' (consumo non stimabile: dati insufficienti)' : ', circa ' + fmt(c.k, 0) + ' kcal'); }).join('; ') : '') + (e.note && e.note.length ? ' · ' + esc(e.note.join('; ')) : '') + '</div>' : '';
     var exercises = '<div class="body">' + (w.exercises || []).map(function (ex) { return '<div class="ex"><b>' + esc(ex.name) + '</b><div class="sets">' + (ex.sets || []).map(function (s) { return '<span>' + esc(fmtSet(s)) + '</span>'; }).join('') + '</div></div>'; }).join('') + '</div>';
     if (compact && (w.exercises || []).length) exercises = '<details class="day-exercises"><summary>Esercizi e serie<span class="disclosure-cue" aria-hidden="true"><span class="cue-open">Apri</span><span class="cue-close">Chiudi</span><svg class="disclosure-arrow" viewBox="0 0 24 24" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></summary>' + exercises + '</details>';
     return '<div class="wday" style="--c:' + G.c + '"><div class="wh"><span class="ico">' + esc(G.s) + '</span><div><div class="tt">' + esc(w.title) + '</div><div class="dt">' + meta + '</div></div></div>' + en + exercises + '</div>';
@@ -244,30 +244,30 @@ function renderPlanImpact() {
   var box = $('#impact-body'); if (!box) return;
   var E = state.E, p = E && E.planImpact;
   if (!p) { box.innerHTML = '<p class="muted">Crea un piano e registra le tue giornate per confrontarle con i rispettivi obiettivi.</p>'; return; }
-  if (!p.complete) { box.innerHTML = '<p class="muted">' + esc(p.why || 'Registra e conferma completa almeno una giornata con un target attivo.') + '</p><p class="muted small">Le giornate mancanti o parziali non vengono contate come digiuni.</p>'; return; }
+  if (!p.complete) { box.innerHTML = '<p class="muted">' + esc(p.why || 'Registra e conferma completa almeno una giornata con un obiettivo attivo.') + '</p><p class="muted small">Le giornate mancanti o parziali non vengono contate come digiuni.</p>'; return; }
   var c = p.comparison, shift = c && c.shift, hasShift = shift != null;
   var gg = function (n) { n = Math.abs(n); return n + (n === 1 ? ' giorno' : ' giorni'); };
   var title = !hasShift ? 'Effetto non ancora calcolabile' : shift > 0 ? '+' + gg(shift) : shift < 0 ? '−' + gg(shift) : 'Nessun ritardo';
   var F = E.forecast, arrival = F && !F.none && !F.done && F.plan && F.plan.central ? F.plan.central : null;
-  var heroText = !hasShift ? esc(p.why || 'Mancano dati per rifare il percorso.') : (shift > 0 ? '' + alD('Dal', p.from) + ' a oggi, le giornate sopra il target hanno spostato in avanti l’arrivo all’obiettivo di circa ' + gg(shift) + ' rispetto a seguire il piano alla lettera.'
-      : shift < 0 ? '' + alD('Dal', p.from) + ' a oggi, le giornate sotto il target ti hanno fatto guadagnare circa ' + gg(shift) + ' rispetto a seguire il piano alla lettera.'
-      : '' + alD('Dal', p.from) + ' a oggi, gli scostamenti dal target si compensano: l’arrivo non si è spostato.')
+  var heroText = !hasShift ? esc(p.why || 'Mancano dati per rifare il percorso.') : (shift > 0 ? '' + alD('Dal', p.from) + ' a oggi, le giornate sopra l’obiettivo hanno spostato in avanti l’arrivo all’obiettivo di circa ' + gg(shift) + ' rispetto a seguire il piano alla lettera.'
+      : shift < 0 ? '' + alD('Dal', p.from) + ' a oggi, le giornate sotto l’obiettivo ti hanno fatto guadagnare circa ' + gg(shift) + ' rispetto a seguire il piano alla lettera.'
+      : '' + alD('Dal', p.from) + ' a oggi, gli scostamenti dall’obiettivo si compensano: l’arrivo non si è spostato.')
     + (arrival ? ' <b>È già compreso nella tua data di arrivo prevista, ' + ilD(arrival) + '.</b>' : '');
   var tile = function (name, value, sub, tone) { return '<div class="impact-tile impact-' + (tone || 'blue') + '"><small>' + name + '</small><b>' + value + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>'; };
   var h = '<p class="impact-period">Dal ' + fmtDay(p.from) + ' ' + alD('al', p.to) + ' · ' + p.complete + ' giornate complete' + (p.includesToday ? ' · oggi incluso' : '') + '</p>'
     + '<div class="impact-hero impact-hero2"><small>' + (hasShift && shift < 0 ? 'Tempo guadagnato rispetto al piano' : 'Tempo perso rispetto al piano') + '</small><b>' + title + '</b><span>' + heroText + (p.partial ? ' Calcolo parziale: alcune giornate non hanno calorie complete.' : '') + '</span></div>'
     + '<div class="impact-grid">'
-    + tile('Giorni sopra il target', p.above + ' su ' + p.complete, 'giornate complete', 'blue')
-    + tile(p.net < 0 ? 'Calorie in meno del target' : 'Calorie in più del target', kc(Math.abs(p.net)), 'in tutto il periodo · come circa ' + fmt(Math.abs(p.energyKg), 1) + ' kg di peso', 'orange')
+    + tile('Giorni sopra l’obiettivo', p.above + ' su ' + p.complete, 'giornate complete', 'blue')
+    + tile(p.net < 0 ? 'Calorie in meno dell’obiettivo' : 'Calorie in più dell’obiettivo', kc(Math.abs(p.net)), 'in tutto il periodo · come circa ' + fmt(Math.abs(p.energyKg), 1) + ' kg di peso', 'orange')
     + '</div>';
-  if (hasShift) h += '<details class="impact-details impact-reconstruction"><summary><span class="impact-summary-copy"><b>Come calcoliamo ' + (shift === 0 ? 'l’effetto' : 'i ' + title.replace('−', '') ) + '</b><small>Due simulazioni a confronto, non previsioni</small></span></summary><div class="impact-reconstruction-body" data-ib-keep>'
+  if (hasShift) h += '<details class="impact-details impact-reconstruction"><summary><span class="impact-summary-copy"><b>Come calcoliamo ' + (shift === 0 ? 'l’effetto' : 'i ' + title.replace('−', '') ) + '</b><small>Due calcoli a confronto</small></span></summary><div class="impact-reconstruction-body" data-ib-keep>'
     + '<p class="impact-how">Rifacciamo il tuo percorso sulla carta due volte, partendo entrambe le volte da <b>' + fmt(p.initialWeight, 1) + ' kg ' + ilD(p.from) + '</b> e da oggi con le stesse <b>' + kc(p.futureTarget) + ' al giorno</b>:</p>'
-    + '<ol class="impact-sim"><li><span>Mangiando ogni giorno esattamente il target</span><b>' + fmt(p.goalWeight, 1) + ' kg ' + ilD(c.planned) + '</b></li><li><span>Mangiando quello che hai registrato nel diario</span><b>' + fmt(p.goalWeight, 1) + ' kg ' + ilD(c.recorded) + '</b></li></ol>'
+    + '<ol class="impact-sim"><li><span>Mangiando ogni giorno esattamente quanto previsto</span><b>' + fmt(p.goalWeight, 1) + ' kg ' + ilD(c.planned) + '</b></li><li><span>Mangiando quello che hai registrato nel diario</span><b>' + fmt(p.goalWeight, 1) + ' kg ' + ilD(c.recorded) + '</b></li></ol>'
     + '<p class="impact-how">La distanza fra le due date, <b>' + sgn(shift, 0) + ' giorni</b>, è l’effetto degli scostamenti. Le due date servono solo a questo confronto: non sono la tua data di arrivo, perché non partono dal peso che hai oggi sulla bilancia.' + (arrival ? ' La data da guardare è il <b>' + fmtDay(arrival) + '</b>, nel riquadro «Quando potresti arrivare».' : '') + '</p></div></details>';
-  h += moreHTML('Cosa misura', '<p>Quanto le giornate sopra o sotto il target hanno spostato l’arrivo all’obiettivo. Non è una seconda previsione: la data di arrivo è una sola, nel riquadro «Quando potresti arrivare».</p>' + (p.partial ? '<p>' + p.missing + ' giornate parziali o mancanti; ' + p.unknownTarget + ' senza target. Per i giorni senza calorie complete, i due scenari usano la stessa ipotesi.</p>' : ''));
+  h += moreHTML('Cosa misura', '<p>Quanto le giornate sopra o sotto l’obiettivo hanno spostato l’arrivo all’obiettivo. Non è una seconda previsione: la data di arrivo è una sola, nel riquadro «Quando potresti arrivare».</p>' + (p.partial ? '<p>' + p.missing + ' giornate parziali o mancanti; ' + p.unknownTarget + ' senza target. Per i giorni senza calorie complete, i due scenari usano la stessa ipotesi.</p>' : ''));
   h += '<details class="impact-details"><summary>Come si calcola</summary>'
     + (p.desiredDate ? '<p>Data desiderata: ' + fmtDay(p.desiredDate) + '. È un obiettivo scelto, distinto dalle date simulate.</p>' : '')
-    + '<p>Ogni giornata usa il target attivo in quella data. Entrambi gli scenari partono dallo stesso peso iniziale e condividono attività, stima del consumo e piano futuro. Le pesate successive non riavviano i due percorsi.</p>'
+    + '<p>Ogni giornata usa l’obiettivo valido in quella data. Entrambi gli scenari partono dallo stesso peso iniziale e condividono attività, stima del consumo e piano futuro. Le pesate successive non riavviano i due percorsi.</p>'
     + '<p>Scostamento netto: ' + kc(p.excess) + ' − ' + kc(p.under) + ' = ' + sgn(p.net, 0) + ' kcal. Con il ' + fmt(p.tef * 100, 0) + '% di digestione del modello: ' + sgn(p.effectiveEnergy, 0) + ' kcal ÷ ' + fmt(p.rho, 0) + ' = ' + sgn(p.energyKg, 2) + ' kg equivalenti. Non è una misura di grasso guadagnato o perso.</p>'
     + '<p>Le date derivano dalla simulazione giorno per giorno, con consumo che varia col peso. Le date sono arrotondate al giorno; oltre 12 settimane restano particolarmente indicative.</p>'
     + (p.initialWeight ? '<p>Peso iniziale comune: ' + fmt(p.initialWeight, 1) + ' kg (' + esc(p.initialOrigin) + ').</p>' : '')

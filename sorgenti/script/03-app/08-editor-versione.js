@@ -17,7 +17,7 @@ function profilePedSourceHTML() {
     + '</div></fieldset>';
   /* 3. consumo */
   var tdm = { manuale_fisso: LBL.tdee.manuale_fisso, manuale_da_calibrare: LBL.tdee.manuale_da_calibrare, profilo_adattivo: LBL.tdee.profilo_adattivo };
-  h += '<fieldset class="ped-sec"><legend>Consumo di riferimento</legend><div class="settings-fields">'
+  h += '<fieldset class="ped-sec"><legend>Quanto consumi al giorno</legend><div class="settings-fields">'
     + fld('Da dove viene', psel('v.tdee.mode', tdm, td.mode, true), MODE_TXT[td.mode]);
   if (td.mode !== 'profilo_adattivo') {
     var en = td.manual && td.manual.entered ? td.manual.entered : { v: td.manual && td.manual.v, unit: 'kcal' };

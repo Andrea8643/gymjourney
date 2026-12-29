@@ -216,7 +216,7 @@
             </div>
             <div class="cal" id="cal"></div>
             <div class="legend">
-              <span><i style="background:rgba(48,209,88,.5)"></i>In target</span>
+              <span><i style="background:rgba(48,209,88,.5)"></i>Nell’obiettivo</span>
               <span><i style="background:rgba(255,214,10,.55)"></i>Sopra</span>
               <span><i style="background:rgba(255,255,255,.18)"></i>Sotto</span>
             </div>
@@ -236,7 +236,7 @@
       <div class="area-lead" style="--area:#b8abff;--area2:#8a9df8"><span class="area-kicker">PROGRESSI / PESO</span><strong>La tendenza oltre la singola pesata.</strong><p>Metti a confronto bilancia, andamento stimato e scenari per l’obiettivo.</p><span class="area-mark" aria-hidden="true">↗</span></div>
       <div class="panel" data-cat="peso">
         <div class="panel-head">
-          <div class="ph-t"><h2>Tendenza del peso</h2><button type="button" class="rq" data-rule="grafico-peso" aria-label="Come si calcola" title="Come si calcola">?</button></div>
+          <div class="ph-t"><h2>Andamento del peso</h2><button type="button" class="rq" data-rule="grafico-peso" aria-label="Come si calcola" title="Come si calcola">?</button></div>
           <span class="hint">Dal diario</span>
         </div>
         <div class="chart-box"><svg id="w-chart" class="chart" role="img" aria-label="Andamento del peso"></svg><div class="tip"></div></div>
@@ -277,9 +277,9 @@
           <div id="storia-perche"></div>
         </div>
       </div>
-      <div class="panel" id="impact-panel" data-cat="prev"><div class="panel-head"><div class="ph-t"><h2>Impatto degli scostamenti dal piano</h2></div></div><div id="impact-body"></div></div>
+      <div class="panel" id="impact-panel" data-cat="prev"><div class="panel-head"><div class="ph-t"><h2>Quando mangi più o meno del piano</h2></div></div><div id="impact-body"></div></div>
       <div class="panel" id="proj-panel" data-cat="prev">
-        <div class="panel-head"><div class="ph-t"><h2>Prospetto: se continui così</h2><button type="button" class="rq" data-rule="prospetto" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
+        <div class="panel-head"><div class="ph-t"><h2>Se continui così</h2><button type="button" class="rq" data-rule="prospetto" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
         <p class="muted small" id="proj-text"></p>
         <div id="proj-context"></div><div id="proj-cards"></div>
         <p class="caption" id="proj-note"></p>
@@ -297,7 +297,7 @@
       <div class="area-lead" style="--area:#ffad77;--area2:#ff745d"><span class="area-kicker">PROGRESSI / ENERGIA</span><strong>La tua energia, giorno dopo giorno.</strong><p>Calorie registrate, consumo stimato e differenza: guarda il quadro prima di aprire i dettagli.</p><span class="area-mark" aria-hidden="true">⚡</span></div>
       <div class="grid2">
         <div class="panel mcard" data-cat="energia">
-          <div class="panel-head"><div class="ph-t"><h2 id="td-h">Consumo di riferimento</h2><button type="button" class="rq" data-rule="fabbisogno" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
+          <div class="panel-head"><div class="ph-t"><h2 id="td-h">Quanto consumi al giorno</h2><button type="button" class="rq" data-rule="fabbisogno" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
           <div class="big2"><span id="td-v">—</span><small>kcal al giorno</small><span class="td-arr" id="td-arr" hidden aria-hidden="true" title="La settimana da cui viene questo numero è scritta qui sotto"><svg viewBox="0 0 24 24"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
           <div id="td-chips"></div>
           <div class="chart-box" style="margin-top:10px" hidden><svg id="td-chart" class="chart" role="img" aria-label="Andamento del consumo stimato"></svg><div class="tip"></div></div>
@@ -317,11 +317,11 @@
         <div class="sw-row" id="k-allwk-row"><span>Consumo stimato di ogni giorno<span class="sw-s" id="k-allwk-s">Spento: vedi solo il consumo di riferimento</span></span><button type="button" class="sw" id="k-allwk" role="switch" aria-checked="false" aria-label="Mostra il consumo stimato di ogni giorno"><i></i></button></div>
         <div class="chart-box"><svg id="k-chart" class="chart" role="img" aria-label="Calorie giornaliere"></svg><div class="tip"></div></div>
         <div class="legend">
-          <span><i style="background:var(--good)"></i>In target</span>
+          <span><i style="background:var(--good)"></i>Nell’obiettivo</span>
           <span><i style="background:var(--warn)"></i>Sopra</span>
           <span><i style="background:var(--ink-3)"></i>Sotto</span>
           <span><i style="border-top:2px solid var(--good);height:0;width:16px;border-radius:0"></i><span id="k-leg-goal">Obiettivo</span></span>
-          <span><i style="border-top:2px dashed var(--ink-3);height:0;width:16px;border-radius:0"></i><span id="k-leg-td">Consumo di riferimento</span></span>
+          <span><i style="border-top:2px dashed var(--ink-3);height:0;width:16px;border-radius:0"></i><span id="k-leg-td">Quanto consumi al giorno</span></span>
           <span id="k-leg-wk" hidden><i style="border-top:2px dashed var(--accent-2);height:0;width:16px;border-radius:0"></i>Consumo di ogni giorno</span>
         </div>
         <div class="caption" id="k-readout" aria-live="polite"></div>

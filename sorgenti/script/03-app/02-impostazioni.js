@@ -170,8 +170,8 @@ function renderRings() {
   $('#r-note').innerHTML = note;
   var none = 'Nessun dato';
   var ks = kcalStatus(k, day), kr = kRange(day);
-  var kTxt = ks === 'ok' ? (kr.fixed ? 'In target' : 'Nel range') : ks === 'over' ? 'Sopra di ' + fmt(k - s.kcalMax, 0) + ' kcal' : k > 0 ? 'Sotto di ' + fmt(s.kcalMin - k, 0) + ' kcal' : none;
-  var gTxt = function (v, tg, over) { return !(v > 0) ? none : v >= tg ? (over && v > tg * over ? 'Sopra di ' + fmt(v - tg, 0) + ' g' : 'Obiettivo raggiunto') : v >= tg * 0.95 ? 'In target, mancano ' + fmt(tg - v, 0) + ' g' : 'Mancano ' + fmt(tg - v, 0) + ' g'; };
+  var kTxt = ks === 'ok' ? (kr.fixed ? 'Nell’obiettivo' : 'Nel range') : ks === 'over' ? 'Sopra di ' + fmt(k - s.kcalMax, 0) + ' kcal' : k > 0 ? 'Sotto di ' + fmt(s.kcalMin - k, 0) + ' kcal' : none;
+  var gTxt = function (v, tg, over) { return !(v > 0) ? none : v >= tg ? (over && v > tg * over ? 'Sopra di ' + fmt(v - tg, 0) + ' g' : 'Obiettivo raggiunto') : v >= tg * 0.95 ? 'Ci sei quasi, mancano ' + fmt(tg - v, 0) + ' g' : 'Mancano ' + fmt(tg - v, 0) + ' g'; };
   var sTxt = st >= s.stepsMin ? 'Obiettivo raggiunto' : st > 0 ? 'Mancano ' + fmt(s.stepsMin - st, 0) + ' passi' : none;
   var pc = function (a, b) { return b > 0 ? Math.min(100, a / b * 100).toFixed(1) + '%' : '0%'; }, PCT = { Calorie: pc(k, s.kcalMax), Proteine: pc(p, s.protein), Carboidrati: pc(cb, s.carbs), Grassi: pc(ft, s.fat), Passi: pc(st, s.stepsMin), Sonno: pc(sl, slG) };
   var KEYS = { Calorie: 'kcal', Proteine: 'protein', Carboidrati: 'carbs', Grassi: 'fat', Passi: 'steps', Sonno: 'sleep' }, rows = [];
@@ -200,7 +200,7 @@ var RCH_META = {
 var DOWS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 function dowS(d) { return DOWS[(parseD(d).getDay() + 6) % 7]; }
 function rchVal(k, d) { var v = state.days.get(d); if (!v) return null; var x = k === 'sleep' ? v.sleepH : v[k]; return x > 0 ? x : null; }
-/* stato di un giorno: le stesse regole dei colori nella legenda (ok = nel target, hi = troppo, lo = troppo poco, un = sotto) */
+/* stato di un giorno: le stesse regole dei colori nella legenda (ok = nell’obiettivo, hi = troppo, lo = troppo poco, un = sotto) */
 function rchStatus(k, v, d) {
   var s = d ? dayS(d) : S(); if (!(v > 0)) return 'none';
   if (k === 'kcal') { var st = kcalStatus(v, d); return st === 'ok' ? 'ok' : st === 'over' ? 'hi' : 'un'; }
@@ -265,7 +265,7 @@ function rchFill(opening) {
   var cell = function (l, v, sub) { return '<div><small>' + l + '</small><b>' + v + '</b><span>' + sub + '</span></div>'; };
   var third = '';
   if (n) {
-    if (k === 'kcal') { var bls = withV.map(balOf).filter(Boolean), bal = bls.reduce(function (a, b) { return a + b.v; }, 0); third = bls.length ? cell('Bilancio stimato', sgn(Math.round(bal), 0), 'kcal su ' + bls.length + (bls.length === 1 ? ' giornata completa' : ' giornate complete') + ', circa ' + sgn(rnd(bal / KCAL_KG, 2), 2) + ' kg') : cell('Bilancio stimato', '—', 'nessuna giornata completa nel periodo'); }
+    if (k === 'kcal') { var bls = withV.map(balOf).filter(Boolean), bal = bls.reduce(function (a, b) { return a + b.v; }, 0); third = bls.length ? cell('Bilancio', sgn(Math.round(bal), 0), 'kcal su ' + bls.length + (bls.length === 1 ? ' giornata completa' : ' giornate complete') + ', circa ' + sgn(rnd(bal / KCAL_KG, 2), 2) + ' kg') : cell('Bilancio', '—', 'nessuna giornata completa nel periodo'); }
     else if (k === 'protein') {
       var wsP = past.map(function (d) { var v = state.days.get(d); return v && v.weight > 0 ? v.weight : null; }).filter(function (x) { return x != null; }), NWp = weightNow();
       var wRef = wsP.length ? mean(wsP) : NWp ? NWp.w : null;
@@ -279,21 +279,21 @@ function rchFill(opening) {
   }
   var avgTxt = avg == null ? '—' : k === 'sleep' ? fmtH(avg) : fmt(avg, 0) + (k === 'protein' || k === 'carbs' || k === 'fat' ? ' g' : '');
   $('.rch-st', sec).innerHTML = cell('Media', avgTxt, n ? 'su ' + n + (n === 1 ? ' giorno' : ' giorni') + ' con dati' : 'nessun dato nel periodo')
-    + cell('Nel target', n ? okN + ' su ' + n : '—', n ? 'giorni' : '') + third;
+    + cell('Nell’obiettivo', n ? okN + ' su ' + n : '—', n ? 'giorni' : '') + third;
   /* legenda: solo i colori che questa voce può avere */
   var sg = s.sleepGoal || 8, KR = kRange();
   var LG = {
-    kcal: [['ok', 'Nel target (' + KR.label + ')'], ['un', 'Sotto'], ['hi', 'Sopra']],
+    kcal: [['ok', 'Nell’obiettivo (' + KR.label + ')'], ['un', 'Sotto'], ['hi', 'Sopra']],
     protein: [['ok', 'Obiettivo raggiunto (almeno ' + fmt(s.protein * 0.95, 0) + ' g)'], ['un', 'Sotto']],
-    carbs: [['ok', 'Nel target (' + fmt(s.carbs * 0.95, 0) + '–' + fmt(s.carbs * 1.15, 0) + ' g)'], ['un', 'Sotto'], ['hi', 'Sopra']],
-    fat: [['ok', 'Nel target (' + fmt(s.fat * 0.95, 0) + '–' + fmt(s.fat * 1.25, 0) + ' g)'], ['un', 'Sotto'], ['hi', 'Sopra'], ['lo', 'Troppo pochi (sotto ' + fmt(s.fat * 0.6, 0) + ' g)']],
+    carbs: [['ok', 'Nell’obiettivo (' + fmt(s.carbs * 0.95, 0) + '–' + fmt(s.carbs * 1.15, 0) + ' g)'], ['un', 'Sotto'], ['hi', 'Sopra']],
+    fat: [['ok', 'Nell’obiettivo (' + fmt(s.fat * 0.95, 0) + '–' + fmt(s.fat * 1.25, 0) + ' g)'], ['un', 'Sotto'], ['hi', 'Sopra'], ['lo', 'Troppo pochi (sotto ' + fmt(s.fat * 0.6, 0) + ' g)']],
     steps: [['ok', 'Obiettivo raggiunto (' + fmt(s.stepsMin, 0) + ')'], ['un', 'Sotto']],
     sleep: [['ok', 'Obiettivo (almeno ' + fmtH(sg * 0.95) + ')'], ['un', 'Sotto'], ['lo', 'Meno di 6 ore']]
   }[k];
   var swc = function (st) { return st === 'hi' ? HEX.warn : M.hex; };
   $('.rch-leg', sec).innerHTML = LG.map(function (x) { return '<span><i class="lg-' + x[0] + '" style="--sw:' + swc(x[0]) + '"></i>' + x[1] + '</span>'; }).join('')
     + '<span><i style="background:var(--good);height:3px;border-radius:2px;vertical-align:3px"></i>Obiettivo</span>'
-    + (k === 'kcal' ? '<span><i style="background:none;border-top:2px dashed var(--ink-3);height:0;border-radius:0;vertical-align:3px"></i>Consumo di riferimento</span>' : '');
+    + (k === 'kcal' ? '<span><i style="background:none;border-top:2px dashed var(--ink-3);height:0;border-radius:0;vertical-align:3px"></i>Quanto consumi al giorno</span>' : '');
   var notes = [];
   var firstV = null; for (var i = 0; i < P.dates.length; i++) if (rchVal(k, P.dates[i]) != null) { firstV = P.dates[i]; break; }
   if (k === 'sleep' && mode === 'a' && firstV && firstV > P.from) notes.push('Il sonno è nel diario ' + alD('dal', firstV) + ': i giorni prima sono vuoti.');
@@ -387,10 +387,10 @@ function rchChart(svg, k, P, grow) {
 }
 function rchTipTxt(k, v, d) {
   var s = dayS(d), sg = s.sleepGoal || 8, st = rchStatus(k, v, d);
-  if (k === 'kcal') { var bl = balOf(d); return (st === 'ok' ? 'Nel target' : st === 'hi' ? 'Sopra di ' + fmt(v - s.kcalMax, 0) : 'Sotto di ' + fmt(s.kcalMin - v, 0)) + (bl ? ' · Consumo stimato ' + fmt(bl.C, 0) + ' · Bilancio stimato ' + sgn(Math.round(bl.v), 0) : ' · Giornata non completa: niente bilancio'); }
+  if (k === 'kcal') { var bl = balOf(d); return (st === 'ok' ? 'Nell’obiettivo' : st === 'hi' ? 'Sopra di ' + fmt(v - s.kcalMax, 0) : 'Sotto di ' + fmt(s.kcalMin - v, 0)) + (bl ? ' · Consumo stimato ' + fmt(bl.C, 0) + ' · Bilancio ' + sgn(Math.round(bl.v), 0) : ' · Giornata non completa: niente bilancio'); }
   if (k === 'steps') return v >= s.stepsMin ? 'Obiettivo raggiunto' : 'Mancano ' + fmt(s.stepsMin - v, 0);
-  if (k === 'sleep') return v >= sg ? 'Obiettivo raggiunto' : (st === 'ok' ? 'In target, mancano ' : 'Mancano ') + fmtH(sg - v) + (st === 'lo' ? ' · Meno di 6 ore' : '');
+  if (k === 'sleep') return v >= sg ? 'Obiettivo raggiunto' : (st === 'ok' ? 'Ci sei quasi, mancano ' : 'Mancano ') + fmtH(sg - v) + (st === 'lo' ? ' · Meno di 6 ore' : '');
   var tg = s[k];
-  return st === 'hi' ? 'Sopra di ' + fmt(v - tg, 0) + ' g' : v >= tg ? 'Obiettivo raggiunto' : (st === 'ok' ? 'In target, mancano ' : 'Mancano ') + fmt(tg - v, 0) + ' g' + (st === 'lo' ? ' · Troppo pochi' : '');
+  return st === 'hi' ? 'Sopra di ' + fmt(v - tg, 0) + ' g' : v >= tg ? 'Obiettivo raggiunto' : (st === 'ok' ? 'Ci sei quasi, mancano ' : 'Mancano ') + fmt(tg - v, 0) + ' g' + (st === 'lo' ? ' · Troppo pochi' : '');
 }
 

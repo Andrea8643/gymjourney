@@ -140,9 +140,11 @@ function noticeItems() {
   if (r && r.kind === 'proposta' && r.candidate && !proposalDismissed(E)) items.push({ key: 'proposta:' + r.candidate.previous + ':' + ((r.candidate.resolved || {}).kcal || ''), kind: 'fare', proposal: r });
   return items;
 }
+/* calorie uguali e solo i grammi dei macro da ritoccare: succede quando il peso cambia e i macro li calcola l'app */
+function soloMacro(r) { return !r.goalReached && r.dk != null && Math.abs(r.dk) < 1; }
 function noticeProposalHTML(r) {
   var z = r.candidate.resolved || {};
-  return '<div class="alert notice-prop" style="--c:' + LVL_C.warn + '"><i></i><div><div class="at">' + (r.goalReached ? 'Obiettivo raggiunto: proposta di mantenimento' : 'Proposta di revisione del piano') + '</div><div class="ax">Dal ' + esc(fmtDay(r.date)) + ': ' + kc(z.kcal) + ' al giorno. ' + esc(cap(r.why || '')) + '.</div>'
+  return '<div class="alert notice-prop" style="--c:' + LVL_C.warn + '"><i></i><div><div class="at">' + (r.goalReached ? 'Obiettivo raggiunto: proposta di mantenimento' : soloMacro(r) ? 'Macro da aggiornare al tuo peso' : 'Proposta: nuove calorie') + '</div><div class="ax">Dal ' + esc(fmtDay(r.date)) + ': ' + (soloMacro(r) ? 'le calorie restano ' + kc(z.kcal) + ', cambiano solo i grammi: ' + macroLine(z, null) + '.' : kc(z.kcal) + ' al giorno. ' + esc(cap(r.why || '')) + '.') + '</div>'
     + '<div class="row al-act"><button type="button" class="btn fit small" data-rev-apply>Applica</button><button type="button" class="btn ghost fit small" data-rev-skip>Non ora</button></div></div></div>';
 }
 function noticeItemHTML(x) {
@@ -202,7 +204,7 @@ function renderNotices(markSeen) {
   var fresh = todo.concat(check).filter(function (x) { return !told[x.key] && !seen[x.key]; });
   if (fresh.length) {
     fresh.forEach(function (x) { told[x.key] = today; });
-    if (!viewing && !document.getElementById('gj-welcome') && count) noticeToast(count, fresh[0].proposal ? 'proposta di revisione del piano' : fresh[0].a.short || fresh[0].a.t);
+    if (!viewing && !document.getElementById('gj-welcome') && count) noticeToast(count, fresh[0].proposal ? (soloMacro(fresh[0].proposal) ? 'macro da aggiornare, le calorie restano uguali' : 'proposta: nuove calorie') : fresh[0].a.short || fresh[0].a.t);
   }
   noticeStore(NOTICE_TOLD, told);
 }

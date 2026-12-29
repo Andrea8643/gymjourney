@@ -71,7 +71,7 @@ function pedLiveHTML(o) {
   if (!o.ok) return '<p class="p2-warn">' + esc(o.err) + '</p>';
   var cell = function (k, v, s, cls) { return '<div class="ped-live-c' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b><small>' + s + '</small></div>'; };
   var h = cell('Calorie del giorno', o.T != null ? kc(o.T) : 'da completare', o.T == null ? 'vedi sotto cosa manca' : o.manual ? 'le scegli tu' : 'calcolate dall’app');
-  h += cell('Mantenimento', o.R != null ? kc(o.R) : '—', pedTdeeText(o.v, o.R));
+  h += cell('Consumi in media', o.R != null ? kc(o.R) : '—', pedTdeeText(o.v, o.R));
   if (o.T != null && o.R != null) {
     var b = o.bal, lab = Math.abs(b) < 1 ? 'Bilancio' : b > 0 ? 'Deficit al giorno' : 'Surplus al giorno', wrong = o.dir && b != null && ((o.dir < 0 && b <= 0) || (o.dir > 0 && b >= 0));
     h += cell(lab, Math.abs(b) < 1 ? 'in pari' : kc(Math.abs(b)), wrong ? (o.dir < 0 ? 'con queste calorie non dimagrisci' : 'con queste calorie non aumenti') : o.kgW != null ? 'all’inizio circa ' + fmt(o.kgW, 2) + ' kg a settimana' : 'il peso resta stabile', wrong ? 'is-warn' : '');
@@ -515,12 +515,12 @@ function renderHistoricalNeed(date,box){
   else balanceNote+='<p>Calorie del giorno non registrate: scostamento non disponibile.</p>';
   rows.push(p2tile('Rispetto al piano',balance,balanceNote,{rule:'deficit-sett'}));
   rows.push(p2tile('Macro',M?macroHTML(M):'—','Quantità previste dal piano in vigore '+ilD(date)+'.',{cls:'wide',rule:'macro'}));
-  rows.push(p2tile('Fiducia nella stima '+alD('al',date),lb('conf',cf.level),esc(confidenceDetail(E).summary),{rule:'margine'}));
+  rows.push(p2tile('Quanto era sicura la stima '+alD('al',date),lb('conf',cf.level),esc(confidenceDetail(E).summary),{rule:'margine'}));
   rows.push(p2tile('Peso, tendenza',tr&&!tr.none?fmt(tr.v,1)+' kg':'—',tr&&!tr.none?'Tendenza ricostruita con le pesate fino '+alD('al',date)+'. Ultima pesata: '+fmt(tr.last.w,1)+' kg '+ilD(tr.last.d)+'.':'Nessuna pesata disponibile fino a questa data.',{rule:'tendenza'}));
   box.innerHTML=needSummaryWrap(weekly.view,context.view,date,maintenanceHeroHTML(weekly.view,{historical:true,date:date,E:weekly.E,weekError:weekly.error})+dailyEnergyHTML(context.view,context)+'<div class="p2-tiles">'+rows.join('')+'</div>');
 }
 function maintenanceSpan(r) { return fmt(r.lo,0)+'–'+fmt(r.hi,0)+' kcal/giorno'; }
-function maintenanceRangeLabel(r) { return (r.rangeKind==='routine'?'Fascia iniziale della routine ':'Intervallo indicativo ')+maintenanceSpan(r); }
+function maintenanceRangeLabel(r) { return 'Può essere fra '+fmt(r.lo,0)+' e '+fmt(r.hi,0)+' kcal'; }
 function routineEnergyHTML(r) {
   var j=r.routine.job, a=[], R=r.routine;
   var hours=j&&j.days&&j.days.length?j.days.length+' giorni × '+fmt(j.hours,1)+' h · '+esc(j.days.map(function(x){return WD[x];}).join(', ')):
@@ -541,7 +541,7 @@ function dailyEnergyHTML(view,options) {
   ((planDoc()||{}).jobs||[]).forEach(function(j){if(j.from<=selectedDate&&(!selectedJob||j.from>=selectedJob.from))selectedJob=j;});
   var weekday=(new Date(selectedDate+'T00:00:00Z').getUTCDay()+6)%7;
   var scheduledRest=selectedJob&&selectedJob.days&&selectedJob.days.length&&selectedJob.days.indexOf(weekday)<0;
-  var jobLabel=scheduledRest?'Oggi non hai lavorato':(src.job||'').replace(/\s*\(dichiarato\)/gi,'')||(p.job===0?'Nessun contributo lavorativo':'Non disponibile');
+  var jobLabel=scheduledRest?'Oggi non hai lavorato':(src.job||'').replace(/\s*\(dichiarato\)/gi,'')||(p.job===0?'Nessun lavoro impostato':'Non disponibile');
   var sessions=Array.from(state.workouts.values()).filter(function(w){return w.date===selectedDate;}).sort(function(a,b){return (a.start||'').localeCompare(b.start||'');});
   var gy=a.gym||{},dayRec=state.days.get(selectedDate)||{},workoutNote='';
   /* una seduta importata vale più della spunta di riposo; senza sedute, il riposo confermato vale più della routine */
@@ -551,11 +551,11 @@ function dailyEnergyHTML(view,options) {
     :/hevy/i.test(gy.orig||'')?'Nessuna seduta: riposo':'Nessun allenamento';
   if(dayRec.riposo===true&&sessions.length)workoutNote='Questo giorno era segnato come riposo, ma c’è una seduta importata da Hevy: conto la seduta.';
   else if(!sessions.length&&dayRec.riposo!==true&&gy.k>0.5)workoutNote=(gy.orig?cap(String(gy.orig).replace(/,\s*energia media.*$/i,''))+'. ':'')+'Si aggiorna quando importi le sedute da Hevy o segni il riposo.';
-  var status=closed?'Ricostruito dal diario completo':past?'Calorie incomplete · per la digestione si usa il piano':'Previsione · si aggiorna con il diario completo';
+  var status=closed?'Calcolato dal diario completo':past?'Diario non completo: è una stima':'Previsione: si aggiorna quando completi il diario';
   var dateLabel=past?cap(fmtDay(options.date)):'Oggi, '+fmtDay(view.today&&view.today.d||todayStr());
-  return '<div class="daily-energy de2" role="group" aria-label="Consumo stimato del giorno selezionato"><div class="de-main"><span class="daily-energy-title">Consumo stimato del giorno</span><strong class="daily-energy-date">'+esc(dateLabel)+'</strong><div class="de-value"><b>'+fmt(x.C,0)+'</b><span>kcal</span></div><span class="de-status'+(closed?' is-done':'')+'">'+status+'</span></div>'
+  return '<div class="daily-energy de2" role="group" aria-label="Quanto consumi nel giorno scelto"><div class="de-main"><span class="daily-energy-title">'+(past?'Quanto hai consumato':'Quanto consumi')+'</span><strong class="daily-energy-date">'+esc(dateLabel)+'</strong><div class="de-value"><b>'+fmt(x.C,0)+'</b><span>kcal</span></div><span class="de-status'+(closed?' is-done':'')+'">'+status+'</span></div>'
     +'<dl class="de-facts"><div><dt>Lavoro</dt><dd>'+esc(jobLabel)+'</dd></div><div><dt>Allenamento</dt><dd>'+esc(workoutLabel)+(workoutNote?'<small>'+esc(workoutNote)+'</small>':'')+'</dd></div><div><dt>Passi</dt><dd>'+(a.steps!=null?fmt(a.steps,0):'Non disponibili')+(src.steps?'<small>'+esc(src.steps)+'</small>':'')+'</dd></div></dl>'
-    +'<p class="de-note">Segue lavoro, allenamento, passi e digestione di questo giorno: può essere diverso dal mantenimento medio.</p></div>';
+    +'<p class="de-note">Cambia ogni giorno con lavoro, allenamento e passi: per questo può essere diverso dalla media.</p></div>';
 }
 function maintenanceWeekDetailsHTML(view){
   var W=view.week,r=view.reference;if(!W||!r)return '';
@@ -564,16 +564,16 @@ function maintenanceWeekDetailsHTML(view){
   return '<div class="maintenance-week-explain"><p><b>Riferimento della routine su 7 giorni: '+kc(r.weekly)+'.</b> È il mantenimento medio moltiplicato per sette, prima degli arrotondamenti: l’equivalente di una settimana tipo, non la somma dei consumi del diario.</p><p><b>Somma dei consumi giornalieri stimati, '+fmtShort(view.from)+' – '+fmtShort(view.to)+': '+total+'.</b> '+complete+'/7 giorni con calorie complete'+(future?'; '+future+' giorni futuri previsti dal piano e dalla routine':'')+'. Nei giorni con calorie incomplete la digestione usa il piano.</p><p>Questi due totali possono differire: il primo rappresenta la routine con un unico aggiornamento; il secondo somma giornate diverse, con le rispettive attività, calorie e calibrazioni.</p><div class="energy-week-days">'+days.map(function(x){return '<span><b>'+fmtShort(x.d)+'</b><strong>'+(x.C!=null?kc(x.C):'—')+'</strong><small>'+(x.kind==='futuro'?'Previsto':x.usable?'Ricostruito':'Dati incompleti')+'</small></span>';}).join('')+'</div></div>';
 }
 function maintenanceHeroHTML(view,options) {
-  if(!view.available)return '<div class="maintenance-hero"><h3>Mantenimento medio della settimana</h3><p>'+(options&&options.weekError?'La ricostruzione della settimana non è disponibile. Riprova dopo aver ricaricato la pagina.':'Completa profilo e piano per ottenere la prima stima. I dati mancanti non sono attività confermate.')+'</p></div>';
+  if(!view.available)return '<div class="maintenance-hero"><h3>Quanto consumi in media</h3><p>'+(options&&options.weekError?'La ricostruzione della settimana non è disponibile. Riprova dopo aver ricaricato la pagina.':'Completa profilo e piano per ottenere la prima stima. I dati mancanti non sono attività confermate.')+'</p></div>';
   var past=options&&options.historical,r=view.reference,change=view.change,E=options&&options.E||state.E;
   var latest=state.E&&state.E.asOf||todayStr(),cutoff=view.referenceAsOf||E&&E.asOf||latest,range=fmtShort(view.from)+' – '+fmtShort(view.to),current=view.referenceCurrent!=null?view.referenceCurrent:view.from<=latest&&view.to>=latest;
   var changeText=change?'Rispetto al riferimento di fine settimana scorsa: '+(change.total>=0?'+':'−')+fmt(Math.abs(change.total),0)+' kcal/giorno.':'Primo riferimento disponibile: non c’è ancora una settimana precedente confrontabile.';
   if(change&&change.routine!=null)changeText+=' Routine e peso di riferimento: '+sgn(change.routine,0)+'; aggiornamento della calibrazione: '+sgn(change.calibration,0)+' kcal/giorno. È una scomposizione del modello, non una misura delle cause fisiologiche.';
-  var interval=r.lo!=null?'<p class="maintenance-range"><strong>'+maintenanceRangeLabel(r)+'</strong><br>'+(r.rangeKind==='diario'?'Aggiornato con pesate e calorie registrate.':'Scenari della tua settimana tipo, con stime diverse per riposo, passi, allenamento e lavoro. La fascia si aggiorna quando ci sono abbastanza pesate e giornate complete.')+'</p>':r.rangeKind==='sotto_riposo'?'<p class="maintenance-range">Il valore è sotto il consumo a riposo stimato. La fascia è sospesa.</p>':'';
-  return '<section class="maintenance-hero" aria-label="Mantenimento medio stimato della settimana selezionata"><div class="maintenance-top"><span>SETTIMANA '+range+'</span><button type="button" class="rq" data-rule="fabbisogno" aria-label="Spiega il mantenimento">?</button></div><h3>Mantenimento medio della settimana</h3><div class="maintenance-value"><b>'+fmt(r.R,0)+'</b><span>kcal al giorno<br><small>media giornaliera della routine</small></span></div>'+interval+'<p class="maintenance-cutoff">'+(current?'Aggiornato':'Ricostruito')+' al <b>'+fmtDay(cutoff)+'</b> · vale per tutta la settimana.</p><div class="maintenance-bottom"><span><small>Mantenimento × 7 giorni</small><b>'+kc(r.weekly)+'</b></span><span><small>Stato della stima</small><b>'+(r.manual?'Valore manuale':r.calibrated?'Adattata al diario':'Stima iniziale')+'</b></span><span><small>Fiducia nella stima</small><b>'+esc(confLabel({confidence:view.confidence||E&&E.confidence}))+'</b></span></div>'+routineEnergyHTML(r)
+  var interval=r.lo!=null?'<p class="maintenance-range"><strong>'+maintenanceRangeLabel(r)+'</strong><br>'+(r.rangeKind==='diario'?'Calcolato dalle tue pesate e da quello che registri.':'È la prima stima, dalla tua settimana tipo: diventa più precisa con le pesate e le giornate complete.')+'</p>':'';
+  return '<section class="maintenance-hero" aria-label="Quanto consumi in media nella settimana scelta"><div class="maintenance-top"><span>SETTIMANA '+range+'</span><button type="button" class="rq" data-rule="fabbisogno" aria-label="Spiega il mantenimento">?</button></div><h3>Quanto consumi in media</h3><div class="maintenance-value"><b>'+fmt(r.R,0)+'</b><span>kcal al giorno<br><small>media della settimana</small></span></div>'+interval+'<p class="maintenance-cutoff">'+(current?'Aggiornato':'Ricostruito')+' al <b>'+fmtDay(cutoff)+'</b> · vale per tutta la settimana.</p><div class="maintenance-bottom"><span><small>In tutta la settimana</small><b>'+kc(r.weekly)+'</b></span><span><small>Da dove viene</small><b>'+(r.manual?'L’hai scritto tu':r.calibrated?'Dal tuo diario':'Dal tuo profilo')+'</b></span><span><small>Stima</small><b>'+esc(confLabel({confidence:view.confidence||E&&E.confidence}))+'</b></span></div>'+routineEnergyHTML(r)
     +(r.routine.work?'<p class="maintenance-work-note">La quota del lavoro è una media su 7 giorni. Stima lo sforzo e il tempo in piedi oltre ai passi già contati. La sua fascia varia con l’intensità del turno.</p>':'')
     +(r.unknown.length?'<div class="maintenance-missing"><b>Stima da completare</b><p>'+r.unknown.map(esc).join(' ')+'</p></div>':'')
-    +'<details class="maintenance-details"><summary>Totali della settimana e metodo di calcolo</summary><p>Il riferimento usa peso, routine e calibrazione disponibili fino '+alD('al',cutoff)+'. Per le settimane concluse la data è la domenica; per la settimana in corso è oggi. Non uso dati successivi a questa data. Nuove registrazioni o correzioni possono aggiornare il valore: non è un numero congelato.</p>'+maintenanceWeekDetailsHTML(view)+'<p>'+esc(changeText)+'</p><p>'+(r.verified?'Ultima calibrazione utilizzabile: '+fmtDay(r.verified)+'.':'Nessuna calibrazione personale utilizzabile: la stima parte dal profilo o dal valore manuale.')+' Il riferimento si aggiorna con pesate, dati corretti e cambiamenti della routine; i pasti parziali non diventano nuove prove del metabolismo.</p><button type="button" class="context-link" data-rule="margine">Perché questo livello di fiducia?</button></details></section>';
+    +'<details class="maintenance-details"><summary>Come lo calcolo</summary><p>Il riferimento usa peso, routine e calibrazione disponibili fino '+alD('al',cutoff)+'. Per le settimane concluse la data è la domenica; per la settimana in corso è oggi. Non uso dati successivi a questa data. Nuove registrazioni o correzioni possono aggiornare il valore: non è un numero congelato.</p>'+maintenanceWeekDetailsHTML(view)+'<p>'+esc(changeText)+'</p><p>'+(r.verified?'Ultima calibrazione utilizzabile: '+fmtDay(r.verified)+'.':'Nessuna calibrazione personale utilizzabile: la stima parte dal profilo o dal valore manuale.')+' Il riferimento si aggiorna con pesate, dati corretti e cambiamenti della routine; i pasti parziali non diventano nuove prove del metabolismo.</p><button type="button" class="context-link" data-rule="margine">Perché questo livello di fiducia?</button></details></section>';
 }
 function enRange(a,b){var A=a.split('-'),B=b.split('-');return A[1]===B[1]?(+A[2])+'–'+fmtShort(b):fmtShort(a)+'–'+fmtShort(b);}
 function energyWeeksHTML(view) {
@@ -592,10 +592,10 @@ function energyWeeksHTML(view) {
       +'<p class="ew-note">È la somma dei consumi stimati di ogni giorno, non un obiettivo da mangiare.</p></section>';
   }
   var H=view.history,hx=H.length?Math.max.apply(null,H.map(function(x){return x.reference.R;})):1;
-  var rows=H.map(function(x,i){var older=H[i+1],delta=older?x.reference.R-older.reference.R:null,why=!older?'Primo confronto':x.reference.calibrated!==older.reference.calibrated?'Nuova calibrazione personale':Math.abs(delta)<5?'Riferimento stabile':x.reference.manual!==older.reference.manual?'Modalità del consumo cambiata':Math.abs(x.reference.k-older.reference.k)>.001?'Calibrazione aggiornata; routine e peso possono contribuire':'Routine e peso di riferimento';
-    var st=x.reference.manual?'Manuale':x.reference.calibrated?'Calibrato':'Stima iniziale',dc=delta==null?'is-none':Math.abs(delta)<15?'is-flat':delta>0?'is-up':'is-down';
+  var rows=H.map(function(x,i){var older=H[i+1],delta=older?x.reference.R-older.reference.R:null,why=!older?'La prima settimana':x.reference.calibrated!==older.reference.calibrated?'Da qui il conto usa i tuoi dati':Math.abs(delta)<5?'Come la settimana prima':x.reference.manual!==older.reference.manual?'Hai cambiato come si calcola':Math.abs(x.reference.k-older.reference.k)>.001?'Aggiornato con i tuoi dati':'Sono cambiati peso o abitudini';
+    var st=x.reference.manual?'Scritto da te':x.reference.calibrated?'Dai tuoi dati':'Prima stima',dc=delta==null?'is-none':Math.abs(delta)<15?'is-flat':delta>0?'is-up':'is-down';
     return '<li class="eh-row"><div class="eh-week"><b>'+esc(enRange(x.from,x.to))+'</b><span class="eh-tags"><span class="eh-tag'+(x.reference.calibrated?' is-cal':'')+'">'+st+'</span><span class="eh-tag">Diario '+x.complete+'/7</span></span></div><div class="eh-track"><i style="--w:'+(x.reference.R/hx).toFixed(4)+'"></i></div><div class="eh-val"><b>'+fmt(x.reference.R,0)+'</b><span>kcal/giorno</span></div><div class="eh-delta '+dc+'"'+(delta!=null?' title="rispetto alla settimana prima"':'')+'>'+(delta!=null?sgn(delta,0):'—')+'</div><p class="eh-why">'+esc(why)+'</p></li>';}).join('');
-  var history='<section class="ew-card eh-card" aria-label="Le settimane precedenti"><header class="ew-head"><div><h3>Settimane precedenti</h3><p>Mantenimento medio stimato con i dati che c\'erano allora; la variazione è rispetto alla settimana prima</p></div></header>'+(H.length?'<ol class="eh-list">'+rows+'</ol>':'<p class="ew-note">Ancora nessuna settimana precedente disponibile.</p>')+'</section>';
+  var history='<section class="ew-card eh-card" aria-label="Le settimane precedenti"><header class="ew-head"><div><h3>Settimane precedenti</h3><p>Quanto consumavi in media, e la differenza con la settimana prima</p></div></header>'+(H.length?'<ol class="eh-list">'+rows+'</ol>':'<p class="ew-note">Ancora nessuna settimana precedente disponibile.</p>')+'</section>';
   /* la settimana in corso giorno per giorno è già in Progressi › Settimana in corso */
   return history;
 }
@@ -610,7 +610,7 @@ function energyValidationHTML(view) {
 var originalCurrentEnergy=renderCurrentEnergy;
 renderCurrentEnergy=function(){
   originalCurrentEnergy();var box=$('#energy-now-body');if(!box)return;var technical=box.innerHTML,view=energyView();
-  $('#energy-now h2').textContent='Mantenimento e consumi della settimana';
+  $('#energy-now h2').textContent='Quanto consumi';
   box.innerHTML=maintenanceHeroHTML(view)+dailyEnergyHTML(view)+energyWeeksHTML(view)+'<div class="ex-group"><h3 class="ex-title">Per chi vuole i dettagli tecnici</h3>'+energyTotalsHTML(view)+((view.validation||{}).n?energyValidationHTML(view):'')+'<details class="ex-row energy-technical"><summary><span class="ex-t">Formule, stima iniziale e calcoli intermedi<small>Da cosa è fatto il consumo di oggi e come si adatta ai tuoi dati</small></span></summary>'+technical+'</details></div>';
 };
 

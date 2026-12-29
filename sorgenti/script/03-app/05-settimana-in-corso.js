@@ -19,11 +19,11 @@ function weekCardEl() {
 function weeklyDeficitBanner(W) {
   var e = W.energyBalance; if (!e) return '';
   var has = e.accumulated != null, surplus = has && e.accumulated < -0.5;
-  var title = surplus ? 'Surplus calorico settimanale accumulato' : 'Deficit calorico settimanale accumulato';
-  var targetLabel = e.target == null ? 'Target settimanale non disponibile' : (e.target < -0.5 ? 'Target surplus settimanale ' : e.target > 0.5 ? 'Target deficit settimanale ' : 'Target bilancio settimanale ') + kc(Math.abs(e.target));
+  var title = surplus ? 'Calorie in più, finora' : 'Calorie in meno, finora';
+  var targetLabel = e.target == null ? 'Obiettivo non disponibile' : Math.abs(e.target) <= 0.5 ? 'Obiettivo: in pari' : 'Obiettivo: ' + kc(Math.abs(e.target)) + (e.target < 0 ? ' in più' : ' in meno');
   var progress = has && e.target > 0.5 ? Math.max(0, Math.min(1, e.accumulated / e.target)) : 0;
   var badge = has && e.target > 0.5 ? Math.round(progress * 100) + '%' : e.n + '/7';
-  return '<div class="wk-hero wk-deficit" role="group" aria-label="Bilancio calorico settimanale stimato"><div class="wk-hero-top"><div><small>' + title + ' · stimato</small><b>' + (has ? kc(Math.abs(e.accumulated)) : '—') + '</b></div><span class="wk-pct">' + badge + '</span></div>'
+  return '<div class="wk-hero wk-deficit" role="group" aria-label="Bilancio calorico settimanale stimato"><div class="wk-hero-top"><div><small>' + title + '</small><b>' + (has ? kc(Math.abs(e.accumulated)) : '—') + '</b></div><span class="wk-pct">' + badge + '</span></div>'
     + '<div class="wk-prog"><i style="width:' + (progress * 100).toFixed(1) + '%"></i></div><div class="wk-hero-foot"><span>' + targetLabel + '</span><span>' + e.n + '/7 giorni completi</span></div>'
     + '</div>';
 }
@@ -55,11 +55,11 @@ function renderWeekCard() {
       + '<span class="wk-num"><b>' + (eat != null ? fmt(eat, 0) : '—') + '</b><small>/ ' + (x.target != null ? fmt(x.target, 0) : '—') + '</small></span></div>';
   }).join('');
   var pct = W.target > 0 ? Math.max(0, Math.min(1, W.logged / W.target)) : 0;
-  box.innerHTML = '<div class="wk-hero"><div class="wk-hero-top"><div><small>Budget residuo</small><b>' + (W.residual != null ? kc(W.residual) : '—') + '</b></div><span class="wk-pct">' + Math.round(pct * 100) + '%</span></div>'
-    + '<div class="wk-prog"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div><div class="wk-hero-foot"><span>Registrato ' + kc(W.logged) + '</span><span>su ' + (W.target != null ? kc(W.target) : '—') + '</span></div></div>'
+  box.innerHTML = '<div class="wk-hero"><div class="wk-hero-top"><div><small>' + (W.residual < 0 ? 'Oltre l’obiettivo' : historical ? 'Rimaste' : 'Puoi ancora mangiare') + '</small><b>' + (W.residual != null ? kc(Math.abs(W.residual)) : '—') + '</b></div><span class="wk-pct">' + Math.round(pct * 100) + '%</span></div>'
+    + '<div class="wk-prog"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div><div class="wk-hero-foot"><span>Mangiate ' + kc(W.logged) + '</span><span>su ' + (W.target != null ? kc(W.target) : '—') + '</span></div></div>'
     + '<div class="wk-tiles"><div class="wk-t t-goal"><small>Obiettivo settimanale</small><b>' + (W.target != null ? kc(W.target) : '—') + '</b></div>'
-    + '<div class="wk-t t-eat"><small>Registrato finora</small><b>' + kc(W.logged) + '</b></div>'
-    + '<div class="wk-t t-need"><small>' + (historical ? 'Consumo stimato, 7 giorni' : 'Consumo previsto, 7 giorni') + '</small><b>' + (W.consumption != null ? kc(W.consumption) : '—') + '</b><span>media ' + (W.mean7 != null ? kc(W.mean7) : '—') + ' al giorno</span></div>'
+    + '<div class="wk-t t-eat"><small>' + (historical ? 'Mangiate' : 'Mangiate finora') + '</small><b>' + kc(W.logged) + '</b></div>'
+    + '<div class="wk-t t-need"><small>' + 'Consumo in 7 giorni' + '</small><b>' + (W.consumption != null ? kc(W.consumption) : '—') + '</b><span>media ' + (W.mean7 != null ? kc(W.mean7) : '—') + ' al giorno</span></div>'
     + '<div class="wk-t t-days"><small>Giorni passati completi</small><b>' + k.completi + ' su ' + (k.completi + k.parziali + k.vuoti) + '</b><span>' + wkRest(k) + '</span></div></div>'
     + weeklyDeficitBanner(W)
     + '<div class="wk-days">' + days + '</div>'
@@ -72,7 +72,7 @@ function renderWeekCard() {
 function renderHero() {
   var s = S(), t = todayStr(), E = state.E, NW = weightNow(), tr = E && E.weight ? E.weight.trend : null, v = activeVersion();
   var last = NW ? NW.last : null, lastAvg = NW ? NW.w : null, dir = goalDir();
-  $('#h-lbl').innerHTML = '<span class="hl-t">Tendenza del peso</span><span class="hero-sub">' + (!NW ? 'Ancora nessuna pesata: aggiungila dal pulsante sotto i cerchi'
+  $('#h-lbl').innerHTML = '<span class="hl-t">Andamento del peso</span><span class="hero-sub">' + (!NW ? 'Ancora nessuna pesata: aggiungila dal pulsante sotto i cerchi'
     : NW.ref === 'filtro' ? 'Stimata da pesate e calorie: ' + NW.n + ' pesate dal ' + fmtShort(NW.from) + ' al ' + fmtShort(NW.to)
     : NW.method === 'retta' ? 'Retta robusta su ' + NW.n + ' pesate dal ' + fmtShort(NW.from) + ' al ' + fmtShort(NW.to) + (NW.estrapolato ? ', prolungata di ' + NW.age + ' giorni' : '')
     : NW.method === 'mediana7' ? (NW.n === 1 ? 'Una sola pesata negli ultimi 7 giorni' : 'Mediana delle ' + NW.n + ' pesate degli ultimi 7 giorni') : 'Ultima pesata, ' + fmtShort(last.d)) + '</span>';
@@ -195,7 +195,7 @@ function renderSummaryBox() {
   function tile(id, tone, title, value, caption) { return '<div class="summary-metric tone-' + tone + '"><div class="summary-metric-top"><span>' + title + '</span><button type="button" class="metric-explain" data-summary-help="' + id + '" aria-controls="sum-more" aria-label="Spiega ' + title + '">Spiega <svg class="disclosure-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button></div><b>' + value + '</b><small>' + caption + '</small></div>'; }
   var arr = f && f.plan ? arrText(f.plan, true) : f && f.done ? 'Raggiunto' : '—';
   $('#sum-kv').innerHTML = [
-    tile('trend', 'weight', 'Tendenza del peso', NW ? fmt(NW.w, 1) + ' kg' : '—', NW ? 'Pesate dal ' + fmtShort(NW.from) + ' al ' + fmtShort(NW.to) : 'Nessuna pesata'),
+    tile('trend', 'weight', 'Andamento del peso', NW ? fmt(NW.w, 1) + ' kg' : '—', NW ? 'Pesate dal ' + fmtShort(NW.from) + ' al ' + fmtShort(NW.to) : 'Nessuna pesata'),
     tile('energy', 'energy', E && E.base && E.base.ok ? esc(E.base.label) : 'Consumo', E && E.base && E.base.ok ? kc(E.base.R) + ' al giorno' : '—', E ? lb('origine', E.states.origine) + ' · fiducia ' + confLabel(E).toLowerCase() : 'Nessun piano'),
     tile('checks', 'check', 'Controlli dei dati', al.length + ' ' + (al.length === 1 ? 'segnalazione' : 'segnalazioni'), al.length ? 'Da guardare in Progressi > Giorno' : 'Nessuna segnalazione da questi controlli'),
     tile('last', 'weight', 'Ultima pesata', NW ? fmt(NW.last.w, 1) + ' kg' : '—', NW ? 'Registrata ' + ilD(NW.last.d) : 'Nessuna pesata accettata'),
@@ -206,12 +206,12 @@ function renderSummaryBox() {
 }
 function summaryExplanationHTML() {
   var E = state.E, n = weightNow(), f = E && E.forecast, al = state.alerts || [], cards = [];
-  cards.push(explainBlock('trend', 'weight', '1 · Tendenza del peso', n ? fmt(n.w, 1) + ' kg' : 'Dati insufficienti', 'Il livello di peso indicato dalle pesate recenti. Serve a leggere la direzione quando la bilancia oscilla.', n ? [
+  cards.push(explainBlock('trend', 'weight', '1 · Andamento del peso', n ? fmt(n.w, 1) + ' kg' : 'Dati insufficienti', 'Il livello di peso indicato dalle pesate recenti. Serve a leggere la direzione quando la bilancia oscilla.', n ? [
     n.ref === 'filtro' ? 'Unisco le pesate con le calorie e l\'attività nello stesso calcolo del mantenimento: le giornate molto abbondanti contano come cibo e acqua di passaggio, non come grasso.' + (n.line && n.line.v != null ? ' La sola retta delle ' + n.n + ' pesate dal ' + fmtShort(n.from) + ' al ' + fmtShort(n.to) + ' darebbe <b>' + fmt(n.line.v, 1) + ' kg</b>.' : '') : n.method === 'retta' ? 'Uso <b>' + n.n + ' pesate</b> dal ' + fmtShort(n.from) + ' al ' + fmtShort(n.to) + ' e una retta robusta (Theil–Sen): la mediana delle pendenze fra tutte le coppie di pesate.' : 'Con meno di 4 pesate negli ultimi 14 giorni uso la mediana delle pesate degli ultimi 7 giorni, o l\'ultima pesata.',
     'Le pesate segnalate come poco plausibili restano nel diario ma non entrano finché non le confermi. Nessuna quantità d\'acqua viene sottratta.',
     'L\'ultima pesata è <b>' + fmt(n.last.w, 1) + ' kg</b> (' + fmtDay(n.last.d) + ').'
   ] : ['Aggiungi le pesate al diario.'], 'È una stima del peso, non della composizione corporea. Senza pesate da più di 7 giorni la tendenza non viene prolungata e la fiducia è bassa.'));
-  cards.push(explainBlock('energy', 'energy', '2 · Consumo di riferimento', E && E.base && E.base.ok ? kc(E.base.R) + ' al giorno' : '—', 'Il consumo usato dal piano per calcolare deficit o surplus. Le abitudini dichiarate e i dati del diario lo descrivono; non è una misura.', E && E.base && E.base.ok ? [
+  cards.push(explainBlock('energy', 'energy', '2 · Quanto consumi al giorno', E && E.base && E.base.ok ? kc(E.base.R) + ' al giorno' : '—', 'Il consumo usato dal piano per calcolare deficit o surplus. Le abitudini dichiarate e i dati del diario lo descrivono; non è una misura.', E && E.base && E.base.ok ? [
     'Origine: <b>' + lb('origine', E.states.origine) + '</b>' + (E.verifiedOn ? ', ultimo confronto col diario ' + ilD(E.verifiedOn.d) : '') + '.',
     E.cfg.mode === 'manuale_fisso' ? 'È il valore che hai inserito: l\'app non lo cambia.' : 'Parte dalla stima iniziale e ogni 7 giorni si aggiorna con il tuo diario e le tue pesate delle ultime 4 settimane, se i dati sono completi.',
     'Fiducia: <b>' + confLabel(E) + '</b>. ' + esc(E.confidence && E.confidence.why || '')
