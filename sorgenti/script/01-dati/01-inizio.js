@@ -334,7 +334,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
     yazioBusy = true; var changed = false;
     try {
       for (var entry of Array.from(yazioPending.entries()).sort(function (a,b) { return a[0].localeCompare(b[0]); })) {
-        var date = entry[0], path = 'days/' + date;
+        var date = entry[0], day = window.GJYazioSync.dayForInbox(date), path = 'days/' + day;
         // Let local changes finish before merging a fresh server snapshot.
         var dialog = document.getElementById('dayform');
         if (queue[path] || inflight[path] || (dialog && !dialog.hidden)) continue;
