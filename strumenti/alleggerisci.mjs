@@ -19,7 +19,7 @@ export function alleggerisci(fogli, testo) {
   const serve = (sel) => {
     let s = sel, p; do { p = s; s = s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ''); } while (s !== p);
     /* dentro :is() e :where() basta una delle alternative */
-    s = s.replace(/:(?:is|where|has|matches)\(((?:[^()]|\([^()]*\))*)\)/g, (m, x) => (m.startsWith(':has') || divide(x).some(serve) ? '' : '.§mai'));
+    s = s.replace(/:(?:is|where|has|matches)\(((?:[^()]|\([^()]*\))*)\)/g, (m, x) => (m.startsWith(':has') || !x.trim() || divide(x).some(serve) ? '' : '.§mai'));
     if (s.includes('.§mai')) return false;
     return [...s.replace(/\[[^\]]*\]/g, '').matchAll(/[.#]((?:[\w-]|\\.)+)/g)].every((m) => m[1].includes('\\') || usato(m[1]));
   };

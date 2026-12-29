@@ -3,7 +3,8 @@ function renderTdee() {
   var E = state.E, h = $('#td-h');
   if (h) h.textContent = 'Dettagli del mantenimento attuale';
   var legacyPanel = h && h.closest('.panel'), legacyGrid = legacyPanel && legacyPanel.parentElement;
-  if (legacyGrid && !legacyGrid.closest('.energy-reference-extra')) { var wrap = document.createElement('details'); wrap.className = 'energy-reference-extra'; wrap.innerHTML = '<summary>Altri dettagli</summary>'; legacyGrid.parentElement.insertBefore(wrap, legacyGrid); wrap.appendChild(legacyGrid); }
+  /* i numeri di questa scheda sono già in «Quanto consumi»: resta nella pagina solo per il codice che la aggiorna */
+  if (legacyGrid) legacyGrid.style.display = 'none';
   countTo($('#td-v'), E && E.base && E.base.ok ? Math.round(E.base.R) : null, 0);
   $('#td-arr').hidden = true;
   var chips = '';
@@ -36,12 +37,13 @@ function renderKcalChart() {
   segs.forEach(function (w) { if (w.v * 1.1 > max) max = w.v * 1.1; });
   $('#cal-range').textContent = 'Ultime 4 settimane';
   $('#k-leg-goal').textContent = 'Obiettivo ' + KR.label;
+  $('#k-leg-goal').parentNode.hidden = !!KR.none; $('#k-leg-reg').hidden = !KR.none;
   var kAt = function (d) { var r = kRange(d); return r.none ? null : { lines: r.fixed ? [r.T] : [r.lo, r.hi], band: [r.lo, r.hi] }; }, kRuns = targetRuns(dates, kAt).filter(function (u) { return u.r; });
   barChart($('#k-chart'), { dates: dates, ymax: max, min: KR.lo || 0, max: KR.hi || 0, weeks: segs, targets: KR.none ? [] : KR.fixed ? [KR.T] : [KR.lo, KR.hi], targetAt: kAt, val: function (d) { var v = state.days.get(d); return v ? v.kcal || 0 : 0; } });
   if (kRuns.length > 1) $('#k-leg-goal').textContent = 'Obiettivo di ogni giorno (oggi ' + KR.label + ')';
   $('#k-leg-wk').hidden = !on;
-  $('#k-leg-td').textContent = 'Consumo medio (' + (R ? fmt(R, 0) : '—') + ')';
-  $('#k-readout').textContent = (KR.none ? 'Nessun obiettivo attivo.' : kRuns.length > 1 ? 'La linea verde segue l\'obiettivo di ogni giorno: ' + kRuns.map(function (u, j) { var lab = u.r.lines.length > 1 ? fmt(u.r.lines[0], 0) + '–' + fmt(u.r.lines[1], 0) : fmt(u.r.lines[0], 0); return lab + ' kcal ' + (j === kRuns.length - 1 ? 'dal ' + fmtShort(dates[u.i0]) : 'fino al ' + fmtShort(dates[u.i1])); }).join(', ') + '. I colori dei giorni usano l\'obiettivo di quel giorno, con 50 kcal di tolleranza.' : KR.fixed ? 'La linea verde è l\'obiettivo di oggi (' + KR.label + ' kcal); i colori dei giorni usano l\'obiettivo attivo quel giorno, con 50 kcal di tolleranza.' : 'La fascia verde è l\'intervallo del piano: ' + KR.label + ' kcal.') + ' La linea tratteggiata è il mantenimento. Sopra l\'obiettivo e sopra il consumo sono confronti diversi.';
+  $('#k-leg-td').textContent = 'Consumo medio (' + (R ? fmt(R, 0) : '—') + ')'; $('#k-leg-td').parentNode.hidden = !R;
+  $('#k-readout').textContent = (KR.none ? 'Nessun obiettivo attivo.' : kRuns.length > 1 ? 'La linea verde segue l\'obiettivo di ogni giorno: ' + kRuns.map(function (u, j) { var lab = u.r.lines.length > 1 ? fmt(u.r.lines[0], 0) + '–' + fmt(u.r.lines[1], 0) : fmt(u.r.lines[0], 0); return lab + ' kcal ' + (j === kRuns.length - 1 ? 'dal ' + fmtShort(dates[u.i0]) : 'fino al ' + fmtShort(dates[u.i1])); }).join(', ') + '. Un giorno è verde se ci sei andato vicino, entro 50 kcal.' : KR.fixed ? 'La linea verde è l\'obiettivo di oggi (' + KR.label + ' kcal). Un giorno è verde se ci sei andato vicino, entro 50 kcal.' : 'La fascia verde è l\'intervallo del piano: ' + KR.label + ' kcal.') + ' La linea tratteggiata è quanto consumi in media: sopra quella, e non sopra l\'obiettivo, il peso sale.';
 }
 /* bilancio stimato cumulativo: solo giornate complete, consumo ricostruito di ciascun giorno */
 function renderTotal() {
@@ -56,7 +58,7 @@ function renderTotal() {
   $('#tot-title').textContent = (!rows.length ? 'Bilancio ' : total <= 0 ? 'Calorie in meno ' : 'Calorie in più ') + alD('dal', from);
   countTo($('#tot-v'), rows.length ? amount : null, 0); $('#tot-u').textContent = rows.length ? 'kcal rispetto a quelle consumate, in ' + rows.length + ' giornate complete fino a ieri' : 'kcal';
   $('#tot-chips').innerHTML = rows.length ? '<span class="chip context-chip context-note">Come circa ' + fmt(amount / KCAL_KG, 1) + ' kg di peso</span>' : '';
-  $('#tot-text').textContent = 'Somma di calorie registrate meno consumo stimato di ogni giorno, solo per le giornate dichiarate complete.' + (skipped ? ' ' + skipped + ' giornate con calorie parziali o da confermare non sono contate.' : '') + ' Se il diario sottostima sempre le calorie, il consumo stimato è più basso dello stesso errore: il bilancio resta comunque un\'ipotesi.';
+  $('#tot-text').textContent = 'È quello che hai mangiato meno quello che hai consumato, sommato per tutte le giornate complete.' + (skipped ? ' ' + skipped + (skipped === 1 ? ' giornata non completa non è contata.' : ' giornate non complete non sono contate.') : '') + ' Se nel diario manca sempre qualcosa, il numero vero può essere un po\' diverso.';
   box.innerHTML = rows.length ? '<details class="more" data-ibfold><summary>Controlla il calcolo giorno per giorno</summary><div class="in"><div class="tw"><table><thead><tr><th>Data</th><th>Mangiate</th><th>Consumo stimato</th><th>Bilancio</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + fmtShort(r.d) + '</td><td>' + fmt(r.kcal, 0) + '</td><td>' + fmt(r.td, 0) + '</td><td>' + sgn(r.delta, 0) + '</td></tr>'; }).join('') + '</tbody></table></div></div></details>' : '';
 }
 /* ---------- settimane ---------- */
@@ -225,13 +227,13 @@ function barChart(svg, cfg) {
   var sig = JSON.stringify([W, cfg.dates[0], vals, cfg.min, cfg.max, cfg.ymax, R, wks, cfg.targets, runs && runs.map(function (u) { return u.key + u.i0; }), state.E && state.E.version]);
   if (svg.dataset.sig === sig) return;
   svg.dataset.sig = sig;
-  var vb = { w: W, h: narrow ? 210 : 250 }, m = { l: 44, r: 14, t: 20, b: 30 };
+  var vb = { w: W, h: narrow ? 210 : W > 900 ? 300 : 250 }, m = { l: 44, r: 14, t: 20, b: 30 };
   svg.setAttribute('viewBox', '0 0 ' + vb.w + ' ' + vb.h);
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   var any = vals.some(function (v) { return v > 0; }), first = any && !svg.dataset.drawn && !RM;
   if (any) svg.dataset.drawn = '1';
   var defs = el('defs');
-  [['ok', HEX.good], ['over', HEX.warn], ['under', '#6F7793'], ['none', '#9AA0B4']].forEach(function (g) {
+  [['ok', HEX.good], ['over', HEX.warn], ['under', HEX.under], ['none', HEX.reg]].forEach(function (g) {
     var lg = el('linearGradient', { id: svg.id + '-' + g[0], x1: 0, y1: 0, x2: 0, y2: 1 });
     lg.appendChild(el('stop', { offset: '0%', 'stop-color': g[1], 'stop-opacity': 1 }));
     lg.appendChild(el('stop', { offset: '100%', 'stop-color': g[1], 'stop-opacity': .35 }));
@@ -267,7 +269,7 @@ function barChart(svg, cfg) {
   });
   if (R > 0) {
     svg.appendChild(el('line', { class: 'l-target', x1: m.l, x2: vb.w - m.r, y1: ys(R), y2: ys(R) }));
-    if (!wks.length) svg.appendChild(el('text', { x: vb.w - m.r, y: ys(R) - 7, 'text-anchor': 'end' }, 'mantenimento ' + fmt(R, 0)));
+    if (!wks.length) svg.appendChild(el('text', { x: vb.w - m.r, y: ys(R) - 7, 'text-anchor': 'end' }, 'consumo medio ' + fmt(R, 0)));
   }
   /* interruttore acceso: un tratto per ogni giorno passato, all'altezza del suo consumo ricostruito */
   wks.forEach(function (w) {

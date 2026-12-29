@@ -16,14 +16,14 @@ body .cal .cell.ok:not(#z):not(#y),body .dp-g button.ok:not(#z):not(#y){backgrou
 body .cal .cell.over:not(#z):not(#y),body .dp-g button.over:not(#z):not(#y){background:rgba(255,214,10,.16)!important}
 body .cal .cell.sel:not(#z):not(#y){box-shadow:none!important;border-color:#fff!important}
 /* resti del tema vecchio (blu notte, lavanda, pesca) */
-body #fc-rows .fc-line:not(#z):not(#y){background:#2C2C2E!important;border-radius:14px!important}
-body .context-chip:not(#z):not(#y){background:#2C2C2E!important;border:0!important;color:#AEAEB2!important}
-body .weigh-value:not(#z):not(#y){background:#2C2C2E!important;border:0!important}
-body .energy-distinction:not(#z):not(#y){background:#2C2C2E!important;border:0!important}
+body #fc-rows .fc-line:not(#z):not(#y){background:var(--surface-2)!important;border-radius:14px!important}
+body .context-chip:not(#z):not(#y){background:var(--surface-2)!important;border:0!important;color:var(--ink-2)!important}
+body .weigh-value:not(#z):not(#y){background:var(--surface-2)!important;border:0!important}
+body .energy-distinction:not(#z):not(#y){background:var(--surface-2)!important;border:0!important}
 body .energy-distinction b:not(#z):not(#y),body .alert .at:not(#z):not(#y){color:#fff!important}
-body .dsec[data-dsec] .caption:not(#z):not(#y),body .caption:not(#z):not(#y){border-left:0!important;padding-left:0!important;color:#8E8E93!important}
-body .cu-topic:not(#z):not(#y),body .area-kicker:not(#z):not(#y){color:#8E8E93!important}
-body .area-lead.cu-head:not(#z):not(#y){background:#1C1C1E!important;background-image:none!important;border:0!important;box-shadow:none!important}
+body .dsec[data-dsec] .caption:not(#z):not(#y),body .caption:not(#z):not(#y){border-left:0!important;padding-left:0!important;color:var(--ink-3)!important}
+body .cu-topic:not(#z):not(#y),body .area-kicker:not(#z):not(#y){color:var(--ink-3)!important}
+body .area-lead.cu-head:not(#z):not(#y){background:var(--surface)!important;background-image:none!important;border:0!important;box-shadow:none!important}
 body .area-lead.cu-head:not(#z):not(#y)::before,body .area-lead.cu-head:not(#z):not(#y)::after,body .area-lead.cu-head .area-mark:not(#z):not(#y){display:none!important}
 body .nav-brand b:not(#z):not(#y)::before{background:#FA114F!important;background-image:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;box-shadow:none!important}
 /* barra di avanzamento del peso: piatta, nel blu del peso */

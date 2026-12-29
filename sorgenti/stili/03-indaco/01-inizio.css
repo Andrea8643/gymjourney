@@ -110,7 +110,7 @@ body{background-color:#090b16}
 #tab-oggi>.hero-row .tile:nth-child(1){--t:#ff9e80}#tab-oggi>.hero-row .tile:nth-child(2){--t:#83dccb}#tab-oggi>.hero-row .tile:nth-child(3){--t:#bca9ff}#tab-oggi>.hero-row .tile:nth-child(4){--t:#9fb5ff}
 #tab-oggi>.hero-row .tile{border-top:3px solid var(--t);background:linear-gradient(150deg,color-mix(in srgb,var(--t) 10%,#1b2033),#171b2d)!important}
 #tab-oggi>.tmw{background:radial-gradient(circle at 95% 5%,#a45a8759,transparent 35%),linear-gradient(135deg,#282139,#1b2032)!important;border-color:#826481}
-#tab-oggi>.grid2>.panel:first-child{background:linear-gradient(135deg,#352b31,#201f2f)!important;border-color:#8c7256}
+#tab-oggi>.grid2>.panel:first-child{background:linear-gradient(135deg,var(--surface-3),#201f2f)!important;border-color:#8c7256}
 #tab-oggi>.grid2>.panel:last-child{background:linear-gradient(135deg,#21364a,#1b2235)!important;border-color:#57779d}
 #tab-oggi>.golinks{background:linear-gradient(135deg,#24213a,#171c2e)!important}
 #tab-oggi>.cu-teaser{background:linear-gradient(110deg,color-mix(in srgb,var(--c) 24%,#211f35),#191c2d 74%)!important;border-color:color-mix(in srgb,var(--c) 50%,#353951);padding:22px 26px}

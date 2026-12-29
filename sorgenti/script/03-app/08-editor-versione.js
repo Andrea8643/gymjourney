@@ -193,8 +193,8 @@ function profSave(f) {
 function listSave(key, list, why) { var p = clone(state.piano || { schema: 2, versions: [] }); p[key] = list; savePlan(p, why); }
 function stepsSemHTML() {
   var rs = (planDoc() || {}).stepsRanges || [];
-  return '<p><b>' + esc(GJM.steps.SEM.quotidiani_esclusa_palestra) + '</b>: da questa versione il campo dei passi del diario contiene solo i passi della vita quotidiana. Il cammino o la corsa fatti in palestra arrivano da Hevy e non vanno sommati qui.</p>'
-    + '<p class="muted small">Per i giorni scritti prima, il significato non è noto. Puoi dichiararlo per un periodo; altrimenti, nei giorni con cardio di cammino in palestra, il motore mostra un intervallo.</p>'
+  return '<p><b>' + esc(GJM.steps.SEM.quotidiani_esclusa_palestra) + '</b>: nel diario scrivi solo i passi di tutti i giorni. Cammino e corsa fatti in palestra arrivano da Hevy: non sommarli.</p>'
+    + '<p class="muted small">Per i giorni più vecchi non so se i passi comprendono la palestra. Se te lo ricordi, scrivilo qui per un periodo.</p>'
     + (rs.length ? '<ul class="p2-evl">' + rs.map(function (r, i) { return '<li>' + fmtShort(r.from) + ' – ' + (r.to ? fmtShort(r.to) : 'oggi') + ' · ' + esc(GJM.steps.SEM[r.sem] || r.sem) + ' <button type="button" class="linkbtn small" data-pa="sem-del" data-i="' + i + '">Togli</button></li>'; }).join('') + '</ul>' : '')
     + '<div class="settings-fields" id="sem-new"><label class="f">Dal<input name="from" type="date"></label><label class="f">Al<input name="to" type="date"></label><label class="f">Significato<select name="sem">' + opts(GJM.steps.SEM, 'totali_giornata') + '</select></label></div><div class="row"><button type="button" class="btn ghost fit small" data-pa="sem-add">Dichiara</button><span class="muted small" id="sem-msg"></span></div>';
 }

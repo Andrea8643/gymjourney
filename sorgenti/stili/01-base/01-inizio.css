@@ -1,4 +1,4 @@
-
+@layer rifiniture,progress-theme;
 /* Layout: saluto e stato in alto, poi l'eroe (peso + percorso) accanto agli anelli della giornata,
    quattro riquadri con mini-grafici, poi i grafici grandi. Tema unico scuro, card in vetro su aurora. */
 :root {

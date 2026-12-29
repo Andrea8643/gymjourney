@@ -128,7 +128,7 @@ function renderWorkouts() {
       if (d.open) openSess.add(d.dataset.id); else openSess.delete(d.dataset.id);
     }, true);
   }
-  var list = Array.from(state.workouts.entries()).map(function (e) { return Object.assign({ id: e[0] }, e[1]); }).sort(function (a, b) { return a.id < b.id ? 1 : -1; });
+  var list = Array.from(state.workouts.entries()).map(function (e) { return Object.assign({ id: e[0] }, e[1]); }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')) || String(b.start || '').localeCompare(String(a.start || '')) || (a.id < b.id ? 1 : -1); });
   $('#w-count').textContent = list.length ? list.length + (list.length === 1 ? ' seduta registrata' : ' sedute registrate') : '';
   if (!list.length) {
     listEl.innerHTML = '<div class="empty">Ancora nessuna seduta. Arrivano da sole dal tuo file Hevy appena la pagina lo legge.</div>';

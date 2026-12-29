@@ -92,7 +92,7 @@ async function doExport(kind) {
 var dp = { ym: null };
 function dpOpen() {
   dp.ym = state.sel.slice(0, 7); dpRender(0);
-  var pop = $('#dp-pop'), btn = $('#d-date');
+  var pop = $('#dp-pop'), btn = $('#d-date'); tingi(pop, btn);
   if (pop.parentNode !== document.body) document.body.appendChild(pop);
   pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
   if (window.innerWidth > 600) { var r = btn.getBoundingClientRect(); pop.style.top = (r.bottom + window.scrollY + 8) + 'px'; pop.style.left = Math.max(16, Math.min(r.left + window.scrollX, window.innerWidth - pop.offsetWidth - 16)) + 'px'; }
@@ -115,13 +115,13 @@ function dpRender(dir) {
   for (var i = 0; i < off; i++) cells += '<span></span>';
   for (var dd = 1; dd <= nd; dd++) {
     var ds = dp.ym + '-' + pad(dd), v = state.days.get(ds), st = v && v.kcal > 0 ? kcalStatus(v.kcal, ds) : '';
-    var cls = [st, wdays[ds] ? 'wo' : '', ds === t ? 'today' : '', ds === state.sel ? 'sel' : '', ds === s.startDate ? 'start' : ''].filter(Boolean).join(' ');
+    var cls = [st === 'none' ? 'reg' : st, wdays[ds] ? 'wo' : '', ds === t ? 'today' : '', ds === state.sel ? 'sel' : '', ds === s.startDate ? 'start' : ''].filter(Boolean).join(' ');
     cells += '<button type="button" data-dp="' + ds + '" class="' + cls + '"' + (ds > t ? ' disabled' : '') + ' aria-label="' + fmtLong(ds) + '">' + dd + '</button>';
   }
   pop.innerHTML = '<div class="dp-h"><button type="button" data-dpm="-1" aria-label="Mese precedente"' + (dp.ym <= minYm ? ' disabled' : '') + '>‹</button><b>' + MESI_L[m - 1] + ' ' + y + '</b><button type="button" data-dpm="1" aria-label="Mese successivo"' + (dp.ym >= maxYm ? ' disabled' : '') + '>›</button></div>'
     + (months.length > 1 ? '<div class="dp-mo">' + months.map(function (k) { return '<button type="button" data-dpy="' + k + '" class="' + (k === dp.ym ? 'on' : '') + '">' + MESI[+k.slice(5, 7) - 1] + (k.slice(0, 4) !== t.slice(0, 4) ? ' ' + k.slice(2, 4) : '') + '</button>'; }).join('') + '</div>' : '')
     + '<div class="dp-g' + (dir ? ' swap' : '') + '" style="--dd:' + (dir || 1) + '">' + cells + '</div>'
-    + '<div class="dp-f"><div class="lg"><span><i style="background:rgba(48,209,88,.5)"></i>nell’obiettivo</span><span><i style="background:rgba(255,214,10,.55)"></i>sopra</span><span><i style="background:var(--sleep);border-radius:50%"></i>allenamento</span></div>'
+    + '<div class="dp-f"><div class="lg"><span><i class="ok"></i>nell’obiettivo</span><span><i class="over"></i>sopra</span><span><i class="under"></i>sotto</span><span><i style="background:var(--sleep);border-radius:50%"></i>allenamento</span></div>'
     + '<div class="bt"><button type="button" class="btn ghost sm" data-dp="' + s.startDate + '">Inizio</button><button type="button" class="btn sm" data-dp="' + t + '">Oggi</button></div></div>';
   var on = pop.querySelector('.dp-mo .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -298,7 +298,7 @@ async function init() {
 
 /* ===================== intro e movimento ===================== */
 var intro = { t0: (window.performance && performance.now()) || 0, data: false, gone: false, timer: 0 };
-function phaseWord() { var p = S().phase; return p === 'mantenimento' ? 'mantenimento' : p === 'surplus' ? 'massa' : 'cut'; }
+function phaseWord() { var p = S().phase; return p === 'mantenimento' ? 'mantenimento' : p === 'surplus' ? 'massa' : 'dimagrimento'; }
 function introText() {
   var el = $('#intro'); if (!el || intro.gone) return;
   var ready = loaded2.main && loaded2.piano && loaded2.migr, v = ready ? activeVersion() : null;
@@ -307,7 +307,7 @@ function introText() {
   try { back = !!localStorage.getItem('ml-chat-visited'); } catch (e) {}
   var h = new Date().getHours();
   $('#in-kick').textContent = (back ? 'Bentornato' : 'Benvenuto') + (s.name ? ', ' + s.name : '');
-  var phase = v.goal && v.goal.phase, word = phase === 'cut' ? 'cut' : phase === 'surplus' ? 'massa' : phase === 'mantenimento' ? 'mantenimento' : null;
+  var phase = v.goal && v.goal.phase, word = phase === 'cut' ? 'dimagrimento' : phase === 'surplus' ? 'massa' : phase === 'mantenimento' ? 'mantenimento' : null;
   if (word) $('#in-title').innerHTML = 'nel tuo percorso di <em>' + word + '</em>'; else $('#in-title').textContent = 'Il tuo prossimo passo inizia qui';
   var okD = function (x) { return typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x); };
   var tot = okD(s.startDate) && okD(s.endDate) ? diffDays(s.startDate, s.endDate) + 1 : 0, n = okD(s.startDate) ? diffDays(s.startDate, t) + 1 : 0;

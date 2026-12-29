@@ -64,9 +64,8 @@ function renderWeekCard() {
     + weeklyDeficitBanner(W)
     + '<div class="wk-days">' + days + '</div>'
     + '<div class="wk-key"><span class="t-ok">nell\'obiettivo</span><span class="t-over">sopra</span><span class="t-under">sotto</span><span class="t-mark">obiettivo del giorno</span></div>'
-    + '<p class="muted small ib-note">Giorni passati: ' + k.completi + ' completi, ' + k.parziali + ' parziali o da confermare, ' + k.vuoti + ' senza calorie. ' + (historical ? '' : k.futuri + (k.completi + k.parziali + k.vuoti + k.futuri < 7 ? ' giorni ancora da venire più oggi, ancora in corso: sono stimati da abitudini e calendario. ' : ' giorni ancora da venire, stimati da abitudini e calendario. '))
-    + (W.nReconstructed ? 'Media dei soli giorni ricostruiti con dati completi: ' + kc(W.meanReconstructed) + ' (' + W.nReconstructed + (W.nReconstructed === 1 ? ' giorno' : ' giorni') + '): non è il consumo della settimana. ' : '')
-    + 'Ogni barra sono le calorie registrate quel giorno; la tacca è l\'obiettivo del giorno. Il consumo dei giorni passati è ricostruito con i loro dati, quello dei giorni che vengono è previsto. Un giorno sopra l\'obiettivo riduce solo aritmeticamente il residuo: il piano non toglie calorie ai giorni dopo.</p>';
+    + '<p class="muted small ib-note">Ogni barra è quello che hai mangiato quel giorno; il trattino è l\'obiettivo. Per i giorni passati uso i tuoi dati, per quelli che vengono faccio una previsione con le tue abitudini. Se un giorno mangi di più, il piano non toglie calorie ai giorni dopo.</p>'
+    + '<p class="muted small ib-note">' + (k.completi === 1 ? 'Una giornata completa' : k.completi + ' giornate complete') + (k.parziali ? ', ' + k.parziali + ' da completare' : '') + (k.vuoti ? ', ' + k.vuoti + ' senza calorie' : '') + (historical || !k.futuri ? '' : k.futuri === 1 ? ', un giorno ancora da venire' : ', ' + k.futuri + ' giorni ancora da venire') + '.' + (W.nReconstructed ? ' Nelle giornate complete hai consumato in media ' + kc(W.meanReconstructed) + '.' : '') + '</p>';
 }
 /* ---------- peso: tendenza del motore, senza sottrarre acqua ---------- */
 function renderHero() {
@@ -109,7 +108,7 @@ function renderHero() {
     + goalTile
     + '<div class="hs"><div class="l">' + (left == null ? 'Data' : left >= 0 ? 'Giorni' : 'Oltre la data') + '</div><div class="v">' + (left == null ? '—' : Math.abs(left)) + '</div><div class="s">' + (left == null ? 'nessuna data obiettivo' : (left >= 0 ? 'fino al ' : 'dal ') + fmtShort(s.endDate)) + '</div></div>';
   var hw = $('#h-why');
-  if (hw && !hw.dataset.v2) { hw.dataset.v2 = '1'; hw.innerHTML = '<p><b>Tendenza</b> è il tuo peso «di fondo», lo stesso usato in tutti i calcoli. È il peso stimato dallo stesso calcolo del mantenimento, che unisce pesate, calorie e attività fin dalle prime pesate: dopo una giornata molto abbondante il cibo e l’acqua di passaggio non lo trascinano, e all’inizio del percorso o di una fase nuova tiene conto del glicogeno che si svuota o si ricarica. Con un consumo manuale fisso è una retta robusta (Theil–Sen) sulle pesate delle ultime due settimane.</p><p><b>Ritmo</b> sono i kg a settimana della tendenza, accanto a quelli del piano. Il confronto dice se la bilancia si muove come previsto, non perché.</p><button type="button" class="linkbtn small" data-gorule="tendenza">Come si calcola, passo per passo ›</button>'; }
+  if (hw && !hw.dataset.v2) { hw.dataset.v2 = '1'; hw.innerHTML = '<p><b>Il tuo peso</b> qui è quello di fondo: senza gli sbalzi di acqua e cibo, così una cena abbondante non lo sposta.</p><p><b>Il ritmo</b> è quanti chili a settimana stai perdendo o prendendo davvero, accanto a quelli previsti dal piano.</p><button type="button" class="linkbtn small" data-gorule="tendenza">Tutti i dettagli in Come funziona ›</button>'; }
 }
 function renderHeaderDate(day) {
   var hd = $('#h-date'), date = parseD(day);
@@ -120,7 +119,7 @@ function renderHeader() {
   $('#h-greet').textContent = 'Ciao' + (s.name ? ', ' + s.name : '');
   renderHeaderDate(state.tab === 'oggi' ? ringDay() : t);
   var ph = phaseLabel().toLowerCase(), phase = '';
-  if (s.startDate && s.endDate) { var tot = Math.max(1, diffDays(s.startDate, s.endDate) + 1), day = diffDays(s.startDate, t) + 1; phase = day < 1 ? 'Il ' + ph + ' parte il ' + fmtShort(s.startDate) : day > tot ? 'Hai superato la data obiettivo del ' + fmtShort(s.endDate) : 'Giorno ' + day + ' di ' + tot + ' del ' + ph; }
+  if (s.startDate && s.endDate) { var tot = Math.max(1, diffDays(s.startDate, s.endDate) + 1), day = diffDays(s.startDate, t) + 1; phase = day < 1 ? (/^a/.test(ph) ? 'L’' : 'Il ') + ph + ' parte il ' + fmtShort(s.startDate) : day > tot ? 'Hai superato la data obiettivo del ' + fmtShort(s.endDate) : 'Giorno ' + day + ' di ' + tot + (/^a/.test(ph) ? ' dell’' : ' del ') + ph; }
   else if (s.startDate) phase = cap(ph) + ' dal ' + fmtShort(s.startDate);
   $('#h-sub').textContent = cap(DOWL[(now.getDay() + 6) % 7]) + ' ' + now.getDate() + ' ' + MESI_L[now.getMonth()] + '.' + (phase ? ' ' + phase + '.' : '');
 }
@@ -207,7 +206,7 @@ function renderSummaryBox() {
 function summaryExplanationHTML() {
   var E = state.E, n = weightNow(), f = E && E.forecast, al = state.alerts || [], cards = [];
   cards.push(explainBlock('trend', 'weight', '1 · Andamento del peso', n ? fmt(n.w, 1) + ' kg' : 'Dati insufficienti', 'Il livello di peso indicato dalle pesate recenti. Serve a leggere la direzione quando la bilancia oscilla.', n ? [
-    n.ref === 'filtro' ? 'Unisco le pesate con le calorie e l\'attività nello stesso calcolo del mantenimento: le giornate molto abbondanti contano come cibo e acqua di passaggio, non come grasso.' + (n.line && n.line.v != null ? ' La sola retta delle ' + n.n + ' pesate dal ' + fmtShort(n.from) + ' al ' + fmtShort(n.to) + ' darebbe <b>' + fmt(n.line.v, 1) + ' kg</b>.' : '') : n.method === 'retta' ? 'Uso <b>' + n.n + ' pesate</b> dal ' + fmtShort(n.from) + ' al ' + fmtShort(n.to) + ' e una retta robusta (Theil–Sen): la mediana delle pendenze fra tutte le coppie di pesate.' : 'Con meno di 4 pesate negli ultimi 14 giorni uso la mediana delle pesate degli ultimi 7 giorni, o l\'ultima pesata.',
+    n.ref === 'filtro' ? 'Unisco le pesate con quello che mangi e con quanto ti muovi: così una giornata molto abbondante conta come cibo e acqua di passaggio, non come grasso.' + (n.line && n.line.v != null ? ' Guardando solo le ' + n.n + ' pesate dal ' + fmtShort(n.from) + ' al ' + fmtShort(n.to) + ' sarebbe <b>' + fmt(n.line.v, 1) + ' kg</b>.' : '') : n.method === 'retta' ? 'Uso <b>' + n.n + ' pesate</b> dal ' + fmtShort(n.from) + ' al ' + fmtShort(n.to) + ' e tiro una linea che non si fa spostare da una pesata strana.' : 'Con meno di 4 pesate negli ultimi 14 giorni uso la mediana delle pesate degli ultimi 7 giorni, o l\'ultima pesata.',
     'Le pesate segnalate come poco plausibili restano nel diario ma non entrano finché non le confermi. Nessuna quantità d\'acqua viene sottratta.',
     'L\'ultima pesata è <b>' + fmt(n.last.w, 1) + ' kg</b> (' + fmtDay(n.last.d) + ').'
   ] : ['Aggiungi le pesate al diario.'], 'È una stima del peso, non della composizione corporea. Senza pesate da più di 7 giorni la tendenza non viene prolungata e la fiducia è bassa.'));
@@ -242,21 +241,21 @@ function renderCurrentEnergy() {
   if (!E || !E.today) { box.innerHTML = '<p class="muted small">Serve un piano attivo.</p>'; return; }
   var C = E.today.consumption, A = C && C.A, P = A && A.ok ? A.parts : null, k = C ? C.k : null;
   var part = function (l, v, o) { return '<tr><td>' + l + '</td><td>' + (v != null ? fmt(v, 0) : '—') + '</td><td>' + esc(o || '') + '</td></tr>'; };
-  var tab = P ? '<div class="tw"><table class="p2-parts"><thead><tr><th>Componente</th><th>kcal</th><th>Da dove</th></tr></thead><tbody>'
-    + part('Riposo (Mifflin–St Jeor' + (E.rmr && E.rmr.measured ? ', misurato' : '') + ')', P.rmr, 'peso ' + fmt(E.rmr.W, 1) + ' kg')
-    + part('Attività di base senza passi (15% del riposo)', P.base, 'ipotesi iniziale, corretta dalla calibrazione')
-    + part('Passi quotidiani, palestra esclusa', P.steps, A.orig.steps + (A.steps != null ? ' (' + fmt(A.steps, 0) + ' passi)' : ''))
-    + part('Palestra (Hevy)', P.gym, A.gym && A.gym.orig)
-    + part('Lavoro (media del turno, esclusi i passi)', P.job, A.orig.job)
+  var tab = P ? '<div class="tw"><table class="p2-parts"><thead><tr><th>Voce</th><th>kcal</th><th>Da dove viene</th></tr></thead><tbody>'
+    + part('Riposo' + (E.rmr && E.rmr.measured ? ' (misurato)' : ''), P.rmr, 'peso ' + fmt(E.rmr.W, 1) + ' kg')
+    + part('Attività di base, senza i passi', P.base, 'il 15% del riposo')
+    + part('Passi', P.steps, A.orig.steps + (A.steps != null ? ' (' + fmt(A.steps, 0) + ' passi)' : ''))
+    + part('Palestra', P.gym, A.gym && A.gym.orig)
+    + part('Lavoro', P.job, A.orig.job)
     + part('Altre attività', P.other, A.orig.other)
-    + '<tr class="p2-tot"><td>Attività stimata (senza digestione)</td><td>' + fmt(A.A, 0) + '</td><td>intervallo ' + fmt(A.lo, 0) + '–' + fmt(A.hi, 0) + '</td></tr>'
-    + '<tr><td>× fattore di calibrazione</td><td>' + fmt(k, 3) + '</td><td>' + (E.verifiedOn && E.verifiedOn.applied ? 'aggiornato col diario' : 'valore di partenza') + '</td></tr>'
-    + '<tr><td>+ digestione (10% delle calorie)</td><td>' + fmt(GJM.K.TEF * (C.assumeIntake || 0), 0) + '</td><td>' + (C.closed ? 'sulle calorie confermate di oggi (' : 'sull\'obiettivo di oggi (') + kc(C.assumeIntake) + ')</td></tr>'
-    + '<tr class="p2-tot"><td>Consumo stimato di oggi</td><td>' + fmt(C.v, 0) + '</td><td>' + (C.lo != null ? fmt(C.lo, 0) + '–' + fmt(C.hi, 0) : '') + '</td></tr>'
+    + '<tr class="p2-tot"><td>Somma</td><td>' + fmt(A.A, 0) + '</td><td>fra ' + fmt(A.lo, 0) + ' e ' + fmt(A.hi, 0) + '</td></tr>'
+    + '<tr><td>× correzione dal tuo diario</td><td>' + fmt(k, 3) + '</td><td>' + (E.verifiedOn && E.verifiedOn.applied ? 'da pesate e calorie' : 'valore di partenza') + '</td></tr>'
+    + '<tr><td>+ digestione</td><td>' + fmt(GJM.K.TEF * (C.assumeIntake || 0), 0) + '</td><td>' + (C.closed ? 'il 10% di quello che hai mangiato (' : 'il 10% di quello che mangerai (') + kc(C.assumeIntake) + ')</td></tr>'
+    + '<tr class="p2-tot"><td>Consumi oggi</td><td>' + fmt(C.v, 0) + '</td><td>' + (C.lo != null ? 'fra ' + fmt(C.lo, 0) + ' e ' + fmt(C.hi, 0) : '') + '</td></tr>'
     + '</tbody></table></div>' : '<p class="muted small">' + (E.cfg.mode === 'manuale_fisso' ? 'Consumo manuale fisso: ' + kc(E.cfg.manual) + '. ' + (E.cfg.useProfile ? '' : 'Senza profilo completo non posso scomporlo.') : esc(E.base && E.base.why || 'Componenti non disponibili')) + '</p>';
   box.innerHTML = '<div class="en-big"><b>' + (C ? fmt(C.v, 0) : '—') + '</b><span>kcal</span></div><div class="en-pills"><span class="en-pill">' + lb('origine', E.states.origine) + '</span><span class="en-pill">Fiducia ' + confLabel(E).toLowerCase() + '</span></div>'
-    + '<div class="ib-note" data-ibl="Da che cosa è fatto">' + (C && C.lo != null ? '<p>Intervallo indicativo: ' + fmt(C.lo, 0) + '–' + fmt(C.hi, 0) + ' kcal. ' + lb('qualita', E.states.qualita) + '.</p>' : '') + tab + '</div>'
-    + '<div class="energy-distinction ib-note"><b>Consumo, consumo di riferimento e obiettivo sono tre cose diverse</b><p>Il <b>consumo stimato di oggi</b> segue l\'attività prevista per oggi. Il <b>consumo di riferimento</b> (' + (E.base && E.base.ok ? kc(E.base.R) : '—') + ') è la media della settimana tipo, usata dal piano per il deficit o il surplus. L\'<b>obiettivo</b> (' + (E.today.target ? kc(E.today.target.v) : '—') + ') è quanto mangiare: superarlo non vuol dire superare il consumo.</p></div>'
+    + '<div class="ib-note" data-ibl="Da che cosa è fatto">' + (C && C.lo != null ? '<p>Può essere fra ' + fmt(C.lo, 0) + ' e ' + fmt(C.hi, 0) + ' kcal.</p>' : '') + tab + '</div>'
+    + '<div class="energy-distinction ib-note"><h4>Tre numeri da non confondere</h4><p><b>Consumi oggi</b>: cambia ogni giorno con passi, palestra e lavoro.</p><p><b>Consumi in media</b> (' + (E.base && E.base.ok ? kc(E.base.R) : '—') + '): quello di una tua settimana normale.</p><p><b>Da mangiare</b> (' + (E.today.target ? kc(E.today.target.v) : '—') + '): le calorie del piano. Superarle non vuol dire superare quello che consumi.</p></div>'
     + calibrationHTML(E);
 }
 function calibrationHTML(E) {
@@ -267,11 +266,11 @@ function calibrationHTML(E) {
   }
   if (kh.method === 'filtro') {
     var fq = E.filterQuality || c || {}, w = fq.window, cp = fq.completeness, R = E.base && E.base.ok ? E.base.R : null, sdR = E.confidence && E.confidence.maintenanceSD;
-    h += '<p><b>Come si adatta a te:</b> ogni giorno il calcolo confronta le calorie che registri con l\'andamento delle tue pesate. Se il peso scende più (o meno) di quanto le calorie farebbero prevedere, il mantenimento viene corretto. Usa tutto il tuo storico, dando più peso ai dati recenti, così segue anche i cambiamenti del tuo corpo.</p>';
-    h += '<p class="muted small">Il calcolo tiene conto delle oscillazioni di acqua e cibo. Se le calorie recenti sono troppo incomplete, conserva l’ultima stima del fattore personale e aspetta altri dati.</p>';
-    if (w) h += '<p class="muted small"><b>Dati usati:</b> ' + alD('dal', w.from) + ', ' + w.nW + ' pesate' + (cp ? ', giornate alimentari complete ' + Math.round(cp.frac * 100) + '%' : '') + '.' + (R ? ' Mantenimento attuale ' + kc(R) + (sdR ? ' (± ' + fmt(sdR, 0) + ')' : '') + '. ' : ' ') + lb('qualita', fq.status) + ': ' + esc(fq.reasons && fq.reasons[0] || '') + '</p>';
+    h += '<p>Ogni giorno confronto quello che mangi con come cambia il peso. Se scendi più o meno del previsto, correggo la stima di quanto consumi. Uso tutto il tuo storico, e i dati recenti contano di più.</p>';
+    h += '<p class="muted small">Gli sbalzi di acqua e cibo non contano come grasso. Se per un po’ registri poco, tengo l’ultima stima e aspetto.</p>';
+    if (w) h += '<p class="muted small"><b>Dati usati:</b> ' + alD('dal', w.from) + ', ' + w.nW + ' pesate' + (cp ? ', giornate complete ' + Math.round(cp.frac * 100) + '%' : '') + '.' + (R ? ' Adesso consumi in media ' + kc(R) + (sdR ? ', ' + fmt(sdR, 0) + ' in più o in meno' : '') + '. ' : ' ') + esc(fq.reasons && fq.reasons[0] || '') + '</p>';
     var rows = kh.list.filter(function (x) { return x.evidence; }).slice(-14).reverse();
-    if (rows.length) h += '<div class="tw"><table class="p2-parts"><thead><tr><th>Pesata</th><th>Mantenimento</th><th>Nota</th></tr></thead><tbody>' + rows.map(function (x) { return '<tr><td>' + fmtShort(x.d) + '</td><td>' + (Math.abs(x.step) >= 1 ? sgn(x.step, 0) + ' kcal' : 'invariato') + '</td><td>' + esc(x.why || '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    if (rows.length) h += '<div class="tw"><table class="p2-parts"><thead><tr><th>Pesata</th><th>Correzione</th><th>Perché</th></tr></thead><tbody>' + rows.map(function (x) { return '<tr><td>' + fmtShort(x.d) + '</td><td>' + (Math.abs(x.step) >= 1 ? sgn(x.step, 0) + ' kcal' : 'invariato') + '</td><td>' + esc(x.why || '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
     else h += '<p class="muted small">Servono almeno ' + GJM.K.MIN_W + ' pesate su ' + GJM.K.MIN_SPAN + ' giorni e calorie complete per almeno l’' + Math.round(GJM.K.COMPLETE_MIN * 100) + '% dei giorni recenti.</p>';
     return '<details class="more" data-ibfold><summary>Come si adatta ai tuoi dati</summary><div class="in">' + h + '</div></details>';
   }
@@ -289,10 +288,10 @@ function energyMethodHTML(date) {
   if (!x || !E) return '<p class="muted small">Serve un piano attivo.</p>';
   var A = x.A, P = A && A.ok ? A.parts : null;
   b.push(explainBlock('', 'energy', 'Consumo stimato di questo giorno', x.C != null ? kc(x.C) : '—', esc(cap(x.Corig)) + '.', [
-    'Il consumo cambia da giorno a giorno: passi, palestra, lavoro e altre attività di quel giorno.' + (P ? ' Qui: riposo ' + fmt(P.rmr, 0) + ', base ' + fmt(P.base, 0) + ', passi ' + fmt(P.steps, 0) + ', palestra ' + fmt(P.gym, 0) + ', lavoro ' + fmt(P.job, 0) + ', altro ' + fmt(P.other, 0) + ' kcal.' : ''),
-    'Il totale senza digestione è moltiplicato per il fattore personale ' + (x.kind === 'trascorso' ? 'stimato per quel giorno con tutti i dati di oggi' : 'attuale') + ' (' + fmt(E.kAt ? E.kAt(date) : 1, 3) + '); poi si aggiunge il 10% delle calorie ' + (x.kind === 'trascorso' && x.usable ? 'registrate' : 'dell\'obiettivo') + '.',
-    x.kind === 'trascorso' ? 'È una ricostruzione con i dati di quel giorno: se correggi passi o sedute, cambia. Il valore mostrato quel giorno è nella fotografia salvata, se c\'è.' : 'È una previsione: diventa ricostruzione quando il giorno è passato.'
-  ], 'Il bilancio di un giorno è calorie registrate − consumo stimato, solo se la giornata è dichiarata completa.'));
+    'Dipende da quello che fai quel giorno.' + (P ? ' Riposo ' + fmt(P.rmr, 0) + ', attività di base ' + fmt(P.base, 0) + ', passi ' + fmt(P.steps, 0) + ', palestra ' + fmt(P.gym, 0) + ', lavoro ' + fmt(P.job, 0) + ', altro ' + fmt(P.other, 0) + ' kcal.' : ''),
+    'Poi lo correggo con quello che ho imparato dal tuo diario (× ' + fmt(E.kAt ? E.kAt(date) : 1, 3) + ') e aggiungo la digestione: il 10% delle calorie ' + (x.kind === 'trascorso' && x.usable ? 'mangiate' : 'del piano') + '.',
+    x.kind === 'trascorso' ? 'Uso i dati di quel giorno: se correggi passi o allenamenti, cambia.' : 'È una previsione: si aggiorna quando la giornata è finita.'
+  ], 'Il bilancio del giorno è quello che hai mangiato meno questo numero, se la giornata è completa.'));
   return '<div class="explain-grid">' + b.join('') + '</div>' + dayThreeHTML(date, x);
 }
 /* sezioni 13 e 20: per ogni giorno tre numeri distinti, mai mescolati. La stima del mattino viene solo dalla fotografia
@@ -300,17 +299,17 @@ function energyMethodHTML(date) {
 function dayThreeHTML(date, x) {
   var sn = state.prev.get(date), sd = sn && sn.day, T = dayTarget(date), t = todayStr(), r = [];
   var at = sn && sn.at ? new Date(sn.at) : null, hh = at && !isNaN(at) ? ' alle ' + String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0') : '';
-  var morning = sd && sd.C != null ? fmt(sd.C, 0) + ' kcal' + (sd.lo != null && sd.hi != null ? ' (' + fmt(sd.lo, 0) + '–' + fmt(sd.hi, 0) + ')' : '') + '<small>fotografia salvata' + hh + ', motore ' + esc(sn.V || '') + '</small>'
+  var morning = sd && sd.C != null ? fmt(sd.C, 0) + ' kcal' + (sd.lo != null && sd.hi != null ? ' (' + fmt(sd.lo, 0) + '–' + fmt(sd.hi, 0) + ')' : '') + '<small>salvata' + (hh || ' quel giorno') + '</small>'
     : sd ? '—<small>' + esc(sd.why || 'non stimabile') + '</small>'
-    : sn ? '—<small>la fotografia di quel giorno è di una versione che non salvava il consumo: non lo ricostruisco</small>'
-    : date > t ? '—<small>giorno futuro</small>' : date === t ? '—<small>la salvo alla prima apertura dell\'app di oggi</small>' : '—<small>nessuna fotografia salvata quel giorno</small>';
-  r.push(['Stima a inizio giornata', morning]);
-  r.push(['Ricostruzione con i dati del giorno', x && x.kind === 'trascorso' ? (x.C != null ? fmt(x.C, 0) + ' kcal<small>' + esc(x.Corig) + '</small>' : '—<small>non stimabile</small>') : '—<small>' + (date === t ? 'la giornata non è finita' : 'giorno futuro') + '</small>']);
+    : sn ? '—<small>quel giorno non era stata salvata</small>'
+    : date > t ? '—<small>giorno futuro</small>' : date === t ? '—<small>la salvo alla prima apertura di oggi</small>' : '—<small>quel giorno non era stata salvata</small>';
+  r.push(['La stima del mattino', morning]);
+  r.push(['A giornata finita', x && x.kind === 'trascorso' ? (x.C != null ? fmt(x.C, 0) + ' kcal<small>' + esc(x.Corig) + '</small>' : '—<small>non stimabile</small>') : '—<small>' + (date === t ? 'la giornata non è finita' : 'giorno futuro') + '</small>']);
   var tg = T.kcal != null ? fmt(T.kcal, 0) + ' kcal' : '—<small>nessun piano attivo quel giorno</small>';
-  if (sd && sd.target != null && T.kcal != null && Math.abs(sd.target - T.kcal) >= 1) tg += '<small>nella fotografia di quel giorno: ' + fmt(sd.target, 0) + ' kcal</small>';
+  if (sd && sd.target != null && T.kcal != null && Math.abs(sd.target - T.kcal) >= 1) tg += '<small>quel mattino era ' + fmt(sd.target, 0) + ' kcal</small>';
   else if (T.v) tg += '<small>piano dal ' + fmtShort(T.v.from) + '</small>';
-  r.push(['Obiettivo attivo quel giorno', tg]);
-  return '<div class="p2-three"><b>Tre numeri diversi</b><dl>' + r.map(function (q) { return '<dt>' + q[0] + '</dt><dd>' + q[1] + '</dd>'; }).join('') + '</dl></div>';
+  r.push(['Da mangiare quel giorno', tg]);
+  return '<div class="p2-three"><b>Lo stesso giorno, tre numeri</b><dl>' + r.map(function (q) { return '<dt>' + q[0] + '</dt><dd>' + q[1] + '</dd>'; }).join('') + '</dl></div>';
 }
 function renderFresh() {
   var box = $('#h-fresh'); if (!box) return;

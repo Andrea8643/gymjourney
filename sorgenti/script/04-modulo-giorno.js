@@ -88,7 +88,7 @@ function installWeightConditionPicker(form, box) {
     f.kcalState.value = KST[ks] != null ? ks : '';dayStatePicker.sync();
     f.riposo.checked = d.riposo === true;
     var mm = box.querySelector('.df-meals');
-    if (d.meals && d.meals.length) { mm.hidden = false; mm.textContent = 'Questo giorno ha ' + d.meals.length + ' voci di pasti: il totale è la loro somma. Se cambi il totale qui, la differenza diventa la voce «Correzione del totale» (visibile e modificabile nel diario).'; } else mm.hidden = true;
+    if (d.meals && d.meals.length) { mm.hidden = false; mm.textContent = 'Il totale è la somma dei pasti di questo giorno (' + d.meals.length + '). Se lo cambi qui, la differenza diventa una voce in più, «Correzione del totale».'; } else mm.hidden = true;
     msg.className = 'small df-message'; msg.style.color = ''; msg.textContent = '';
   }
   var RANGE = { weight: [30, 300], kcal: [0, 20000], protein: [0, 500], carbs: [0, 1500], fat: [0, 500], steps: [0, 100000], sleepH: [0, 20], alcohol: [0, 500], fiber: [0, 200], polyols: [0, 300] };
@@ -115,7 +115,7 @@ function installWeightConditionPicker(form, box) {
     box.style.setProperty('--df-top',(v?v.offsetTop:0)+'px');
   }
   window.openDayForm = function (date, field) {
-    opener=document.activeElement;fill(date || todayStr());box.hidden=false;
+    opener=document.activeElement;fill(date || todayStr());if(window.GJ&&GJ.tingi)GJ.tingi(box,opener);box.hidden=false;
     document.documentElement.classList.add('dayform-open');fitViewport();
     box.querySelector('.df-content').scrollTop=0;
     requestAnimationFrame(function(){if(box.hidden)return;var el=field&&f[field]&&f[field].focus?f[field]:null;if(el){el.focus({preventScroll:true});try{el.scrollIntoView({block:'center'});}catch(e){}if(el.select)el.select();}else box.querySelector('.df-close').focus({preventScroll:true});});

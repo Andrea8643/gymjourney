@@ -185,7 +185,7 @@ test('the Today summary renders before the first weigh-in', () => {
   const end = html.indexOf('/* ---------- la settimana in corso', begin);
   vm.runInNewContext(`${html.slice(begin, end)}\nrenderNeed();`, context);
   assert.match(box.innerHTML, /Obiettivo calorico di oggi.+1900 kcal/);
-  assert.match(box.innerHTML, /Dati insufficienti/);
+  assert.match(box.innerHTML, /Revisione del piano 2 /); // esito 2: servono altri dati
 });
 
 test('the Today rings and header follow the selected date and preserve the recorded weight', () => {

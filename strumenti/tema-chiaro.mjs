@@ -70,8 +70,8 @@ function tratto(c) {
 const riempi = (c, s) => (toLch(c)[0] < 0.4 ? sfondo(c, s) : c[3] < 0.5 ? out(toLch(c)[1] < NEUTRO ? OMBRA : c, c[3]) : testo(c));
 
 /* ---------- variabili: di che cosa sono fatte ---------- */
-const V_TESTO = /^--(ink|ink-2|ink-3|en-ink|en-mute|fa-mute|progress-text|progress-muted|chip-t|context-t|day-t|detail-t|scenario-t|stat-t)$/;
-const V_SFONDO = /^--(bg|bg-2|surface|surface-2|surface-3|glass|glass-2|glass-3|en-card|progress-surface|progress-inset|progress-shade|progress-glow|gg-surface)$/;
+const V_TESTO = /^--(ink|ink-2|ink-3|en-ink|en-mute|fa-mute|progress-text|progress-muted|chip-t|context-t|day-t|detail-t|scenario-t|stat-t|tinta-l)$/;
+const V_SFONDO = /^--(bg|bg-2|surface|surface-2|surface-3|surface-4|field|pop|fondo|glass|glass-2|glass-3|en-card|progress-surface|progress-inset|progress-shade|progress-glow|gg-surface)$/;
 const V_BORDO = /^--(line|line-2|en-line|fa-line|progress-rule|progress-edge)$/;
 const TOKEN = /#[0-9a-f]{3,8}\b|rgba?\([^()]*\)|hsla?\([^()]*\)|\b(?:white|black)\b/gi;
 
@@ -88,7 +88,7 @@ function ruolo(p) {
   return null;
 }
 /* tinta usata come testo: la stessa, più scura */
-const scurisci = (v) => /^color-mix\(/.test(v) ? v.replace(/^(color-mix\((?:[^()]|\([^()]*\))*\))/, 'color-mix(in oklab,$1 70%,#12121c)') : v.replace(/^var\((--[\w-]+)(\s*,\s*[^()]*(?:\([^()]*\))?[^()]*)?\)/, (m, n) => (V_TESTO.test(n) || V_SFONDO.test(n) || n === '--accent-ink' || n === '--sel-t' ? m : `color-mix(in oklab,${m} 56%,#12121c)`));
+const scurisci = (v) => /^color-mix\(/.test(v) ? v.replace(/^(color-mix\((?:[^()]|\([^()]*\))*\))/, 'color-mix(in oklab,$1 70%,#12121c)') : v.replace(/^var\((--[\w-]+)(\s*,\s*[^()]*(?:\([^()]*\))?[^()]*)?\)/, (m, n) => (V_TESTO.test(n) || V_SFONDO.test(n) || n === '--accent-ink' || n === '--su-tinta' || n === '--sel-t' ? m : `color-mix(in oklab,${m} 56%,#12121c)`));
 
 export function temaChiaro(css, ritocchi) {
   /* indirizzi e testi fra virgolette: messi da parte, così i loro caratteri non confondono la lettura */
@@ -98,12 +98,13 @@ export function temaChiaro(css, ritocchi) {
     const D = corpo.split(';'), val = (p) => { const d = D.filter((x) => new RegExp('^\\s*' + p + '\\s*:', 'i').test(x)).pop(); return d ? d.slice(d.indexOf(':') + 1) : ''; };
     /* bottone pieno con la scritta bianca nella stessa regola: resta com'è, se il bianco si legge */
     const bg = (val('background') || val('background-color')).match(TOKEN), tx = val('color').match(TOKEN), pieno = bg && tx && !/var\(/.test(val('color')) && bg.every((x) => { if (/var\(/.test(x)) return false; const c = parse(x); return c[3] > 0.999 && toLch(c)[1] > 0.1 && 1.05 / (lum(c) + 0.05) >= 3; }) && lum(parse(tx[0])) > 0.85;
-    const clip = /background-clip\s*:\s*text/i.test(corpo);
+    const clip = /background-clip\s*:\s*text/i.test(corpo), bottone = /var\(--btn\)/.test(val('background') + val('background-color'));
     return sel + '{' + D.map((d) => {
       const i = d.indexOf(':'); if (i < 0) return d;
       const p = d.slice(0, i).trim().toLowerCase(); let v = d.slice(i + 1), f = ruolo(p);
+      if (p === '--field') return d.slice(0, i + 1) + 'color-mix(in srgb,var(--tinta) 6%,rgba(255,255,255,.62))'; /* campi e grafici: quasi bianchi */
       if (p === 'color-scheme') return d.slice(0, i + 1) + v.replace(/dark/g, 'light');
-      if (!f || (pieno && (/^background/.test(p) || f === testo))) return d;
+      if (!f || (pieno && (/^background/.test(p) || f === testo)) || (bottone && f === testo)) return d;
       if (clip && f === sfondo) f = testo;
       v = v.replace(TOKEN, (t) => (/var\(/.test(t) ? t : f(parse(t), sel)));
       if (f === testo || f === riempi) v = v.replace(/^\s+/, '').replace(/^(var|color-mix)\(.*$/, scurisci);
