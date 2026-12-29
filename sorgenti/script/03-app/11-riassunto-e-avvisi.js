@@ -246,6 +246,7 @@ function renderSplitBox(id) {
     var row = completed.concat(P.slots.filter(function (slot) { return !slot.w; })).map(function (x) { var dw = x.w, isNext = P.next === x, c = groupInfo(x.g).c, pd = dw ? parseD(dw.date) : null; return '<div class="spc' + (dw ? ' done' : isNext ? ' next' : '') + '" style="--c:' + c + '"><b>' + esc(x.k) + (dw ? '<i aria-hidden="true">✓</i>' : '') + '</b><span>' + (dw ? DOW[(pd.getDay() + 6) % 7] + ' ' + pd.getDate() : isNext ? 'prossima' : 'da fare') + '</span></div>'; }).join('');
     var note = ['Settimana scorsa: ' + prev.n + (prev.n === 1 ? ' seduta.' : ' sedute.'), lw < sw.ws ? 'Ultima seduta importata: ' + fmtDay(lw) + '.' : ''].filter(Boolean).join(' ');
     box.innerHTML = '<div class="spc-head"><span class="spc-chip' + (total >= target && done === N ? ' full' : '') + '">' + total + ' di ' + target + ' sedute' + (total >= target && done === N ? ' ✓' : '') + '</span><button type="button" class="linkbtn small" data-split-edit>Cambia l’ordine</button></div><div class="spc-row" style="--n:' + Math.min(N + P.extra.length, 4) + '">' + row + '</div><p class="spc-note">' + note + '</p>';
+    if (P.next) box.innerHTML += carichiSedutaHTML(P.next.g);
     return;
   }
   box.innerHTML = html + '<div class="splitnote">' + lines.join(' ') + '</div>';

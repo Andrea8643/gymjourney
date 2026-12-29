@@ -88,3 +88,29 @@ html.semplice body:not(#zz):not(#zy) #tab-diario .dviews:not(#zz):not(#zy){grid-
 .peso-passi{margin:0;padding-left:22px;display:grid;gap:14px;font-size:.92rem;line-height:1.5}
 .peso-passi .btn{margin-top:8px}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+
+/* prossimo carico, spesa, incoraggiamenti */
+.x-next{display:grid;gap:2px;margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(191,138,255,.14);border:1px solid rgba(191,138,255,.35)}
+.x-next[hidden]{display:none}
+.x-next>span{font-size:.85rem;color:#D9BEFF}
+.x-next>b{font-size:1.5rem;line-height:1.25;color:#fff}
+.x-next>small{font-size:.88rem;line-height:1.45;color:#D1D1D6}
+#spesa-n{font-weight:500;color:#A8A8B0;margin-left:6px}
+.sp-por{display:flex;align-items:center;gap:6px;flex:none}
+.sp-por b{min-width:26px;text-align:center}
+.sp-por button{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:1.25rem;line-height:1;cursor:pointer}
+.sp-por button:disabled{opacity:.35;cursor:default}
+.sp-lista{list-style:none;margin:4px 0 14px;padding:0}
+.sp-lista>li{display:flex;align-items:center;border-bottom:1px solid rgba(255,255,255,.1)}
+.sp-lista label{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:46px;font-size:.95rem;cursor:pointer}
+.sp-lista label>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.sp-lista label>b{flex:none;color:#fff}
+.sp-lista input{width:22px;height:22px;flex:none;accent-color:#30D158}
+.sp-lista .fatta span,.sp-lista .fatta b{text-decoration:line-through;opacity:.55}
+.sp-lista button{width:40px;height:40px;border:0;background:none;color:#A8A8B0;cursor:pointer}
+.friends-cheers{display:grid;gap:8px;margin:0 0 14px;padding:12px 14px;border-radius:18px;background:rgba(255,158,100,.14);border:1px solid rgba(255,158,100,.4)}
+.friends-cheer-send{margin:12px 0}
+html body .in :is(.sd-lista,.sp-lista):not(#zz){padding-left:0!important}
+html body .in :is(.sd-lista,.sp-lista)>li:not(#zz){margin:0!important}
+#spesa-body .row+.row{margin-top:14px}
+.sd-lista>li{align-items:center}

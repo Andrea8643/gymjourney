@@ -787,6 +787,28 @@ function bindFriends() {
     if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(all).then(function(){F.message='Invito copiato: incollalo nella chat che preferisci.';note();},function(){F.message=all;note();});
     else{F.message=all;note();}
   }
+  /* incoraggiamenti: una frase già pronta per volta, solo fra amici accettati (friendCheers/{a chi}/from/{da chi}) */
+  var FRASI={bravo:'Ottimo lavoro!',forza:'Forza, ci sei quasi!',costanza:'Che costanza!',record:'Che allenamento!',riposo:'Riposati, te lo meriti',insieme:'Avanti così, insieme'};
+  F.cheers=[];F.cheerSent={};F.cheerOff=false;
+  function quando(ms){var m=Math.max(0,Math.round((Date.now()-ms)/60000));return m<2?'adesso':m<60?m+' minuti fa':m<1440?Math.round(m/60)+(Math.round(m/60)===1?' ora fa':' ore fa'):m<2880?'ieri':Math.round(m/1440)+' giorni fa';}
+  function cheersHTML(){
+    var nomi={};friendList().forEach(function(x){nomi[relationPeer(x)]=relationName(x);});
+    var L=F.cheers.filter(function(c){return nomi[c.uid]&&FRASI[c.k];});if(!L.length)return '';
+    return '<div class="friends-cheers" role="status">'+L.map(function(c){return '<div class="friends-person-row"><div class="friends-person"><span class="friends-avatar">'+faAvatar(c.uid,nomi[c.uid])+'</span><div><b>'+FRASI[c.k]+'</b><small>'+esc(nomi[c.uid])+' · '+quando(c.at)+'</small></div></div><div class="friends-actions">'+actionButton('cheer-ok','Grazie!',c.uid)+'</div></div>';}).join('')+'</div>';
+  }
+  function cheerSendHTML(short){
+    if(F.cheerOff)return '';var ora=F.cheerSent[F.selected];
+    return '<details class="more friends-cheer-send" data-ib-keep><summary>'+(ora?'Mandato a '+esc(short)+': «'+FRASI[ora.k]+'»':'Incoraggia '+esc(short))+'</summary><div class="in"><div class="mis-chips">'+Object.keys(FRASI).map(function(k){return '<button type="button" data-friend-action="cheer" data-key="'+k+'"'+(F.busy?' disabled':'')+'>'+FRASI[k]+'</button>';}).join('')+'</div></div></details>';
+  }
+  async function cheer(k){
+    var u=F.selected,s=F.cheerSent[u];if(!u||!FRASI[k])return;
+    if(s&&Date.now()-s.at<10*60000)problem('Ne hai appena mandato uno: aspetta qualche minuto.');
+    try{await fs.doc('friendCheers/'+u+'/from/'+F.uid).set({k:k,at:stamp()});F.cheerSent[u]={k:k,at:Date.now()};F.message='Incoraggiamento inviato.';}
+    catch(e){if(/permission-denied/.test(e&&e.code||'')){
+      /* o ne ha già ricevuto uno da poco (mandato da un altro dispositivo), o le regole nuove non sono ancora pubblicate */
+      var prima=await fs.doc('friendCheers/'+u+'/from/'+F.uid).get({source:'server'}).then(function(x){return x.exists;},function(){return false;});
+      if(prima)problem('Ne hai mandato uno da poco: aspetta qualche minuto.');F.cheerOff=true;problem('Gli incoraggiamenti non sono ancora attivi: riprova dopo il prossimo aggiornamento.');}throw e;}
+  }
   function relationPeer(x){return x.from===F.uid?x.to:x.from;}
   function relationName(x){return x.from===F.uid?x.toName:x.fromName;}
   function incomingRequests(){return F.links.filter(function(x){return x.status==='pending'&&x.to===F.uid&&F.blocks.indexOf(x.from)<0;});}
@@ -801,12 +823,13 @@ function bindFriends() {
   document.addEventListener('pointerup',releaseInteraction,true);document.addEventListener('pointercancel',releaseInteraction,true);if(window.addEventListener)window.addEventListener('blur',releaseInteraction);
   var lastRequestCount=null;
   function updateRequestBadge(){
-    var count=F.uid?incomingRequests().length+Games.pendingCount():0,tab=$('.tab[data-tab="amici"]'),badge=$('#friend-request-badge'),status=$('#friend-request-status');
+    var amici=F.uid?friendList().map(relationPeer):[],ch=F.cheers.filter(function(c){return amici.indexOf(c.uid)>=0;}).length,count=F.uid?incomingRequests().length+Games.pendingCount():0,tab=$('.tab[data-tab="amici"]'),badge=$('#friend-request-badge'),status=$('#friend-request-status');
     var message=count===1?'1 richiesta da gestire':count+' richieste da gestire';
-    if(badge){badge.textContent=count>99?'99+':count?String(count):'';badge.hidden=count===0;}
+    var tutto=count+ch;if(badge){badge.textContent=tutto>99?'99+':tutto?String(tutto):'';badge.hidden=tutto===0;}
     var innerBadge=$('#friends-view-requests');if(innerBadge){innerBadge.textContent=count>99?'99+':count?String(count):'';innerBadge.hidden=count===0;}
     var listTab=$('#friends-tab-games');if(listTab)listTab.setAttribute('aria-label',count?'Sfide, '+message:'Sfide');
-    if(tab){tab.setAttribute('aria-label',count?'Amici, '+message:'Amici');tab.setAttribute('title',count?message:'Amici');}
+    var dice=[count?message:'',ch?(ch===1?'1 incoraggiamento':ch+' incoraggiamenti'):''].filter(Boolean).join(', ');
+    if(tab){tab.setAttribute('aria-label',dice?'Amici '+(tutto>99?'99+':tutto)+': '+dice:'Amici');tab.setAttribute('title',dice||'Amici');}
     if(status&&lastRequestCount!==count)status.textContent=count?message+'.':F.uid&&lastRequestCount>0?'Nessuna richiesta da gestire.':'';
     lastRequestCount=count;
   }
@@ -842,7 +865,7 @@ function bindFriends() {
     var requests='';if(incoming.length||outgoing.length){requests+='<div class="friends-requests"><h3>Richieste</h3>';incoming.forEach(function(x){requests+='<div class="friends-person-row"><div class="friends-person"><span class="friends-avatar">'+esc(x.fromName.slice(0,1).toUpperCase())+'</span><div><b>'+esc(x.fromName)+'</b><small>Vuole aggiungerti agli amici</small></div></div><div class="friends-actions">'+actionButton('accept','Accetta',x.id)+actionButton('decline','Rifiuta',x.id)+'</div></div>';});outgoing.forEach(function(x){requests+='<div class="friends-person-row"><div><b>'+esc(x.toName)+'</b><small>Richiesta inviata · in attesa</small></div>'+actionButton('decline','Annulla',x.id)+'</div>';});requests+='</div>';}
     var list='<div class="friends-list-heading"><h3>I tuoi amici <span>'+friends.length+'</span></h3><div class="friends-invite-row">'+inviteButton('Invita')+actionButton('refresh','Aggiorna')+'</div></div>';
     if(!friends.length)list+='<div class="friends-empty"><b>Il primo confronto inizia con un amico</b><p>Mandagli un invito con il tuo codice: quando ti aggiunge, qui vedi il confronto. Anche senza uno storico puoi iniziare: i dati mancanti verranno indicati.</p><div class="friends-invite-row">'+inviteButton('Invita un amico')+'<button type="button" class="btn ghost fit small" data-friends-view-go="settings">Ho un codice</button></div></div>';
-    else{list+='<div class="friends-pills">'+friends.map(function(x){var uid=relationPeer(x);return '<button type="button" class="friends-pill" data-friend-action="select" data-key="'+esc(uid)+'" aria-pressed="'+(F.selected===uid)+'"><i aria-hidden="true">'+faAvatar(uid,relationName(x))+'</i>'+esc(relationName(x))+'</button>';}).join('')+'</div><div id="friend-comparison">'+comparisonHTML()+'</div>';}
+    else{list+=cheersHTML()+'<div class="friends-pills">'+friends.map(function(x){var uid=relationPeer(x);return '<button type="button" class="friends-pill" data-friend-action="select" data-key="'+esc(uid)+'" aria-pressed="'+(F.selected===uid)+'"><i aria-hidden="true">'+faAvatar(uid,relationName(x))+'</i>'+esc(relationName(x))+'</button>';}).join('')+'</div><div id="friend-comparison">'+comparisonHTML()+'</div>';}
     if(F.blocks.length)h+='<details class="friends-settings"><summary>Persone bloccate · '+F.blocks.length+'</summary><div class="friends-settings-body">'+F.blocks.map(function(uid){return '<div class="friends-person-row"><span>Utente bloccato · '+esc(uid.slice(0,6))+'…</span>'+actionButton('unblock','Sblocca',uid)+'</div>';}).join('')+'</div></details>';
     fillPanels(list+requests,Games.settingsHTML()+h,'<div id="friend-game-content">'+Games.render()+'</div>'+requests);
   }
@@ -991,6 +1014,7 @@ function bindFriends() {
     var own7=localRows(),name=relationName(link),short=fzShort(name),keys=FD.KEYS.filter(function(k){return k!=='weight'&&k!=='goals'&&((F.config&&F.config.prefs[k])||(r&&r.config&&r.config.prefs[k]));});
     var ctrl='<h3 class="fa-sr">Tu e '+esc(name)+' · '+(week?'7 giorni fino '+alD('al',comparisonDate()):fmtDay(comparisonDate()))+'</h3><div class="fz-ctrl"><div class="friends-period" role="group" aria-label="Periodo del confronto"><button type="button" data-friend-action="period" data-key="today" aria-pressed="'+(F.period==='today')+'">Giorno</button><button type="button" data-friend-action="period" data-key="week" aria-pressed="'+(F.period==='week')+'">7 giorni</button></div>'+comparisonNavigator()+'</div>';
     var manage='<details class="fz-manage"><summary>Gestisci l’amicizia con '+esc(short)+'</summary><div class="friends-actions">'+actionButton('remove','Rimuovi amico',F.selected)+actionButton('block','Blocca',F.selected)+'</div></details>';
+    ctrl+=cheerSendHTML(short);
     var myName=(F.profile&&F.profile.nickname)||S().name||'Tu',wMe=fzWeight(own7,dates,true,week);
     function hero(wPe,chips){return '<section class="fz-hero" aria-label="Tu e '+esc(name)+': peso">'+fzPerson('me',F.uid,myName,'Tu',wMe)+'<span class="fz-vs" aria-hidden="true">VS</span>'+fzPerson('pe',F.selected,name,short,wPe)+(chips||'')+'</section>';}
     var hist=comparisonDate()<FD.add(todayStr(),-13)?'<p class="friends-history-note">Il riepilogo condiviso dall’amico copre gli ultimi 14 giorni. Per le date precedenti i suoi dati possono non essere disponibili.</p>':'';
@@ -1022,6 +1046,7 @@ function bindFriends() {
     // A locally pending acceptance is not yet authorization on the server.
     F.unsub.push(fs.collection('friendships').where('from','==',F.uid).onSnapshot({includeMetadataChanges:true},function(q){if(q.metadata.fromCache)return;outgoing=q.docs.filter(function(d){return !d.metadata.hasPendingWrites;}).map(function(d){return Object.assign({id:d.id},d.data());});applyLinks(outgoing,incoming);},function(e){F.error=report(e);note();}));
     F.unsub.push(fs.collection('friendships').where('to','==',F.uid).onSnapshot({includeMetadataChanges:true},function(q){if(q.metadata.fromCache)return;incoming=q.docs.filter(function(d){return !d.metadata.hasPendingWrites;}).map(function(d){return Object.assign({id:d.id},d.data());});applyLinks(outgoing,incoming);},function(e){F.error=report(e);note();}));
+    F.unsub.push(fs.collection('friendCheers/'+F.uid+'/from').onSnapshot(function(q){F.cheers=q.docs.map(function(d){var c=d.data();return {uid:d.id,k:c.k,at:c.at&&c.at.toMillis?c.at.toMillis():Date.now()};}).sort(function(a,b){return b.at-a.at;});render();},function(){F.cheerOff=true;}));
     F.unsub.push(rootRef().onSnapshot(function(s){if(!s.exists)return;F.config=s.data();fixGoalPref(s);render();queuePublish();},function(e){F.error=report(e);note();}));
     F.unsub.push(profileRef().collection('blocks').onSnapshot(function(q){F.blocks=q.docs.map(function(d){return d.id;});applyLinks(outgoing,incoming);},function(e){F.error=report(e);note();}));
   }
@@ -1065,6 +1090,8 @@ function bindFriends() {
     perform(async function(){if(a==='activate')return activate();if(a==='copy'){if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(F.profile.code);F.message='Codice copiato.';}else{F.message='Il tuo codice: '+F.profile.code;}return;}
       if(a==='accept'){await fs.doc('friendships/'+k).update({status:'accepted',acceptedAt:stamp()});F.message='Amicizia accettata. Scegli cosa condividere nelle impostazioni.';}
       if(a==='decline')await fs.doc('friendships/'+k).delete();
+      if(a==='cheer')return cheer(k);
+      if(a==='cheer-ok'){await fs.doc('friendCheers/'+F.uid+'/from/'+k).delete();F.cheers=F.cheers.filter(function(c){return c.uid!==k;});}
       if(a==='remove'||a==='block')return disconnect(k,a==='block');
       if(a==='unblock'){await profileRef().collection('blocks').doc(k).delete();F.message='Utente sbloccato. Per tornare amici serve una nuova richiesta.';}
     });

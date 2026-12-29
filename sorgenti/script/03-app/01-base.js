@@ -153,7 +153,8 @@ function fmtDur(m) { if (!(m > 0)) return ''; return Math.floor(m / 60) + ' h ' 
 function isAssisted(name) { return /assist/i.test(String(name || '')); }
 function e1rm(kg, reps) { return kg > 0 && reps >= 1 ? (reps === 1 ? kg : kg * (1 + Math.min(reps, 15) / 30)) : null; }
 function renderProgress(list) {
-  var name = state.exSel, raw = [];
+  var name = state.exSel, raw = [], nx = $('#x-next'), pc = name ? prossimoCarico(name, list) : null;
+  if (nx) { nx.hidden = !pc; nx.innerHTML = pc ? '<span>La prossima volta</span><b>' + pc.testo + '</b><small>' + pc.perche + '</small>' : ''; }
   list.slice().reverse().forEach(function (w) {
     (w.exercises || []).forEach(function (ex) { if (ex.name === name) raw.push({ d: w.date, sets: setsOf(ex, w.date) }); });
   });
