@@ -9,6 +9,7 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 - **Nessun limite «di sicurezza» cambia un conto.** Si possono mostrare note, non bloccare né correggere i valori scelti.
 - **Parole semplici.** Frasi brevi, niente termini tecnici in primo piano; i dettagli dietro «Apri» o «Perché». Se una frase ha bisogno di spiegazioni, va riscritta.
 - **«Importa gli allenamenti»** resta con questo nome.
+- **Si deve poter tornare indietro.** Ogni pubblicazione è una sola unione, annullabile (README, «Tornare indietro»). Una novità non cambia né cancella dati esistenti in un modo che la versione prima non capisca, e la sua voce si può togliere da sola.
 - L'app è in italiano. Il repository è pubblico: niente dati personali in codice, prove, commit o pull request.
 
 ## Come si lavora
@@ -43,6 +44,7 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 
 ## Trappole
 
+- Niente deve poter tenere ferma l'apertura dell'app: un file in più si chiede con `fetch` e un limite di tempo, mai con `<link>` o `<script>` che la pagina aspetta.
 - Gli stili sono a strati, con molti `!important`: controlla sempre a 390 px di larghezza.
 - Le funzioni di `03-app` vivono in un unico blocco e non sono globali; `window.GJ` espone il minimo.
 - Ogni testo dell'utente o di altri (titoli, note, nomi, ricette) passa da `esc()` prima di entrare nell'HTML.

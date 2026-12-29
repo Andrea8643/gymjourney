@@ -31,6 +31,7 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-audit --no-fund playwright@1.63
       - run: npx playwright install --with-deps chromium
+      - run: node tests/schermate/rete.mjs
       - run: node tests/schermate/prova.mjs
   account:
     name: Regole, account e amici

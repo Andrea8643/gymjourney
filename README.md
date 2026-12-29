@@ -42,13 +42,19 @@ prova il motore e i dati. Le regole di Firestore si provano con l'emulatore uffi
 node tests/schermate/prova.mjs
 ```
 
-apre l'app in un browser con conti inventati e preme ogni comando di ogni sezione. Serve Playwright (`npm install --no-save playwright && npx playwright install chromium`).
+apre l'app in un browser con conti inventati e preme ogni comando di ogni sezione; `tests/schermate/rete.mjs` controlla che si apra anche con la rete assente o che non risponde. Serve Playwright (`npm install --no-save playwright && npx playwright install chromium`).
 
 A ogni pull request GitHub ripete tutte le prove da solo.
 
 ## Pubblicare
 
 Il sito segue il ramo `main`: unire una pull request pubblica l'app in un paio di minuti. Prima di unire va aggiornato il nome della cache in `sw.js`, così i telefoni scaricano la versione nuova; se sono cambiati i conti, anche la versione del motore (`M.V`).
+
+### Tornare indietro
+
+Ogni pubblicazione è una sola unione in `main`. Per rimettere la pagina esattamente com'era: `git revert -m 1 <commit dell'unione>` su un ramo nuovo, poi pull request. I dati non si toccano: una versione precedente ignora quello che non conosce. La versione online prima delle novità del 29 dicembre 2026 è il commit `c60500d`, e il ritorno a quella versione è stato provato, anche su un telefono già aggiornato.
+
+### Vedere prima
 
 Per vedere una versione nuova con i propri dati prima di metterla al posto di quella attuale: `node strumenti/costruisci.mjs --prova` scrive `prova.html` e `prova-tema.css`, da pubblicare accanto all'app. Quella pagina legge i dati veri e non salva niente.
 

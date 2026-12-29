@@ -111,6 +111,6 @@ export function temaChiaro(css, ritocchi) {
     }).join(';') + '}';
   });
   css = css.replace(/§(\d+)§/g, (_, n) => via[+n]);
-  return '/* Generato da strumenti/costruisci.mjs a partire da sorgenti/stili: non modificare qui. Ritocchi a mano in sorgenti/tema-chiaro-ritocchi.css */\n' + css.replace(/\n{2,}/g, '\n').trim() + '\n' + ritocchi;
+  return '/* Generato da strumenti/costruisci.mjs a partire da sorgenti/stili: non modificare qui. Ritocchi a mano in sorgenti/tema-chiaro-ritocchi.css */\n' + css.replace(/\n{2,}/g, '\n').trim() + '\n' + ritocchi.trim() + '\n/* fine del tema chiaro */\n';
 }
 export const impronta = (t) => createHash('sha256').update(t).digest('hex').slice(0, 10);
