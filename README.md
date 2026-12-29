@@ -18,7 +18,9 @@ Tutto si regge su servizi gratuiti: GitHub Pages per il sito, Firebase (piano Sp
 | `yazio-sync.js` | unione dei dati in arrivo da Yazio |
 | `firestore.rules` | regole di accesso ai dati |
 | `correzioni/` | pagina con la tecnica degli esercizi |
-| `tests/` | prove del motore, della sincronizzazione e di tutte le schermate |
+| `privacy.html` | che dati ci sono, chi li vede, come si cancellano |
+| `tema-chiaro.css`, `promemoria/` | generati da `strumenti/costruisci.mjs`, come `index.html` |
+| `tests/` | motore (`reliability`), tutte le schermate (`schermate/`), regole dell'archivio (`firestore-*`), due account veri sugli emulatori (`account/`) |
 
 ## Lavorarci
 
@@ -28,7 +30,7 @@ Serve solo Node 20 o successivo.
 node strumenti/costruisci.mjs
 ```
 
-ricompone `index.html` dopo una modifica in `sorgenti/`.
+ricompone `index.html`, il tema chiaro e i promemoria dopo una modifica in `sorgenti/`.
 
 ```bash
 node --test tests/reliability.test.cjs tests/yazio-sync.test.cjs

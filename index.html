@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Il tuo percorso in un solo spazio: progressi, allenamenti, ricette e dati da Google Drive."><title>GymJourney — Il tuo percorso</title>
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com 'sha256-BocrpA5UyvmUxsLCdi1jhsJrvgu+409pspbSBA4MTfs=' 'sha256-/rDiV3XfhGwNkiE+jIfC1VNKK0bjaV4+drZruhYMrpY=' 'sha256-5Dl33NR0aJA2R8TJ+TKBLwDo20avQecUylp9Dlf+WyY=' 'sha256-VrWSh9kqu6pheL0lodWGt6T7bBroHZyV/A7taIKo+Mw=' 'sha256-QPm6DwgyOHqOdWKj7hw8TA9mcHKfkeW0W9eSSdB9+oI=' 'sha256-khxPHcLt77lnAml5PeC4ZZ0LHfYUzi/EKuAjjPPaqwU=' 'sha256-fgjXHuLJc7D9kjLKg1iKULd5TLhzRdupuRylZud4uOU=' 'sha256-jS2ECTskHBpK/cfgItumNRLFn8ViPnzJiVnklpu8aNA=' 'sha256-FrPJUy2adreEk9SL0sVvC2HJLwKy/eO6W1dkRYIaahg=' 'sha256-dt5eWT7c8ezazmj0g5Zz20A310Sk62avMrQm+d86vNw=' 'sha256-ElrpxDBrJdyaqf3Uebqv+OELGMVA5QRItrvZiXA8M44=' 'sha256-RIGZYrdaeXKxskyYDZ2vwHGL5MnDPTuXNYPc2i3XLkE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://gymjourney-2df4b.firebaseapp.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Il tuo percorso in un solo spazio: progressi, allenamenti, ricette e dati da Google Drive."><title>GymJourney — Il tuo percorso</title>
 <link rel="manifest" href="manifest.webmanifest?v=mosaico-20261027-obiettivi-amici2">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,10 +44,7 @@ window.GJ_FIREBASE = {
   appId: '1:1081851663787:web:9a4f74541f338ffc58eeee'
 };
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap">
-<script>window.GJ_FOGLIO_CHIARO='tema-chiaro.css?v=6d033a41b9';</script><script>
+<script>window.GJ_FOGLIO_CHIARO='tema-chiaro.css?v=3ca3c43eba';</script><script>
 /* Aspetto dell'app, deciso prima che la pagina si disegni.
    Tema: scuro (come è nata), chiaro o come il telefono. Il foglio chiaro si scarica solo se serve e prende il posto degli stili
    scuri; se non arriva (prima volta senza rete) resta il tema scuro.
@@ -1796,7 +1793,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   }
   function loginBox() {
     return new Promise(function (res) {
-      var mode = 'in';
+      var mode = 'in', eliminato = false; try { eliminato = !!sessionStorage.getItem('gj-eliminato'); sessionStorage.removeItem('gj-eliminato'); } catch (e) {}
       var o = overlay('gj-login', '<form style="' + BOX + '" novalidate>'
         + '<b style="font-size:1.35rem">GymJourney</b><span data-sub style="color:#A6ADC4;font-size:.95rem"></span>'
         + '<label style="' + LBL + '">Email<input name="email" type="email" autocomplete="email" inputmode="email" style="' + INP + '"></label>'
@@ -1804,17 +1801,18 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         + '<span data-err role="alert" style="color:#FF7A85;font-size:.9rem;min-height:1em"></span>'
         + '<button type="submit" data-go style="' + BTN + '"></button>'
         + '<button type="button" data-sw style="' + LNK + '"></button>'
-        + '<button type="button" data-rs style="' + LNK + '">Ho dimenticato la password</button></form>');
+        + '<button type="button" data-rs style="' + LNK + '">Ho dimenticato la password</button>'
+        + '<a href="privacy.html" style="' + LNK + ';text-align:center">Come trattiamo i tuoi dati</a></form>');
       var f = o.querySelector('form'), err = o.querySelector('[data-err]'), go = o.querySelector('[data-go]');
       function paint() {
-        o.querySelector('[data-sub]').textContent = mode === 'in' ? 'Entra per vedere il tuo percorso.' : 'Crea il tuo account: i tuoi dati restano solo tuoi.';
+        o.querySelector('[data-sub]').textContent = eliminato ? 'Il tuo account e i tuoi dati sono stati eliminati.' : mode === 'in' ? 'Entra per vedere il tuo percorso.' : 'Crea il tuo account: i tuoi dati restano solo tuoi.';
         go.textContent = mode === 'in' ? 'Entra' : 'Crea account';
         o.querySelector('[data-sw]').textContent = mode === 'in' ? 'Non hai un account? Creane uno' : 'Ho già un account';
         f.pw.setAttribute('autocomplete', mode === 'in' ? 'current-password' : 'new-password');
         err.textContent = '';
       }
       paint(); setTimeout(function () { f.email.focus(); }, 50);
-      o.querySelector('[data-sw]').addEventListener('click', function () { mode = mode === 'in' ? 'up' : 'in'; paint(); });
+      o.querySelector('[data-sw]').addEventListener('click', function () { mode = mode === 'in' ? 'up' : 'in'; eliminato = false; paint(); });
       o.querySelector('[data-rs]').addEventListener('click', function () {
         var em = f.email.value.trim();
         if (!em) { err.style.color = '#FF7A85'; err.textContent = 'Scrivi prima la tua email qui sopra.'; return; }
@@ -2072,7 +2070,10 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   }
 
   /* ---------- coda delle modifiche ---------- */
+  /* vero mentre l'account si elimina: da lì in poi l'app non scrive più niente */
+  var chiuso = false;
   function edit(p, mode, fields) {
+    if (chiuso) return Promise.resolve();
     var e = queue[p], n = ++qVer;
     if (mode === 'delete') e = queue[p] = { mode: 'delete', fields: {}, n: n, at: e ? e.at : Date.now() };
     else if (mode === 'replace' || (e && e.mode !== 'merge')) e = queue[p] = { mode: 'replace', fields: {}, n: n, at: e ? e.at : Date.now() };
@@ -2352,8 +2353,47 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       window.GJ.setMcp(null); btn.disabled = false;
     }
   };
-})();
 
+  /* ---------- eliminare l'account ----------
+     Prima le sfide aperte e il profilo pubblico (per le regole è il segno che la persona se ne va), poi tutto quello che era condiviso,
+     poi il diario; l'accesso per ultimo. Ogni passo si può ripetere: se la rete cade si riparte senza danni. */
+  window.GJ_account = {
+    elimina: async function (password, dire) {
+      var u = auth.currentUser, me = u.uid, SRV = { source: 'server' };
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, password));
+      var leggi = function (p) { return fs.doc(p).get(SRV).then(function (s) { return s.exists ? s.data() : null; }); }, togli = function (p) { return fs.doc(p).delete(); };
+      var toglise = async function (p) { if (await leggi(p)) await togli(p); };
+      var svuota = async function (q) { for (;;) { var s = await q.limit(200).get(SRV); if (s.empty) return; var b = fs.batch(); s.docs.forEach(function (d) { b.delete(d.ref); }); await b.commit(); } };
+      dire('Chiudo sfide e amicizie…');
+      var codice = (await leggi('socialProfiles/' + me) || {}).code, punt = (await fs.collection('sparkGamePersonal/' + me + '/inbox').get(SRV)).docs;
+      for (var i = 0; i < punt.length; i++) if (punt[i].data().open && window.GJGameAPI) await window.GJGameAPI.cancelPeer(punt[i].data().peerUid);
+      if (window.GJ_peso && pesoChiave()) await window.GJ_peso.disattiva();
+      if (codice) { await svuota(fs.collection('socialProfiles/' + me + '/blocks')); await togli('socialProfiles/' + me); }
+      /* da qui non si torna indietro: l'app smette di scrivere */
+      chiuso = true; queue = {}; saveQueue(); if (window.GJFriends && GJFriends.chiudi) GJFriends.chiudi();
+      if (codice) await toglise('friendCodes/' + codice);
+      for (i = 0; i < punt.length; i++) { var g = 'sparkGameRounds/' + punt[i].id; if (await leggi(g)) { await svuota(fs.collection(g + '/days')); await togli(g); } }
+      var lega = (await fs.collection('friendships').where('from', '==', me).get(SRV)).docs.concat((await fs.collection('friendships').where('to', '==', me).get(SRV)).docs);
+      for (i = 0; i < lega.length; i++) { var l = lega[i].data(); await toglise('friendCheers/' + (l.from === me ? l.to : l.from) + '/from/' + me).catch(function () {}); await lega[i].ref.delete(); }
+      await svuota(fs.collection('friendCheers/' + me + '/from'));
+      await svuota(fs.collection('friendShares/' + me + '/days'));
+      for (var p of ['friendShares/', 'friendAvatars/', 'sparkGameMembers/', 'sparkGameLocks/']) await toglise(p + me);
+      await svuota(fs.collection('sparkGamePersonal/' + me + '/inbox')); await svuota(fs.collection('sparkGamePersonal/' + me + '/calendar')); await toglise('sparkGamePersonal/' + me);
+      /* archivio foto della versione di ottobre, se qualcosa è rimasto */
+      if (await leggi('privatePhotoVaults/' + me)) { var fo = (await fs.collection('privatePhotoVaults/' + me + '/entries').get(SRV)).docs; for (i = 0; i < fo.length; i++) { await togli('privatePhotoVaults/' + me + '/assets/' + fo[i].id); await fo[i].ref.delete(); } await togli('privatePhotoVaults/' + me); }
+      dire('Cancello il diario…');
+      for (var c of COLS.concat(['yazioInbox', 'problemi'])) await svuota(fs.collection('users/' + me + '/' + c));
+      dire('Ho cancellato tutto. Chiudo l’account…');
+    },
+    /* ultimo passo: copie sul dispositivo e accesso */
+    chiudi: async function () {
+      try { Object.keys(localStorage).filter(function (k) { return k.indexOf(uid) >= 0 || k === 'gj-problemi'; }).forEach(function (k) { localStorage.removeItem(k); }); sessionStorage.setItem('gj-eliminato', '1'); } catch (e) {}
+      var u = auth.currentUser;
+      try { await fs.terminate(); await fs.clearPersistence(); } catch (e) {}
+      await u.delete();
+    }
+  };
+})();
 </script>
 
 
@@ -2809,6 +2849,8 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         <div class="panel-head" style="margin:0"><h2>Il tuo account</h2><button class="btn ghost fit" type="button" id="acct-out">Esci</button></div>
         <p class="muted" style="margin:0">Sei entrato come <b id="acct-email">—</b>. I tuoi dati sono salvati online e li vedi solo tu, da qualsiasi telefono o computer su cui entri.</p>
         <details class="more" id="problemi-box" hidden><summary>Problemi dell’app su questo telefono</summary><div class="in"><p class="sd-nota">Errori tecnici capitati qui. Non contengono i dati del tuo diario.</p><ul class="sd-lista" id="problemi-lista"></ul><div class="row"><button type="button" class="btn ghost small fit" data-problemi="copia">Copia</button><button type="button" class="btn ghost small fit" data-problemi="svuota">Svuota</button></div></div></details>
+        <p class="sd-nota"><a href="privacy.html">Come trattiamo i tuoi dati</a></p>
+        <details class="more" id="elimina-box" hidden><summary>Elimina l’account</summary><div class="in"><p class="sd-nota">Cancella per sempre l’account e tutto quello che contiene: diario, allenamenti, ricette, misure, amici e sfide. Non si può tornare indietro.</p><div class="row"><button type="button" class="btn ghost fit small" data-elimina="copia">Scarica prima una copia</button></div><label class="f"><span>La tua password, per conferma</span><input type="password" id="elimina-pw" autocomplete="current-password"></label><div class="row"><button type="button" class="btn danger fit small" data-elimina="ok">Elimina per sempre</button></div><p class="sd-nota" id="elimina-msg" role="status"></p></div></details>
       </div>
       <div class="panel stack" hidden>
         <div class="panel-head" style="margin:0"><h2>Importa dal vecchio sito</h2></div>
@@ -10768,7 +10810,7 @@ function renderAll() {
   if (pending) return; pending = true;
   requestAnimationFrame(function () {
     pending = false; state.framing = true;
-    safeR(computeModel); safeR(renderAspetto); if (onScreen('tab-dati')) safeR(renderPeso); safeR(renderHeader); safeR(function () { var np = $('#nav-phase'); if (np) np.textContent = phaseDayText() ? cap(phaseWord()) + ' · ' + phaseDayText() : 'Percorso di ' + phaseWord() + (S().goalWeight > 0 ? ' · ' + fmt(S().goalWeight, 1) + '\u00a0kg' : ''); });
+    safeR(computeModel); safeR(renderAspetto); if (onScreen('tab-dati')) { safeR(renderPeso); safeR(renderAccount); } safeR(renderHeader); safeR(function () { var np = $('#nav-phase'); if (np) np.textContent = phaseDayText() ? cap(phaseWord()) + ' · ' + phaseDayText() : 'Percorso di ' + phaseWord() + (S().goalWeight > 0 ? ' · ' + fmt(S().goalWeight, 1) + '\u00a0kg' : ''); });
     [renderDash, function () { if (onScreen('d-stats')) renderDiary(); }, function () { if (onScreen('w-list')) renderWorkouts(); }, function () { if (onScreen('wk-muscles-list')) renderWeekMuscles(); },
       function () { if (onScreen('tab-corpo')) renderBody(); }, function () { if (onScreen('r-grid')) { renderRecipes(); renderSpesa(); } }, function () { if (onScreen('tab-dati')) renderSettings(); else { var pd = $('#tab-dati'); if (pd && !pd.dataset.pf) buildProfile(); } }].forEach(safeR);
     if (typeof renderMonthBanner === 'function') safeR(renderMonthBanner);
@@ -13223,7 +13265,7 @@ function bindFriends() {
   var originalShow=show;show=function(tab){var wasOpen=F.opened;originalShow(tab);F.opened=tab==='amici';if(F.opened){if(!wasOpen)F.view='list';Games.refresh();render();if(F.uid&&F.error)load(F.uid);else if(F.selected&&!F.peerUnsub)subscribePeer(F.selected);}else{Games.leave();stopPeer();}};
   var originalRender=renderAll;renderAll=function(){originalRender();Photos.refresh();queuePublish();};
   var originalSync=window.GJ_onSync;window.GJ_onSync=function(st){if(originalSync)originalSync(st);queuePublish();};
-  window.GJFriends={open:function(){show('amici');},localChanged:queuePublish};
+  window.GJFriends={chiudi:function(){return load(null);},open:function(){show('amici');},localChanged:queuePublish};
   if(window.firebase&&firebase.apps&&firebase.apps.length){fs=firebase.firestore();auth=firebase.auth();auth.onAuthStateChanged(function(u){load(u?u.uid:null);});}else render();
   if((location.hash||'')==='#amici')show('amici');
 }
@@ -14480,6 +14522,26 @@ document.addEventListener('click', async function (e) {
   } catch (x) {
     b.disabled = false;
     dire(/permission-denied/.test(x && x.code || '') ? 'Questa funzione non è ancora attiva su questo account: riprova dopo il prossimo aggiornamento.' : 'Non riesco a collegarmi: controlla la connessione e riprova.');
+  }
+});
+/* ===================== eliminare l'account ===================== */
+function renderAccount() { var b = $('#elimina-box'); if (b) b.hidden = !window.GJ_account; }
+document.addEventListener('click', async function (e) {
+  var b = e.target.closest && e.target.closest('[data-elimina]'); if (!b) return;
+  if (b.dataset.elimina === 'copia') { $('#bk-down').click(); $('#elimina-msg').textContent = 'Preparo la copia: la trovi fra i file scaricati.'; return; }
+  var msg = $('#elimina-msg'), pw = $('#elimina-pw').value, dire = function (t) { msg.textContent = t; };
+  if (!pw) { dire('Scrivi la tua password per confermare.'); $('#elimina-pw').focus(); return; }
+  if (!confirm('Elimino per sempre il tuo account e tutti i tuoi dati. Non si può tornare indietro. Continuo?')) return;
+  b.disabled = true; dire('Controllo la password…');
+  try {
+    await GJ_account.elimina(pw, dire);
+    await fotoTx('readwrite', function (s) { FOTO.lista = null; var c = fotoChi(), q = s.openCursor(); q.onsuccess = function () { var x = q.result; if (!x) return; if (x.value.chi === c) x.delete(); x.continue(); }; return q; }).catch(function () {});
+    await GJ_account.chiudi();
+  } catch (x) {
+    b.disabled = false; var c = x && x.code || '';
+    dire(/wrong-password|invalid-credential|invalid-login/.test(c) ? 'La password non è giusta: non ho cancellato niente.' : /too-many-requests/.test(c) ? 'Troppi tentativi: aspetta qualche minuto e riprova.'
+      : /permission-denied/.test(c) ? 'Da qui non si può ancora completare: riprova dopo il prossimo aggiornamento. Se vuoi, intanto usa «Azzera il percorso» in Backup ed esportazioni.'
+      : 'Si è interrotto' + (c ? ' (' + c + ')' : '') + ': controlla la connessione e tocca di nuovo «Elimina per sempre», riprende da dove era rimasto.');
   }
 });
 /* ===== P3 · Il tuo mese: un riassunto a schede da scorrere ===== */
@@ -18644,6 +18706,8 @@ html body .in :is(.sd-lista,.sp-lista):not(#zz){padding-left:0!important}
 html body .in :is(.sd-lista,.sp-lista)>li:not(#zz){margin:0!important}
 #spesa-body .row+.row{margin-top:14px}
 .sd-lista>li{align-items:center}
+
+.sd-nota a{color:#FF7A9C}
 </style><script>GJ_aspetto.giro()</script>
 <script>
 /* Correzioni: la pagina interna comunica la sua altezza e quando cambia esercizio */

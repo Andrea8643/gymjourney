@@ -114,3 +114,5 @@ html body .in :is(.sd-lista,.sp-lista):not(#zz){padding-left:0!important}
 html body .in :is(.sd-lista,.sp-lista)>li:not(#zz){margin:0!important}
 #spesa-body .row+.row{margin-top:14px}
 .sd-lista>li{align-items:center}
+
+.sd-nota a{color:#FF7A9C}

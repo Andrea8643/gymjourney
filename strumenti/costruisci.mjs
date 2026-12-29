@@ -5,6 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { temaChiaro, impronta } from './tema-chiaro.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,11 +26,20 @@ function promemoria() {
   return file;
 }
 
+/* Protezione della pagina: il browser esegue solo gli script scritti qui (riconosciuti dalla loro impronta) e la libreria di Firebase.
+   Se un testo malevolo riuscisse a entrare nella pagina, non potrebbe eseguire niente né mandare dati a siti estranei. */
+function protezione(html) {
+  const imp = [...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+  return ["default-src 'self'", `script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com ${[...new Set(imp)].join(' ')}`, "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:", "font-src 'self' data:",
+    "connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://script.google.com https://script.googleusercontent.com", "frame-src 'self' https://gymjourney-2df4b.firebaseapp.com https://apis.google.com", "object-src 'none'", "base-uri 'self'", "form-action 'self'"].join('; ');
+}
+
 /* il tema chiaro nasce dagli stessi stili, nell'ordine in cui la pagina li carica; l'impronta nell'indirizzo fa scaricare la versione nuova */
 export function componi() {
   const pagina = read('pagina.html'), stili = [...pagina.matchAll(/@@(stili\/[\w./-]+)@@/g)].map((m) => pezzo(m[1])).join('\n');
   const chiaro = temaChiaro(stili, read('tema-chiaro-ritocchi.css'));
-  return { ...promemoria(), 'index.html': pagina.replace(/@@([\w./-]+)@@/g, (_, p) => (p === 'impronta-tema' ? impronta(chiaro) : pezzo(p))), 'tema-chiaro.css': chiaro };
+  const intera = pagina.replace(/@@([\w./-]+)@@/g, (m, p) => (p === 'impronta-tema' ? impronta(chiaro) : p === 'protezione' ? m : pezzo(p)));
+  return { ...promemoria(), 'index.html': intera.replace('@@protezione@@', protezione(intera)), 'tema-chiaro.css': chiaro };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

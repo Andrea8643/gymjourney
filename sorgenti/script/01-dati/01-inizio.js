@@ -151,7 +151,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   }
   function loginBox() {
     return new Promise(function (res) {
-      var mode = 'in';
+      var mode = 'in', eliminato = false; try { eliminato = !!sessionStorage.getItem('gj-eliminato'); sessionStorage.removeItem('gj-eliminato'); } catch (e) {}
       var o = overlay('gj-login', '<form style="' + BOX + '" novalidate>'
         + '<b style="font-size:1.35rem">GymJourney</b><span data-sub style="color:#A6ADC4;font-size:.95rem"></span>'
         + '<label style="' + LBL + '">Email<input name="email" type="email" autocomplete="email" inputmode="email" style="' + INP + '"></label>'
@@ -159,17 +159,18 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         + '<span data-err role="alert" style="color:#FF7A85;font-size:.9rem;min-height:1em"></span>'
         + '<button type="submit" data-go style="' + BTN + '"></button>'
         + '<button type="button" data-sw style="' + LNK + '"></button>'
-        + '<button type="button" data-rs style="' + LNK + '">Ho dimenticato la password</button></form>');
+        + '<button type="button" data-rs style="' + LNK + '">Ho dimenticato la password</button>'
+        + '<a href="privacy.html" style="' + LNK + ';text-align:center">Come trattiamo i tuoi dati</a></form>');
       var f = o.querySelector('form'), err = o.querySelector('[data-err]'), go = o.querySelector('[data-go]');
       function paint() {
-        o.querySelector('[data-sub]').textContent = mode === 'in' ? 'Entra per vedere il tuo percorso.' : 'Crea il tuo account: i tuoi dati restano solo tuoi.';
+        o.querySelector('[data-sub]').textContent = eliminato ? 'Il tuo account e i tuoi dati sono stati eliminati.' : mode === 'in' ? 'Entra per vedere il tuo percorso.' : 'Crea il tuo account: i tuoi dati restano solo tuoi.';
         go.textContent = mode === 'in' ? 'Entra' : 'Crea account';
         o.querySelector('[data-sw]').textContent = mode === 'in' ? 'Non hai un account? Creane uno' : 'Ho già un account';
         f.pw.setAttribute('autocomplete', mode === 'in' ? 'current-password' : 'new-password');
         err.textContent = '';
       }
       paint(); setTimeout(function () { f.email.focus(); }, 50);
-      o.querySelector('[data-sw]').addEventListener('click', function () { mode = mode === 'in' ? 'up' : 'in'; paint(); });
+      o.querySelector('[data-sw]').addEventListener('click', function () { mode = mode === 'in' ? 'up' : 'in'; eliminato = false; paint(); });
       o.querySelector('[data-rs]').addEventListener('click', function () {
         var em = f.email.value.trim();
         if (!em) { err.style.color = '#FF7A85'; err.textContent = 'Scrivi prima la tua email qui sopra.'; return; }
@@ -427,7 +428,10 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   }
 
   /* ---------- coda delle modifiche ---------- */
+  /* vero mentre l'account si elimina: da lì in poi l'app non scrive più niente */
+  var chiuso = false;
   function edit(p, mode, fields) {
+    if (chiuso) return Promise.resolve();
     var e = queue[p], n = ++qVer;
     if (mode === 'delete') e = queue[p] = { mode: 'delete', fields: {}, n: n, at: e ? e.at : Date.now() };
     else if (mode === 'replace' || (e && e.mode !== 'merge')) e = queue[p] = { mode: 'replace', fields: {}, n: n, at: e ? e.at : Date.now() };
@@ -707,5 +711,44 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       window.GJ.setMcp(null); btn.disabled = false;
     }
   };
-})();
 
+  /* ---------- eliminare l'account ----------
+     Prima le sfide aperte e il profilo pubblico (per le regole è il segno che la persona se ne va), poi tutto quello che era condiviso,
+     poi il diario; l'accesso per ultimo. Ogni passo si può ripetere: se la rete cade si riparte senza danni. */
+  window.GJ_account = {
+    elimina: async function (password, dire) {
+      var u = auth.currentUser, me = u.uid, SRV = { source: 'server' };
+      await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, password));
+      var leggi = function (p) { return fs.doc(p).get(SRV).then(function (s) { return s.exists ? s.data() : null; }); }, togli = function (p) { return fs.doc(p).delete(); };
+      var toglise = async function (p) { if (await leggi(p)) await togli(p); };
+      var svuota = async function (q) { for (;;) { var s = await q.limit(200).get(SRV); if (s.empty) return; var b = fs.batch(); s.docs.forEach(function (d) { b.delete(d.ref); }); await b.commit(); } };
+      dire('Chiudo sfide e amicizie…');
+      var codice = (await leggi('socialProfiles/' + me) || {}).code, punt = (await fs.collection('sparkGamePersonal/' + me + '/inbox').get(SRV)).docs;
+      for (var i = 0; i < punt.length; i++) if (punt[i].data().open && window.GJGameAPI) await window.GJGameAPI.cancelPeer(punt[i].data().peerUid);
+      if (window.GJ_peso && pesoChiave()) await window.GJ_peso.disattiva();
+      if (codice) { await svuota(fs.collection('socialProfiles/' + me + '/blocks')); await togli('socialProfiles/' + me); }
+      /* da qui non si torna indietro: l'app smette di scrivere */
+      chiuso = true; queue = {}; saveQueue(); if (window.GJFriends && GJFriends.chiudi) GJFriends.chiudi();
+      if (codice) await toglise('friendCodes/' + codice);
+      for (i = 0; i < punt.length; i++) { var g = 'sparkGameRounds/' + punt[i].id; if (await leggi(g)) { await svuota(fs.collection(g + '/days')); await togli(g); } }
+      var lega = (await fs.collection('friendships').where('from', '==', me).get(SRV)).docs.concat((await fs.collection('friendships').where('to', '==', me).get(SRV)).docs);
+      for (i = 0; i < lega.length; i++) { var l = lega[i].data(); await toglise('friendCheers/' + (l.from === me ? l.to : l.from) + '/from/' + me).catch(function () {}); await lega[i].ref.delete(); }
+      await svuota(fs.collection('friendCheers/' + me + '/from'));
+      await svuota(fs.collection('friendShares/' + me + '/days'));
+      for (var p of ['friendShares/', 'friendAvatars/', 'sparkGameMembers/', 'sparkGameLocks/']) await toglise(p + me);
+      await svuota(fs.collection('sparkGamePersonal/' + me + '/inbox')); await svuota(fs.collection('sparkGamePersonal/' + me + '/calendar')); await toglise('sparkGamePersonal/' + me);
+      /* archivio foto della versione di ottobre, se qualcosa è rimasto */
+      if (await leggi('privatePhotoVaults/' + me)) { var fo = (await fs.collection('privatePhotoVaults/' + me + '/entries').get(SRV)).docs; for (i = 0; i < fo.length; i++) { await togli('privatePhotoVaults/' + me + '/assets/' + fo[i].id); await fo[i].ref.delete(); } await togli('privatePhotoVaults/' + me); }
+      dire('Cancello il diario…');
+      for (var c of COLS.concat(['yazioInbox', 'problemi'])) await svuota(fs.collection('users/' + me + '/' + c));
+      dire('Ho cancellato tutto. Chiudo l’account…');
+    },
+    /* ultimo passo: copie sul dispositivo e accesso */
+    chiudi: async function () {
+      try { Object.keys(localStorage).filter(function (k) { return k.indexOf(uid) >= 0 || k === 'gj-problemi'; }).forEach(function (k) { localStorage.removeItem(k); }); sessionStorage.setItem('gj-eliminato', '1'); } catch (e) {}
+      var u = auth.currentUser;
+      try { await fs.terminate(); await fs.clearPersistence(); } catch (e) {}
+      await u.delete();
+    }
+  };
+})();
