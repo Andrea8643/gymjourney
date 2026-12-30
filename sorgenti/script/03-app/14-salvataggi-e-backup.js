@@ -97,7 +97,7 @@ function bind() {
 
   bindGiorno();
   $('#x-select').addEventListener('change', function (e) { state.exSel = e.target.value; renderWorkouts(); });
-  $('#w-more').addEventListener('click', function () { state.wShown += 12; renderWorkouts(); });
+  $('#w-more').addEventListener('click', function () { state.wShown += 10; renderWorkouts(); });
   $('#w-list').addEventListener('click', function (e) {
     var b = e.target.closest('[data-delwork]'); if (!b) return;
     e.preventDefault();

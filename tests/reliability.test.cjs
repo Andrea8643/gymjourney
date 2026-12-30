@@ -432,6 +432,16 @@ test('maintenance reports separate ranges for total energy and the work contribu
   assert(belowRest.lo < belowRest.hi && belowRest.lo <= belowRest.R && belowRest.R <= belowRest.hi, JSON.stringify(belowRest));
 });
 
+test('half a year of averages is ready at once, the costly checks wait until someone looks', () => {
+  const data = input(), oggi = day(27); for (let i = 0; i <= 27; i++) data.days[day(i)] = { weight: 72 - i * 0.05, wOk: true, kcal: 2100, st: { kcal: 'completo' } };
+  const view = energySummary.build(data, M.engine(data, oggi), M), pigri = () => ['history', 'validation'].map((k) => typeof Object.getOwnPropertyDescriptor(view, k).get);
+  assert.deepEqual(pigri(), ['function', 'function'], 'chi apre l\'app non deve pagare un controllo che non guarda');
+  assert.equal(view.serie.at(-1).R, view.reference.R); assert(view.serie.length >= 4 && view.serie.length <= 27, String(view.serie.length)); assert(view.serie.every((x, i, l) => !i || x.from > l[i - 1].from));
+  /* le stesse settimane, con gli stessi numeri, quando si aprono */
+  assert.equal(view.history[0].reference.R, view.serie.at(-2).R); assert.equal(view.history, view.history); assert(view.history.length <= 7); assert(Math.abs(view.change.total - (view.reference.R - view.history[0].reference.R)) < 1e-9);
+  assert.equal(view.validation, view.validation); assert(Number.isInteger(view.validation.n));
+});
+
 test('calibration updates with diary and weight, freezes across gaps, and preserves manual targets', () => {
   const data = input();
   const initial = M.engine(data, start);

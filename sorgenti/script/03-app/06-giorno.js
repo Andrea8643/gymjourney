@@ -2,13 +2,14 @@
    Un foglio sopra la pagina in cui sei: lo apre ogni data che si tocca (Oggi, i grafici, le settimane, gli avvisi). Chiuso, la pagina
    è ancora dov'era e il giorno scelto torna oggi. */
 function giornoAperto() { return Fogli.aperto($('#giorno')); }
-/* che: 'mese' apre il calendario intero, 'allenamento' porta alle sedute */
+/* che: 'mese' apre il calendario intero, 'allenamento' mette la seduta per prima */
 function apriGiorno(d, che) {
   var f = $('#giorno'), t = todayStr(), gia = giornoAperto(); d = !d || d > t ? t : d;
   if (gia) { vaiGiorno(d); return; }
   state.sel = d; state.gMese = d.slice(0, 7); state.gCal = che === 'mese'; f.hidden = false; giornoDisegna();
-  var c = $('#g-corpo'); c.scrollTop = 0; Fogli.apri(f);
-  if (che === 'allenamento') c.scrollTop = $('#g-sedute').offsetTop - c.offsetTop - 12;
+  /* dalla Palestra interessa la seduta: sta per prima, con le serie già aperte */
+  $('#g-pagina').classList.toggle('prima-seduta', che === 'allenamento'); if (che === 'allenamento') $$('#d-work details').forEach(function (x) { x.open = true; });
+  $('#g-corpo').scrollTop = 0; Fogli.apri(f);
 }
 function giornoDisegna() { safeR(renderDiary); decorateHelpControls(); try { ibScan(); } catch (e) {} }
 /* un altro giorno nello stesso foglio: la pagina scorre dalla parte giusta */
@@ -31,7 +32,7 @@ function bindGiorno() {
   $('#c-prev').addEventListener('click', function () { mese(-1); });
   $('#c-next').addEventListener('click', function () { mese(1); });
   document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-day]'); if (b) { apriGiorno(b.dataset.day); return; }
+    var b = e.target.closest('[data-day]'); if (b) { apriGiorno(b.dataset.day, b.dataset.che); return; }
     b = e.target.closest('[data-apri-giorno]'); if (b) apriGiorno(b.dataset.apriGiorno || ringDay(), b.dataset.che);
   });
   /* scorrendo di lato: sul calendario cambia settimana o mese, sotto cambia giorno. Le tabelle che scorrono da sole restano libere */
