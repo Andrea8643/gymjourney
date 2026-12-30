@@ -1,0 +1,10 @@
+# GymJourney Sync (Android 14+)
+Companion app per leggere solamente i totali nutrizionali di Cronometer (sorgente `com.cronometer.android.gold`) e passi aggregati in Health Connect. Richiede Android 14 o successivo e un account GymJourney già esistente. I dati sono inviati esclusivamente alla casella privata dell'utente autenticato, dalla normale sessione Firebase dell'utente; nessuna chiave amministrativa, identità tecnica condivisa, modifica delle regole o servizio a pagamento. L'app web applica atomicamente il dato all'apertura; gli invii Android non segnano automaticamente riposo né alimentazione conclusa. L'assenza di un campo non è zero. L'energia è espressa in kcal (API nativa in calorie, divisione per 1000). Il totale passi usa l'aggregazione nativa per evitare duplicazioni. L'app invia il giorno corrente al tocco e, soltanto dopo autorizzazione alla lettura in background, mediante JobScheduler (intervallo minimo 15 minuti, Android può ritardare la consegna). Nessuna garanzia di invio immediato alla chiusura di Cronometer. Scollegare cancella i token cifrati; pausa annulla il job. Gli invii non sono sommati.
+ 
+## Compilazione
+Servono Android SDK Platform 35/build tools 35.0.0, JDK 17+ e una chiave di firma privata. Impostare `JAVA_HOME`, `ANDROID_HOME`, `SIGNING_KEYSTORE`, `SIGNING_PASSWORD_FILE`; eseguire `./build.sh`. È possibile indicare `ANDROID_BUILD_TOOLS` e la directory di output. La chiave privata, il file password e gli APK non vanno committati. La stessa chiave serve per aggiornare l'app.
+ 
+## Prova reale (richiede un dispositivo e un utente consenziente)
+1. Verificare che Cronometer esporti Alimentazione in Health Connect e che siano presenti passi.
+2. Installare l'APK firmato; accedere con il proprio account, concedere solo i permessi di lettura Nutrizione e Passi, eventuale background se supportato, attivare.
+3. Aprire GymJourney aggiornato: confrontare i totali realmente presenti, ripetere l'invio e controllare che non siano duplicati. Verificare la conservazione di peso, note e allenamenti. Verificare pausa, revoca permessi e invio automatico dopo aggiornamento naturale del diario.
