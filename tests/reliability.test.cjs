@@ -1034,36 +1034,110 @@ function periodo({ da = '2026-11-01', a = '2026-11-30', oggi = '2026-12-30', tip
   const G = tratto(da, a, 1), linea = G.map((g, i) => ({ d: g.d, w: 80 + verso * i * 0.06 }));
   return { oggi, nome, tipo, da, a, giorni: G, prima: prima ? { da: piuGiorni(da, -30), a: piuGiorni(da, -1), giorni: tratto(piuGiorni(da, -30), piuGiorni(da, -1), 0.5) } : null, sedute, muscoli: { petto: 'Pettorali', tric: 'Tricipiti' }, kcalKg: 7700, linea, pesate: linea.map((p, i) => ({ d: p.d, w: p.w + (i % 3 - 1) * 0.3 })), pesoDa: linea.length ? linea[0].w : null, pesoA: linea.length ? linea.at(-1).w : null, obiettivo: verso ? { inizio: 82, meta: 82 + verso * 8, ora: 82 + verso * 4, verso, arrivo: '2027-03-08' } : null };
 }
-const scenaDi = (r, id) => r.scene.find((s) => s.id === id), CASI = [{}, { verso: 1, bil: 300 }, { verso: 0, bil: 0 }, { bil: 400 }, { aSettimana: 0 }, { prima: false }, { segnaOgni: 9 }, { passi: 0, sonno: 0, prot: 0 }, { a: '2026-12-31', da: '2026-12-01' }, { tipo: 'anno', da: '2026-01-01', a: '2026-12-31', passi: 12000 }, { tipo: 'anno', da: '2025-03-10', a: '2025-12-31', prima: false }, { passi: 60, aSettimana: 1 }, { nome: '', nota: 'Prima corsa sotto la pioggia, e mi è pure piaciuta. '.repeat(5) }, { stato: 'none', verso: 0 }, { aSettimana: 6, passi: 15000, cresce: 3 }];
+const scenaDi = (r, id) => r.scene.find((s) => s.id === id), CASI = [{}, { verso: 1, bil: 300 }, { verso: 0, bil: 0 }, { bil: 400 }, { aSettimana: 0 }, { prima: false }, { segnaOgni: 9 }, { passi: 0, sonno: 0, prot: 0 }, { a: '2026-12-31', da: '2026-12-01' }, { tipo: 'anno', da: '2026-01-01', a: '2026-12-31', passi: 12000 }, { tipo: 'anno', da: '2025-03-10', a: '2025-12-31', prima: false }, { passi: 60, aSettimana: 1 }, { nome: '', nota: 'Prima corsa sotto la pioggia, e mi è pure piaciuta. '.repeat(5) }, { stato: 'none', verso: 0 }, { aSettimana: 6, passi: 15000, cresce: 3 }, { da: '2026-10-01', a: '2026-10-31' }, { da: '2026-09-01', a: '2026-09-30' }, { da: '2026-08-01', a: '2026-08-31' }, { tipo: 'percorso', da: '2026-08-10', a: '2026-12-30', prima: false }, { tipo: 'percorso', da: '2026-12-22', a: '2026-12-30', prima: false }];
 
 test('the month story speaks in short, whole sentences and never judges or guesses a gender', () => {
   for (const caso of CASI) {
     const r = racconto.scrivi(periodo(caso)), ids = r.scene.map((s) => s.id), di = (s) => JSON.stringify(caso) + ' ' + s.id + ': ' + JSON.stringify(s).slice(0, 300);
-    assert.equal(ids[0], 'copertina'); assert.equal(ids.at(-1), 'finale'); assert.equal(new Set(ids).size, ids.length, ids.join()); assert(r.scene.length <= 26, 'troppe scene');
+    assert.equal(ids[0], 'copertina'); assert.equal(ids.at(-1), 'finale'); assert.equal(new Set(ids).size, ids.length, ids.join()); assert(r.scene.length <= 34, 'troppe scene');
     for (const s of r.scene) {
-      const testi = [s.k, s.t, s.s, s.u, s.nome, s.uno].concat((s.scelte || []), (s.lista || []).map((x) => x.nome + ' ' + (x.x || x.ora + ' ' + x.prima)), (s.righe || []).map((x) => x.nome + ' ' + x.ora + ' ' + x.diff), (s.motivi || []).flat(), (s.dati || []).flat()).filter((x) => x != null);
+      const testi = [s.k, s.t, s.s, s.u, s.nome, s.uno].concat((s.scelte || []), (s.lista || []).map((x) => x.nome + ' ' + (x.x || x.ora + ' ' + x.prima)), (s.righe || []).map((x) => x.nome + ' ' + x.ora + ' ' + x.diff), (s.motivi || []).map((x) => x.slice(0, 2)).flat(), (s.dati || []).flat(), s.dopo, s.era, s.indizi || [], (s.voci || []).map((x) => x.nome + ' ' + x.x), (s.parti || []).map((x) => x.nome + ' ' + x.q), (s.mesi || []).map((x) => x.nome + ' ' + x.x), (s.carte || []).flat(), (s.proposte || []).map((x) => x.testo + ' ' + x.da)).filter((x) => x != null);
       for (const t of testi) { assert.equal(typeof t, 'string', di(s)); assert.doesNotMatch(t, /undefined|NaN|Infinity|null|\[object/, di(s)); if (s.id !== 'ricordo') assert.doesNotMatch(t, /\b(stat[oa]|brav[oai]|pront[oa]|troppo|purtroppo|peggio|male|scars[oa]|poc[oh]i?)\b/i, di(s)); }
+      if (s.quiz) assert(s.t == null || s.t.length <= 90, di(s)); if (s.parti) assert.equal(s.parti.reduce((x, y) => x + y.q, 0), 100, di(s));
       for (const t of [s.t, s.s]) if (t && !s.quiz && s.id !== 'ricordo') { assert(t.length <= 82, di(s)); assert(t.replace(/\. E intanto/, ' e intanto').split(/[.!?] /).length <= 1 || s.id === 'presenza' || s.id === 'tipo', di(s)); }
       if (s.n != null) assert(Number.isFinite(s.n) && s.n >= 0, di(s)); if (s.id === 'ricordo') assert(s.t.length <= 120, di(s));
       /* chi condivide parla di sé */
       if (!s.quiz && s.id !== 'ricordo') for (const t of [s.k, s.t, s.s].concat((s.motivi || []).map((m) => m[1]))) assert.doesNotMatch(racconto.mio(t), /\b(tu|tuo|tua|tuoi|tue|te|ti|hai|cammini|decidi)\b/i, racconto.mio(t));
     }
-    for (const q of r.scene.filter((s) => s.quiz)) { assert.equal(new Set(q.scelte).size, 3, di(q)); assert(q.giusta >= 0 && q.giusta < 3, di(q)); }
+    for (const q of r.scene.filter((s) => s.quiz)) {
+      if (!q.gioco) { assert(q.scelte.length >= 2 && q.scelte.length <= 4 && new Set(q.scelte).size === q.scelte.length, di(q)); assert(q.giusta >= 0 && q.giusta < q.scelte.length, di(q)); }
+      /* col cursore la risposta sta dentro, non a metà e non dove si parte */
+      if (q.gioco === 'cursore') { const w = q.max - q.min; assert(q.min < q.vero && q.vero < q.max && q.parte >= q.min && q.parte <= q.max && Math.abs(q.parte - q.vero) >= 0.12 * w, di(q)); }
+      if (q.gioco === 'ordina') assert.equal(new Set(q.voci.map((v) => v.v)).size, 3, di(q)); if (q.gioco === 'carte') assert.equal(q.carte.length, 3, di(q)); if (q.gioco === 'missione') assert(q.proposte.length && q.proposte.every((x) => x.v > 0), di(q));
+    }
     assert.deepEqual(racconto.scrivi(periodo(caso)).scene, r.scene, 'le risposte non devono cambiare posto riguardando lo stesso mese');
   }
   assert.equal(racconto.mio('Di solito cammini di più di sabato. La tua strada, i tuoi esercizi: hai vinto.'), 'Di solito cammino di più di sabato. La mia strada, i miei esercizi: ho vinto.');
 });
 
 test('the month story counts what is really there', () => {
-  const I = periodo(), r = racconto.scrivi(I), passi = I.giorni.reduce((s, g) => s + g.passi, 0), dentro = I.sedute.filter((s) => s.d >= I.da), volume = dentro.reduce((s, x) => s + x.esercizi.reduce((t, e) => t + (e.cardio ? 0 : e.serie.reduce((u, q) => u + q.kg * q.rip, 0)), 0), 0);
-  assert.equal(scenaDi(r, 'passi').n, passi); assert.match(scenaDi(r, 'passi').t, new RegExp(String(Math.round(passi * 0.0007)))); assert.equal(scenaDi(r, 'palestra').n, dentro.length); assert.equal(scenaDi(r, 'sollevati').n, Math.round(volume)); assert.equal(scenaDi(r, 'tavola').n, I.giorni.reduce((s, g) => s + g.kcal, 0));
-  assert.equal(scenaDi(r, 'energia').n, 15000); assert.match(scenaDi(r, 'energia').t, /1,9 kg di grasso in meno/); assert.equal(scenaDi(r, 'presenza').n, 30); assert.equal(scenaDi(r, 'centro').n, 30); assert.equal(scenaDi(r, 'sonno').n, 225); assert.equal(scenaDi(r, 'peso').n, 1.7); assert.equal(scenaDi(r, 'peso').pre, '−');
-  const quiz = scenaDi(r, 'quiz-passi'), detto = +quiz.scelte[quiz.giusta].replace(/\D/g, ''); assert(Math.abs(detto / passi - 1) < 0.05, quiz.scelte.join()); quiz.scelte.forEach((s, i) => { if (i !== quiz.giusta) assert(Math.abs(+s.replace(/\D/g, '') / passi - 1) > 0.3, s); });
+  const viste = new Set();
+  /* le carte girano ogni mese: guardandone quattro di fila si vedono tutte */
+  for (const [da, a, n] of [['2026-08-01', '2026-08-31', 31], ['2026-09-01', '2026-09-30', 30], ['2026-10-01', '2026-10-31', 31], ['2026-11-01', '2026-11-30', 30]]) {
+    const I = periodo({ da, a }), r = racconto.scrivi(I), passi = I.giorni.reduce((x, g) => x + g.passi, 0), dentro = I.sedute.filter((x) => x.d >= I.da), serie = dentro.flatMap((x) => x.esercizi.filter((e) => !e.cardio).flatMap((e) => e.serie)), volume = serie.reduce((u, q) => u + q.kg * q.rip, 0), kcal = I.giorni.reduce((x, g) => x + (g.kcal || 0), 0), conta = (id, v) => { const q = scenaDi(r, id); if (!q) return; viste.add(id); assert.equal(q.n, v, id + ' ' + da); };
+    r.scene.forEach((x) => { if (x.quiz) viste.add(x.id); });
+    conta('passi', passi); conta('palestra', dentro.length); conta('sollevati', Math.round(volume)); conta('energia', 500 * n); conta('presenza', n); conta('centro', n); conta('sonno', Math.round(7.5 * n)); conta('ripetizioni', serie.reduce((u, q) => u + q.rip, 0)); conta('camminata', Math.round(passi / 6000)); conta('pista', Math.round(passi * 0.0007 / 0.4)); conta('tavola', kcal); conta('volata', n); conta('passi-giorni', Math.max(...I.giorni.map((g) => g.passi)));
+    assert.match(scenaDi(r, 'passi').t, new RegExp(String(Math.round(passi * 0.0007)))); assert.match(scenaDi(r, 'energia').t, /kg di grasso in meno/);
+    const quiz = scenaDi(r, 'quiz-passi'); if (quiz) { const detto = +quiz.scelte[quiz.giusta].replace(/\D/g, ''); assert(Math.abs(detto / passi - 1) < 0.05, quiz.scelte.join()); quiz.scelte.forEach((x, k) => { if (k !== quiz.giusta) assert(Math.abs(+x.replace(/\D/g, '') / passi - 1) > 0.3, x); }); }
+    const cur = scenaDi(r, 'cursore-passi'); if (cur) assert.equal(cur.vero, Math.round(passi / n)); const curK = scenaDi(r, 'cursore-kcal'); if (curK) assert.equal(curK.vero, Math.round(kcal / n));
+  }
+  for (const id of ['quiz-passi', 'cursore-passi', 'cursore-kcal', 'ripetizioni', 'camminata', 'pista', 'volata', 'sonno', 'carte']) assert(viste.has(id), 'in quattro mesi non si vede mai ' + id);
+  const I = periodo(), r = racconto.scrivi(I);
   /* un record batte quello che c'era prima del mese; un esercizio nuovo non c'era; la corsa non è un esercizio con i pesi */
   assert.deepEqual(scenaDi(r, 'record').lista.map((x) => x.nome).sort(), ['Dip', 'Panca piana']); assert.equal(scenaDi(r, 'nuovi').uno, 'Croci'); assert(!scenaDi(r, 'top').lista.some((x) => x.nome === 'Corsa'));
   assert(!racconto.scrivi(periodo({ assistito: true })).scene.find((s) => s.id === 'record').lista.some((x) => x.nome === 'Dip'), 'con l\'aiuto della macchina non si contano record');
   /* chi ha appena iniziato si confronta con la sua prima volta, e non ha un mese prima */
   const nuovo = racconto.scrivi(periodo({ prima: false })); assert.equal(scenaDi(nuovo, 'record').u, 'esercizio migliorato'); assert(!scenaDi(nuovo, 'nuovi') && !scenaDi(nuovo, 'confronto'));
+});
+
+/* un anno pieno, con tutto quello che si può segnare */
+function anno(tipo, da, a, oggi = '2026-12-30', o = {}) {
+  let r = 5; const caso = () => (r = (r * 16807) % 2147483647) / 2147483647, giorni = [], sedute = [], ES = { Spinta: [['Panca piana', 'petto', 60, 4], ['Alzate laterali', 'spalle', 10, 3], ['Pushdown', 'tric', 25, 2]], Tirata: [['Trazioni', 'dorso', 0, 4], ['Rematore', 'dorso', 50, 3], ['Curl', 'bic', 14, 2]], Gambe: [['Squat', 'quad', 80, 5], ['Stacco rumeno', 'fem', 70, 3], ['Calf', 'polp', 60, 2]] }, wd = (d) => (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  for (let d = '2025-10-06', i = 0; d <= oggi; d = piuGiorni(d, 1), i++) {
+    const w = wd(d); giorni.push({ d, kcal: Math.round(1900 + 500 * caso() + (w === 5 ? 500 : 0)), piena: i % 9 !== 4, stato: i % 4 ? 'ok' : 'over', passi: Math.round(5000 + 7000 * caso() + (w === 6 ? 3000 : 0)), prot: Math.round(110 + 40 * caso()), carb: Math.round(200 + 40 * caso()), gras: Math.round(55 + 20 * caso()), sonno: 6.5 + 1.8 * caso(), nota: i % 37 === 5 ? 'Corsa al parco con il sole' : '', pasti: ['Uova', i % 3 ? 'Riso e pollo' : 'Pasta', i % 5 ? 'Pesce' : 'Pizza'], bil: -480, qualcosa: true });
+    if ([0, 2, 3, 4].includes(w) && caso() > 0.12) { const t = ['Spinta', 'Tirata', 'Gambe'][sedute.length % 3]; sedute.push({ d, titolo: t, min: Math.round(50 + 45 * caso()), ora: '18:' + (10 + Math.floor(40 * caso())), esercizi: ES[t].concat(i % 60 < 20 && t === 'Gambe' ? [['Hip thrust', 'glut', 90, 3]] : []).map(([nome, m, kg, n]) => ({ nome, serie: Array.from({ length: n }, () => ({ kg: kg ? kg + Math.floor(i / 25) * 2.5 : 0, rip: 8 })), muscoli: { [m]: 1 } })) }); }
+  }
+  const tratto = (x, y) => giorni.filter((g) => g.d >= x && g.d <= y), G = tratto(da, a), linea = G.map((g, i) => ({ d: g.d, w: 82 - i * 0.05 })), fine = piuGiorni(da, -1), inizio = fine.slice(0, 8) + '01';
+  return { oggi, nome: 'Ada', tipo, da, a, giorni: G, prima: tipo === 'mese' && tratto(inizio, fine).length ? { da: inizio, a: fine, giorni: tratto(inizio, fine) } : null, sedute, muscoli: { petto: 'Pettorali', spalle: 'Spalle laterali', tric: 'Tricipiti', dorso: 'Dorsali', bic: 'Bicipiti', quad: 'Quadricipiti', fem: 'Femorali', polp: 'Polpacci', glut: 'Glutei' }, gruppi: { Spinta: ['petto', 'spalle', 'tric'], Tirata: ['dorso', 'bic'], Gambe: ['quad', 'fem', 'polp', 'glut'] }, kcalKg: 7700, linea, pesate: linea, pesoDa: 82, pesoA: linea.at(-1).w, obiettivo: { inizio: 84, meta: 74, ora: 79, verso: -1, arrivo: '2027-03-08' }, missioni: o.missioni || null };
+}
+const ultimo = (m) => piuGiorni(piuGiorni(m + '-28', 5).slice(0, 7) + '-01', -1), MESI26 = Array.from({ length: 12 }, (_, i) => '2026-' + String(i + 1).padStart(2, '0')), SEMPRE = /^(copertina|presenza|passi|palestra|top|sollevati|muscoli|record|nuovi|tavola|centro|energia|peso|oro|confronto|tipo|strada|missione|missione-esito|finale)$/;
+
+test('two months in a row never tell the same story', () => {
+  let prima = null; const tutte = new Set();
+  for (const m of MESI26) {
+    const r = racconto.scrivi(anno('mese', m + '-01', ultimo(m))), ids = r.scene.map((s) => s.id), girano = ids.filter((x) => !SEMPRE.test(x)), giochi = r.scene.filter((s) => s.quiz && s.gioco !== 'missione').map((s) => s.id); ids.forEach((x) => tutte.add(x));
+    assert(ids.length >= 24, m + ': ' + ids.length + ' scene'); assert(girano.length >= 9, m + ': ' + girano.join()); assert(giochi.length >= 4, m + ': ' + giochi.join());
+    /* due giochi di fila, mai */
+    r.scene.forEach((s, i) => { if (i && s.quiz && r.scene[i - 1].quiz) assert(/missione/.test(s.id), m + ': ' + r.scene[i - 1].id + ' e ' + s.id); });
+    if (prima) { const uguali = girano.filter((x) => prima.girano.includes(x)); assert(uguali.length <= 3, m + ' ripete ' + uguali.join()); assert(giochi.filter((x) => prima.giochi.includes(x)).length <= 1, m + ' rifà ' + giochi.join()); const t = r.scene.find((s) => s.id === 'tavola').t.replace(/\d+/, ''); assert.notEqual(t, prima.t); prima.t = t; }
+    prima = { girano, giochi, t: r.scene.find((s) => s.id === 'tavola').t.replace(/\d+/, '') };
+  }
+  assert(tutte.size >= 45, 'in un anno solo ' + tutte.size + ' scene diverse');
+});
+
+test('the whole journey starts from the first day and ends today, and compares then with now', () => {
+  const r = racconto.scrivi(anno('percorso', '2025-10-06', '2026-12-30')), di = (id) => scenaDi(r, id); assert.equal(r.P.titolo, 'Tutto il percorso'); assert.match(di('copertina').s, /^Dal 6 ottobre 2025 a oggi/);
+  assert.match(di('giorno-uno').t, /^Lunedì 6 ottobre 2025$/); assert.equal(di('giorno-uno').motivi.find((x) => /pesata/.test(x[1]))[2], 1, 'il peso non deve finire nell\'immagine da condividere'); assert(di('allora').righe.every((x) => /^Prima .*, adesso /.test(x.ora)));
+  assert(di('mesi').mesi.length === 5 && di('mesi').mesi.at(-1).nome === 'Dicembre'); assert(new Set(di('presenza').griglia.map((g) => g.d.slice(0, 7))).size <= 12); assert.match(di('finale').t, /continua/); assert(!di('confronto') && !di('missione') && !di('nuovi'));
+  /* pochi giorni: niente confronti che non reggono */
+  assert(!scenaDi(racconto.scrivi(anno('percorso', '2026-12-20', '2026-12-30')), 'allora'));
+});
+
+test('a mission asks for a little more than last month, and next month says how it went', () => {
+  const m = scenaDi(racconto.scrivi(anno('mese', '2026-12-01', '2026-12-31')), 'missione'); assert.equal(m.per, '2027-01'); assert(m.proposte.length >= 2 && !m.presa);
+  const N = racconto.scrivi(anno('mese', '2026-12-01', '2026-12-31')).N; for (const p of m.proposte) { const ora = racconto.missioni[p.t].ora(N); assert(p.v > ora && p.v <= ora * 1.35, JSON.stringify(p) + ' da ' + ora); }
+  /* all'inizio del mese la missione è per quel mese, con i numeri di quello prima */
+  assert.equal(scenaDi(racconto.scrivi(anno('mese', '2026-12-01', '2026-12-31', '2026-12-09')), 'missione').per, '2026-12'); assert(!scenaDi(racconto.scrivi(anno('mese', '2026-06-01', '2026-06-30')), 'missione'), 'un mese di tanto tempo fa non dà missioni');
+  const esito = (v, a = '2026-11') => scenaDi(racconto.scrivi(anno('mese', a + '-01', ultimo(a), '2026-12-30', { missioni: { [a]: { t: 'passi', v } } })), 'missione-esito');
+  assert.equal(esito(5000).k, 'Missione compiuta'); assert.equal(esito(5000).q, 1); assert.match(esito(20000).s, /% della strada/); assert.match(esito(20000, '2026-12').s, /ancora aperto/); assert(scenaDi(racconto.scrivi(anno('mese', '2026-12-01', '2026-12-31', '2026-12-30', { missioni: { '2027-01': { t: 'palestra', v: 14 } } })), 'missione').presa);
+});
+
+test('two months face to face: same days, whole months, and a fair score', () => {
+  const G = require('../sorgenti/script/03-app/14e-paragona.js'), M1 = anno('mese', '2026-10-01', '2026-10-31'), M2 = anno('mese', '2026-11-01', '2026-11-30'), r = G.scrivi(M1, M2, { nomi: ['ottobre', 'novembre'], giorni: 0 }), di = (x, id) => scenaDi(x, id);
+  assert.equal(r.scene[0].id, 'vs-copertina'); assert.equal(r.scene.at(-1).id, 'vs-finale'); assert.equal(new Set(r.scene.map((s) => s.id)).size, r.scene.length);
+  for (const id of ['vs-passi', 'vs-corsa', 'vs-palestra', 'vs-volume', 'vs-forza', 'vs-muscoli', 'vs-tempo', 'vs-diario', 'vs-centro', 'vs-kcal', 'vs-proteine', 'vs-sonno', 'vs-peso']) assert(di(r, id), 'manca ' + id);
+  const media = (I) => I.giorni.reduce((x, g) => x + g.passi, 0) / I.giorni.length, p = di(r, 'vs-passi'); assert.equal(p.vince, media(M1) > media(M2) ? 'a' : 'b'); assert(p.quiz && p.gioco === 'torri'); assert.equal(di(r, 'vs-palestra').testi[0], String(M1.sedute.filter((x) => x.d >= M1.da && x.d <= M1.a).length));
+  /* le calorie non danno punti; il punteggio conta le voci vinte, e nessun gioco su un pareggio */
+  assert.equal(di(r, 'vs-kcal').vince, null); const voci = r.scene.filter((s) => s.testi); assert.deepEqual(di(r, 'vs-finale').punti, ['a', 'b'].map((k) => voci.filter((s) => s.vince === k).length)); assert(voci.filter((s) => s.quiz).every((s) => s.vince === 'a' || s.vince === 'b')); assert(di(r, 'vs-finale').righe.length <= 8);
+  /* stessi giorni: 1–7 contro 1–7 */
+  const taglia = (I, n) => Object.assign({}, I, { a: I.giorni[n - 1].d, giorni: I.giorni.slice(0, n), linea: I.linea.slice(0, n), pesoA: I.linea[n - 1].w }), sette = G.scrivi(taglia(M1, 7), taglia(M2, 7), { nomi: ['ottobre', 'novembre'], giorni: 7 }); assert.match(di(sette, 'vs-copertina').s, /^Stessi giorni: dal 1 al 7\.$/); assert.equal(di(sette, 'vs-corsa').linee[0].length, 7); assert(!/a settimana/.test(di(sette, 'vs-palestra').k));
+  /* sette giorni contro un mese intero: si va a settimana, o il mese intero vincerebbe sempre */
+  const misto = G.scrivi(M1, taglia(M2, 7), { nomi: ['ottobre', 'novembre'], giorni: 0 }); assert.match(di(misto, 'vs-palestra').k, /a settimana/); assert.match(di(misto, 'vs-peso').k, /a settimana/); assert(di(misto, 'vs-volume').v[0] < di(r, 'vs-volume').v[0] / 3);
+  /* il peso: vince chi va verso l'obiettivo, e i chili assoluti non compaiono mai */
+  const su = G.scrivi(Object.assign({}, M1, { pesoA: 80 }), Object.assign({}, M2, { pesoA: 81.5 }), { nomi: ['ottobre', 'novembre'], giorni: 0 }), giu = G.scrivi(Object.assign({}, M1, { pesoA: 83, obiettivo: { inizio: 70, meta: 90, ora: 82, verso: 1 } }), Object.assign({}, M2, { pesoA: 82.4, obiettivo: { inizio: 70, meta: 90, ora: 82, verso: 1 } }), { nomi: ['ottobre', 'novembre'], giorni: 0 }); assert.equal(di(su, 'vs-peso').vince, 'a'); assert.equal(di(giu, 'vs-peso').vince, 'a'); assert.deepEqual(di(su, 'vs-peso').testi, ['−2 kg', '−0,5 kg']);
+  for (const x of [r, sette, misto, su]) for (const s of x.scene) for (const t of [s.k, s.t, s.s, s.domanda].concat(s.testi || [], (s.righe || []).flatMap((q) => [q.nome, q.a, q.b])).filter((v) => v != null)) { assert.doesNotMatch(String(t), /undefined|NaN|Infinity|null|\[object/, s.id + ': ' + t); assert.doesNotMatch(String(t), /\b(stat[oa]|vist[oa]|brav[oai]|peggio|male)\b/i, s.id + ': ' + t); }
+  /* niente dati: si dice, senza inventare */
+  const v = (I) => Object.assign({}, I, { giorni: I.giorni.map((g) => ({ d: g.d, kcal: null, piena: false, stato: 'none', passi: 0, prot: 0, sonno: 0, nota: '', pasti: [], bil: null, qualcosa: false })), sedute: [], linea: [], pesate: [], pesoDa: null, pesoA: null }); assert.deepEqual(G.scrivi(v(M1), v(M2), { nomi: ['ottobre', 'novembre'], giorni: 0 }).scene.map((s) => s.id), ['vs-copertina', 'vs-finale']);
 });
 
 test('the month story only tells what the data supports', () => {
@@ -1078,4 +1152,24 @@ test('the month story only tells what the data supports', () => {
   assert.equal(base.nome, 'Orologio svizzero'); assert.equal(tipo({ passi: 12000 }).nome, 'Razzo'); assert.equal(tipo({ aSettimana: 5 }).nome, 'Montagna'); assert.equal(tipo({ stato: 'ok' }).nome, 'Freccia'); assert.equal(tipo({ passi: 12000, aSettimana: 5, stato: 'ok' }).nome, 'Supernova'); assert.equal(tipo({ segnaOgni: 6 }).nome, 'Germoglio'); assert(!('precisione' in base.q), 'senza obiettivi la precisione non si misura');
   /* paragoni che si riescono a immaginare */
   for (const kg of [1500, 4000, 14000, 60000, 130000, 900000]) assert(racconto.paragonePeso(kg).n >= 1 && racconto.paragonePeso(kg).n <= 9, kg); assert.equal(racconto.strada(143).frase, 'Più o meno come da Milano a Torino.'); assert.equal(racconto.strada(5), null);
+});
+
+test('a job already in the diary moves the arrival date from its first day, and stops at its end', () => {
+  const { data, today } = followed({ manual: true, kg: 5 }), con = (jobs) => M.engine(Object.assign({}, data, { jobs }), today).forecast.plan.central, lavoro = { type: 'in_piedi_moderato', hoursWeek: 40 }, da = M.date.add(today, 5);
+  const senza = con([]), sempre = con([{ from: da, ...lavoro }]), finito = con([{ from: da, to: M.date.add(da, 13), ...lavoro }]), lontano = con([{ from: M.date.add(today, 700), ...lavoro }]);
+  assert(sempre < finito && finito < senza, [sempre, finito, senza].join(' ')); assert.equal(lontano, senza, 'un lavoro che comincia dopo l\'arrivo non conta');
+  assert.equal(con([{ from: da, type: 'seduto', hoursWeek: 40 }]), senza, 'stare seduti non aggiunge niente');
+  /* finché non comincia, il consumo di oggi è quello di prima */
+  const E0 = M.engine(Object.assign({}, data, { jobs: [] }), today), E1 = M.engine(Object.assign({}, data, { jobs: [{ from: da, ...lavoro }] }), today); assert.equal(E1.weight.tomorrow.consumo, E0.weight.tomorrow.consumo);
+  /* un lavoro finito non vale più */
+  const L = [{ from: day(0), to: day(10), ...lavoro }]; assert.equal(M.jobAt(L, day(10)).type, 'in_piedi_moderato'); assert.equal(M.jobAt(L, day(11)), null); assert.equal(M.jobAt(L, M.date.add(day(0), -1)), null);
+});
+
+test('answers about the food come back when the calories change after them', () => {
+  const cibo = (i) => ({ k: ['pizza'], s: 'molto', i }), q = (today) => scale({ kcal: 3200, carbs: 420, ...today }).domanda;
+  assert.equal(q({}).nuove, 0); assert.equal(q({ cibo: cibo(3200) }).nuove, 0); assert.equal(q({ cibo: cibo(3150) }).nuove, 0, 'cinquanta calorie non cambiano niente'); assert.equal(q({ cibo: cibo(2500) }).nuove, 700); assert.equal(q({ cibo: cibo(3900) }).nuove, -700); assert.equal(q({ cibo: { k: ['pizza'] } }).nuove, 0, 'risposte di una versione prima');
+  /* il numero usa sempre le calorie di adesso, risposte o no */
+  assert(scale({ kcal: 3600, carbs: 480, cibo: cibo(3000) }).c > scale({ kcal: 3000, carbs: 390, cibo: cibo(3000) }).c + 0.1);
+  /* ieri corretto dopo le risposte: la domanda è su ieri */
+  const ieri = scale({ kcal: 1900 }, { 1: { kcal: 3000, carbs: 400, cibo: cibo(2300) } }).domanda; assert.equal(ieri.d, day(41)); assert.equal(ieri.nuove, 700);
 });

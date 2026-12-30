@@ -136,6 +136,7 @@ function noticeItems() {
     else if (a.t === 'Giornate da confermare') items.push({ key: 'conferma', kind: 'fare', a: a, confirm: true });
     else items.push({ key: 'avviso:' + (a.id || a.t), kind: a.lvl === 'warn' || a.lvl === 'bad' ? 'controllare' : 'sapere', a: a });
   });
+  var lv = lavoroAvviso(); if (lv) items.push({ key: 'avviso:' + lv.id, kind: 'controllare', a: lv });
   var r = E && E.revision;
   if (r && r.kind === 'proposta' && r.candidate && !proposalDismissed(E)) items.push({ key: 'proposta:' + r.candidate.previous + ':' + ((r.candidate.resolved || {}).kcal || ''), kind: 'fare', proposal: r });
   return items;
@@ -247,7 +248,7 @@ function renderSplitBox(id) {
     completed.sort(function (a, b) { return sw.list.indexOf(a.w) - sw.list.indexOf(b.w); });
     var row = completed.concat(P.slots.filter(function (slot) { return !slot.w; })).map(function (x) { var dw = x.w, isNext = P.next === x, c = groupInfo(x.g).c, pd = dw ? parseD(dw.date) : null; return '<div class="spc' + (dw ? ' done' : isNext ? ' next' : '') + '" style="--c:' + c + '"><b>' + esc(x.k) + (dw ? '<i aria-hidden="true">✓</i>' : '') + '</b><span>' + (dw ? DOW[(pd.getDay() + 6) % 7] + ' ' + pd.getDate() : isNext ? 'prossima' : 'da fare') + '</span></div>'; }).join('');
     var note = ['Settimana scorsa: ' + prev.n + (prev.n === 1 ? ' seduta.' : ' sedute.'), lw < sw.ws ? 'Ultima seduta importata: ' + fmtDay(lw) + '.' : ''].filter(Boolean).join(' ');
-    box.innerHTML = '<div class="spc-head"><span class="spc-chip' + (total >= target && done === N ? ' full' : '') + '">' + total + ' di ' + target + ' sedute' + (total >= target && done === N ? ' ✓' : '') + '</span><button type="button" class="linkbtn small" data-split-edit>Cambia l’ordine</button></div><div class="spc-row" style="--n:' + Math.min(N + P.extra.length, 4) + '">' + row + '</div><p class="spc-note">' + note + '</p>';
+    box.innerHTML = '<div class="spc-head"><span class="spc-chip' + (total >= target && done === N ? ' full' : '') + '">' + total + ' di ' + target + ' sedute' + (total >= target && done === N ? ' ✓' : '') + '</span><button type="button" class="linkbtn small" data-split-edit>Cambia l’ordine</button></div><span class="spc-barra" aria-hidden="true"><i style="--w:' + Math.min(1, total / Math.max(1, target)).toFixed(3) + '"></i></span><div class="spc-row" style="--n:' + Math.min(N + P.extra.length, 4) + '">' + row + '</div><p class="spc-note">' + note + '</p>';
     if (P.next) box.innerHTML += carichiSedutaHTML(P.next.g);
     return;
   }

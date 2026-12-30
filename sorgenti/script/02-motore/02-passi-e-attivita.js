@@ -226,6 +226,9 @@ function observedTraining(ctx, W, ref) {
   return (ctx.memo[key] = { observed: true, perWeek: pw, k: n ? k / n : 0, lo: n ? lo / n : 0, hi: n ? hi / n : 0, orig: (hv >= 21 ? 'Hevy' : 'diario') + ', ultime 4 settimane: ' + nf(pw, 1) + ' sedute a settimana, energia media delle sedute registrate' });
 }
 function versionAtDate(list, d) { var v = null; (list || []).forEach(function (x) { if (x.from <= d && (!v || x.from >= v.from)) v = x; }); return v; }
+/* il lavoro in vigore un giorno: l'ultimo iniziato, se non è già finito (to = ultimo giorno di lavoro, facoltativo) */
+function jobAt(list, d) { var j = versionAtDate(list, d); return j && j.to && j.to < d ? null : j; }
+M.jobAt = jobAt;
 function inRanges(list, d, kind) { return (list || []).some(function (e) { return (!kind || e.kind === kind) && e.from <= d && d <= (e.to || e.from); }); }
 
 /* ---------- attività di un giorno: componenti separate, con origine e intervallo ----------
@@ -296,8 +299,8 @@ function dayActivity(ctx, d, opts) {
     out.parts.steps = (lo + hi) / 2; sLo = lo; sHi = hi;
     out.note.push(sem === 'totali_giornata' ? 'passi della giornata intera: la parte fatta in palestra potrebbe essere già nel cardio, mostro un intervallo' : 'significato dei passi non noto: mostro un intervallo');
   }
-  /* lavoro: solo la parte senza passi */
-  var job = versionAtDate(ctx.jobs, d), jobType = job && JOB[job.type], jk = 0, jLo = 0, jHi = 0;
+  /* lavoro: solo la parte senza passi. La settimana tipo ha tutta il lavoro di quel momento, anche se è cominciato a metà settimana */
+  var job = jobAt(ctx.jobs, opts.habit && opts.ref ? opts.ref : d), jobType = job && JOB[job.type], jk = 0, jLo = 0, jHi = 0;
   if (jobType && jobType.net > 0 && !inRanges(ctx.events, d, 'ferie')) {
     var hrs = job.days && job.days.length ? (job.days.indexOf(dWd(d)) >= 0 ? job.hours || 0 : 0) : (job.hoursWeek || 0) / 7;
     jk = jobType.net * W * hrs;

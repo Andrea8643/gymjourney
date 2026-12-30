@@ -40,7 +40,11 @@ select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Cs
 .dm-chips [aria-pressed="true"] em{border-color:transparent!important;background:#fff!important;color:#8A4B00!important}
 .dm-pop-c{border-color:#E8961A!important;box-shadow:0 16px 40px rgba(120,66,0,.34)!important}
 /* palestra: sulla lettera, sul giorno e sulla spunta il bianco resta bianco */
-.spc:is(.done,.next) b,.sess .ico,:is(#cal-detail,#d-work) .ico,.cal30 .c.on :is(.n,.cal-number),.cal30 .c.on .t,.cz-ic{color:#fff!important}
+.cz-ic{color:#fff!important}
+/* tipi di seduta: caselle e lettere pastello, scritta scura */
+.spc:is(.done,.next) b,.sess .ico,:is(#cal-detail,#d-work) .ico,.cal30 .c.on :is(.n,.cal-number){color:#12141F!important}
+.cal30 .c.on .t{color:color-mix(in srgb,var(--c) 48%,#000)!important}
+.cal30 .c .n{color:#2B2A44!important}
 .spc:not(.done):not(.next) b{color:color-mix(in oklab,var(--c) 72%,#000)!important}
 .sess .sx-pr{background:#FFF0C2!important;color:#7A5200!important}
 .rc-cover:not(.has-photo){background:radial-gradient(58% 78% at 50% 48%,rgba(255,174,82,.34),transparent 74%),linear-gradient(165deg,#E7EAF8,#D3D9EF)!important}

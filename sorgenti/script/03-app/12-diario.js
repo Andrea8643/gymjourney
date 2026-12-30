@@ -47,6 +47,7 @@ function renderAll() {
     try { renderExtras(); } catch (e) { console.error(e); }
     try { renderLayoutB(); } catch (e) { console.error(e); }
     try { dmPopupPresto(); } catch (e) { console.error(e); }
+    try { lavoroPresto(); } catch (e) { console.error(e); }
     state.framing = false; state.renderedDay = todayStr();
     decorateHelpControls();
     /* le spiegazioni appena ridisegnate tornano subito dietro la «i», prima che la pagina si veda (niente lampo di testo) */

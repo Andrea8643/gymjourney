@@ -291,6 +291,7 @@ function renderForecast() {
   if (f.done) { big.textContent = 'Obiettivo raggiunto'; $('#fc-chips').innerHTML = ''; if ($('#fc-sub')) $('#fc-sub').textContent = 'Il tuo peso è arrivato a ' + fmt(s.goalWeight, 1) + ' kg.'; $('#fc-rows').innerHTML = dopoObiettivoHTML(); return; }
   big.textContent = rng(f.plan);
   if ($('#fc-sub')) $('#fc-sub').innerHTML = planSubHTML(f) + cicloNota();
+  { var lr = $('#fc-lavoro'); if (!lr && $('#fc-sub')) { lr = document.createElement('div'); lr.id = 'fc-lavoro'; $('#fc-sub').after(lr); } if (lr) lr.innerHTML = lavoroRigaData(f); }
   $('#fc-chips').innerHTML = (f.plan && f.plan.far ? '<span class="chip context-chip context-neutral">Oltre 12 settimane: data indicativa</span>' : '');
   var rows = '<h3 class="fc-alt-h">E se invece…</h3><div class="fc-grid">'
     + line('Se continui a mangiare come ora', f.logged ? fmt(f.logged.I, 0) + ' kcal al giorno: la media delle giornate complete nelle ultime 2 settimane' : 'non disponibile', f.logged ? rng(f.logged) : '—', '')

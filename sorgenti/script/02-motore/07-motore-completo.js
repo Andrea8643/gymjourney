@@ -512,6 +512,9 @@ function forecastOf(ctx, v, z, base, tr, asOf, out) {
   /* adattamento già avvenuto: il fattore calibrato lo contiene, quello iniziale dal profilo no */
   sim.ad = base.state && base.state.ad || 0;
   if (!calF && sim.ad) { sim.B0 *= 1 - sim.ad; sim.perKg = (sim.perKg || 0) * (1 - sim.ad); }
+  /* lavoro che comincia, cambia o finisce: la previsione lo conta da quel giorno. Con un consumo fisso scritto a mano decide chi l'ha scritto */
+  var J = v.tdee && v.tdee.mode === 'manuale_fisso' ? null : jobSteps(ctx, asOf, W0);
+  if (J) { var jk = base.k * (!calF && sim.ad ? 1 - sim.ad : 1); sim.step = function (t) { var d = dAdd(start, t), x = 0; J.forEach(function (j) { if (j.d <= d) x = j.delta; }); return x * jk; }; f.work = J.map(function (j) { return Object.assign({}, j, { kcal: j.kcal * jk / (1 - K.TEF), delta: j.delta * jk / (1 - K.TEF) }); }); }
   f.glyRest = lvlF ? base.glyRest || 0 : 0;
   f.from = start; f.w0 = W0; f.w0Se = W0se; f.sim = sim; f.startOrigin = lvlF ? 'filtro' : tr && !tr.none ? 'tendenza' : 'traiettoria';
   /* seguire il piano vuol dire anche seguire le sue revisioni, automatiche o proposte: la previsione ne tiene conto.
@@ -525,6 +528,8 @@ function forecastOf(ctx, v, z, base, tr, asOf, out) {
   /* stato del filtro da cui proseguono i percorsi simulati: incertezze di oggi, oscillazione e frequenza delle pesate */
   var wi28 = weighIns(ctx, asOf).acc, w1 = wi28.length ? wi28[0].d : asOf, spanW = Math.min(28, Math.max(7, dDiff(w1, asOf) + 1)), nW28 = wi28.filter(function (p) { return dDiff(p.d, asOf) < spanW; }).length;
   var fl = { P: base.state ? base.state.P : null, water: base.water, weigh: nW28 / spanW, next: base.state ? function (i) { return base.state.next(dAdd(start, i)); } : null }, marks = [14, 28, 56, 84];
+  /* quanto pesa davvero quel lavoro lo diranno le pesate: da quel giorno il margine si allarga come per ogni cambiamento */
+  if (J) { var nx0 = fl.next, at = {}; J.forEach(function (j) { at[dDiff(start, j.d)] = 1; }); fl.next = function (i) { var q = nx0 ? nx0(i) : { k: 0, L: 0 }; return at[i] ? { k: q.k + KF.STRUCT_K * KF.STRUCT_K, L: q.L } : q; }; }
   var hold0 = updating && out.plan && out.plan.fresh && !out.plan.fresh.errors.length ? out.plan.fresh.hold : null;
   var pol = updating ? { phase: g.phase, mode: g.paceMode || 'standard', kcalDelta: +g.kcalDelta || 0, endIn: dValid(g.endDate) ? dDiff(start, g.endDate) : 0, hold: hold0 ? dDiff(start, hold0.date) : null, since: Math.max(0, dDiff(v.from, start)) } : null;
   f.filter = fl; f.policy = pol; f.histDays = dDiff(w1, asOf);
@@ -540,7 +545,7 @@ function forecastOf(ctx, v, z, base, tr, asOf, out) {
     /* nessun limite di ritmo: mostro le calorie che servono davvero. Solo sotto K.AUTO_MIN la data è troppo vicina: propongo
        quella che si raggiunge con K.AUTO_MIN, o il peso a cui si arriva */
     if (dir < 0 && req < K.AUTO_MIN) {
-      var low = { w0: W0, B0: sim.B0, perKg: sim.perKg, I: K.AUTO_MIN, rho: sim.rho, ad: sim.ad }, n0 = arrival(low, gw, dir, K.ARR_MAX), w1e = simulate(Object.assign({ days: days }, low))[days], alt = [];
+      var low = { w0: W0, B0: sim.B0, perKg: sim.perKg, I: K.AUTO_MIN, rho: sim.rho, ad: sim.ad, step: sim.step }, n0 = arrival(low, gw, dir, K.ARR_MAX), w1e = simulate(Object.assign({ days: days }, low))[days], alt = [];
       if (n0 != null) alt.push({ tipo: 'data', date: dAdd(start, n0), msg: 'spostare la data al ' + dIt(dAdd(start, n0)) + ' o dopo' });
       if (W0 - w1e > 0.2) alt.push({ tipo: 'obiettivo', w: r(w1e, 1), msg: 'per quella data puntare a circa ' + nf(w1e, 1) + ' kg' });
       f.required = { conflict: true, days: days, date: g.endDate, beyondHorizon: days > K.HORIZON, why: req >= 100 ? 'servirebbero circa ' + nf(Math.round(req / 10) * 10) + ' kcal al giorno, meno delle ' + nf(K.AUTO_MIN) + ' a cui si ferma il calcolo dell\'app' : 'mancano troppo pochi giorni', alternatives: alt };
@@ -603,7 +608,7 @@ function planImpact(ctx, out, v, z, base, asOf) {
   p.initialWeight = initial; p.initialOrigin = planStart ? 'peso di partenza del piano' : startWeights.length ? 'pesata di inizio percorso' : near.length ? 'prima pesata dopo l’inizio, il ' + itDay(near[0].d) : 'peso iniziale dichiarato nel profilo';
   if ((p.goalWeight - initial) * dir <= 0) { p.why = 'Il peso iniziale è già oltre il traguardo nella direzione del piano.'; return p; }
   if (p.rows.some(function (x) { return x.B == null; })) { p.why = 'Per alcuni giorni del periodo manca la stima del consumo: non posso rifare il percorso giorno per giorno.'; return p; }
-  var slope = base.perKg || 0;
+  var slope = base.perKg || 0, Jp = v.tdee && v.tdee.mode === 'manuale_fisso' ? null : jobSteps(ctx, asOf, base.W);
   function run(rho) {
     var wp = initial, wr = initial, cp = null, cr = null, rr = rho !== K.RHO && base.rhoK && base.rhoK[rho] ? base.rhoK[rho] / base.k : 1;
     p.rows.forEach(function (x) {
@@ -615,7 +620,7 @@ function planImpact(ctx, out, v, z, base, asOf) {
     });
     var futureFrom = dAdd(end, 1), futureB = base.Bh, refW = base.W;
     function arrive(w) {
-      var n = arrival({ w0: w, B0: rr * (futureB + slope * (w - refW)), perKg: rr * slope, I: z.kcal, rho: rho * rs }, p.goalWeight, dir, K.ARR_MAX);
+      var n = arrival({ w0: w, B0: rr * (futureB + slope * (w - refW)), perKg: rr * slope, I: z.kcal, rho: rho * rs, step: Jp ? function (t) { var d = dAdd(futureFrom, t), x = 0; Jp.forEach(function (j) { if (j.d <= d) x = j.delta; }); return rr * base.k * x; } : null }, p.goalWeight, dir, K.ARR_MAX);
       return n == null ? null : dAdd(futureFrom, n);
     }
     var planned = cp || arrive(wp), recorded = cr || arrive(wr);

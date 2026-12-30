@@ -46,6 +46,8 @@
   }
   function check() {
     if (busy || !loaded2.days || !loaded2.workouts || Date.now() - t0 < 3500 || document.documentElement.classList.contains('intro-on')) return;
+    /* mentre si guarda il racconto non si copre niente: la notizia aspetta che lo si chiuda */
+    if (document.documentElement.classList.contains('ms-open')) { clearTimeout(timer); timer = setTimeout(check, 1500); return; }
     var ms = doneMilestones(); if (!ms) return;
     var t = todayStr(), now = { ms: ms.map(function (m) { return m.id; }), streak: streakNow(), day: todayComplete() ? t : null };
     var b = readBase();

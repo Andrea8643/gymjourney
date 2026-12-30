@@ -42,7 +42,7 @@ prova il motore e i dati; `node tests/persone-simulate.cjs 60` misura quanto sba
 node tests/schermate/prova.mjs
 ```
 
-apre l'app in un browser con conti inventati, preme ogni comando di ogni sezione e scorre tutte le scene del racconto del mese e dell'anno (da sole: `prova.mjs racconto`); `tests/schermate/rete.mjs` controlla che si apra anche con la rete assente o che non risponde. Serve Playwright (`npm install --no-save playwright && npx playwright install chromium`).
+apre l'app in un browser con conti inventati, preme ogni comando di ogni sezione e scorre tutte le scene e i giochi del racconto del mese, dell'anno, del percorso e del paragone (da sole: `prova.mjs racconto`) e prova il lavoro proposto da un collegamento (`prova.mjs lavoro`); `tests/schermate/rete.mjs` controlla che si apra anche con la rete assente o che non risponde. Serve Playwright (`npm install --no-save playwright && npx playwright install chromium`).
 
 A ogni pull request GitHub ripete tutte le prove da solo.
 

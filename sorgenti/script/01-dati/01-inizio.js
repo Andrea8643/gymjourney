@@ -58,7 +58,7 @@ function reference(D,M,d,E,knownBy){
       lo=Math.max(minR,Math.min(R,hm.lo*scale));hi=Math.max(R,hm.hi*scale);rangeKind='routine';
     }
   }
-  var job=null;(ctx.jobs||[]).forEach(function(j){if(j.from<=d)job=j;});
+  var job=M.jobAt(ctx.jobs,d);
   var work=null;
   if(hm&&cfg.adaptive){
     var daily=mean(hm.days.map(function(x){return x.parts.job;}))*scale;

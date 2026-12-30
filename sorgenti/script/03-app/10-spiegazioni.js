@@ -153,8 +153,10 @@ function lineChart(svg, cfg) {
     svg.appendChild(el('text', { x: m.l - 8, y: ys(t) + 4, 'text-anchor': 'end' }, fmt(t, cfg.dec || 0)));
   });
   var step = (span > 150 ? 30 : span > 60 ? 14 : span > 24 ? 7 : 3) * (narrow ? 2 : 1);
+  /* le date non si toccano: la prima comincia sul bordo e occupa il doppio dello spazio a destra */
+  while (step < span && xs(addDays(x0, step)) - xs(x0) < 54) step = Math.ceil(step * 1.5);
   for (var i = 0; i <= span - step / 2; i += step) {
-    var dd = addDays(x0, i);
+    var dd = addDays(x0, i); if (i && xs(dd) - xs(x0) < 72) continue;
     svg.appendChild(el('text', { x: xs(dd), y: vb.h - 8, 'text-anchor': i === 0 ? 'start' : 'middle' }, fmtShort(dd)));
   }
   (cfg.lines || []).forEach(function (l) {

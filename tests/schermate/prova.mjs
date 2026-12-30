@@ -3,21 +3,24 @@
 // se è più larga del telefono, se due comandi si accavallano o se un campo si comporterebbe male su iPhone.
 //   node tests/schermate/prova.mjs            tutte le prove (poco più di un minuto)
 //   node tests/schermate/prova.mjs pieno:oggi solo un conto e una sezione
-//   node tests/schermate/prova.mjs racconto   solo le scene del mese e dell'anno (racconto.mjs)
+//   node tests/schermate/prova.mjs racconto   solo le scene del mese, dell'anno, del percorso e del paragone (racconto.mjs)
+//   node tests/schermate/prova.mjs lavoro     solo il lavoro proposto da un collegamento (lavoro.mjs)
 //   TEMA=chiaro VISTA=semplice                cambia tema e vista; SECONDI=20 cerca più a lungo in ogni sezione
 // Non usa la rete: Firebase non c'è, l'archivio è finto e vive nella pagina.
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { conti } from './conti.mjs';
+import { provaLavoro } from './lavoro.mjs';
 import { RACCONTI, provaCapodanno, provaRacconto } from './racconto.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = process.env.RADICE || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SEZIONI = ['oggi', 'diario', 'allenamenti', 'ricette', 'amici', 'dati'];
-const PROVE = [['pieno', SEZIONI], ['ostile', SEZIONI], ['vuoto', ['oggi', 'diario', 'dati']], ['pocheSettimane', ['diario', 'dati']], ['conData', ['diario', 'dati']], ['massa', ['diario']], ['raggiunto', ['diario', 'oggi']], ['senzaPiano', ['oggi', 'diario']], ['abbuffata', ['oggi', 'diario']]];
+const PROVE = [['pieno', SEZIONI], ['ostile', SEZIONI], ['vuoto', ['oggi', 'diario', 'dati']], ['pocheSettimane', ['diario', 'dati']], ['conData', ['diario', 'dati']], ['massa', ['diario']], ['raggiunto', ['diario', 'oggi']], ['senzaPiano', ['oggi', 'diario']], ['abbuffata', ['oggi', 'diario']], ['aggiunto', ['oggi'], { largo: 360 }]];
 /* un giro in più con il tema chiaro e la vista semplice */
 if (!process.argv[2]) PROVE.push(['pieno', SEZIONI, { tema: 'chiaro' }], ['pieno', ['oggi', 'diario', 'allenamenti', 'dati'], { tema: 'chiaro', vista: 'semplice' }]);
 const SECONDI = +(process.env.SECONDI || 9), INSIEME = +(process.env.INSIEME || 4);
@@ -125,11 +128,20 @@ async function esplora({ tab, visti, ms }) {
     for (let i = 0; i < 70 && abbuffata && !pop(); i++) await attesa(100); if (abbuffata) await attesa(500);
     if (!!pop() !== abbuffata) segna(abbuffata ? 'non compare' : 'compare senza motivo');
     else if (abbuffata) {
+      const giaDetto = !!(diIeri.cibo && diIeri.cibo.i); if (/altro cibo/.test(txt(pop())) !== giaDetto) segna('dice ' + txt(pop()).slice(0, 60));
       const p = pop().getBoundingClientRect(), barra = document.querySelector('.tabs').getBoundingClientRect(); if (p.left < 0 || p.right > innerWidth || p.bottom > barra.top || p.top < innerHeight * 0.4) segna('fuori posto'); leggibile(pop()); await comodo(document.body);
       if (tab === 'oggi') {
         pop().querySelector('button[data-dm-vai]').click(); await attesa(1700); const d = document.querySelector('.dm-chiedi'), q = d && d.getBoundingClientRect(); if (pop()) segna('resta sopra le domande');
         if (!q || q.top < 0 || q.bottom > document.querySelector('.tabs').getBoundingClientRect().top) segna('non porta le domande in vista' + (q ? ': da ' + Math.round(q.top) + ' a ' + Math.round(q.bottom) : ''));
       } else { pop().querySelector('[data-dm-popx]').click(); await attesa(400); if (pop()) segna('la × non lo chiude'); await torna(); await attesa(1300); if (pop()) segna('torna dopo la ×'); }
+    }
+  }
+  /* il calendario delle sedute è una griglia: ogni giorno ha la sua casella con il bordo, staccata dalle altre, e nessuna è grigia */
+  if (tab === 'allenamenti' && !visti.griglia) {
+    visti.griglia = 1; ora = 'calendario delle sedute'; const C = Array.from(document.querySelectorAll('#heat .c:not(.out)')).filter(vis), G = document.querySelector('#heat');
+    if (C.length) {
+      const nudi = C.filter((e) => { const z = getComputedStyle(e), b = col(z.borderTopColor)[0]; return parseFloat(z.borderTopWidth) < 1 || !b || b[3] < 0.2; }); if (nudi.length) segna(nudi.length + ' caselle senza bordo'); if (parseFloat(getComputedStyle(G).columnGap) < 4) segna('caselle attaccate');
+      const grigie = C.filter((e) => { const b = col(getComputedStyle(e).borderTopColor)[0]; return b && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) < 24; }); if (grigie.length) segna(grigie.length + ' caselle grigie');
     }
   }
   /* il peso di domani c'è, e i conti tornano: le righe di «Come lo calcolo» fanno il numero dell'acqua; acqua e grasso fanno la differenza scritta sotto il peso */
@@ -139,10 +151,16 @@ async function esplora({ tab, visti, ms }) {
     if (!c || c.hidden) { if (giorni > 40) segna('non si vede'); } else if (c.querySelector('.dm-num')) {
       const righe = Array.from(c.querySelectorAll('.dm-righe em')).reduce((s, e) => s + g(e), 0), acqua = g(c.querySelector('.dm-a b')), grasso = g(c.querySelector('.dm-g b')), tutto = g(c.querySelector('.dm-num span'));
       if (c.querySelectorAll('.dm-righe li').length < 4) segna('mancano righe'); if (Math.abs(righe - acqua) > 60) segna('le righe fanno ' + righe + ' g, il riquadro dice ' + acqua); if (Math.abs(acqua + grasso - tutto) > 60) segna('acqua e grasso fanno ' + (acqua + grasso) + ' g, sotto il peso c\'è ' + tutto);
-      const chiede = c.querySelector('[data-dmq="k:verdura"]');
+      const chiede = c.querySelector('[data-dmq="k:verdura"]'), dentro = () => { const q = c.querySelector('.dm-chiedi'); if (!q) return; const R = q.getBoundingClientRect(); q.querySelectorAll('button,p,b').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && r.right > R.right - 6) segna('sporge dal riquadro delle domande: ' + txt(e).slice(0, 24)); }); }; dentro();
       if (!!chiede !== abbuffata) segna(chiede ? 'chiede senza motivo' : 'non chiede che cosa si è mangiato'); else if (chiede) {
         const legge = () => txt(c.querySelector('.dm-num')) + txt(c.querySelector('.dm-a b')) + txt(c.querySelector('.dm-fine b')), prima = legge(); chiede.click(); await attesa(400);
         if (!c.querySelector('[data-dmq="k:verdura"][aria-pressed="true"]')) segna('la risposta non resta accesa'); if (legge() === prima) segna('la risposta non cambia il numero'); c.querySelector('[data-dmq="k:verdura"]').click(); await attesa(300);
+        /* finite le risposte arriva altro cibo da fuori (Yazio, un altro dispositivo): il numero si rifà e lo dice, e le risposte tornano già accese */
+        const G = giorniScritti.slice(-2)[0], db = await window.claude.use('db'), cambia = async (x) => { await db.doc(G).set(Object.assign({}, window.__archivio.get(G), x)); await attesa(700); }, fatto = async () => { c.querySelector('[data-dm-fatto]').click(); await attesa(450); }, kcal = window.__archivio.get(G).kcal;
+        if (!c.querySelector('[data-dmq="k:pizza"][aria-pressed="true"]')) { c.querySelector('[data-dmq="k:pizza"]').click(); await attesa(300); } await fatto();
+        if (c.querySelector('.dm-chiedi') || !c.querySelector('[data-dm-apri]')) segna('dopo «Fatto» le domande restano aperte, o non si possono più cambiare'); if ((window.__archivio.get(G).cibo || {}).i !== kcal) segna('non ricorda con quante calorie si è risposto'); const allora = txt(c.querySelector('.dm-num b'));
+        await cambia({ kcal: kcal + 900, carbs: 560, fat: 190 }); if (txt(c.querySelector('.dm-num b')) === allora) segna('altro cibo non cambia il peso di domani'); if (!/Ricalcolato/.test(txt(c.querySelector('.dm-agg')))) segna('non dice che ha ricalcolato'); if (!c.querySelector('.dm-chiedi') || !c.querySelector('[data-dmq="k:pizza"][aria-pressed="true"]')) segna('le risposte non tornano già accese'); else { dentro(); await fatto(); if (c.querySelector('.dm-chiedi')) segna('«Vanno bene» non chiude le domande'); }
+        await cambia({ kcal }); await attesa(200);
       }
     }
   }
@@ -174,7 +192,7 @@ const base = 'http://127.0.0.1:' + server.address().port + '/', browser = await 
 let guasti = 0, comandi = 0; const t0 = Date.now();
 
 async function lavoro([nome, tab, asp]) {
-  const cx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block' }), pg = await cx.newPage(), errori = new Set();
+  const cx = await browser.newContext({ viewport: { width: asp.largo || 390, height: 844 }, locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block' }), pg = await cx.newPage(), errori = new Set();
   pg.on('dialog', (d) => (d.type() === 'beforeunload' ? d.accept() : d.dismiss()).catch(() => {})); pg.on('filechooser', () => {});
   pg.on('pageerror', (e) => errori.add('errore della pagina: ' + e.message.slice(0, 200)));
   await cx.route('**/*', (r) => r.request().url().startsWith(base) ? r.continue() : r.abort());
@@ -189,13 +207,16 @@ async function lavoro([nome, tab, asp]) {
   await cx.close(); comandi += n; if (errori.size) guasti++;
   console.log((errori.size ? 'NO  ' : 'ok  ') + (nome + ' › ' + tab + (asp.tema === 'chiaro' ? ' · chiaro' : '') + (asp.vista === 'semplice' ? ' · semplice' : '')).padEnd(42) + String(n).padStart(4) + ' comandi' + (finita ? '' : ' (tempo finito)')); Array.from(errori).slice(0, 6).forEach((e) => console.log('      ' + e.slice(0, 380)));
 }
-/* il racconto del mese: tutte le scene, a movimenti fermi */
+/* il racconto: tutte le scene, a movimenti fermi. Quali carte escono dipende dal mese: alla fine si dice quali non si sono viste */
+const viste = new Set();
 async function lavoroRacconto([nome, che, tutto]) {
-  const r = await (che === 'Capodanno' ? provaCapodanno : provaRacconto)({ browser, base, archivio, docs: conti[nome](), che, tutto }); if (nome === 'ricco' && !che && r.minimo < 20) r.errori.push('solo ' + r.minimo + ' scene con tanti dati'); if (r.errori.length) guasti++; comandi += r.scene;
+  const r = await (che === 'Capodanno' ? provaCapodanno : provaRacconto)({ browser, base, archivio, docs: conti[nome](), che, tutto }); if (nome === 'ricco' && !che && r.minimo < 20) r.errori.push('solo ' + r.minimo + ' scene con tanti dati'); if (r.errori.length) guasti++; comandi += r.scene; (r.viste || []).forEach((x) => viste.add(x));
   console.log((r.errori.length ? 'NO  ' : 'ok  ') + ('racconto › ' + nome + (che ? ' · ' + che : '')).padEnd(42) + String(r.scene).padStart(4) + ' scene'); r.errori.slice(0, 14).forEach((e) => console.log('      ' + e.slice(0, 300)));
 }
-const racconti = !solo || solo === 'racconto' ? RACCONTI.concat([['ricco', 'Capodanno']]) : [];
-await Promise.all(Array.from({ length: INSIEME }, async () => { while (lavori.length) await lavoro(lavori.shift()); while (racconti.length) await lavoroRacconto(racconti.shift()); }));
+async function lavoroNuovo(W) { const r = await provaLavoro({ browser, base, archivio, docs: conti.pieno(), W }); if (r.errori.length) guasti++; comandi++; console.log((r.errori.length ? 'NO  ' : 'ok  ') + ('lavoro da un collegamento · ' + W + ' px').padEnd(42)); r.errori.forEach((e) => console.log('      ' + e.slice(0, 300))); }
+const racconti = !solo || solo === 'racconto' ? RACCONTI.concat([['ricco', 'Capodanno']]) : [], nuovi = !solo || solo === 'lavoro' ? [390, 1366] : [];
+await Promise.all(Array.from({ length: INSIEME }, async () => { while (lavori.length) await lavoro(lavori.shift()); while (nuovi.length) await lavoroNuovo(nuovi.shift()); while (racconti.length) await lavoroRacconto(racconti.shift()); }));
+if (viste.size) { const codice = ['17e-il-tuo-mese.js', '17f-giochi-e-paragone.js'].map((f) => readFileSync(new URL('../../sorgenti/script/03-app/' + f, import.meta.url), 'utf8')).join('\n'), tutte = Array.from(codice.matchAll(/WR_SCENE(?: = |, )\{([\s\S]*?)\}/g)).flatMap((m) => Array.from(m[1].matchAll(/'?([a-z-]+)'?: '/g), (x) => x[1])), mai = tutte.filter((x) => !viste.has(x)); console.log('scene viste: ' + viste.size + ' su ' + tutte.length + (mai.length ? ' (questa volta no: ' + mai.join(', ') + ')' : '')); }
 await browser.close(); server.close();
 console.log((guasti ? guasti + ' sezioni con errori' : 'Tutte le schermate a posto') + ': ' + comandi + ' comandi e scene in ' + Math.round((Date.now() - t0) / 1000) + ' secondi');
 process.exit(guasti ? 1 : 0);
