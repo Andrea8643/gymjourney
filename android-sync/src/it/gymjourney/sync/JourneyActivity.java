@@ -20,14 +20,14 @@ public final class JourneyActivity extends Activity {
     private static final int PICK_FILE=6101, SAVE_FILE=6102;
     private static final int CHUNK=48*1024;
     private WebView web;
-    private Button syncButton;
+    private Button syncButton, settingsButton;
     private ValueCallback<Uri[]> picker;
     private File exportFile;
     private OutputStream exportOut;
     private String exportKey, exportName, exportMime;
     private long exportSize, exportOffset;
     private final Handler ui=new Handler(Looper.getMainLooper());
-    private boolean pairing, visible;
+    private boolean pairing, syncing, visible;
     private static final int BG_COLOR=Color.rgb(17,24,44);
 
     private static boolean trusted(Uri u){return u!=null&&WebOrigin.trusted(u.toString());}
@@ -37,7 +37,7 @@ public final class JourneyActivity extends Activity {
     private void note(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     private Button action(String title,Runnable run){
         Button b=new Button(this);b.setText(title);b.setAllCaps(false);b.setTextColor(Color.WHITE);
-        b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));b.setPadding(dp(7),0,dp(7),0);
+        b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));b.setMinWidth(0);b.setMinimumWidth(0);b.setSingleLine(true);b.setPadding(dp(5),0,dp(5),0);
         b.setBackgroundColor(Color.TRANSPARENT);b.setTextSize(13);b.setOnClickListener(v->run.run());return b;
     }
     @Override public void onCreate(Bundle state){
@@ -51,13 +51,20 @@ public final class JourneyActivity extends Activity {
             shell.setPadding(safe.left,safe.top,safe.right,Math.max(safe.bottom,ime.bottom));
             return insets;
         });
-        LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(12),0,dp(5),0);
-        TextView title=new TextView(this);title.setText("GymJourney");title.setTextColor(Color.WHITE);title.setTextSize(17);title.setTypeface(null,android.graphics.Typeface.BOLD);
+        LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(8),0,dp(4),0);
+        TextView title=new TextView(this);title.setText("GymJourney");title.setTextColor(Color.WHITE);title.setTextSize(15);title.setTypeface(null,android.graphics.Typeface.BOLD);
+        title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(title,new LinearLayout.LayoutParams(0,dp(46),1));title.setGravity(Gravity.CENTER_VERTICAL);
+        syncButton=action("Sincronizza ora",this::syncNow);
+        android.graphics.drawable.GradientDrawable accent=new android.graphics.drawable.GradientDrawable();
+        accent.setColor(Color.rgb(45,76,151));accent.setCornerRadius(dp(10));
+        syncButton.setBackground(accent);syncButton.setTextSize(12);
+        LinearLayout.LayoutParams syncLayout=new LinearLayout.LayoutParams(-2,dp(38));syncLayout.setMargins(dp(2),dp(4),dp(2),dp(4));
+        bar.addView(syncButton,syncLayout);
         Button reload=action("↻",()->{if(trustedPage())web.reload();else web.loadUrl(HOME);});reload.setContentDescription("Aggiorna diario");
-        bar.addView(reload,new LinearLayout.LayoutParams(dp(42),dp(46)));
-        syncButton=action("Sincronizzazione",this::openSync);
-        bar.addView(syncButton,new LinearLayout.LayoutParams(-2,dp(46)));
+        reload.setTextSize(20);bar.addView(reload,new LinearLayout.LayoutParams(dp(34),dp(46)));
+        settingsButton=action("Impostazioni",this::openSync);settingsButton.setTextSize(12);
+        bar.addView(settingsButton,new LinearLayout.LayoutParams(-2,dp(46)));
         shell.addView(bar,new LinearLayout.LayoutParams(-1,dp(46)));
         web=new WebView(this);web.setBackgroundColor(BG_COLOR);
         shell.addView(web,new LinearLayout.LayoutParams(-1,0,1));
@@ -123,9 +130,51 @@ public final class JourneyActivity extends Activity {
         return null;
     }
     private static final String ACCOUNT_JS="(function(){try{var u=window.firebase&&firebase.apps.length&&firebase.auth().currentUser;return u?JSON.stringify({uid:u.uid,email:u.email||''}):window.__gjHostAuthReady?JSON.stringify({uid:'',email:''}):null;}catch(e){return null;}})()";
+    /** Send an immediate Health Connect snapshot directly from the diary toolbar. */
+    private void syncNow(){
+        if(syncing||pairing)return;
+        if(!Bridge.loggedIn(this)||!Bridge.enabled(this)||(!Bridge.has(this,Bridge.NUT)&&!Bridge.has(this,Bridge.STEPS))){
+            note("Collega e attiva la sincronizzazione nelle Impostazioni.");openSync();return;
+        }
+        syncing=true;syncButton.setEnabled(false);settingsButton.setEnabled(false);syncButton.setText("Invio…");
+        // Compare the open diary account before sending: no silent write to a different account.
+        if(diaryPage())web.evaluateJavascript(ACCOUNT_JS,raw->{
+            if(isDestroyed()){return;}
+            JSONObject account=jsonResult(raw);
+            if(account!=null&&!account.optString("uid").equals(Bridge.uid(this))){
+                Bridge.prefs(this).edit().putBoolean("enabled",false).commit();
+                MainActivity.schedule(this);
+                Bridge.status(this,"Sincronizzazione in pausa: controlla l’account del diario.");
+                finishDirectSync("Controlla l’account nelle Impostazioni.",false);
+                return;
+            }
+            sendDirectSync();
+        });else sendDirectSync();
+    }
+    private void sendDirectSync(){
+        Bridge.EXEC.execute(()->{
+            String msg;boolean refresh=false;
+            try{msg=Bridge.sync(this,false);refresh=msg.startsWith("Dati ricevuti");}
+            catch(Bridge.HttpError e){msg=e.code==400||e.code==401?"Sessione non valida, controlla le Impostazioni.":"Connessione non riuscita. Riprova.";}
+            catch(Exception e){msg="Sincronizzazione non riuscita. Controlla permessi e connessione.";}
+            Bridge.status(this,msg);final String result=msg;final boolean updated=refresh;
+            runOnUiThread(()->{
+                if(isDestroyed())return;
+                MainActivity.schedule(this);
+                finishDirectSync(result,updated);
+            });
+        });
+    }
+    private void finishDirectSync(String result,boolean refresh){
+        syncing=false;syncButton.setEnabled(true);settingsButton.setEnabled(true);syncButton.setText("Sincronizza ora");
+        if(refresh&&diaryPage()){
+            // The existing owner inbox listener applies the snapshot at page load.
+            web.reload();note("Dati sincronizzati. Diario in aggiornamento.");
+        }else note(result);
+    }
     private void openSyncScreen(){startActivity(new Intent(this,MainActivity.class));}
     private void openSync(){
-        if(pairing)return;
+        if(pairing||syncing)return;
         if(!diaryPage()){openSyncScreen();return;}
         web.evaluateJavascript(ACCOUNT_JS,raw->{
             if(!diaryPage())return;
@@ -142,14 +191,14 @@ public final class JourneyActivity extends Activity {
     }
     private void pair(String uid,String email){
         if(pairing||!diaryPage())return;
-        pairing=true;syncButton.setEnabled(false);
+        pairing=true;settingsButton.setEnabled(false);syncButton.setEnabled(false);
         String js="(function(){try{var u=firebase.auth().currentUser;return u&&u.uid==="+JSONObject.quote(uid)+"&&u.refreshToken?JSON.stringify({uid:u.uid,refresh:u.refreshToken}):null;}catch(e){return null;}})()";
         // Never install a JavaScriptInterface or log results. The only transfer is this
         // explicit one-shot read from the exact trusted diary origin after confirmation.
         web.evaluateJavascript(js,raw->{
             JSONObject v=jsonResult(raw);
             if(!diaryPage()||v==null||!uid.equals(v.optString("uid"))||v.optString("refresh").isEmpty()){
-                pairing=false;syncButton.setEnabled(true);note("Sessione non pronta. Accedi al diario e riprova.");return;
+                pairing=false;settingsButton.setEnabled(true);syncButton.setEnabled(true);note("Sessione non pronta. Accedi al diario e riprova.");return;
             }
             String refresh=v.optString("refresh");
             Bridge.EXEC.execute(()->{
@@ -157,7 +206,7 @@ public final class JourneyActivity extends Activity {
                 try{Bridge.attachWebSession(this,uid,email,refresh);ok=true;}catch(Exception ignored){}
                 final boolean verified=ok;
                 runOnUiThread(()->{
-                    pairing=false;syncButton.setEnabled(true);
+                    pairing=false;settingsButton.setEnabled(true);syncButton.setEnabled(true);
                     if(verified){MainActivity.schedule(this);openSyncScreen();}
                     else note("Collegamento non riuscito. Riprova dalle impostazioni di sincronizzazione.");
                 });
