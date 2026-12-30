@@ -145,6 +145,8 @@ async function esplora({ tab, visti, ms }) {
     if (C.length) {
       const nudi = C.filter((e) => { const z = getComputedStyle(e), b = col(z.borderTopColor)[0]; return parseFloat(z.borderTopWidth) < 1 || !b || b[3] < 0.2; }); if (nudi.length) segna(nudi.length + ' caselle senza bordo'); if (parseFloat(getComputedStyle(G).columnGap) < 4) segna('caselle attaccate');
       const grigie = C.filter((e) => { const b = col(getComputedStyle(e).borderTopColor)[0]; return b && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) < 24; }); if (grigie.length) segna(grigie.length + ' caselle grigie');
+      /* un giorno di palestra toccato apre il suo foglio, con la seduta per prima e le serie già aperte */
+      const on = C.filter((e) => e.matches('.on')).pop(), f = document.getElementById('giorno'); if (on) { on.click(); await finche(() => f.classList.contains('on') && vis(f)); await attesa(420); const s = f.querySelector('.g-sedute'), d = f.querySelector('.g-dati'); if (!vis(f) || s.getBoundingClientRect().top > d.getBoundingClientRect().top || !f.querySelector('.sets')) segna('il giorno toccato non mostra per prima la seduta'); f.querySelector('.fog-x').click(); await finche(() => !vis(f)); }
     }
   }
   /* il peso di domani c'è, e i conti tornano: le righe di «Come lo calcolo» fanno il numero dell'acqua; acqua e grasso fanno la differenza scritta sotto il peso */
@@ -201,7 +203,9 @@ async function esplora({ tab, visti, ms }) {
         righe()[0].click(); if (!(await finche(() => !dentro()))) segna('la settimana non si chiude');
       }
     }
-    document.querySelector('[data-dview="peso"]').click(); await attesa(200);
+    ora = 'calorie'; document.querySelector('[data-dview="calorie"]').click(); await attesa(350); const alta = document.documentElement.scrollHeight / innerHeight; if (alta > 3) segna('la pagina è lunga ' + alta.toFixed(1) + ' schermate');
+    for (const d of Array.from(document.querySelectorAll('#energy-now [data-qc]')).filter(vis)) { if (d.querySelector('.ex-in').childNodes.length) segna('la riga «' + d.dataset.qc + '» è già pronta prima di aprirla'); d.open = true; await finche(() => d.querySelector('.ex-in').childNodes.length); if (txt(d.querySelector('.ex-in')).length < 30) segna('la riga «' + d.dataset.qc + '» si apre vuota'); }
+    leggibile(document.getElementById('tab-diario')); await comodo(document.body); document.querySelector('[data-dview="peso"]').click(); await attesa(200);
   }
   let finita = false, calma = 0;
   while (performance.now() < fine) {

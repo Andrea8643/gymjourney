@@ -310,7 +310,6 @@
           <div style="min-width:0"><div class="cal30" id="heat"></div><div class="legend" id="heat-legend"></div></div>
           <div class="mini-stats" id="heat-stats"></div>
         </div>
-        <div class="caldetail" id="cal-detail" aria-live="polite"></div>
       </div>
       <div class="panel workout-progression" data-cat="allen">
         <div class="panel-head">
@@ -325,9 +324,9 @@
       <div class="panel" data-cat="allen">
         <div class="panel-head"><h2>Sedute</h2><span class="hint" id="w-count"></span></div>
         <div id="w-list"></div>
-        <div style="margin-top:14px"><button class="btn ghost" id="w-more" hidden>Mostra altre</button></div>
+        <div class="w-azioni"><button type="button" class="btn ghost" id="w-more" hidden>Mostra altre</button><button type="button" class="btn ghost" id="go-hevy">Importa da Hevy</button></div>
+        <p class="muted small">Le sedute arrivano solo dal file che esporti da Hevy: serie, ripetizioni e carichi non si scrivono a mano.</p>
       </div>
-      <div class="panel stack" data-cat="allen"><div class="panel-head" style="margin:0"><h2>Nuove sedute</h2><button type="button" class="btn fit" id="go-hevy">Importa da Hevy</button></div><p class="muted" style="margin:0">Le sedute arrivano solo dal file che esporti da Hevy: serie, ripetizioni e carichi non si scrivono a mano.</p></div>
       <details class="form-box" hidden>
         <summary>Registra una seduta a mano</summary>
         <form id="w-form" class="stack">

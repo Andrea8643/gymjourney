@@ -90,19 +90,26 @@ function validation(D,M,asOf){
   return{n:rows.length,horizon:14,rows:rows,mae:mean(rows.map(function(x){return Math.abs(x.error);})),baselineMae:mean(rows.filter(function(x){return x.baselineError!=null;}).map(function(x){return Math.abs(x.baselineError);})),
     note:'Controllo retrospettivo: calibrazione e peso iniziale usano solo dati fino alla partenza; le calorie successive servono alla simulazione. Confronto con la tendenza finale, non con una singola pesata. Non misura il dispendio reale; eventuali correzioni tardive del diario non sono ricostruibili come dati originariamente noti.'};
 }
+/* un valore che costa (il controllo della stima vale quasi mezzo secondo) si calcola solo se qualcuno lo guarda, e una volta sola */
+function pigro(o,nome,fa){var fatto=false,v;Object.defineProperty(o,nome,{enumerable:true,configurable:true,get:function(){if(!fatto){v=fa();fatto=true;}return v;}});}
 function build(D,E,M){
-  var o={available:false,history:[],validation:{n:0,rows:[]}};if(!E||!E.asOf||!E.base||!E.base.ok||!E.dayOf)return o;
+  var o={available:false,serie:[],history:[],validation:{n:0,rows:[]}};if(!E||!E.asOf||!E.base||!E.base.ok||!E.dayOf)return o;
   var asOf=E.asOf,r=reference(D,M,asOf,E);if(!r)return o;
   o.available=true;o.reference=r;o.from=monday(asOf);o.to=add(o.from,6);o.today=E.dayOf(asOf);o.confidence=E.confidence;o.week=E.week;
   var earliest=(D.plan&&D.plan.versions||[]).map(function(v){return v.from;}).sort()[0]||asOf;
-  for(var w=1;w<=6;w++){
-    var f=add(o.from,-7*w),t=add(f,6);if(t<earliest)continue;var rr=reference(D,M,t,{ctx:E.ctx}),xs=[];
+  var settimana=function(w){
+    var f=add(o.from,-7*w),t=add(f,6);if(t<earliest)return null;var rr=reference(D,M,t,{ctx:E.ctx}),xs=[];
     for(var i=0;i<7;i++){var x=E.dayOf(add(f,i));if(x&&finite(x.C))xs.push(x);}
-    if(!rr||!xs.length)continue;
-    o.history.push({from:f,to:t,reference:rr,consumption:xs.length===7?xs.reduce(function(s,x){return s+x.C;},0):null,coverage:xs.length,complete:xs.filter(function(x){return x.usable;}).length});
-  }
-  var prev=o.history[0];if(prev){o.change={total:r.R-prev.reference.R,routine:null,calibration:null};if(finite(r.hmA)&&finite(prev.reference.hmA)&&!r.manual&&!prev.reference.manual){o.change.routine=prev.reference.k*(r.hmA-prev.reference.hmA)/(1-M.K.TEF);o.change.calibration=(r.k-prev.reference.k)*r.hmA/(1-M.K.TEF);}}
-  o.validation=validation(D,M,asOf);return o;
+    if(!rr||!xs.length)return null;
+    return{from:f,to:t,reference:rr,consumption:xs.length===7?xs.reduce(function(s,x){return s+x.C;},0):null,coverage:xs.length,complete:xs.filter(function(x){return x.usable;}).length};
+  };
+  /* mezzo anno di medie, dalla più vecchia a oggi: costano poco, niente ricostruzione dei singoli giorni */
+  for(var w=26;w>0;w--){var a=add(o.from,-7*w);if(a<earliest)continue;var q=reference(D,M,add(a,6),{ctx:E.ctx});if(q)o.serie.push({from:a,to:add(a,6),R:q.R});}
+  o.serie.push({from:o.from,to:o.to,R:r.R});
+  /* sette settimane: la settima serve solo a dire quanto è cambiata la sesta */
+  pigro(o,'history',function(){var l=[];for(var w=1;w<=7;w++){var x=settimana(w);if(x)l.push(x);}return l;});
+  var prev=settimana(1);if(prev){o.change={total:r.R-prev.reference.R,routine:null,calibration:null};if(finite(r.hmA)&&finite(prev.reference.hmA)&&!r.manual&&!prev.reference.manual){o.change.routine=prev.reference.k*(r.hmA-prev.reference.hmA)/(1-M.K.TEF);o.change.calibration=(r.k-prev.reference.k)*r.hmA/(1-M.K.TEF);}}
+  pigro(o,'validation',function(){return validation(D,M,asOf);});return o;
 }
 V.build=build;V.reference=reference;V.validation=validation;V.add=add;
 if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergySummary=V;

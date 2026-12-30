@@ -43,7 +43,7 @@
 #need-card{--tinta:#FF2F68}
 #streak-card{--tinta:#FF9F0A}
 #d-stats .ds{--tinta:var(--c)}
-.wk-mangia{--tinta:#30D158}.wk-deficit{--tinta:#8FA4FF}
+.qc-media{--tinta:#8C8AFF}.qc-oggi{--tinta:#FF9F0A}.wk-mangia{--tinta:#30D158}.wk-deficit{--tinta:#8FA4FF}
 .impact-tile{--tinta:var(--ic)}
 .impact-tile.impact-over{--tinta:var(--st-over)}.impact-tile.impact-under{--tinta:var(--st-under)}
 .impact-hero.bene{--tinta:#30D158}.impact-hero.tardi{--tinta:#FF9F0A}
@@ -61,7 +61,7 @@
 .tabs .tab[data-tab="amici"]{--tinta:#FF8260}
 
 /* ---------- quello che ne discende ---------- */
-:root:not(#z):not(#y),#tab-diario,#tab-diario .dviews,#tab-diario .dsec,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#streak-card,#need-card,#d-stats .ds,.impact-tile,.fc-line,.need-sum>*,.impact-hero,.wk-mangia,.wk-deficit,.pe-num,.rgroup,.tabs .tab,:is(#tab-allenamenti,#tab-corpo) .panel,.tinta{
+:root:not(#z):not(#y),#tab-diario,#tab-diario .dviews,#tab-diario .dsec,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#streak-card,#need-card,#d-stats .ds,.impact-tile,.fc-line,.need-sum>*,.impact-hero,.wk-mangia,.wk-deficit,.qc-n,.pe-num,.rgroup,.tabs .tab,:is(#tab-allenamenti,#tab-corpo) .panel,.tinta{
   --ink-2:color-mix(in oklab,var(--tinta) 12%,#CFCFDA);
   --ink-3:color-mix(in oklab,var(--tinta) 14%,#A6A6B4);
   --tinta-l:color-mix(in oklab,var(--tinta) 46%,#FFFFFF);
@@ -236,7 +236,7 @@ i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i
 #d-stats .ds .l i{background:var(--tinta)!important}
 #d-stats .ds .v{color:color-mix(in oklab,var(--tinta) 72%,#FFFFFF)!important}
 #d-stats .ds .s{color:var(--ink-2)!important}
-.daynote:where(:not(#cal-detail *)){display:grid!important;gap:2px!important;padding:12px 17px 13px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--surface-2)!important;color:var(--ink)!important;font-size:.95rem!important;line-height:1.5!important}
+.daynote{display:grid!important;gap:2px!important;padding:12px 17px 13px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--surface-2)!important;color:var(--ink)!important;font-size:.95rem!important;line-height:1.5!important}
 .daynote[hidden]{display:none!important}
 .daynote::before{content:"Nota";font:650 .78rem/1.3 var(--f-body);color:var(--tinta-l)}
 
@@ -464,6 +464,7 @@ i.all{--st:#B98BFF}
 @media (min-width:700px){#giorno #d-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 #giorno .g-sedute{padding:16px 17px 18px!important;border-radius:18px!important;background:var(--surface-2)!important;border:1px solid var(--line)!important;box-shadow:none!important}
 .g-sedute>h3{margin:0 0 12px!important}
+.prima-seduta>.g-sedute{order:-1!important}
 #d-energy-guide{margin:0!important;display:grid!important;gap:12px!important}
 #d-energy-guide:not(:has(>:not(.ib-note))){display:none!important}
 #d-energy-guide>*{margin:0!important}
@@ -599,6 +600,26 @@ svg.wchart .w-goal-off,.chart text.t-goal{font-weight:700}
 #week-card>.panel-head{margin-bottom:14px!important}
 #week-card>.panel-head{row-gap:2px!important}
 #wk-range{color:var(--ink-2)!important;font-size:.92rem!important;line-height:1.3!important}
+/* Calorie › Quanto consumi: due numeri, una linea, e righe da aprire */
+.qc-due{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.qc-n{box-sizing:border-box!important;min-width:0!important;padding:14px 16px 15px!important;border:1px solid color-mix(in srgb,var(--tinta) 36%,transparent)!important;border-radius:16px!important;background:var(--tessera)!important}
+.qc-n small{display:block!important;font:600 .9rem/1.3 var(--f-body)!important;color:var(--tinta-l)!important}
+.qc-n b{display:block!important;margin:3px 0 1px!important;font:750 1.85rem/1.1 var(--f-display)!important;letter-spacing:-.02em!important;font-variant-numeric:tabular-nums!important;color:var(--ink)!important}
+.qc-n span{display:block!important;font:500 .86rem/1.35 var(--f-body)!important;color:var(--ink-2)!important}
+.qc-graf{margin:16px 0 0!important;padding:14px 16px 10px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--field)!important}
+.qc-graf p{margin:0 0 8px!important;font-size:.94rem!important;line-height:1.4!important;color:var(--ink-2)!important}
+.qc-graf p b{font-weight:650!important;color:var(--ink)!important}
+.qc-graf .chart-box{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+#qc-chart{display:block!important;width:100%!important;height:104px!important}
+.qc-linea{stroke:#A9A7FF!important}
+.qc-punto{fill:#fff!important;stroke:#8C8AFF!important;stroke-width:3px!important}
+#energy-now .ex-group{margin:16px 0 0!important}
+.ex-group>.ex-row:first-child{border-top:0!important}
+.ex-in>.de-facts:first-child,.ex-in>.de-facts:first-child>div:first-child{margin-top:0!important;padding-top:0!important;border-top:0!important}
+.qc-sett li b{text-align:right!important}
+.qc-sett li b small{display:block!important;margin-top:1px!important;font:500 .82rem/1.3 var(--f-body)!important;color:var(--ink-3)!important}
+.w-azioni{display:flex!important;flex-wrap:wrap!important;gap:10px!important;margin:14px 0 0!important}
+.w-azioni .btn{flex:1 1 140px!important}
 #week-card .wk-hero{padding:17px 19px 18px!important;border:1px solid color-mix(in srgb,var(--tinta) 42%,transparent)!important;border-radius:18px!important;background:radial-gradient(130% 160% at 0 0,color-mix(in srgb,var(--tinta) 40%,transparent),transparent 70%),linear-gradient(150deg,color-mix(in srgb,var(--tinta) 22%,transparent),color-mix(in srgb,var(--tinta) 10%,transparent)),var(--fondo)!important}
 #week-card .wk-hero-top>div>:first-child,#week-card .wk-hero-foot{color:var(--ink-2)!important}
 #week-card .wk-hero-top small{font-size:.9rem!important;line-height:1.35!important}
@@ -826,8 +847,8 @@ svg.wchart .w-goal-off,.chart text.t-goal{font-weight:700}
 
 /* ---------- Palestra › Sedute ---------- */
 /* ogni tipo di seduta ha il suo colore: pieno ma chiaro sulla lettera (--pieno, con la lettera scura), appena accennato intorno */
-:is(.spc,.sess,.cal30 .c.on,#cal-detail.con){--cl:color-mix(in srgb,var(--c,#A578FF) 74%,#FFFFFF)}
-:is(.spc,.sess,#cal-detail *,#d-work *){--pieno:linear-gradient(145deg,color-mix(in srgb,var(--c,#A578FF) 56%,#FFFFFF),color-mix(in srgb,var(--c,#A578FF) 80%,#FFFFFF));--scuro:#12141F}
+:is(.spc,.sess,.cal30 .c.on){--cl:color-mix(in srgb,var(--c,#A578FF) 74%,#FFFFFF)}
+:is(.spc,.sess,#d-work *){--pieno:linear-gradient(145deg,color-mix(in srgb,var(--c,#A578FF) 56%,#FFFFFF),color-mix(in srgb,var(--c,#A578FF) 80%,#FFFFFF));--scuro:#12141F}
 .spc-row{display:grid!important;grid-template-columns:repeat(var(--n,3),minmax(0,1fr))!important;gap:8px!important}
 .spc{display:grid!important;justify-items:center!important;gap:8px!important;padding:13px 6px 11px!important;border:1px solid color-mix(in srgb,var(--cl) 36%,transparent)!important;border-radius:16px!important;background:linear-gradient(165deg,color-mix(in srgb,var(--cl) 24%,transparent),color-mix(in srgb,var(--cl) 8%,transparent))!important}
 .spc:not(.done):not(.next){background:var(--surface-2)!important}
@@ -866,14 +887,9 @@ svg.wchart .w-goal-off,.chart text.t-goal{font-weight:700}
 .mini-stats .ms:nth-child(2){--c:#B3A1FF}.mini-stats .ms:nth-child(3){--c:#74DDB8}
 .mini-stats .ms .l{color:var(--ink-2)!important}
 .mini-stats .ms .v{color:color-mix(in oklab,var(--c) 52%,#FFFFFF)!important}
-#cal-detail{border:1px solid var(--line)!important;border-radius:18px!important;background:var(--surface-2)!important;box-shadow:none!important}
 /* il giorno aperto prende il colore della sua seduta */
-#cal-detail.con{border-color:color-mix(in srgb,var(--cl) 42%,transparent)!important;background:radial-gradient(120% 300px at 0 0,color-mix(in srgb,var(--cl) 21%,transparent),transparent 74%),color-mix(in srgb,var(--cl) 6%,var(--field))!important}
-#cal-detail.con :is(.cd-head,.daystats){--line:color-mix(in srgb,var(--cl) 28%,transparent)}
-#cal-detail .cd-head{border-color:var(--line)!important}
-#cal-detail .cd-head .linkbtn.small{min-height:38px!important;padding:7px 15px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--surface-3)!important;color:var(--ink)!important;text-decoration:none!important}
-:is(#cal-detail,.sess,#d-work) .sets span{border:0!important;background:color-mix(in srgb,var(--c,var(--tinta)) 26%,rgba(255,255,255,.05))!important;color:var(--ink)!important}
-:is(#cal-detail,#d-work) .ico{background:var(--pieno)!important;color:var(--scuro)!important}
+:is(.sess,#d-work) .sets span{border:0!important;background:color-mix(in srgb,var(--c,var(--tinta)) 26%,rgba(255,255,255,.05))!important;color:var(--ink)!important}
+#d-work .ico{background:var(--pieno)!important;color:var(--scuro)!important}
 /* elenco: lettera, nome, una riga di numeri, data */
 #w-list{display:grid!important;gap:8px!important}
 #w-list>*{margin:0!important}
@@ -890,7 +906,7 @@ svg.wchart .w-goal-off,.chart text.t-goal{font-weight:700}
 .sess .dt{grid-area:d!important;align-self:end!important;margin:0!important;font:600 .82rem/1.25 var(--f-body)!important;color:var(--ink-3)!important;white-space:nowrap!important;text-align:right!important}
 .p2-sess{color:var(--ink-2)!important}
 #d-work .wday,#d-work .p2-sess{color:var(--ink-2)!important}
-@media (hover:hover){.sess>summary:hover{background:color-mix(in srgb,var(--c) 13%,transparent)!important}#cal-detail .cd-head .linkbtn.small:hover{background:var(--surface-4)!important;text-decoration:none!important}.cal30 button.c:not(.on):hover{background:var(--surface-3)!important}.cal30 button.c.on:hover{filter:brightness(1.12)}}
+@media (hover:hover){.sess>summary:hover{background:color-mix(in srgb,var(--c) 13%,transparent)!important}.cal30 button.c:not(.on):hover{background:var(--surface-3)!important}.cal30 button.c.on:hover{filter:brightness(1.12)}}
 
 /* ---------- Palestra › Corpo ---------- */
 .bctrl{display:grid!important;gap:8px!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;background:none!important}
@@ -1329,7 +1345,7 @@ details.day-alerts>summary>.disclosure-cue{grid-column:2!important;grid-row:1/3!
 [hidden]:not(#z):not(#y):not(#x){display:none!important}
 /* vista semplice: solo l'essenziale; le tre voci rimaste occupano tutta la riga */
 html.semplice #tab-diario .dviews:not(#z):not(#y):not(#x){grid-template-columns:repeat(3,minmax(0,1fr))!important}
-html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,#proj-panel,.energy-reference-extra,.wk-muscles,.workout-progression,.eh-card,.ex-group,.maintenance-bottom,.maintenance-routine,.maintenance-details,[data-avanzato],.dviews [data-dview="curiosita"],#tab-allenamenti .segbar [data-sub="corpo"],#tab-correzioni .segbar [data-sub="corpo"]):not(#zz):not(#zy):not(#zx){display:none!important}
+html.semplice body:not(#zz):not(#zy) :is(#need-card,#storia-panel,#impact-panel,#proj-panel,.energy-reference-extra,.wk-muscles,.workout-progression,.maintenance-bottom,.maintenance-routine,.maintenance-details,[data-avanzato],.dviews [data-dview="curiosita"],#tab-allenamenti .segbar [data-sub="corpo"],#tab-correzioni .segbar [data-sub="corpo"]):not(#zz):not(#zy):not(#zx){display:none!important}
 
 /* ---------- primo accesso e moduli: etichette, campi e note sulla stessa riga ---------- */
 .con-unita{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(86px,auto)!important;gap:8px!important;align-items:stretch!important}

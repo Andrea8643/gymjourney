@@ -215,11 +215,6 @@ function markWideTables() {
   document.addEventListener('toggle', function (e) { if (e.target.open) markWideTables(); }, true);
 })();
 /* ---------- coerenza ---------- */
-/* titolo di un giorno come in Progressi > Giorno: "Mer 14 ottobre" (l'anno solo se non è quello in corso) */
-function dayTitle(date) {
-  var p = parseD(date);
-  return cap(DOWL[(p.getDay() + 6) % 7]) + ' ' + p.getDate() + ' ' + MESI_L[p.getMonth()] + (p.getFullYear() !== new Date().getFullYear() ? ' ' + p.getFullYear() : '');
-}
 (function coerenza() {
   var f = document.getElementById('imp-file'), nm = document.getElementById('imp-name');
   if (f && nm) f.addEventListener('change', function () { nm.textContent = f.files && f.files[0] ? f.files[0].name : ''; });
