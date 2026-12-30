@@ -116,16 +116,30 @@ async function esplora({ tab, visti, ms }) {
   if (tab === 'dati' && !visti.pagine) { visti.pagine = 1; for (const p of ['oggi', 'diario', 'allenamenti', 'corpo', 'correzioni', 'ricette', 'amici', 'dati', 'regole']) { ora = 'pagina ' + p; const b = document.querySelector('.tab[data-tab="' + p + '"]') || document.querySelector('.segbar button[data-sub="' + p + '"]') || (p === 'regole' ? document.querySelector('[data-profile-help]') : null); if (b) b.click(); await attesa(260); const s = document.getElementById('tab-' + p); if (!s || !vis(s)) segna('non si apre'); controlla(); } }
   await torna(); controlla(); if ((pagina().innerText || '').trim().length < 40) segna('sezione vuota');
   await attesa(500); leggibile(document.body); await comodo(document.body); visti.lette = visti.lette || {};
+  /* dopo una giornata molto sopra il solito il pop-up compare da solo: da Oggi porta alle domande, altrove si chiude e non torna */
+  const giorniScritti = Array.from(window.__archivio.keys()).filter((k) => k.startsWith('days/')).sort(), diIeri = window.__archivio.get(giorniScritti.slice(-2)[0]), abbuffata = !!(diIeri && diIeri.kcal > 3500);
+  if (!visti.popup) {
+    visti.popup = 1; ora = 'pop-up delle domande'; const pop = () => { const e = document.querySelector('#dm-pop.on'); return e && vis(e) ? e : null; };
+    for (let i = 0; i < 70 && abbuffata && !pop(); i++) await attesa(100); if (abbuffata) await attesa(500);
+    if (!!pop() !== abbuffata) segna(abbuffata ? 'non compare' : 'compare senza motivo');
+    else if (abbuffata) {
+      const p = pop().getBoundingClientRect(), barra = document.querySelector('.tabs').getBoundingClientRect(); if (p.left < 0 || p.right > innerWidth || p.bottom > barra.top || p.top < innerHeight * 0.4) segna('fuori posto'); leggibile(pop()); await comodo(document.body);
+      if (tab === 'oggi') {
+        pop().querySelector('button[data-dm-vai]').click(); await attesa(1700); const d = document.querySelector('.dm-chiedi'), q = d && d.getBoundingClientRect(); if (pop()) segna('resta sopra le domande');
+        if (!q || q.top < 0 || q.bottom > document.querySelector('.tabs').getBoundingClientRect().top) segna('non porta le domande in vista' + (q ? ': da ' + Math.round(q.top) + ' a ' + Math.round(q.bottom) : ''));
+      } else { pop().querySelector('[data-dm-popx]').click(); await attesa(400); if (pop()) segna('la × non lo chiude'); await torna(); await attesa(1300); if (pop()) segna('torna dopo la ×'); }
+    }
+  }
   /* il peso di domani c'è, e i conti tornano: le righe di «Come lo calcolo» fanno il numero dell'acqua; acqua e grasso fanno la differenza scritta sotto il peso */
   if (tab === 'oggi' && !visti.domani) {
-    visti.domani = 1; ora = 'peso di domani'; const c = document.getElementById('domani-card'), giorni = Array.from(window.__archivio.keys()).filter((k) => k.startsWith('days/')).length;
+    visti.domani = 1; ora = 'peso di domani'; const c = document.getElementById('domani-card'), giorni = giorniScritti.length;
     const g = (e) => { const t = txt(e).replace('−', '-').replace(',', '.'); return /come/.test(t) ? 0 : parseFloat(t) * (/kg/.test(t) ? 1000 : 1); };
     if (!c || c.hidden) { if (giorni > 40) segna('non si vede'); } else if (c.querySelector('.dm-num')) {
       const righe = Array.from(c.querySelectorAll('.dm-righe em')).reduce((s, e) => s + g(e), 0), acqua = g(c.querySelector('.dm-a b')), grasso = g(c.querySelector('.dm-g b')), tutto = g(c.querySelector('.dm-num span'));
       if (c.querySelectorAll('.dm-righe li').length < 4) segna('mancano righe'); if (Math.abs(righe - acqua) > 60) segna('le righe fanno ' + righe + ' g, il riquadro dice ' + acqua); if (Math.abs(acqua + grasso - tutto) > 60) segna('acqua e grasso fanno ' + (acqua + grasso) + ' g, sotto il peso c\'è ' + tutto);
-      const ieri = window.__archivio.get(Array.from(window.__archivio.keys()).filter((k) => k.startsWith('days/')).sort().slice(-2)[0]), chiede = c.querySelector('[data-dmq="k:verdura"]');
-      if (!!chiede !== !!(ieri && ieri.kcal > 3500)) segna(chiede ? 'chiede senza motivo' : 'non chiede che cosa si è mangiato'); else if (chiede) {
-        const legge = () => txt(c.querySelector('.dm-num')) + txt(c.querySelector('.dm-a b')), prima = legge(); chiede.click(); await attesa(400);
+      const chiede = c.querySelector('[data-dmq="k:verdura"]');
+      if (!!chiede !== abbuffata) segna(chiede ? 'chiede senza motivo' : 'non chiede che cosa si è mangiato'); else if (chiede) {
+        const legge = () => txt(c.querySelector('.dm-num')) + txt(c.querySelector('.dm-a b')) + txt(c.querySelector('.dm-fine b')), prima = legge(); chiede.click(); await attesa(400);
         if (!c.querySelector('[data-dmq="k:verdura"][aria-pressed="true"]')) segna('la risposta non resta accesa'); if (legge() === prima) segna('la risposta non cambia il numero'); c.querySelector('[data-dmq="k:verdura"]').click(); await attesa(300);
       }
     }
