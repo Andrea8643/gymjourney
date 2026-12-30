@@ -1,5 +1,5 @@
 /* GymJourney · Percorso Mosaico · app shell, Firebase SDK and fonts, so the app also opens without a connection. */
-var CACHE = 'gymjourney-v26-numeri-chiari';
+var CACHE = 'gymjourney-v27-domande-in-vista';
 /* librerie con la versione nell'indirizzo: non cambiano mai, quindi restano in una cache a parte anche dopo un aggiornamento */
 var LIB = 'gymjourney-lib-firebase-10.12.2';
 var FONTS = 'gymjourney-fonts-1';

@@ -35,4 +35,13 @@ svg.wchart .w-future{fill:var(--tinta)!important}
 select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2358535F' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important}
 /* riquadri fuori dalle schede: il fondo è della pagina, qui serve pieno */
 #tab-amici :is(#friends-status:not(:empty),.friends-empty,.friends-cheers,.gg-message),#tab-amici .fz-manage{background:var(--surface)!important}
+/* domande da toccare: qui le risposte sono bianche, in rilievo; le icone restano bianche sul loro colore */
+.dm-chiedi{background:linear-gradient(165deg,#FFE0AE,#FFF0D8)!important;border-color:#F0A02E!important}
+.dm-chips button{border-color:#E9B469!important;background:linear-gradient(180deg,#FFFFFF,#FFF9EF)!important;box-shadow:0 3px 0 #EBBE80!important}
+.dm-chips button[aria-pressed="true"]{border-color:#D98200!important;background:linear-gradient(180deg,#FFC04D,#FF9F0A)!important;box-shadow:0 3px 0 #D98200!important}
+@media (hover:hover){.dm-chips button:not([aria-pressed="true"]):hover{border-color:#D98200!important;background:#FFF1DA!important}}
+.dm-chips .dm-i{color:#fff!important}
+.dm-chips em{border-color:#C98A2B!important}
+.dm-chips [aria-pressed="true"] em{border-color:transparent!important;background:#fff!important;color:#8A4B00!important}
+.dm-pop-c{border-color:#E8961A!important;box-shadow:0 16px 40px rgba(120,66,0,.34)!important}
 }

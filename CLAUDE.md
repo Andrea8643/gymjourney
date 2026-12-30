@@ -8,6 +8,7 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 - **Le calorie le decide l'utente.** Se le ha scritte lui, l'app non le cambia e non propone di farle calcolare. La data si calcola da quelle, dal diario e dal peso.
 - **Nessun limite «di sicurezza» cambia un conto.** Si possono mostrare note, non bloccare né correggere i valori scelti.
 - **Un numero deve dire da solo che cos'è.** Accanto a ogni cifra una o due frasi corte, mai un paragrafo: «Hai mangiato 13.603 kcal in meno di quelle che hai consumato», non «Calorie in meno». «Come ora», «obiettivo», «rispetto al piano» vogliono sempre il numero a cui si riferiscono. Si dice deficit o surplus, non «bilancio −456».
+- **Una cosa da fare non deve sembrare un'informazione.** Ha un colore diverso dal riquadro in cui sta (per le domande l'arancione), pulsanti in rilievo con icona e spunta, e il risultato che cambia lì accanto. Se sta più in basso dello schermo non si aspetta che la si trovi: un pop-up la annuncia e ci porta.
 - **Parole semplici.** Frasi brevi, niente termini tecnici in primo piano; i dettagli dietro «Apri» o «Perché». Se una frase ha bisogno di spiegazioni, va riscritta.
 - **«Importa gli allenamenti»** resta con questo nome.
 - **Si deve poter tornare indietro.** Ogni pubblicazione è una sola unione, annullabile (README, «Tornare indietro»). Una novità non cambia né cancella dati esistenti in un modo che la versione prima non capisca, e la sua voce si può togliere da sola.
@@ -18,7 +19,7 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 1. Modifica i file in `sorgenti/`, mai `index.html`; poi `node strumenti/costruisci.mjs`.
 2. Prove (comandi nel README): motore, schermate, regole e account. Un solo caso: `node tests/schermate/prova.mjs pieno:diario`. Le schermate girano nei due temi e segnalano anche i testi che non si leggono.
 3. Prima di pubblicare: nuovo nome della cache in `sw.js` (`CACHE`). La versione del motore (`M.V` in `sorgenti/script/02-motore/01-regole-e-costanti.js`) cambia solo se cambiano i conti: nella storia della data compare come «aggiornamento del calcolo».
-4. Pubblicare significa unire una pull request in `main`: chiedi conferma, poi controlla che il sito risponda con la versione nuova.
+4. Pubblicare significa unire una pull request in `main`. Il proprietario non vuole che glielo si chieda ogni volta: finito il lavoro che ha chiesto e con tutte le prove verdi si pubblica, si controlla che il sito risponda con la versione nuova e gli si dice che cosa è cambiato. Si chiede ancora prima di ciò che non si può annullare: cancellare dati, toccare gli account.
 5. Le regole di Firestore le pubblica il proprietario dalla console: le funzioni nuove devono continuare a funzionare (o sparire in silenzio) se non le ha ancora pubblicate.
 
 ## Dati (Firestore, sotto `users/{uid}/`)
@@ -36,7 +37,7 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 - Funzioni pure, provate con Node (`module.exports = M`). Ingresso: `M.engine(dati, oggi)`.
 - Il consumo personale è un filtro di Kalman su peso, calorie e attività (`04-filtro-bilancio.js`); la data nasce da percorsi simulati (`05-ritmi-e-previsioni.js`).
 - I margini sono tarati: «8 volte su 10» deve restare vero. Se cambi incertezze, adattamento o revisioni, rimisura con utenti simulati prima di pubblicare.
-- **Il peso di domani** (`05b-peso-di-domani.js`, riquadro in Oggi `06d-peso-di-domani.js`) è solo una previsione della bilancia: grasso dalle calorie, acqua da carboidrati, sale e proteine, cibo ancora in pancia da fibre e peso del cibo, e giorno in cui la bilancia torna al peso vero. Il proprietario vuole che tenga conto di tutto, mai delle sole calorie. Quando le calorie sono molto sopra il solito chiede che cosa si è mangiato (tre domande da toccare, mai testi). Legge il livello del filtro e non lo cambia: consumo, piano e data restano fuori. Se tocchi `AQ` o `CIBI`, guarda prima e dopo `node tests/persone-simulate.cjs 60`.
+- **Il peso di domani** (`05b-peso-di-domani.js`, riquadro in Oggi `06d-peso-di-domani.js`) è solo una previsione della bilancia: grasso dalle calorie, acqua da carboidrati, sale e proteine, cibo ancora in pancia da fibre e peso del cibo, e giorno in cui la bilancia torna al peso vero. Il proprietario vuole che tenga conto di tutto, mai delle sole calorie. Quando le calorie sono molto sopra il solito chiede che cosa si è mangiato (tre domande da toccare, mai testi) e lo annuncia con un pop-up in ogni sezione (`domaniPopup`): sta sopra la barra, aspetta che si chiudano finestre e altri avvisi, porta alle domande con un tocco, e la × vale per tutto quel giorno. Legge il livello del filtro e non lo cambia: consumo, piano e data restano fuori. Se tocchi `AQ` o `CIBI`, guarda prima e dopo `node tests/persone-simulate.cjs 60`.
 
 ## Aspetto
 
