@@ -16,16 +16,15 @@ function weekCardEl() {
   if (host && c.parentNode !== host) host.appendChild(c);
   return c;
 }
-function weeklyDeficitBanner(W) {
+/* si legge come una frase: «Finora hai mangiato / 447 kcal in più / di quelle che hai consumato» e poi dove porta il piano */
+function weeklyDeficitBanner(W, historical) {
   var e = W.energyBalance; if (!e) return '';
-  var has = e.accumulated != null, surplus = has && e.accumulated < -0.5;
-  var title = surplus ? 'Calorie in più, finora' : 'Calorie in meno, finora';
-  var targetLabel = e.target == null ? 'Obiettivo non disponibile' : Math.abs(e.target) <= 0.5 ? 'Obiettivo: in pari' : 'Obiettivo: ' + kc(Math.abs(e.target)) + (e.target < 0 ? ' in più' : ' in meno');
-  var progress = has && e.target > 0.5 ? Math.max(0, Math.min(1, e.accumulated / e.target)) : 0;
-  var badge = has && e.target > 0.5 ? Math.round(progress * 100) + '%' : e.n + '/7';
-  return '<div class="wk-hero wk-deficit" role="group" aria-label="Bilancio calorico settimanale stimato"><div class="wk-hero-top"><div><small>' + title + '</small><b>' + (has ? kc(Math.abs(e.accumulated)) : '—') + '</b></div><span class="wk-pct">' + badge + '</span></div>'
-    + '<div class="wk-prog"><i style="width:' + (progress * 100).toFixed(1) + '%"></i></div><div class="wk-hero-foot"><span>' + targetLabel + '</span><span>' + e.n + '/7 giorni completi</span></div>'
-    + '</div>';
+  var has = e.accumulated != null, v = has ? e.accumulated : 0, pari = Math.abs(v) < 25, T = e.target, verso = function (x) { return x > 0 ? ' in meno' : ' in più'; };
+  var progress = has && T != null && Math.abs(T) > 0.5 && v * T > 0 ? Math.min(1, v / T) : 0;
+  var piano = T == null ? '' : Math.abs(T) <= 0.5 ? (historical ? 'Il piano prevedeva di finire in pari.' : 'Per seguire il piano, domenica dovresti essere in pari.') : historical ? 'Il piano prevedeva <b>' + kc(Math.abs(T)) + verso(T) + '</b>.' : 'Per seguire il piano, domenica dovresti essere a <b>' + kc(Math.abs(T)) + verso(T) + '</b>' + (progress ? ': sei al ' + Math.round(progress * 100) + '%' : '') + '.';
+  return '<div class="wk-hero wk-deficit" role="group" aria-label="Calorie mangiate rispetto a quelle consumate"><div class="wk-hero-top"><div><small>' + (historical ? 'In questa settimana hai mangiato' : 'Finora hai mangiato') + '</small><b>' + (!has ? '—' : pari ? 'le stesse kcal' : kc(Math.abs(v)) + verso(v)) + '</b><small class="wk-poi">di quelle che hai consumato</small></div></div>'
+    + (progress ? '<div class="wk-prog"><i style="width:' + (progress * 100).toFixed(1) + '%"></i></div>' : '')
+    + '<p class="wk-frase">' + (has ? piano : 'Comparirà con la prima giornata completa.') + '</p><small class="wk-conta">Conta ' + (e.n === 1 ? 'il solo giorno completo' : 'i ' + e.n + ' giorni completi') + ' su 7.</small></div>';
 }
 function renderWeekCard() {
   var c = weekCardEl(), box = $('#wk-body', c), E = state.E; if (!box) return;
@@ -54,14 +53,15 @@ function renderWeekCard() {
       + '<small><span class="wk-st">' + st(kind === x.kind ? x : Object.assign({}, x, { kind: kind })) + '</span>' + (x.C != null ? ' · consumo ' + fmt(x.C, 0) : '') + '</small></div>'
       + '<span class="wk-num"><b>' + (eat != null ? fmt(eat, 0) : '—') + '</b><small>/ ' + (x.target != null ? fmt(x.target, 0) : '—') + '</small></span></div>';
   }).join('');
-  var pct = W.target > 0 ? Math.max(0, Math.min(1, W.logged / W.target)) : 0;
-  box.innerHTML = '<div class="wk-hero"><div class="wk-hero-top"><div><small>' + (W.residual < 0 ? 'Oltre l’obiettivo' : historical ? 'Rimaste' : 'Puoi ancora mangiare') + '</small><b>' + (W.residual != null ? kc(Math.abs(W.residual)) : '—') + '</b></div><span class="wk-pct">' + Math.round(pct * 100) + '%</span></div>'
+  var pct = W.target > 0 ? Math.max(0, Math.min(1, W.logged / W.target)) : 0, scritti = W.days.filter(function (x) { return x.kind !== 'futuro' && x.intake > 0; }).length;
+  var uguali = W.days.every(function (x) { return x.target != null && Math.abs(x.target - W.days[0].target) < 1; });
+  box.innerHTML = '<div class="wk-hero"><div class="wk-hero-top"><div><small>' + (W.residual < 0 ? 'Oltre l’obiettivo' : historical ? 'Rimaste' : 'Puoi ancora mangiare') + '</small><b>' + (W.residual != null ? kc(Math.abs(W.residual)) : '—') + '</b>' + (historical || W.residual == null ? '' : '<small class="wk-poi">' + (W.residual < 0 ? 'di questa settimana' : 'da qui a domenica') + '</small>') + '</div><span class="wk-pct">' + Math.round(pct * 100) + '%</span></div>'
     + '<div class="wk-prog"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div><div class="wk-hero-foot"><span>Mangiate ' + kc(W.logged) + '</span><span>su ' + (W.target != null ? kc(W.target) : '—') + '</span></div></div>'
-    + '<div class="wk-tiles"><div class="wk-t t-goal"><small>Obiettivo settimanale</small><b>' + (W.target != null ? kc(W.target) : '—') + '</b></div>'
-    + '<div class="wk-t t-eat"><small>' + (historical ? 'Mangiate' : 'Mangiate finora') + '</small><b>' + kc(W.logged) + '</b></div>'
+    + '<div class="wk-tiles"><div class="wk-t t-goal"><small>Da mangiare in tutto</small><b>' + (W.target != null ? kc(W.target) : '—') + '</b><span>' + (W.target == null ? '' : uguali ? 'il tuo piano: ' + fmt(W.days[0].target, 0) + ' al giorno × 7' : 'la somma dei 7 obiettivi del piano') + '</span></div>'
+    + '<div class="wk-t t-eat"><small>' + (historical ? 'Mangiate' : 'Mangiate finora') + '</small><b>' + kc(W.logged) + '</b><span>in ' + scritti + (scritti === 1 ? ' giorno registrato' : ' giorni registrati') + '</span></div>'
     + '<div class="wk-t t-need"><small>' + 'Consumo in 7 giorni' + '</small><b>' + (W.consumption != null ? kc(W.consumption) : '—') + '</b><span>media ' + (W.mean7 != null ? kc(W.mean7) : '—') + ' al giorno</span></div>'
-    + '<div class="wk-t t-days"><small>Giorni passati completi</small><b>' + k.completi + ' su ' + (k.completi + k.parziali + k.vuoti) + '</b><span>' + wkRest(k) + '</span></div></div>'
-    + weeklyDeficitBanner(W)
+    + '<div class="wk-t t-days"><small>Diario completo</small><b>' + k.completi + ' su ' + (k.completi + k.parziali + k.vuoti) + (k.completi + k.parziali + k.vuoti === 1 ? ' giorno' : ' giorni') + '</b><span>' + wkRest(k) + '</span></div></div>'
+    + weeklyDeficitBanner(W, historical)
     + '<div class="wk-days">' + days + '</div>'
     + '<div class="wk-key"><span class="t-ok">nell\'obiettivo</span><span class="t-over">sopra</span><span class="t-under">sotto</span><span class="t-mark">obiettivo del giorno</span></div>'
     + '<p class="muted small ib-note">Ogni barra è quello che hai mangiato quel giorno; il trattino è l\'obiettivo. Per i giorni passati uso i tuoi dati, per quelli che vengono faccio una previsione con le tue abitudini. Se un giorno mangi di più, il piano non toglie calorie ai giorni dopo.</p>'

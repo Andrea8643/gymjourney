@@ -7,7 +7,7 @@ const OSTILE = '<img src=x onerror="window.__xss=1"><b data-bad>x</b>';
 
 function caso(seme) { let r = seme >>> 0; return () => { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; return r / 4294967296 - 0.5; }; }
 
-function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiettivo = null, data = null, testo = '', piano = true, buchi = false, ciclo = false } = {}) {
+function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiettivo = null, data = null, testo = '', piano = true, buchi = false, ciclo = false, abbuffata = false } = {}) {
   const x = caso(7), docs = {}, w0 = 80, dir = kcal < consumo ? -1 : 1;
   for (let i = giorni; i >= 0; i--) {
     const d = giorno(-i), passati = giorni - i, peso = w0 - passati * (consumo - kcal) * 0.9 / 7700 + 0.9 * x();
@@ -16,6 +16,9 @@ function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiet
     if (buchi && passati % 3 === 1) delete g.weight;
     if (buchi && passati % 5 === 2) { delete g.kcal; g.st = {}; }
     if (i < 12) { g.note = 'nota ' + testo; g.meals = [{ id: 'm' + i, slot: 'Pranzo ' + testo, name: 'Riso e pollo ' + testo, kcal: 700, p: 45, c: 90, f: 15, recipeId: 'r1' }]; }
+    /* ieri molto più del solito, e stamattina la bilancia lo sente: il peso di domani chiede che cosa si è mangiato */
+    if (abbuffata && i === 1) { Object.assign(g, { kcal: 3900, protein: 140, carbs: 470, fat: 160 }); delete g.meals; }
+    if (abbuffata && i === 0) g.weight = Math.round((g.weight + 1.2) * 10) / 10;
     docs['days/' + d] = g;
     if (passati % 3 === 0) docs['workouts/w' + i] = { id: 'w' + i, date: d, title: ['Spinta', 'Tirata', 'Gambe'][passati % 9 / 3 | 0] + (testo ? ' ' + testo : ''), durMin: 65, source: 'hevy', notes: testo, exercises: [{ name: 'Panca piana ' + testo, sets: [{ kg: 60 + (passati / 10 | 0), reps: 8, type: 'normal' }, { kg: 60 + (passati / 10 | 0), reps: 7, type: 'normal' }] }, { name: 'Lat machine', sets: [{ kg: 50, reps: 10, type: 'normal' }] }] };
   }
@@ -50,5 +53,6 @@ export const conti = {
   massa: () => conto({ kcal: 2600, consumo: 2350 }),
   raggiunto: () => conto({ obiettivo: 79 }),
   senzaPiano: () => conto({ giorni: 30, piano: false }),
-  ostile: () => conto({ testo: OSTILE })
+  ostile: () => conto({ testo: OSTILE }),
+  abbuffata: () => conto({ abbuffata: true })
 };

@@ -15,7 +15,7 @@ import { conti } from './conti.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = process.env.RADICE || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SEZIONI = ['oggi', 'diario', 'allenamenti', 'ricette', 'amici', 'dati'];
-const PROVE = [['pieno', SEZIONI], ['ostile', SEZIONI], ['vuoto', ['oggi', 'diario', 'dati']], ['pocheSettimane', ['diario', 'dati']], ['conData', ['diario', 'dati']], ['massa', ['diario']], ['raggiunto', ['diario', 'oggi']], ['senzaPiano', ['oggi', 'diario']]];
+const PROVE = [['pieno', SEZIONI], ['ostile', SEZIONI], ['vuoto', ['oggi', 'diario', 'dati']], ['pocheSettimane', ['diario', 'dati']], ['conData', ['diario', 'dati']], ['massa', ['diario']], ['raggiunto', ['diario', 'oggi']], ['senzaPiano', ['oggi', 'diario']], ['abbuffata', ['oggi', 'diario']]];
 /* un giro in più con il tema chiaro e la vista semplice */
 if (!process.argv[2]) PROVE.push(['pieno', SEZIONI, { tema: 'chiaro' }], ['pieno', ['oggi', 'diario', 'allenamenti', 'dati'], { tema: 'chiaro', vista: 'semplice' }]);
 const SECONDI = +(process.env.SECONDI || 9), INSIEME = +(process.env.INSIEME || 4);
@@ -123,6 +123,11 @@ async function esplora({ tab, visti, ms }) {
     if (!c || c.hidden) { if (giorni > 40) segna('non si vede'); } else if (c.querySelector('.dm-num')) {
       const righe = Array.from(c.querySelectorAll('.dm-righe em')).reduce((s, e) => s + g(e), 0), acqua = g(c.querySelector('.dm-a b')), grasso = g(c.querySelector('.dm-g b')), tutto = g(c.querySelector('.dm-num span'));
       if (c.querySelectorAll('.dm-righe li').length < 4) segna('mancano righe'); if (Math.abs(righe - acqua) > 60) segna('le righe fanno ' + righe + ' g, il riquadro dice ' + acqua); if (Math.abs(acqua + grasso - tutto) > 60) segna('acqua e grasso fanno ' + (acqua + grasso) + ' g, sotto il peso c\'è ' + tutto);
+      const ieri = window.__archivio.get(Array.from(window.__archivio.keys()).filter((k) => k.startsWith('days/')).sort().slice(-2)[0]), chiede = c.querySelector('[data-dmq="k:verdura"]');
+      if (!!chiede !== !!(ieri && ieri.kcal > 3500)) segna(chiede ? 'chiede senza motivo' : 'non chiede che cosa si è mangiato'); else if (chiede) {
+        const legge = () => txt(c.querySelector('.dm-num')) + txt(c.querySelector('.dm-a b')), prima = legge(); chiede.click(); await attesa(400);
+        if (!c.querySelector('[data-dmq="k:verdura"][aria-pressed="true"]')) segna('la risposta non resta accesa'); if (legge() === prima) segna('la risposta non cambia il numero'); c.querySelector('[data-dmq="k:verdura"]').click(); await attesa(300);
+      }
     }
   }
   let finita = false, calma = 0;
