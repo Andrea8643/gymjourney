@@ -1,4 +1,4 @@
-<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com 'sha256-BocrpA5UyvmUxsLCdi1jhsJrvgu+409pspbSBA4MTfs=' 'sha256-t7S3kT1ZBoxMEOWfe42/ceHNm9UOZHlrm+VgAn0br54=' 'sha256-m+d4qy//piUxWOwT0PiZ93NzYzO/uCEFenZqJHUHRqE=' 'sha256-VrWSh9kqu6pheL0lodWGt6T7bBroHZyV/A7taIKo+Mw=' 'sha256-6TsdLtNbSG7VF37NOOc0dkI1BvgWeu6hiQd/pbwr+bk=' 'sha256-gT8szMWRg5rP82gACPLHdn+fuuEv/Uit4wGXZYS8MNM=' 'sha256-1n0nwZVPSMDDNMjJILTXipq1l7aJaaUOkOJ838RFRUA=' 'sha256-InY9WM51LAzlbF95x6axGa+Ducd+OTKsR1/tV8dPjvA=' 'sha256-3bUSmzOgXYyjTSv6gyW+O7wIM4JdCiZ8g8qx53JvpPU=' 'sha256-dt5eWT7c8ezazmj0g5Zz20A310Sk62avMrQm+d86vNw=' 'sha256-ElrpxDBrJdyaqf3Uebqv+OELGMVA5QRItrvZiXA8M44=' 'sha256-RIGZYrdaeXKxskyYDZ2vwHGL5MnDPTuXNYPc2i3XLkE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://gymjourney-2df4b.firebaseapp.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Il tuo percorso in un solo spazio: progressi, allenamenti, ricette e dati da Google Drive."><title>GymJourney — Il tuo percorso</title>
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com 'sha256-BocrpA5UyvmUxsLCdi1jhsJrvgu+409pspbSBA4MTfs=' 'sha256-t7S3kT1ZBoxMEOWfe42/ceHNm9UOZHlrm+VgAn0br54=' 'sha256-m+d4qy//piUxWOwT0PiZ93NzYzO/uCEFenZqJHUHRqE=' 'sha256-VrWSh9kqu6pheL0lodWGt6T7bBroHZyV/A7taIKo+Mw=' 'sha256-3NJjo9TaosQAw6ERS60XSlElPEtnHHUfQZ3QvJ0v3Og=' 'sha256-gT8szMWRg5rP82gACPLHdn+fuuEv/Uit4wGXZYS8MNM=' 'sha256-1n0nwZVPSMDDNMjJILTXipq1l7aJaaUOkOJ838RFRUA=' 'sha256-InY9WM51LAzlbF95x6axGa+Ducd+OTKsR1/tV8dPjvA=' 'sha256-3bUSmzOgXYyjTSv6gyW+O7wIM4JdCiZ8g8qx53JvpPU=' 'sha256-dt5eWT7c8ezazmj0g5Zz20A310Sk62avMrQm+d86vNw=' 'sha256-ElrpxDBrJdyaqf3Uebqv+OELGMVA5QRItrvZiXA8M44=' 'sha256-RIGZYrdaeXKxskyYDZ2vwHGL5MnDPTuXNYPc2i3XLkE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://script.google.com https://script.googleusercontent.com; frame-src 'self' https://gymjourney-2df4b.firebaseapp.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Il tuo percorso in un solo spazio: progressi, allenamenti, ricette e dati da Google Drive."><title>GymJourney — Il tuo percorso</title>
 <link rel="manifest" href="manifest.webmanifest?v=mosaico-20261027-obiettivi-amici2">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -466,6 +466,44 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         scheduleYazioDrain(0);
       }, function (e) { console.warn('Yazio inbox:', errCode(e)); yazioListener = null; });
   }
+  // Scope the requested default to an owner with a proven Health Connect source only.
+  var androidRestTimer = 0, androidRestCreating = new Set(), androidRestDeleted = new Set();
+  function androidRestToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function scheduleAndroidRest(delay) {
+    if (androidRestTimer || PROVA || !uid || !lastPull || !window.GJYazioSync) return;
+    androidRestTimer = setTimeout(function () { androidRestTimer = 0; reconcileAndroidRest(); }, delay == null ? 120 : delay);
+  }
+  function createAndroidRestDay(item) {
+    // An explicitly deleted day is not recreated solely to add the default.
+    if (androidRestCreating.has(item.path) || androidRestDeleted.has(item.path)) return;
+    androidRestCreating.add(item.path);
+    var r = ref(item.path), day = item.path.slice(5);
+    fs.runTransaction(async function (tx) {
+      var old = await tx.get(r);
+      if (old.exists) return old.data()._del ? 'deleted' : 'present';
+      if (window.GJYazioSync.workoutOn(store, day)) return 'workout';
+      tx.set(r, { f: encodeAll(item.fields), _u: stamp() }, { merge: true }); return 'created';
+    }).then(function (out) {
+      if (out === 'deleted') androidRestDeleted.add(item.path);
+      if (out === 'created' || out === 'present') return pull().then(function (ch) { ch.forEach(emit); });
+    }).catch(function () {}).finally(function () { androidRestCreating.delete(item.path); });
+  }
+  function reconcileAndroidRest() {
+    var cfg = store.get('settings/yazio-sync');
+    if (chiuso || PROVA || !cfg || cfg.enabled !== true || !window.GJYazioSync) return;
+    var plan = window.GJYazioSync.androidRestDefaults(store, androidRestToday(), true);
+    if (!plan.length) return;
+    var dialog = document.getElementById('dayform');
+    if (yazioBusy || (dialog && !dialog.hidden) || (window.GJ_backup && GJ_backup.restoring())) { scheduleAndroidRest(2000); return; }
+    var waiting = false;
+    plan.forEach(function (item) {
+      if (queue[item.path] || inflight[item.path]) { waiting = true; return; }
+      if (!store.has(item.path)) { createAndroidRestDay(item); return; }
+      // Only the two automatic flags (and missing day identity) are patched. Manual data remains.
+      edit(item.path, 'merge', item.fields).catch(function () {});
+    });
+    if (waiting) scheduleAndroidRest(2000);
+  }
   function scheduleYazioDrain(delay) {
     if (yazioTimer || yazioBusy || !yazioPending.size) return;
     yazioTimer = setTimeout(function () { yazioTimer = 0; drainYazioInbox(); }, delay);
@@ -483,7 +521,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         if (queue[path] || inflight[path] || (dialog && !dialog.hidden)) continue;
         try {
           var out = await window.GJYazioSync.consume(fs, uid, entry[1].ref, window.GJM, decode, stamp,
-            function () { return firebase.firestore.FieldValue.delete(); });
+            function () { return firebase.firestore.FieldValue.delete(); }, window.GJYazioSync.workoutOn(store, day));
           if (yazioPending.get(date) === entry[1]) yazioPending.delete(date); if (out && out.changed) changed = true;
         } catch (e) { console.warn('Yazio sync:', errCode(e)); }
       }
@@ -551,7 +589,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       });
     });
     if (full) conf.forEach(function (v, p) { if (!seen[p]) { conf.delete(p); orphan(p, v); if (refresh(p)) changed.push(p); } });
-    since = max; lastPull = Date.now(); saveCache(); reconcileYazioInbox(); mandaProblemi();
+    since = max; lastPull = Date.now(); saveCache(); reconcileYazioInbox(); scheduleAndroidRest(); mandaProblemi();
     clearTimeout(pesoT); if (pesoChiave()) pesoT = setTimeout(function () { pesoControlla().catch(function (e) { console.warn('Peso dal telefono:', errCode(e)); }); }, 1200);
     return changed;
   }
@@ -674,6 +712,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       }
     } finally { inflight[p] = false; }
     if (good && queue[p] && queue[p].n !== snap.n) flushOne(p);
+    if (good && p.indexOf('workouts/') === 0) scheduleAndroidRest();
   }
   function flushAll() { clearTimeout(retryT); retryT = 0; Object.keys(queue).forEach(flushOne); }
   function retryLater() {
@@ -707,8 +746,10 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !uid) return;
     if (Object.keys(queue).length) { tries = 0; flushAll(); }
+    scheduleAndroidRest();
     if (Date.now() - lastPull > 60 * 1000) pull().then(function (ch) { ch.forEach(emit); }).catch(function () {});
   });
+  setInterval(function () { if (document.visibilityState === 'visible') scheduleAndroidRest(); }, 60000);
   var db = {
     doc: function (p) {
       return {
