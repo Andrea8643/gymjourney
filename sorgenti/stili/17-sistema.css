@@ -265,6 +265,11 @@ i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i
   #tab-oggi:has(#domani-card:not([hidden]))>#need-card{grid-column:1!important;grid-row:3!important}
   #tab-oggi:has(#domani-card:not([hidden]))>#streak-card{grid-row:3!important}
   html.semplice #tab-oggi:has(#domani-card:not([hidden]))>#hero-today{grid-row:2/span 2!important}
+  /* con le domande aperte la colonna di destra è più lunga: a sinistra le calorie salgono sotto i cerchi */
+  #tab-oggi:has(#domani-card .dm-chiedi)>#hero-today{grid-row:2!important}
+  #tab-oggi:has(#domani-card .dm-chiedi)>#need-card{grid-row:3!important}
+  #tab-oggi:has(#domani-card .dm-chiedi)>.hero-row{grid-row:2/span 2!important}
+  #tab-oggi:has(#domani-card .dm-chiedi)>#streak-card{grid-column:1/-1!important;grid-row:4!important}
 }
 
 /* ---------- Oggi: il peso di domani ---------- */
@@ -284,6 +289,29 @@ i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i
 .dm-num .dm-fascia span{color:var(--ink)!important;white-space:nowrap!important}
 .dm-num .dm-fascia small{font-size:.8rem!important;line-height:1.3!important;color:var(--ink-2)!important}
 .dm-con,.dm-manca{margin:0!important;font-size:.9rem!important;line-height:1.45!important;color:var(--ink-2)!important}
+.dm-chiedi{display:grid!important;gap:13px!important;padding:15px!important;border:1px solid var(--line-2)!important;border-radius:16px!important;background:var(--surface-2)!important}
+.dm-chiedi p{margin:0!important;font-size:.94rem!important;line-height:1.5!important;color:var(--ink-2)!important}
+.dm-chiedi p b{font-weight:650!important;color:var(--ink)!important}
+.dm-q{display:grid!important;gap:7px!important}
+.dm-q>small{font-size:.86rem!important;line-height:1.35!important;font-weight:600!important;color:var(--tinta-l)!important}
+.dm-chips{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+.dm-chips.in-tre{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.dm-chips button{min-width:0!important;min-height:42px!important;margin:0!important;padding:8px 5px!important;border:1px solid var(--line-2)!important;border-radius:999px!important;background:var(--surface-2)!important;color:var(--ink)!important;font:600 .88rem/1.25 var(--f-body)!important;text-align:center!important;cursor:pointer!important;transition:background-color .16s ease,border-color .16s ease!important}
+.dm-chips button[aria-pressed="true"]{border-color:transparent!important;background:#0B74E5!important;color:#fff!important}
+.dm-fine{display:flex!important;align-items:center!important;gap:16px!important}
+.dm-fine .btn{min-height:42px!important;padding:8px 22px!important}
+.dm-detto{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:10px 14px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--surface-2)!important}
+.dm-detto span{min-width:0!important;font-size:.88rem!important;line-height:1.45!important;color:var(--ink-2)!important}
+.dm-detto b{font-weight:650!important;color:var(--ink)!important}
+.dm-detto .linkbtn,.dm-dimmi{flex:none!important}
+.dm-dimmi{margin-top:12px!important}
+@media (max-width:374px),(min-width:1024px){.dm-chips.in-tre button{padding-inline:2px!important;font-size:.82rem!important}}
+@media (min-width:1024px){
+  .dm-chiedi{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)!important;gap:13px 16px!important}
+  .dm-chiedi>:is(p,.dm-fine,.dm-q:first-of-type){grid-column:1/-1!important}
+  .dm-chips:not(.in-tre){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media (hover:hover){.dm-chips button:not([aria-pressed="true"]):hover{background:var(--surface-3)!important}}
 .dm-due{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
 .dm-due>div{display:grid!important;gap:3px!important;align-content:start!important;padding:12px 14px 13px!important;border:1px solid color-mix(in srgb,var(--tinta) 36%,transparent)!important;border-radius:16px!important;background:var(--tessera)!important}
 .dm-due small{font-size:.82rem!important;line-height:1.3!important;font-weight:600!important;color:var(--ink-2)!important}
@@ -332,6 +360,16 @@ i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i
 #d-energy-guide{margin:0!important;display:grid!important;gap:12px!important}
 #d-energy-guide:empty{display:none!important}
 #d-energy-guide>*{margin:0!important}
+
+/* ---------- una o due frasi corte che dicono che cos'è il numero ---------- */
+.spiega{margin:10px 0 0!important}
+.spiega p{margin:0!important;font-size:1rem!important;line-height:1.5!important;color:var(--ink-2)!important}
+.spiega b{font-weight:650!important;color:var(--ink)!important}
+.spiega small{display:block!important;margin:6px 0 0!important;font-size:.86rem!important;line-height:1.45!important;color:var(--ink-3)!important}
+.se-riga output{text-align:right!important}
+.se-riga output small{display:block!important;margin-top:1px!important;font-size:.82rem!important;line-height:1.3!important;font-weight:500!important;color:var(--ink-2)!important}
+.se-solito{grid-column:1/-1!important;margin:-4px 0 0!important;font-size:.86rem!important;line-height:1.45!important;color:var(--ink-2)!important}
+.se-solito:empty{display:none!important}
 
 /* ---------- Progressi › Peso ---------- */
 .forecast-origin:not(:empty){padding:0!important;border:0!important;background:none!important;color:var(--ink-2)!important;font-size:.92rem!important}
@@ -447,6 +485,11 @@ svg.wchart .w-goal-off,.chart text.t-goal{font-weight:700}
 /* ---------- Progressi › Settimana in corso ---------- */
 #week-card .wk-hero{padding:20px 22px!important;border:1px solid color-mix(in srgb,var(--tinta) 42%,transparent)!important;border-radius:18px!important;background:radial-gradient(130% 160% at 0 0,color-mix(in srgb,var(--tinta) 40%,transparent),transparent 70%),linear-gradient(150deg,color-mix(in srgb,var(--tinta) 22%,transparent),color-mix(in srgb,var(--tinta) 10%,transparent)),var(--fondo)!important}
 #week-card .wk-hero-top>div>:first-child,#week-card .wk-hero-foot{color:var(--ink-2)!important}
+#week-card .wk-hero-top small{font-size:.9rem!important;line-height:1.35!important}
+#week-card .wk-hero .wk-poi{display:block!important;margin-top:3px!important;color:var(--ink-2)!important}
+#week-card .wk-frase{margin:12px 0 0!important;font-size:.95rem!important;line-height:1.5!important;color:var(--ink-2)!important}
+#week-card .wk-frase b{display:inline!important;font-size:inherit!important;line-height:inherit!important;font-weight:650!important;color:var(--ink)!important}
+#week-card .wk-hero .wk-conta{display:block!important;margin-top:6px!important;font-size:.86rem!important;font-weight:500!important;color:var(--ink-3)!important}
 #week-card .wk-prog{height:8px!important;background:rgba(6,6,11,.5)!important}
 #week-card .wk-pct{background:rgba(6,6,11,.36)!important;box-shadow:inset 0 0 0 1px var(--line)!important;color:#fff!important}
 #week-card .wk-t{padding:15px 17px!important;background:var(--tessera)!important;border-color:color-mix(in srgb,var(--tinta) 36%,transparent)!important}

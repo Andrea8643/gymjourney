@@ -267,7 +267,7 @@ function rchFill(opening) {
   var cell = function (l, v, sub) { return '<div><small>' + l + '</small><b>' + v + '</b><span>' + sub + '</span></div>'; };
   var third = '';
   if (n) {
-    if (k === 'kcal') { var bls = withV.map(balOf).filter(Boolean), bal = bls.reduce(function (a, b) { return a + b.v; }, 0); third = bls.length ? cell('Bilancio', sgn(Math.round(bal), 0), 'kcal su ' + bls.length + (bls.length === 1 ? ' giornata completa' : ' giornate complete') + ', circa ' + sgn(rnd(bal / KCAL_KG, 2), 2) + ' kg') : cell('Bilancio', '—', 'nessuna giornata completa nel periodo'); }
+    if (k === 'kcal') { var bls = withV.map(balOf).filter(Boolean), bal = bls.reduce(function (a, b) { return a + b.v; }, 0); third = bls.length ? cell(bal > 0 ? 'Surplus' : 'Deficit', fmt(Math.abs(bal), 0), 'kcal su ' + bls.length + (bls.length === 1 ? ' giornata completa' : ' giornate complete') + ', circa ' + sgn(rnd(bal / KCAL_KG, 2), 2) + ' kg') : cell('Deficit', '—', 'nessuna giornata completa nel periodo'); }
     else if (k === 'protein') {
       var wsP = past.map(function (d) { var v = state.days.get(d); return v && v.weight > 0 ? v.weight : null; }).filter(function (x) { return x != null; }), NWp = weightNow();
       var wRef = wsP.length ? mean(wsP) : NWp ? NWp.w : null;

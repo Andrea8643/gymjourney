@@ -16,11 +16,11 @@ function dayStatsHTML(date) {
   if (!has && date > todayStr()) return wTile + '<div class="empty" style="grid-column:1/-1;padding:12px 6px">Giorno futuro: i dati si aggiungono quando arriva.</div>';
   var ks = GJM.fieldState(d, 'kcal', date === todayStr()), b = balOf(date), T = dayTarget(date);
   var kSub = lb('fstate', ks) + (T.kcal ? ' · obiettivo ' + fmt(T.kcal, 0) : '');
-  var bSub = b ? 'su ' + fmt(b.C, 0) + ' di consumo stimato' : x && x.C != null ? (ks === 'completo' ? '' : 'giornata non completa') : 'consumo non stimabile';
+  var pari = b && Math.abs(b.v) < 25, bSub = b ? 'mangiate ' + fmt(b.intake, 0) + ', consumate ' + fmt(b.C, 0) : x && x.C != null ? (ks === 'completo' ? '' : 'giornata non completa') : 'consumo non stimabile';
   var sSem = d.steps > 0 ? lb('stepsSem', GJM.steps.sem(d, date, planDoc() || {})) : '';
   return st('Peso', d.weight > 0 ? fmt(d.weight, 1) : add('weight'), 'kg', HEX.accent, d.weight > 0 ? wInfo(d) : '')
     + st('Calorie', d.kcal > 0 ? fmt(d.kcal, 0) : add('kcal'), 'kcal', HEX.kcal, d.kcal > 0 ? kSub : '')
-    + st('Bilancio', b ? sgn(b.v, 0) : '—', 'kcal', b && b.v > 0 ? HEX.warn : HEX.good, bSub)
+    + st(!b ? 'Deficit o surplus' : pari ? 'In pari' : b.v < 0 ? 'Deficit' : 'Surplus', b ? fmt(Math.abs(b.v), 0) : '—', 'kcal', b && b.v > 0 ? HEX.warn : HEX.good, bSub)
     + st('Passi', d.steps > 0 ? fmt(d.steps, 0) : add('steps'), '', HEX.steps, sSem)
     + wTile;
 }
@@ -247,23 +247,23 @@ function renderPlanImpact() {
   if (!p.complete) { box.innerHTML = '<p class="muted">' + esc(p.why || 'Registra e conferma completa almeno una giornata con un obiettivo attivo.') + '</p><p class="muted small">Le giornate mancanti o parziali non vengono contate come digiuni.</p>'; return; }
   var c = p.comparison, shift = c && c.shift, hasShift = shift != null;
   var gg = function (n) { n = Math.abs(n); return n + (n === 1 ? ' giorno' : ' giorni'); };
-  var title = !hasShift ? 'Effetto non ancora calcolabile' : shift > 0 ? '+' + gg(shift) : shift < 0 ? '−' + gg(shift) : 'Nessun ritardo';
   var F = E.forecast, arrival = F && !F.none && !F.done && F.plan && F.plan.central ? F.plan.central : null;
-  var heroText = !hasShift ? esc(p.why || 'Mancano dati per rifare il percorso.') : (shift > 0 ? '' + alD('Dal', p.from) + ' a oggi, le giornate sopra l’obiettivo hanno spostato in avanti l’arrivo all’obiettivo di circa ' + gg(shift) + ' rispetto a seguire il piano alla lettera.'
-      : shift < 0 ? '' + alD('Dal', p.from) + ' a oggi, le giornate sotto l’obiettivo ti hanno fatto guadagnare circa ' + gg(shift) + ' rispetto a seguire il piano alla lettera.'
-      : '' + alD('Dal', p.from) + ' a oggi, gli scostamenti dall’obiettivo si compensano: l’arrivo non si è spostato.')
-    + (arrival ? ' <b>È già compreso nella tua data di arrivo prevista, ' + ilD(arrival) + '.</b>' : '');
+  /* due date vere, una accanto all'altra: quella prevista e quella che avresti mangiando sempre le calorie del piano */
+  var senza = hasShift && arrival ? addDays(arrival, -shift) : null, big = !hasShift ? 'Non ancora calcolabile' : !shift ? 'La stessa data' : gg(shift) + (shift > 0 ? ' dopo' : ' prima');
+  var small = !hasShift ? 'Effetto sulla data di arrivo' : !shift ? 'Rispetto al piano, arrivi' : 'Mangiando ' + (shift > 0 ? 'più' : 'meno') + ' del piano, arrivi';
+  var heroText = !hasShift ? esc(p.why || 'Mancano dati per rifare il percorso.') : !shift ? 'I giorni sopra e quelli sotto il piano si compensano.'
+    : senza ? '<b>' + cap(ilD(arrival)) + '</b> invece ' + alD('del', senza) + ', la data che avresti mangiando sempre le calorie del piano.' : 'Rispetto a mangiare sempre le calorie del piano.';
   var tile = function (name, value, sub, tone) { return '<div class="impact-tile impact-' + (tone || 'blue') + '"><small>' + name + '</small><b>' + value + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>'; };
   var h = '<p class="impact-period">Dal ' + fmtDay(p.from) + ' ' + alD('al', p.to) + ' · ' + p.complete + ' giornate complete' + (p.includesToday ? ' · oggi incluso' : '') + '</p>'
-    + '<div class="impact-hero impact-hero2 ' + (!hasShift || !shift ? 'pari' : shift < 0 ? 'bene' : 'tardi') + '"><small>' + (hasShift && shift < 0 ? 'Tempo guadagnato rispetto al piano' : 'Tempo perso rispetto al piano') + '</small><b>' + title + '</b><span>' + heroText + (p.partial ? ' Calcolo parziale: alcune giornate non hanno calorie complete.' : '') + '</span></div>'
+    + '<div class="impact-hero impact-hero2 ' + (!hasShift || !shift ? 'pari' : shift < 0 ? 'bene' : 'tardi') + '"><small>' + small + '</small><b>' + big + '</b><span>' + heroText + (p.partial ? ' Alcune giornate non sono complete: è un calcolo parziale.' : '') + '</span></div>'
     + '<div class="impact-grid">'
-    + tile('Giorni sopra l’obiettivo', p.above + ' su ' + p.complete, 'giornate complete', 'over')
-    + tile(p.net < 0 ? 'Calorie in meno dell’obiettivo' : 'Calorie in più dell’obiettivo', kc(Math.abs(p.net)), 'in tutto il periodo · come circa ' + fmt(Math.abs(p.energyKg), 1) + ' kg di peso', p.net < 0 ? 'under' : 'over')
+    + tile('Giorni sopra il piano', p.above + ' su ' + p.complete, 'hai mangiato più calorie di quelle previste', 'over')
+    + tile(p.net < 0 ? 'In meno del piano' : 'In più del piano', kc(Math.abs(p.net)), 'in tutto, contando anche i giorni ' + (p.net < 0 ? 'sopra' : 'sotto') + ': circa ' + fmt(Math.abs(p.energyKg), 1) + ' kg', p.net < 0 ? 'under' : 'over')
     + '</div>';
   if (hasShift) h += '<details class="impact-details impact-reconstruction"><summary>Come nasce questo numero</summary><div class="impact-reconstruction-body" data-ib-keep>'
     + '<p class="impact-how">Rifaccio il tuo percorso sulla carta due volte. Partono tutte e due da <b>' + fmt(p.initialWeight, 1) + ' kg ' + ilD(p.from) + '</b> e da oggi in poi seguono le stesse <b>' + kc(p.futureTarget) + ' al giorno</b>:</p>'
     + '<ol class="impact-sim"><li><span>Mangiando ogni giorno esattamente quanto previsto</span><b>' + fmt(p.goalWeight, 1) + ' kg ' + ilD(c.planned) + '</b></li><li><span>Mangiando quello che hai registrato nel diario</span><b>' + fmt(p.goalWeight, 1) + ' kg ' + ilD(c.recorded) + '</b></li></ol>'
-    + '<p class="impact-how">' + (shift === 0 ? 'Le due date coincidono: le giornate sopra e quelle sotto si compensano.' : 'La differenza fra le due date, <b>' + title + '</b>, è quanto hanno contato le giornate sopra o sotto l’obiettivo.') + ' Servono solo a questo confronto' + (arrival ? ': la data da guardare è il <b>' + fmtDay(arrival) + '</b>, in alto' : '') + '.</p>'
+    + '<p class="impact-how">' + (shift === 0 ? 'Le due date coincidono: le giornate sopra e quelle sotto si compensano.' : 'La differenza fra le due date, <b>' + gg(shift) + '</b>, è quanto hanno contato le giornate sopra o sotto l’obiettivo.') + ' Servono solo a questo confronto' + (arrival ? ': la data da guardare è il <b>' + fmtDay(arrival) + '</b>, in alto' : '') + '.</p>'
     + '<p class="impact-how">Nel conto ci sono ' + kc(p.excess) + ' sopra l’obiettivo e ' + kc(p.under) + ' sotto: ' + (Math.round(p.net) === 0 ? 'alla pari' : kc(Math.abs(p.net)) + (p.net < 0 ? ' in meno' : ' in più') + ' in tutto, circa ' + fmt(Math.abs(p.energyKg), 1) + ' kg di peso') + '. Passi, allenamenti e consumo sono uguali nei due casi.' + (p.partial ? ' ' + p.missing + ' giornate sono senza calorie complete: lì i due casi usano la stessa ipotesi.' : '') + '</p></div></details>';
   box.innerHTML = h;
 }

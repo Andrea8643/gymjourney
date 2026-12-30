@@ -54,12 +54,15 @@ function renderTotal() {
     var b = balOf(d); if (!b) { skipped++; continue; }
     total += b.v; rows.push({ d: d, kcal: b.intake, td: b.C, delta: b.v });
   }
-  var amount = Math.abs(Math.round(total));
-  $('#tot-title').textContent = (!rows.length ? 'Bilancio ' : total <= 0 ? 'Calorie in meno ' : 'Calorie in più ') + alD('dal', from);
-  countTo($('#tot-v'), rows.length ? amount : null, 0); $('#tot-u').textContent = rows.length ? 'kcal rispetto a quelle consumate, in ' + rows.length + ' giornate complete fino a ieri' : 'kcal';
-  $('#tot-chips').innerHTML = rows.length ? '<span class="chip context-chip context-note">Come circa ' + fmt(amount / KCAL_KG, 1) + ' kg di peso</span>' : '';
+  /* una frase che dice da sola che cos'è il numero: mangiate meno consumate, in chili e al giorno */
+  var amount = Math.abs(Math.round(total)), meno = total <= 0, n = rows.length, verso = meno ? ' in meno' : ' in più';
+  $('#tot-title').textContent = (!n ? 'Il tuo deficit ' : meno ? 'Il tuo deficit ' : 'Il tuo surplus ') + alD('dal', from);
+  countTo($('#tot-v'), n ? amount : null, 0); $('#tot-u').textContent = 'kcal';
+  $('#tot-chips').innerHTML = '';
+  $('#tot-spiega').innerHTML = !n ? '<p>Comparirà con la prima giornata completa.</p>'
+    : '<p>Hai mangiato <b>' + kc(amount) + verso + '</b> di quelle che hai consumato: valgono circa <b>' + fmt(amount / (KCAL_KG * GJM.rhoScale(meno ? -1 : goalDir())), 1) + ' kg</b> ' + (meno ? 'di grasso perso.' : 'presi.') + '</p><small>' + (n === 1 ? 'Conta una giornata completa' : 'Conta ' + n + ' giornate complete') + ', fino a ieri: in media ' + kc(amount / n) + verso + ' al giorno.</small>';
   $('#tot-text').textContent = 'È quello che hai mangiato meno quello che hai consumato, sommato per tutte le giornate complete.' + (skipped ? ' ' + skipped + (skipped === 1 ? ' giornata non completa non è contata.' : ' giornate non complete non sono contate.') : '') + ' Se nel diario manca sempre qualcosa, il numero vero può essere un po\' diverso.';
-  box.innerHTML = rows.length ? '<details class="more" data-ibfold><summary>Controlla il calcolo giorno per giorno</summary><div class="in"><div class="tw"><table><thead><tr><th>Data</th><th>Mangiate</th><th>Consumo stimato</th><th>Bilancio</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + fmtShort(r.d) + '</td><td>' + fmt(r.kcal, 0) + '</td><td>' + fmt(r.td, 0) + '</td><td>' + sgn(r.delta, 0) + '</td></tr>'; }).join('') + '</tbody></table></div></div></details>' : '';
+  box.innerHTML = rows.length ? '<details class="more" data-ibfold><summary>Controlla il calcolo giorno per giorno</summary><div class="in"><div class="tw"><table><thead><tr><th>Data</th><th>Mangiate</th><th>Consumate</th><th>Differenza</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + fmtShort(r.d) + '</td><td>' + fmt(r.kcal, 0) + '</td><td>' + fmt(r.td, 0) + '</td><td>' + sgn(r.delta, 0) + '</td></tr>'; }).join('') + '</tbody></table></div></div></details>' : '';
 }
 /* ---------- settimane ---------- */
 function renderSummary() {
@@ -100,9 +103,9 @@ function renderSummary() {
       + (r.sub ? '<p>' + esc(r.sub) + '</p>' : '') + (live ? '<span class="progress-live">In corso</span>' : '') + '</header>'
       + '<dl class="progress-primary">'
       + metric('Peso medio', value(r.w, 1), r.w != null ? 'kg' : '', 'weight')
-      + metric('Variazione', r.dw == null ? '—' : sgn(r.dw, 1), r.dw != null ? 'kg' : '', changeTone)
+      + metric(isWeek ? 'Sulla settimana prima' : 'Sul mese prima', r.dw == null ? '—' : sgn(r.dw, 1), r.dw != null ? 'kg' : '', changeTone)
       + metric('Calorie', value(r.k, 0), r.k != null ? 'kcal/giorno' : '', 'calories')
-      + metric('Bilancio', r.bal == null ? '—' : sgn(r.bal, 0), r.bal != null ? 'kcal/giorno' : '', balanceTone)
+      + metric(r.bal > 0 ? 'Surplus' : 'Deficit', r.bal == null ? '—' : fmt(Math.abs(r.bal), 0), r.bal != null ? 'kcal/giorno' : '', balanceTone)
       + '</dl></div><div class="progress-period-details"><dl class="progress-secondary">'
       + metric('Proteine', value(r.p, 0), r.p != null ? 'g/giorno' : '', 'protein')
       + metric('Carboidrati', value(r.c, 0), r.c != null ? 'g/giorno' : '', 'carbs')
@@ -111,10 +114,10 @@ function renderSummary() {
       + metric('Allenamenti', fmt(r.work, 0), r.work === 1 ? 'seduta' : 'sedute')
       + '</dl><div class="progress-coverage"><span>Giorni con calorie <b>' + r.nd + '/' + r.span + '</b></span>'
       + '<div class="progress-coverage-track" aria-hidden="true"><i style="width:' + coverage.toFixed(1) + '%"></i></div>'
-      + (r.nb ? '<small>Bilancio su ' + r.nb + (r.nb === 1 ? ' giorno' : ' giorni') + '</small>' : '')
+      + (r.nb ? '<small>' + (r.bal > 0 ? 'Surplus' : 'Deficit') + ' calcolato su ' + r.nb + (r.nb === 1 ? ' giorno completo' : ' giorni completi') + '</small>' : '')
       + '</div></div></article>';
   }).join('');
-  $('#summary-legend').innerHTML = '<p><b>Bilancio</b>: calorie registrate meno consumo stimato di ciascun giorno, in media, solo sulle giornate dichiarate complete («Bilancio su» indica quante). Negativo = deficit stimato. Non è una misura.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
+  $('#summary-legend').innerHTML = '<p><b>Deficit</b>: quanto hai mangiato in meno di quello che hai consumato, in media al giorno. Se hai mangiato di più si chiama <b>surplus</b>. Conta solo le giornate complete ed è una stima.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
 }
 /* ora e condizione della pesata, quando le hai scritte (sezione 11): restano accanto al valore osservato */
 var WCOND = { mattino_digiuno: 'mattino, a digiuno', mattino: 'mattino', sera: 'sera', dopo_pasto: 'dopo mangiato', altro: 'altro momento' };

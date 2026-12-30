@@ -311,7 +311,7 @@ function rulesData() {
     how: fx(L(O('Atteso'), KC('consumo stimato del giorno') + ' − ' + KC('calorie del piano'))),
     why: 'Se il risultato è matematicamente un surplus, non lo chiamo deficit.',
     ex: function () { var b = E && E.today && E.today.balance; return b ? row(b.expected > 0 ? 'Deficit atteso' : b.expected < 0 ? 'Surplus atteso' : 'Equilibrio', F(Math.abs(b.expected), 0) + ' kcal (su ' + F(b.R, 0) + ')') : ''; } });
-  add({ id: 'deficit-tot', g: 'energia', t: 'Bilancio dall\'inizio', w: 'Progressi › Calorie',
+  add({ id: 'deficit-tot', g: 'energia', t: 'Il deficit dall\'inizio', w: 'Progressi › Calorie',
     what: 'La somma dei bilanci stimati delle giornate complete dall\'inizio del piano. L\'equivalente in kg (a ' + F(K.RHO, 0) + ' kcal/kg) è teorico.',
     how: fx(L(O('Totale'), 'somma di (' + KC('calorie') + ' − ' + KC('consumo stimato del giorno') + ')'), L('Esclusi', 'giornate parziali, da confermare, senza calorie')),
     why: 'Non misura il grasso perso o preso.' });
@@ -339,8 +339,8 @@ function rulesData() {
     how: fx(L(O('Calorie'), 'ricerca per bisezione sulla simulazione')),
     why: 'È un calcolo, non un consiglio: dice che cosa serve per quella data con il tuo consumo di oggi.' });
   add({ id: 'domani', g: 'previsione', t: 'Il peso di domani', w: 'Oggi',
-    what: 'Quanto segnerà la bilancia domani mattina con quello che mangi oggi. Tengo separati il grasso (calorie mangiate meno calorie consumate) e l\'acqua con il cibo di passaggio, e dico da che giorno la bilancia torna entro 2 etti dal tuo peso vero, se poi mangi come al solito. Se la giornata non è finita, conto quello che manca per arrivare al tuo obiettivo.',
-    how: fx(L(O('Domani'), 'peso vero + grasso di oggi + acqua e cibo'), L('Peso vero', 'lo stesso di «Il tuo peso»: senza gli sbalzi di acqua e cibo'), L('Grasso', '(calorie − consumo) ÷ energia per kg'), L('Carboidrati', 'riempiono o svuotano le scorte di zuccheri: ogni grammo trattiene ' + C('2,7 g') + ' d\'acqua; cambiano anche il sale che i reni trattengono'), L('Sale', 'non è nel diario: ' + C('1,35 mg') + ' di sodio per ogni kcal in più del solito'), L('Proteine', 'di quelle in più un quinto resta qualche giorno, con la sua acqua'), L('Grassi', 'non trattengono acqua: contano nelle calorie'), L('Solito', 'media delle ultime 4 settimane, i giorni recenti contano di più; riparte quando cambi piano'), L('La tua risposta', 'parto da circa metà dell\'effetto del modello, come misurato su persone reali, e la correggo con le tue pesate'), L('Nei giorni dopo', 'scorte e liquidi tornano al solito quasi del tutto in 2–4 giorni'), L('Fascia', 'contiene la pesata 8 volte su 10')) + rg('acqua_cibo') + rg('risposta_cibo'),
+    what: 'Quanto segnerà la bilancia domani mattina con quello che mangi oggi. Tengo separati il grasso (calorie mangiate meno calorie consumate) e l\'acqua con il cibo di passaggio, e dico da che giorno la bilancia torna entro 2 etti dal tuo peso vero, se poi mangi come al solito. Se la giornata non è finita, conto quello che manca per arrivare al tuo obiettivo. Quando mangi molto più del solito ti chiedo che cosa: 4000 kcal di dolci pesano un chilo scarso, di verdura cinque.',
+    how: fx(L(O('Domani'), 'peso vero + grasso di oggi + acqua e cibo'), L('Peso vero', 'lo stesso di «Il tuo peso»: senza gli sbalzi di acqua e cibo'), L('Grasso', '(calorie − consumo) ÷ energia per kg'), L('Carboidrati', 'riempiono o svuotano le scorte di zuccheri: ogni grammo trattiene ' + C('2,7 g') + ' d\'acqua; cambiano anche il sale che i reni trattengono'), L('Sale', 'non è nel diario: lo stimo dalle calorie, dai nomi dei pasti o da quello che mi dici di aver mangiato'), L('Cibo in pancia', C('9,5 g') + ' per ogni grammo di fibre in più e ' + C('70 g') + ' per ogni kg di cibo in più; un po\' di più se finisci di mangiare tardi; ogni giorno ne resta meno di metà'), L('Proteine', 'di quelle in più un quinto resta qualche giorno, con la sua acqua'), L('Grassi', 'non trattengono acqua: contano nelle calorie'), L('Solito', 'media delle ultime 4 settimane, i giorni recenti contano di più; riparte quando cambi piano'), L('La tua risposta', 'parto da circa metà dell\'effetto del modello, come misurato su persone reali, e la correggo con le tue pesate'), L('Nei giorni dopo', 'scorte e liquidi tornano al solito quasi del tutto in 2–4 giorni'), L('Fascia', 'contiene la pesata 8 volte su 10')) + rg('acqua_cibo') + rg('cibo_pancia') + rg('risposta_cibo'),
     why: 'È una previsione della bilancia: non entra nel consumo, nel piano né nella data di arrivo, che usano il peso vero. Non posso sapere quanto hai bevuto, il sale preciso o l\'ora della cena: per questo c\'è una fascia.',
     ex: function () { var t = E && E.weight && E.weight.tomorrow; if (!t || t.none) return ''; return row('Peso vero di oggi', F(t.veroOggi, 1) + ' kg') + row('Grasso di oggi', pesoSegno(t.grasso)) + row('Acqua e cibo sopra o sotto il peso vero', pesoSegno(t.acqua)) + row('Domani mattina', F(t.c, 1) + ' kg'); } });
 
@@ -470,7 +470,7 @@ function rulesData() {
     'arrivo': 'Parto dal tuo peso di oggi e vado avanti un giorno alla volta, con le calorie del piano, finché arrivo all\'obiettivo. Ogni pesata e ogni giornata registrata aggiornano la data.',
     'prospetto': 'Lo stesso calcolo della data, letto dopo 2, 4, 8 e 12 settimane.',
     'per-scadenza': 'Se scegli una data, qui trovi quante calorie al giorno servono per arrivarci. Mostro il numero che serve davvero.',
-    'domani': 'In un giorno il grasso cambia di pochi grammi, l\'acqua anche di un chilo. La trattengono soprattutto i carboidrati e il sale; i grassi no. È acqua che se ne va da sola in pochi giorni: qui vedi quanta ne avrai domani e quando la bilancia torna a dire il tuo peso vero.',
+    'domani': 'In un giorno il grasso cambia di pochi grammi, l\'acqua anche di un chilo. La trattengono soprattutto i carboidrati e il sale; i grassi no. Poi c\'è il cibo ancora in pancia, che pesa di più se hai mangiato tanta verdura. Se ne va tutto da solo in pochi giorni.',
     'anelli': 'Gli anelli mostrano quanto manca agli obiettivi di quel giorno: calorie, proteine e passi.',
     'grafico-kcal': 'Ogni barra è un giorno: verde nell\'obiettivo, gialla sopra, azzurra sotto. La linea verde è l\'obiettivo, quella tratteggiata è quanto consumi in media.',
     'riepilogo': 'Una riga per settimana o per mese, con le medie di peso, calorie, macro, passi e allenamenti.',
@@ -502,7 +502,7 @@ var GLOSS = [
   ['Quanto consumi in media', 'le calorie che consumi al giorno in una tua settimana normale', 'fabbisogno'],
   ['Calibrato sul diario', 'la stima è già corretta con quello che mangi e con come cambia il peso', 'calibrazione'],
   ['Giornata completa', 'una giornata in cui hai segnato tutto: solo queste entrano nel confronto col peso', 'stati'],
-  ['Bilancio', 'quello che mangi meno quello che consumi; con il segno meno sei sotto', 'bilancio'],
+  ['Deficit', 'quando mangi meno di quello che consumi: è quello che fa scendere il grasso. Il contrario è il surplus', 'bilancio'],
   ['Passi quotidiani', 'i passi della vita di tutti i giorni, palestra esclusa', 'passi-contratto'],
   ['Margine', 'quanto il numero vero può stare sopra o sotto quello scritto', 'margine'],
   ['Periodo di passaggio', 'giorni in cui il peso si muove per l\'acqua: creatina, malattie, cambi di piano', 'acqua']

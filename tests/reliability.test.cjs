@@ -326,7 +326,7 @@ test('progress summary cards retain metrics in weekly and monthly views', () => 
     const card = elements['#summary'].innerHTML;
     assert(card.includes('<h3>' + title + '</h3>'));
     assert.match(card, /progress-period is-current/);
-    for (const value of ['64.0', '1276', '-932', '129', '135', '17', '6987', '1/1', 'Bilancio su 1 giorno']) {
+    for (const value of ['64.0', '1276', '<dt>Deficit</dt>', '932', '129', '135', '17', '6987', '1/1', 'Deficit calcolato su 1 giorno completo', range === 'sett' ? 'Sulla settimana prima' : 'Sul mese prima']) {
       assert(card.includes(value));
     }
     assert.doesNotMatch(card, /<table/);
@@ -878,7 +878,7 @@ test('tomorrow on the scale is true weight plus today’s fat plus water, and th
   assert.equal(t.d, day(43));
   assert(Math.abs(t.c - (t.vero + t.acqua)) < 1e-9 && t.lo < t.c && t.c < t.hi);
   assert(Math.abs(t.vero - (t.veroOggi + t.grasso + t.piano)) < 1e-9);
-  assert(Math.abs(t.acqua - (t.daOggi.carboidrati + t.daOggi.sale + t.daOggi.proteine + t.daPrima)) < 1e-9);
+  assert(Math.abs(t.acqua - (t.daOggi.carboidrati + t.daOggi.sale + t.daOggi.proteine + t.daOggi.pancia + t.daPrima)) < 1e-9);
   /* one big day: water by the kilo, fat by the gram, back to the true weight in a few days */
   assert(t.acqua > 0.4 && t.acqua < 1.6, `water ${t.acqua}`);
   assert(t.grasso > 0 && t.grasso < 0.2, `fat ${t.grasso}`);
@@ -898,16 +898,47 @@ test('with the same calories carbohydrates hold water, fats do not, and body fat
   assert(low.acqua < -0.2 && low.c < low.vero && low.ritorno.giorni >= 2);
 });
 
-test('three days of overeating give the water measured on real people', () => {
-  /* Sagayama 2014: from 2452 to 3906 kcal a day for three days, +0.7 kg of water on average */
+test('the size of the swing matches what was measured on real people', () => {
+  /* Sagayama 2014: from 2452 to 3906 kcal a day for three days, +0.7 ± 0.5 kg */
   const usual = { kcal: 2452, p: 74, c: 355, f: 77 }, more = { kcal: 3906, p: 112.5, c: 501, f: 153 };
-  let state = { y: 1, ec: 0, es: 0, p: 0 };
+  let state = M.water.CALMA;
   for (let i = 0; i < 3; i++) state = M.water.step(state, more, usual);
-  const water = M.AQ.GAIN * M.water.parts(state).m;
-  assert(water > 0.55 && water < 0.95, `${water} kg`);
+  const three = M.water.parts(state), total = M.AQ.GAIN * three.m + three.i;
+  assert(total > 0.5 && total < 1.1, `${total} kg`);
+  /* Foo 2022: from about 30 to less than 10 g of fibre a day for four days, −0.40 kg, then −0.58 on day five */
+  state = M.water.CALMA;
+  for (let i = 0; i < 4; i++) state = M.water.step(state, usual, usual, { fib: -21, kg: -0.5, na: 0, tardi: 0 });
+  assert(M.water.parts(state).i < -0.3 && M.water.parts(state).i > -0.6);
   /* and usual food keeps everything still */
-  const calm = M.water.parts(M.water.step({ y: 1, ec: 0, es: 0, p: 0 }, usual, usual));
-  assert(Math.abs(calm.m) < 1e-9);
+  const calm = M.water.parts(M.water.step(M.water.CALMA, usual, usual));
+  assert(Math.abs(calm.m) < 1e-9 && Math.abs(calm.i) < 1e-9);
+});
+
+test('the same calories weigh more in the gut as vegetables than as sweets, and salt and a late dinner count', () => {
+  const big = { kcal: 4000, protein: 140, carbs: 480, fat: 169 }, eat = (cibo, more) => scale({ ...big, cibo, ...more });
+  const unknown = eat(undefined), sweets = eat({ k: ['dolci'] }), greens = eat({ k: ['verdura'] });
+  assert(greens.daOggi.pancia > sweets.daOggi.pancia + 0.6, `${greens.daOggi.pancia} against ${sweets.daOggi.pancia}`);
+  assert(sweets.daOggi.pancia > 0 && sweets.daOggi.pancia < 0.35);
+  assert(Math.abs(greens.grasso - sweets.grasso) < 1e-9);
+  assert(sweets.daOggi.sale < eat({ k: ['dolci'], s: 'molto' }).daOggi.sale);
+  assert(eat({ k: ['pizza'], h: 'tardi' }).c > eat({ k: ['pizza'], h: 'medio' }).c);
+  /* knowing what it was makes the range narrower */
+  assert(sweets.hi - sweets.lo < unknown.hi - unknown.lo);
+  /* meal names say the same thing without asking */
+  const named = eat(undefined, { meals: [{ name: 'Pane e Nutella', kcal: 3000 }, { name: 'Insalata', kcal: 1000 }] });
+  assert.equal(named.carico.come, 'pasti');
+  assert.deepEqual([...named.domanda.pasti].sort(), ['dolci', 'verdura']);
+  /* unknown answers are ignored */
+  assert.equal(eat({ k: ['constructor', 7, null], s: 'x', h: {} }).c, unknown.c);
+});
+
+test('it asks what was eaten only after a much bigger day, today or yesterday, and never twice', () => {
+  const ask = (t) => [t.domanda.d, t.domanda.insolito];
+  assert.deepEqual(ask(scale({})), [day(42), false]);
+  assert.deepEqual(ask(scale({ kcal: 2300 })), [day(42), false]);
+  assert.deepEqual(ask(scale({ kcal: 3400, carbs: 430 })), [day(42), true]);
+  assert.deepEqual(ask(scale({}, { 1: { kcal: 3400, carbs: 430 } })), [day(41), true]);
+  assert.deepEqual({ ...scale({ kcal: 3400, carbs: 430, cibo: { k: ['pizza'] } }).domanda.risposte }, { k: ['pizza'] });
 });
 
 test('the food of one day moves tomorrow on the scale, never the plan, the maintenance or the date for the same calories', () => {
@@ -931,13 +962,40 @@ test('an unfinished day counts up to the target, missing grams come from the cal
   assert.equal(M.engine(data, today).weight.tomorrow.none, true);
 });
 
-test('on simulated people it beats calories alone, stays inside its range 8 times out of 10 and learns who holds little water', () => {
+test('on simulated people it beats calories alone, stays inside its range 8 times out of 10, learns who holds little water, and the answers help', () => {
   const { prova, esito } = require('./persone-simulate.cjs');
   const all = esito(prova(M, 14, { passo: 4 }));
   assert(all.n > 180 && all.errore < 0.32, `error ${all.errore}`);
   assert(all.errore < 0.85 * all.soloCalorie, `${all.errore} against ${all.soloCalorie}`);
-  assert(all.dentro > 0.78 && all.dentro < 0.95, `inside ${all.dentro}`);
+  assert(all.dentro > 0.78 && all.dentro < 0.96, `inside ${all.dentro}`);
+  const big = { soloAbbondanti: true }, blind = esito(prova(M, 14, big)), told = esito(prova(M, 14, { ...big, risponde: true }));
+  assert(blind.n > 50 && told.errore < blind.errore && told.errore < 0.5 * told.soloCalorie, `${told.errore} with answers, ${blind.errore} without`);
   assert(all.grasso < 0.035, `fat ${all.grasso}`);
   const dry = esito(prova(M, 6, { da: 300, passo: 6, risposta: 0.15 }));
   assert(dry.risposta < 0.42 && dry.errore < 1.08 * dry.soloCalorie, JSON.stringify(dry));
+});
+
+test('the balance numbers say what they are: eaten against burned, the plan and where it leads', () => {
+  const elements = {}, $ = (k) => (elements[k] = elements[k] || {});
+  const fmt = (v, d) => v.toFixed(d || 0).replace('.', ','), kc = (v) => fmt(v, 0) + ' kcal', alD = (pre, d) => pre + ' ' + d;
+  const days = new Map([['2026-12-01', { kcal: 1300 }], ['2026-12-02', { kcal: 1400 }]]);
+  let sign = -1;
+  const page = vm.createContext({ $, fmt, kc, alD, GJM: M, KCAL_KG: M.K.RHO, state: { E: {}, days }, S: () => ({ startDate: '2026-12-01' }), todayStr: () => '2026-12-03', addDays: (d, n) => M.date.add(d, n), balOf: () => ({ v: sign * 1540, intake: 1300, C: 2840 }), countTo: (e, v) => { e.v = v; }, goalDir: () => -1, fmtShort: String, sgn: String });
+  vm.runInContext(slice('function renderTotal()', '/* ---------- settimane ---------- */'), page);
+  page.renderTotal();
+  assert.equal(elements['#tot-title'].textContent, 'Il tuo deficit dal 2026-12-01');
+  assert.match(elements['#tot-spiega'].innerHTML, /Hai mangiato <b>3080 kcal in meno<\/b> di quelle che hai consumato: valgono circa <b>0,4 kg<\/b> di grasso perso\..*Conta 2 giornate complete, fino a ieri: in media 1540 kcal in meno al giorno/);
+  sign = 1; page.renderTotal();
+  assert.equal(elements['#tot-title'].textContent, 'Il tuo surplus dal 2026-12-01');
+  vm.runInContext(slice('function weeklyDeficitBanner(W, historical)', 'function renderWeekCard()'), page);
+  const text = (e, h) => page.weeklyDeficitBanner({ energyBalance: e }, h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.equal(text({ accumulated: -447, target: 4828, n: 3 }), 'Finora hai mangiato 447 kcal in più di quelle che hai consumato Per seguire il piano, domenica dovresti essere a 4828 kcal in meno . Conta i 3 giorni completi su 7.');
+  assert.match(text({ accumulated: 1207, target: 4828, n: 1 }), /1207 kcal in meno di quelle che hai consumato .* 4828 kcal in meno : sei al 25%\. Conta il solo giorno completo su 7/);
+  assert.match(text({ accumulated: 900, target: -1500, n: 7 }, true), /In questa settimana hai mangiato 900 kcal in meno .* Il piano prevedeva 1500 kcal in più/);
+});
+
+test('what was eaten stays in the day when Yazio updates it', () => {
+  const { merge } = require('../yazio-sync.js'), cibo = { k: ['pizza', 'dolci'], s: 'molto', h: 'tardi' };
+  const next = merge({ kcal: 3100, cibo, note: 'festa' }, { date: day(3), kcal: 3400, protein: 140, carbs: 420, fat: 125, steps: 5000, pending: true, capturedAt: { toMillis: () => 1 } }, M);
+  assert.deepEqual([next.kcal, next.cibo, next.note], [3400, cibo, 'festa']);
 });

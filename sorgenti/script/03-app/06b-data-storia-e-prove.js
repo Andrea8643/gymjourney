@@ -27,7 +27,12 @@ function seMostra(f) {
   var T = f.plan.I, k = state.seK, p = state.seP, same = Math.abs(k - T) < 25 && !p, kk = same ? T : k;
   var n0 = giorniCon(f, T, 0), n = giorniCon(f, kk, p), gw = fmt(S().goalWeight, 1);
   [$('#se-kcal'), $('#se-passi')].forEach(function (x) { x.style.setProperty('--pos', ((x.value - x.min) / Math.max(1, x.max - x.min) * 100).toFixed(1) + '%'); });
-  $('#se-kcal-v').textContent = fmt(kk, 0) + ' kcal'; $('#se-passi-v').textContent = p ? '+' + fmt(p, 0) : 'come ora';
+  /* i passi «come ora» sono quelli che usa anche la data: quanti ne fai di solito. Accanto, la media dell'ultima settimana */
+  var hd = state.E.base.hm && state.E.base.hm.days || [], ora = hd.length ? mean(hd.map(function (x) { return x.steps; })) : null, dk = Math.round(kk - T), u7 = [];
+  for (var i = 1; i <= 7; i++) { var g7 = state.days.get(addDays(todayStr(), -i)); if (g7 && g7.steps > 0) u7.push(+g7.steps); }
+  $('#se-kcal-v').innerHTML = fmt(kk, 0) + ' kcal<small>' + (dk ? (dk > 0 ? '+' : '−') + fmt(Math.abs(dk), 0) + ' sul piano' : 'il tuo piano') + '</small>';
+  $('#se-passi-v').innerHTML = (ora > 0 ? fmt(Math.round((ora + p) / 100) * 100, 0) : p ? '+' + fmt(p, 0) : 'come ora') + (ora > 0 ? '<small>' + (p ? '+' + fmt(p, 0) + ' su ora' : 'come ora') + '</small>' : '');
+  $('#se-solito').textContent = ora > 0 ? 'Di solito ne fai ' + fmt(Math.round(ora / 100) * 100, 0) + ' al giorno' + (u7.length >= 3 ? '; negli ultimi 7 giorni, in media ' + fmt(Math.round(mean(u7) / 100) * 100, 0) : '') + '.' : '';
   /* con le calorie di adesso la data è quella della scheda; le altre si contano da lì, così i due numeri tornano sempre */
   var d = n == null ? null : f.plan.closed || n0 == null ? addDays(f.from, n) : addDays(f.plan.central, n - n0), diff = d ? diffDays(f.plan.central, d) : null;
   $('#se-titolo').textContent = d ? 'Arriveresti il' : 'Con queste calorie'; $('#se-data').textContent = d ? fmtDay(d) : 'non ci arrivi';
@@ -35,7 +40,7 @@ function seMostra(f) {
   $('#se-diff').className = 'se-diff' + (d && diff < 0 ? ' prima' : d && diff > 0 ? ' dopo' : '');
   $('#se-torna').hidden = same;
   var m = giorniCon(f, T, 1000), g = m != null && n0 != null ? n0 - m : 0;
-  $('#se-mille').textContent = g ? 'Mille passi in più al giorno valgono ' + giorniTxt(g) + (g > 0 ? ' in meno' : ' in più') + '.' : '';
+  $('#se-mille').textContent = g ? 'Con 1000 passi in più al giorno arrivi ' + giorniTxt(g) + (g > 0 ? ' prima' : ' dopo') + '.' : '';
 }
 document.addEventListener('input', function (e) {
   var id = e.target && e.target.id; if (id !== 'se-kcal' && id !== 'se-passi') return;

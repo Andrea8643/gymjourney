@@ -264,7 +264,7 @@
           <div class="panel-head"><div class="ph-t"><h2>E se mangiassi…?</h2></div></div>
           <p class="sd-nota">Prova altre calorie o più passi: la data cambia subito. Il tuo piano resta com’è.</p>
           <div class="se-riga"><label for="se-kcal">Calorie al giorno</label><output id="se-kcal-v" for="se-kcal">—</output><input type="range" id="se-kcal" min="500" max="3000" step="50"></div>
-          <div class="se-riga"><label for="se-passi">Passi in più al giorno</label><output id="se-passi-v" for="se-passi">come ora</output><input type="range" id="se-passi" min="0" max="8000" step="1000" value="0"></div>
+          <div class="se-riga"><label for="se-passi">Passi al giorno</label><output id="se-passi-v" for="se-passi">—</output><input type="range" id="se-passi" min="0" max="8000" step="1000" value="0"><small class="se-solito" id="se-solito"></small></div>
           <div class="se-esito" aria-live="polite"><span id="se-titolo">Arriveresti il</span><b id="se-data">—</b><small class="se-diff" id="se-diff"></small></div>
           <button type="button" class="btn ghost small fit" id="se-torna" hidden>Torna al mio piano</button>
           <p class="sd-nota" id="se-mille"></p>
@@ -307,6 +307,7 @@
       <div class="panel" data-cat="energia" id="tot-panel">
         <div class="panel-head"><div class="ph-t"><h2 id="tot-title">Deficit totale</h2><button type="button" class="rq" data-rule="deficit-tot" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
         <div class="big2"><span id="tot-v">—</span><small id="tot-u">kcal</small></div>
+        <div class="spiega" id="tot-spiega"></div>
         <div class="chips" id="tot-chips"></div>
         <p class="muted small" id="tot-text" style="margin-top:14px"></p>
         <div id="tot-body"></div>
