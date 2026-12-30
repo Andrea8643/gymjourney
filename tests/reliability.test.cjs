@@ -999,3 +999,29 @@ test('what was eaten stays in the day when Yazio updates it', () => {
   const next = merge({ kcal: 3100, cibo, note: 'festa' }, { date: day(3), kcal: 3400, protein: 140, carbs: 420, fat: 125, steps: 5000, pending: true, capturedAt: { toMillis: () => 1 } }, M);
   assert.deepEqual([next.kcal, next.cibo, next.note], [3400, cibo, 'festa']);
 });
+
+test('curiosities are short, plain and never broken', () => {
+  const G = require('../sorgenti/script/03-app/14c-curiosita.js'), D = (n) => G.add('2026-12-30', -n), caso = ((r) => () => (r = (r * 16807) % 2147483647) / 2147483647)(11), days = [], weights = [], workouts = [];
+  for (let i = 90; i >= 0; i--) {
+    const date = D(i), festa = i % 17 === 3;
+    days.push({ date, states: { kcal: 'completo', steps: 'completo', protein: 'completo' }, riposo: i % 3 === 1, kcal: Math.round((festa ? 3300 : 1800) + 200 * caso()), steps: Math.round((i < 14 ? 9500 : 6500) + (G.week(date) === date ? 4000 : 0) + 800 * caso()), protein: i < 14 ? 170 : 120, sleepH: null, carbs: 180, fat: 60, weight: null });
+    weights.push({ d: date, w: 80 - (90 - i) * 0.05 + (i % 17 === 2 ? 1.6 : 0) + 0.2 * caso() });
+    if (i % 3 === 0) workouts.push({ id: 'w' + i, date, title: 'Spinta', durMin: 65, exercises: [{ name: 'Panca piana', sets: [{ kg: 50 + Math.floor((90 - i) / 15) * 2.5, reps: 8 }] }, { name: 'Trazioni', sets: [{ reps: 5 + Math.floor((90 - i) / 20) * 2 }] }] });
+  }
+  const r = G.build({ today: '2026-12-30', days, weights, workouts }), famiglie = new Set(r.stories.map((s) => s.family.replace(/-[a-z0-9]{6,}$/, '')));
+  assert(r.stories.length > 30 && famiglie.size >= 10, [...famiglie].join(' '));
+  for (const s of r.stories.concat(r.guides)) {
+    const tutto = [s.num, s.un, s.testo, s.nota, ...s.righe.flat()].join(' ');
+    assert(s.un && s.testo.length > 8 && s.testo.length <= 130, s.id + ': ' + s.testo); assert.doesNotMatch(tutto, /undefined|NaN|Infinity|\[object|mediana|osservazion|soglia|registrazion|archivio/i, tutto);
+    assert(s.kind === 'guide' || /\d/.test(s.num), s.id); assert(s.righe.length <= 4, s.id);
+  }
+  /* una grande e un numero pari di piccole, mai due dello stesso tipo */
+  assert(r.highlights.length % 2 === 1 && r.highlights.length <= 7); assert.equal(new Set(r.highlights.map((s) => s.highlightGroup || s.family)).size, r.highlights.length);
+  assert(r.stories.some((s) => s.family === 'bilancia-episodio' && /acqua/.test(s.testo))); assert(r.stories.some((s) => s.id.startsWith('traguardo-passi') && /km a piedi/.test(s.testo)));
+  const vuoto = G.build({ today: '2026-12-30' }); assert.deepEqual([vuoto.stories.length, vuoto.highlights.length], [0, 0]);
+});
+
+test('a password manager cannot mistake the page for a sign-in form', () => {
+  const pagina = readFileSync(join(__dirname, '..', 'sorgenti', 'pagina.html'), 'utf8');
+  assert.doesNotMatch(pagina, /type="password"/); assert.match(pagina.match(/<input id="r-search"[^>]*>/)[0], /autocomplete="off"/);
+});

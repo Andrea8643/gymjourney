@@ -1,5 +1,12 @@
 /* ===================== eliminare l'account ===================== */
 function renderAccount() { var b = $('#elimina-box'); if (b) b.hidden = !window.GJ_account; }
+/* il campo della password esiste solo finché il riquadro è aperto, e con accanto il suo nome utente: altrimenti il gestore delle
+   password del telefono scrive la mail nel primo campo di testo della pagina, che era la ricerca delle ricette */
+document.addEventListener('toggle', function (e) {
+  if (e.target.id !== 'elimina-box') return; var box = $('#elimina-campo');
+  box.innerHTML = e.target.open ? '<form autocomplete="on"><input type="text" name="username" autocomplete="username" value="' + esc(window.GJ_backup ? GJ_backup.email() : '') + '" readonly hidden><label class="f"><span>La tua password, per conferma</span><input type="password" name="password" id="elimina-pw" autocomplete="current-password"></label></form>' : '';
+  var f = box.firstChild; if (f) f.addEventListener('submit', function (x) { x.preventDefault(); $('[data-elimina="ok"]').click(); });
+}, true);
 document.addEventListener('click', async function (e) {
   var b = e.target.closest && e.target.closest('[data-elimina]'); if (!b) return;
   if (b.dataset.elimina === 'copia') { $('#bk-down').click(); $('#elimina-msg').textContent = 'Preparo la copia: la trovi fra i file scaricati.'; return; }

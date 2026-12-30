@@ -301,15 +301,8 @@ function muscleWeekly(key, nWeeks) {
   }
   return out;
 }
-function heatColor(f) {
-  var stops = [[0, [244, 246, 251]], [.3, [168, 190, 255]], [.65, [142, 120, 255]], [1, [255, 110, 120]]];
-  f = clamp01(f);
-  for (var i = 1; i < stops.length; i++) if (f <= stops[i][0]) {
-    var a = stops[i - 1], b = stops[i], u = (f - a[0]) / (b[0] - a[0]);
-    return 'rgb(' + a[1].map(function (c, j) { return Math.round(c + (b[1][j] - c) * u); }).join(',') + ')';
-  }
-  return 'rgb(255,110,120)';
-}
+/* più lavora, più si accende: un colore solo, che parte da quello del muscolo a riposo (--muscolo) */
+function heatColor(f) { f = clamp01(f); return f ? 'color-mix(in oklab,#FF6A2B ' + Math.round(16 + 84 * f) + '%,var(--muscolo))' : 'var(--muscolo)'; }
 function trendInfo(p) {
   if (p == null) return { cls: '', t: 'Dati insufficienti' };
   if (p > 3) return { cls: 'good', t: 'In crescita, ' + sgn(p, 1) + '%' };
@@ -359,11 +352,11 @@ function renderBody() {
   if (!state.bodySel || state.bodyAuto !== false || keys.indexOf(state.bodySel) < 0) state.bodyAuto = true, state.bodySel = keys.slice().sort(function (a, b) { return M[b].perWeek - M[a].perWeek; })[0];
   $$('#tab-corpo polygon.m').forEach(function (pg) {
     var k = pg.getAttribute('data-m'), on = k === state.bodySel;
-    pg.style.fill = view === 'heat' ? heatColor(M[k].perWeek / max) : (on ? '#8EA8FF' : '#F4F6FB');
+    pg.style.fill = view === 'heat' ? heatColor(M[k].perWeek / max) : (on ? 'var(--acc)' : 'var(--muscolo)');
     pg.classList.toggle('sel', on);
   });
   $('#body-scale').hidden = view !== 'heat';
-  $('#body-scale-max').textContent = fmt(max, 1) + ' serie a settimana';
+  $('#body-scale-max').textContent = 'Di più: ' + fmt(max, 1) + ' serie a settimana';
   $('#body-period').textContent = '' + alD('Dal', st.from) + ' a oggi: ' + st.n + (st.n === 1 ? ' seduta' : ' sedute') + ' in Hevy.';
 
   /* dettaglio muscolo */
@@ -380,28 +373,30 @@ function renderBody() {
   var box = $('#body-detail');
   box.innerHTML = '<div class="cd-head"><h3>' + MUSC[k] + '</h3>' + (m.nSess ? '<span class="chip ' + ti.cls + '">' + ti.t + '</span>' : '') + '</div>'
     + (m.nSess || m.sets
-      ? '<div class="bstats"><div class="ds" style="--c:#8EA8FF"><div class="l"><i></i>Sedute</div><div class="v">' + m.nSess + '</div><div class="s">come muscolo principale</div></div>'
-        + '<div class="ds" style="--c:#A897FF"><div class="l"><i></i>Serie a settimana</div><div class="v">' + fmt(m.perWeek, 1) + '</div><div class="s">' + fmt(m.sets, m.sets % 1 ? 1 : 0) + ' in totale</div></div>'
-        + '<div class="ds" style="--c:#FF9466"><div class="l"><i></i>Volume</div><div class="v">' + (m.vol > 0 ? fmt(m.vol, 0) + '<small>kg</small>' : (m.bwReps ? fmt(m.bwReps, 0) + '<small>rip</small>' : '—')) + '</div><div class="s">' + (m.vol > 0 ? 'kg × ripetizioni' : m.bwReps ? 'a corpo libero' : '') + '</div></div>'
-        + '<div class="ds" style="--c:#5DD6C3"><div class="l"><i></i>Ultima volta</div><div class="v" style="font-size:1.15rem">' + (m.last ? fmtShort(m.last) : '—') + '</div><div class="s">' + (m.last ? (diffDays(m.last, todayStr()) === 0 ? 'oggi' : diffDays(m.last, todayStr()) === 1 ? 'ieri' : diffDays(m.last, todayStr()) + ' giorni fa') : 'solo come secondario') + '</div></div></div>'
+      ? '<div class="bstats"><div class="ds"><div class="l">Sedute</div><div class="v">' + m.nSess + '</div><div class="s">come muscolo principale</div></div>'
+        + '<div class="ds"><div class="l">Serie a settimana</div><div class="v">' + fmt(m.perWeek, 1) + '</div><div class="s">' + fmt(m.sets, m.sets % 1 ? 1 : 0) + ' in totale</div></div>'
+        + '<div class="ds"><div class="l">Volume</div><div class="v">' + (m.vol > 0 ? fmt(m.vol, 0) + '<small>kg</small>' : (m.bwReps ? fmt(m.bwReps, 0) + '<small>rip</small>' : '—')) + '</div><div class="s">' + (m.vol > 0 ? 'kg × ripetizioni' : m.bwReps ? 'a corpo libero' : '') + '</div></div>'
+        + '<div class="ds"><div class="l">Ultima volta</div><div class="v" style="font-size:1.15rem">' + (m.last ? fmtShort(m.last) : '—') + '</div><div class="s">' + (m.last ? (diffDays(m.last, todayStr()) === 0 ? 'oggi' : diffDays(m.last, todayStr()) === 1 ? 'ieri' : diffDays(m.last, todayStr()) + ' giorni fa') : 'solo come secondario') + '</div></div></div>'
         + '<div tabindex="0" role="group" aria-label="Serie a settimana, ultime 8 settimane"><div class="small muted" style="margin:14px 0 4px">Serie a settimana, ultime 8 settimane</div>' + bars + '</div>'
-        + (exRows ? '<div><div class="small muted" style="margin:10px 0 2px">Esercizi e progressione (carico migliore, prime sedute contro ultime)</div>' + exRows + '</div>' : '')
+        + (exRows ? '<div><div class="small muted" style="margin:10px 0 2px">I tuoi esercizi: quanto è cresciuto il carico</div>' + exRows + '</div>' : '')
       : '<div class="empty">Non hai allenato questo muscolo nel periodo scelto.' + (function () { var a = bodyStats('all').M[k]; return a.last ? ' L\'ultima volta è stata ' + ilD(a.last) + '.' : ' Nelle sedute di Hevy non c\'è nessun esercizio che lo alleni.'; })() + '</div><div tabindex="0" role="group" aria-label="Serie a settimana, ultime 8 settimane"><div class="small muted" style="margin:10px 0 4px">Serie a settimana, ultime 8 settimane</div>' + bars + '</div>');
   if (state.bodyPop) { state.bodyPop = false; box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); }
 
   /* equilibrio */
   var order = keys.slice().sort(function (a, b) { return M[b].perWeek - M[a].perWeek; });
-  $('#body-rank').innerHTML = order.map(function (kk) {
+  var fermi = order.filter(function (kk) { return !(M[kk].perWeek > 0); }), scelto = function (kk) { return kk === state.bodySel ? ' on' : ''; };
+  $('#body-rank').innerHTML = order.filter(function (kk) { return M[kk].perWeek > 0; }).map(function (kk) {
     var v = M[kk].perWeek;
-    return '<button type="button" class="rk' + (kk === state.bodySel ? ' on' : '') + '" data-m="' + kk + '"><span class="nm">' + MUSC[kk] + '</span><span class="bar"><i style="width:' + (v / max * 100).toFixed(1) + '%;background:' + heatColor(v / max) + '"></i></span><span class="vv">' + (v > 0 ? fmt(v, 1) : '0') + '</span></button>';
-  }).join('');
+    return '<button type="button" class="rk' + scelto(kk) + '" data-m="' + kk + '"><span class="nm">' + MUSC[kk] + '</span><span class="bar"><i style="width:' + (v / max * 100).toFixed(1) + '%;background:' + heatColor(v / max) + '"></i></span><span class="vv">' + fmt(v, 1) + '</span></button>';
+  }).join('') + (fermi.length ? '<div class="rk-fermi"><span>' + (fermi.length === order.length ? 'Nessun muscolo allenato nel periodo scelto' : 'Fermi nel periodo scelto') + '</span><div>' + fermi.map(function (kk) { return '<button type="button" class="' + scelto(kk).trim() + '" data-m="' + kk + '">' + MUSC[kk] + '</button>'; }).join('') + '</div></div>' : '');
   var sum = function (arr) { return arr.reduce(function (a, kk) { return a + M[kk].perWeek; }, 0); };
   var push = sum(PUSH), pull = sum(PULL), legs = sum(LEGS), upper = sum(keys.filter(function (kk) { return LEGS.indexOf(kk) < 0 && kk !== 'addominali' && kk !== 'obliqui' && kk !== 'lombari'; }));
   var ratio = function (a, b) { return b > 0 ? a / b : null; };
   var pr = ratio(push, pull);
+  var coppia = function (n1, a, n2, b, frase) { var mx = Math.max(a, b, 0.1), riga = function (n, v, k) { return '<div class="bq"><span>' + n + '</span><i style="--w:' + (v / mx).toFixed(3) + '" class="' + k + '"></i><b>' + fmt(v, 1) + '</b></div>'; }; return '<div class="ds">' + riga(n1, a, 'uno') + riga(n2, b, 'due') + '<p>' + frase + '</p></div>'; };
   $('#body-ratios').innerHTML =
-    '<div class="ds" style="--c:#FF9466"><div class="l"><i></i>Spinta e tirata</div><div class="v">' + fmt(push, 1) + ' / ' + fmt(pull, 1) + '</div><div class="s">' + (pr == null ? 'Nessuna serie di tirata nel periodo' : 'Fai ' + fmt(pr, 2) + ' serie di spinta (petto, spalle anteriori, tricipiti) per ogni serie di tirata (dorso, spalle posteriori, bicipiti)' + (pr > 1.25 ? ': la spinta prevale.' : pr < 0.8 ? ': la tirata prevale.' : ': sono in equilibrio.')) + '</div></div>'
-    + '<div class="ds" style="--c:#A897FF"><div class="l"><i></i>Parte alta e gambe</div><div class="v">' + fmt(upper, 1) + ' / ' + fmt(legs, 1) + '</div><div class="s">' + (legs > 0 ? 'Serie a settimana per la parte alta contro quelle per le gambe.' : 'Nel periodo scelto non ci sono serie per le gambe.') + '</div></div>';
+    coppia('Spinta', push, 'Tirata', pull, !push && !pull ? 'Nel periodo scelto non ci sono serie.' : pr == null ? 'Nel periodo scelto non hai fatto tirata.' : pr > 1.25 ? 'Per ogni serie di tirata ne fai ' + fmt(pr, 1) + ' di spinta: prevale la spinta.' : pr < 0.8 ? 'Per ogni serie di spinta ne fai ' + fmt(1 / Math.max(pr, 0.01), 1) + ' di tirata: prevale la tirata.' : 'Sono in equilibrio.')
+    + coppia('Parte alta', upper, 'Gambe', legs, legs > 0 ? (upper > legs * 3 ? 'Le gambe lavorano molto meno della parte alta.' : 'Serie a settimana per la parte alta e per le gambe.') : 'Nel periodo scelto non ci sono serie per le gambe.');
   $('#body-unknown').hidden = !st.unknown.length;
   $('#body-unknown').textContent = st.unknown.length ? 'Esercizi che non so ancora collegare a un muscolo: ' + st.unknown.join(', ') + '. Dimmeli e li aggiungo.' : '';
 }

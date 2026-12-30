@@ -19,8 +19,7 @@ function monthStats(ym) {
 function monthToShow() { var t = todayStr(), day = +t.slice(8); if (day <= 6) { var p = parseD(t.slice(0, 7) + '-01'); var q = new Date(p.getFullYear(), p.getMonth() - 1, 1); return q.getFullYear() + '-' + pad(q.getMonth() + 1); } return t.slice(0, 7); }
 function renderMonthBanner() {
   var ym = monthToShow(), p = parseD(ym + '-01'), name = cap(MESI_L[p.getMonth()]), cur = ym === todayStr().slice(0, 7);
-  var html = '<button type="button" class="month-banner" data-month-open="' + ym + '"><span class="mb-ico" aria-hidden="true">✦</span><span class="mb-t"><b>Il tuo mese: ' + name + '</b><small>' + (cur ? 'Fin qui, in sei schede da scorrere' : 'Il riassunto del mese appena chiuso') + '</small></span><span class="mb-go" aria-hidden="true">›</span></button>';
-  var cu = $('#curio-status'); if (cu && !$('#month-banner-cu')) { var a = document.createElement('div'); a.id = 'month-banner-cu'; cu.parentNode.insertBefore(a, cu); }
+  var html = '<button type="button" class="month-banner" data-month-open="' + ym + '"><span class="mb-seg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="mb-t"><b>Il tuo mese: ' + name + '</b><small>' + (cur ? 'Fin qui, in sei schede da scorrere' : 'Il riassunto del mese appena chiuso') + '</small></span><span class="mb-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.7L10 4.7a1 1 0 0 0-1.5.9z"/></svg></span></button>';
   var box = $('#month-banner-cu'); if (box && box.innerHTML !== html) box.innerHTML = html;
   /* in Oggi solo nei primi giorni del mese nuovo, quando il riassunto è completo */
   var hero = $('#hero-today'), o = $('#month-banner-oggi'), show = !cur && hero;
