@@ -11,31 +11,6 @@
 .gj-share-actions>*:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .sess-share{margin:10px 0 6px}
 #tab-amici .gg-share{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid #FFFFFF22;background:#FFFFFF0A;color:#fff;font:inherit;font-weight:700;font-size:.86rem;cursor:pointer}
-/* ===== P3 · Il tuo mese ===== */
-.month-banner{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;margin:0 0 14px;padding:14px 16px;border-radius:20px;border:1px solid #FFFFFF14;background:linear-gradient(120deg,#FA114F26,#BF5AF21F 55%,#0A84FF1A),var(--surface);color:#fff;font:inherit;text-align:left;cursor:pointer}
-.month-banner .mb-ico{flex:none;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#FFFFFF14;font-size:20px;color:#FFD60A}
-.month-banner .mb-t{display:flex;flex-direction:column;min-width:0;flex:1}
-.month-banner b{font-size:1rem}.month-banner small{font-size:.8rem;color:var(--ink-2);margin-top:2px}
-.month-banner .mb-go{font-size:1.6rem;color:var(--ink-2)}
-.month-banner:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#month-banner-oggi{margin-bottom:14px}
-.ms-story{outline:none;position:fixed;inset:0;z-index:9997;background:#000;color:#fff;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px))}
-.ms-prog{display:flex;gap:5px}
-.ms-prog i{flex:1;height:4px;border-radius:9px;background:#FFFFFF2E;overflow:hidden;position:relative}
-.ms-prog i.done{background:#fff}.ms-prog i.on{background:linear-gradient(90deg,#fff 50%,#FFFFFF2E 0)}
-.ms-x{position:absolute;top:calc(28px + env(safe-area-inset-top,0px));right:16px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:#FFFFFF1A;color:#fff;font-size:26px;line-height:1;cursor:pointer}
-.ms-slide{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:560px;margin:0 auto;width:100%;background:radial-gradient(circle at 80% 20%,color-mix(in srgb,var(--c) 30%,transparent),transparent 55%)}
-.ms-slide[hidden]{display:none}
-.ms-k{font-size:.8rem;font-weight:800;letter-spacing:.14em;color:var(--c)}
-.ms-big{font-size:clamp(4.2rem,22vw,7.5rem);line-height:.95;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.ms-big em{font-style:normal;font-size:.32em;letter-spacing:0;color:var(--ink-2);margin-left:6px}
-.ms-title{font-size:clamp(2.6rem,12vw,4.4rem);line-height:1.02;letter-spacing:-.03em}
-.ms-slide p{margin:0;font-size:1.08rem;line-height:1.55;color:var(--ink-2);max-width:30ch}
-.ms-bar{height:12px;border-radius:9px;background:#FFFFFF1A;overflow:hidden;max-width:420px}.ms-bar i{display:block;height:100%;background:var(--c);border-radius:9px}
-.ms-share{position:relative;z-index:3;align-self:flex-start;margin-top:8px;min-height:50px;padding:0 24px;border-radius:999px;border:0;background:#F2F2F7;color:#141216;font:inherit;font-weight:800;font-size:1rem;cursor:pointer}
-.ms-nav{position:absolute;top:80px;bottom:0;width:50%;border:0;background:transparent;cursor:pointer;z-index:2}
-.ms-prev{left:0}.ms-next{right:0}
-.ms-nav:focus-visible,.ms-x:focus-visible,.ms-share:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 html.ms-open .qa-fab{display:none}
 
 /* ===== A · cruscotto di Oggi ===== */

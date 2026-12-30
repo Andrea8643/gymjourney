@@ -95,6 +95,8 @@ export function temaChiaro(css, ritocchi) {
   const via = [];
   css = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/url\((?:"[^"]*"|'[^']*'|[^)]*)\)|"[^"]*"|'[^']*'/g, (m) => { via.push(m); return `§${via.length - 1}§`; });
   css = css.replace(/([^{};]*)\{([^{}]*)\}/g, (m, sel, corpo) => {
+    /* il racconto del mese (.wr…, 18-racconto.css) ha colori suoi, uguali nei due temi */
+    if (/\.wr/.test(sel)) return m;
     const D = corpo.split(';'), val = (p) => { const d = D.filter((x) => new RegExp('^\\s*' + p + '\\s*:', 'i').test(x)).pop(); return d ? d.slice(d.indexOf(':') + 1) : ''; };
     /* bottone pieno con la scritta bianca nella stessa regola: resta com'è, se il bianco si legge */
     const bg = (val('background') || val('background-color')).match(TOKEN), tx = val('color').match(TOKEN), pieno = bg && tx && !/var\(/.test(val('color')) && bg.every((x) => { if (/var\(/.test(x)) return false; const c = parse(x); return c[3] > 0.999 && toLch(c)[1] > 0.1 && 1.05 / (lum(c) + 0.05) >= 3; }) && lum(parse(tx[0])) > 0.85;

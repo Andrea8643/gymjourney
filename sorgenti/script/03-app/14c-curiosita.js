@@ -14,7 +14,7 @@ function num(v) { return typeof v === 'number' && Number.isFinite(v); }
 function avg(a) { return a.length ? a.reduce(function (s, v) { return s + v; }, 0) / a.length : null; }
 function med(a) { if (!a.length) return null; var b = a.slice().sort(function (x, y) { return x - y; }), n = b.length; return n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2; }
 /* 1769 · 200.000 · 62,5 */
-function f(v, n) { return num(v) ? v.toLocaleString('it-IT', { maximumFractionDigits: n || 0, useGrouping: Math.abs(v) >= 10000 }) : '—'; }
+function f(v, n) { return num(v) ? v.toLocaleString('it-IT', { maximumFractionDigits: n || 0 }) : '—'; }
 function segno(v, n) { var t = f(Math.abs(v), n); return t === '0' ? t : (v > 0 ? '+' : '−') + t; }
 function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function clean(s) { return String(s || '').trim().replace(/\s+/g, ' '); }
@@ -166,10 +166,11 @@ var CZ = {
 function czIcona(cat) { return '<i class="cz-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + CZ[cat][1] + '</svg></i>'; }
 /* 200.000 e «kg», «su 28» più piccoli: il numero si legge per primo */
 function czNumero(t) { var m = /^([+−]?[\d.,]+)(.*)$/.exec(t); return m ? m[1] + (m[2] ? '<small>' + esc(m[2]) + '</small>' : '') : esc(t); }
+function czLungo(t) { var n = (/^[+−]?[\d.,]+/.exec(t) || [''])[0].length; return n + (String(t).length - n) * 0.6 > 8; }
 function curiosityCard(x, i, featured) {
   var guida = x.kind === 'guide', aperta = !!(state.curOpen && state.curOpen[x.id]);
   var righe = (x.righe || []).map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('');
-  var testa = czIcona(x.cat) + '<span class="cz-tx">' + (guida ? '' : '<b class="cz-n">' + czNumero(x.num) + '</b>') + '<span class="cz-u">' + esc(x.un) + '</span><span class="cz-p">' + esc(x.testo) + '</span></span>' + (x.date ? '<time class="cz-d" datetime="' + x.date + '">' + esc(fmtShort(x.date)) + '</time>' : '');
+  var testa = czIcona(x.cat) + '<span class="cz-tx">' + (guida ? '' : '<b class="cz-n' + (czLungo(x.num) ? ' lungo' : '') + '">' + czNumero(x.num) + '</b>') + '<span class="cz-u">' + esc(x.un) + '</span><span class="cz-p">' + esc(x.testo) + '</span></span>' + (x.date ? '<time class="cz-d" datetime="' + x.date + '">' + esc(fmtShort(x.date)) + '</time>' : '');
   return '<details class="cz' + (featured ? ' cz-prima' : '') + (guida ? ' cz-guida' : '') + '" id="cz-' + esc(x.id) + '" style="--c:' + CZ[x.cat][0] + '"' + (aperta ? ' open' : '') + '><summary aria-label="' + esc(x.cat + ': ' + (guida ? '' : x.num + ' ') + x.un + '. ' + x.testo) + '">' + testa + '</summary><div class="cz-b">' + (guida ? '<p>' + esc(x.testo) + '</p>' : '') + (righe ? '<dl>' + righe + '</dl>' : '') + (x.nota ? '<p>' + esc(x.nota) + '</p>' : '') + '</div></details>';
 }
 function renderCurio() {

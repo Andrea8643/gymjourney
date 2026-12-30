@@ -1025,3 +1025,57 @@ test('a password manager cannot mistake the page for a sign-in form', () => {
   const pagina = readFileSync(join(__dirname, '..', 'sorgenti', 'pagina.html'), 'utf8');
   assert.doesNotMatch(pagina, /type="password"/); assert.match(pagina.match(/<input id="r-search"[^>]*>/)[0], /autocomplete="off"/);
 });
+
+/* il racconto del mese e dell'anno, con periodi inventati */
+const racconto = require('../sorgenti/script/03-app/14d-racconto.js'), piuGiorni = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+function periodo({ da = '2026-11-01', a = '2026-11-30', oggi = '2026-12-30', tipo = 'mese', verso = -1, bil = -500, passi = 8000, prot = 140, stato = 'ok', aSettimana = 3, segnaOgni = 1, prima = true, sonno = 7.5, nota = '', cresce = 1, nome = 'Ada Prova', assistito = false } = {}) {
+  const tratto = (x, y, k) => { const o = []; for (let d = x, i = 0; d <= y && d <= oggi; d = piuGiorni(d, 1), i++) { const si = i % segnaOgni === 0; o.push({ d, kcal: si ? 1800 + i : null, piena: si, stato: si ? stato : 'none', passi: si ? passi + (i % 7) * 100 * k : 0, prot: si ? prot : 0, sonno: si ? sonno : 0, nota: i === 4 ? nota : '', pasti: si ? ['Riso e pollo', i % 2 ? 'Yogurt' : 'Uova'] : [], bil: si ? bil : null, qualcosa: si }); } return o; };
+  const sedute = [], inizio = prima ? piuGiorni(da, -30) : da; let n = 0; for (let d = inizio; d <= a && d <= oggi; d = piuGiorni(d, 1)) if (aSettimana && ((Date.parse(d) / 864e5) % 7) < aSettimana) { const kg = 60 + cresce * Math.floor(n++ / 4) * 2.5; sedute.push({ d, titolo: 'Spinta', min: 60, ora: '19:05', esercizi: [{ nome: 'Panca piana', serie: [{ kg, rip: 8 }, { kg, rip: 8 }], muscoli: { petto: 1, tric: 0.5 } }, { nome: 'Dip', assistito, serie: [{ kg: 0, rip: 8 + (d >= da ? 2 : 0) }], muscoli: { tric: 1 } }, ...(d >= da && prima ? [{ nome: 'Croci', serie: [{ kg: 12, rip: 12 }], muscoli: { petto: 1 } }] : []), { nome: 'Corsa', cardio: true, serie: [{ kg: 0, rip: 1 }], muscoli: {} }] }); }
+  const G = tratto(da, a, 1), linea = G.map((g, i) => ({ d: g.d, w: 80 + verso * i * 0.06 }));
+  return { oggi, nome, tipo, da, a, giorni: G, prima: prima ? { da: piuGiorni(da, -30), a: piuGiorni(da, -1), giorni: tratto(piuGiorni(da, -30), piuGiorni(da, -1), 0.5) } : null, sedute, muscoli: { petto: 'Pettorali', tric: 'Tricipiti' }, kcalKg: 7700, linea, pesate: linea.map((p, i) => ({ d: p.d, w: p.w + (i % 3 - 1) * 0.3 })), pesoDa: linea.length ? linea[0].w : null, pesoA: linea.length ? linea.at(-1).w : null, obiettivo: verso ? { inizio: 82, meta: 82 + verso * 8, ora: 82 + verso * 4, verso, arrivo: '2027-03-08' } : null };
+}
+const scenaDi = (r, id) => r.scene.find((s) => s.id === id), CASI = [{}, { verso: 1, bil: 300 }, { verso: 0, bil: 0 }, { bil: 400 }, { aSettimana: 0 }, { prima: false }, { segnaOgni: 9 }, { passi: 0, sonno: 0, prot: 0 }, { a: '2026-12-31', da: '2026-12-01' }, { tipo: 'anno', da: '2026-01-01', a: '2026-12-31', passi: 12000 }, { tipo: 'anno', da: '2025-03-10', a: '2025-12-31', prima: false }, { passi: 60, aSettimana: 1 }, { nome: '', nota: 'Prima corsa sotto la pioggia, e mi è pure piaciuta. '.repeat(5) }, { stato: 'none', verso: 0 }, { aSettimana: 6, passi: 15000, cresce: 3 }];
+
+test('the month story speaks in short, whole sentences and never judges or guesses a gender', () => {
+  for (const caso of CASI) {
+    const r = racconto.scrivi(periodo(caso)), ids = r.scene.map((s) => s.id), di = (s) => JSON.stringify(caso) + ' ' + s.id + ': ' + JSON.stringify(s).slice(0, 300);
+    assert.equal(ids[0], 'copertina'); assert.equal(ids.at(-1), 'finale'); assert.equal(new Set(ids).size, ids.length, ids.join()); assert(r.scene.length <= 26, 'troppe scene');
+    for (const s of r.scene) {
+      const testi = [s.k, s.t, s.s, s.u, s.nome, s.uno].concat((s.scelte || []), (s.lista || []).map((x) => x.nome + ' ' + (x.x || x.ora + ' ' + x.prima)), (s.righe || []).map((x) => x.nome + ' ' + x.ora + ' ' + x.diff), (s.motivi || []).flat(), (s.dati || []).flat()).filter((x) => x != null);
+      for (const t of testi) { assert.equal(typeof t, 'string', di(s)); assert.doesNotMatch(t, /undefined|NaN|Infinity|null|\[object/, di(s)); if (s.id !== 'ricordo') assert.doesNotMatch(t, /\b(stat[oa]|brav[oai]|pront[oa]|troppo|purtroppo|peggio|male|scars[oa]|poc[oh]i?)\b/i, di(s)); }
+      for (const t of [s.t, s.s]) if (t && !s.quiz && s.id !== 'ricordo') { assert(t.length <= 82, di(s)); assert(t.replace(/\. E intanto/, ' e intanto').split(/[.!?] /).length <= 1 || s.id === 'presenza' || s.id === 'tipo', di(s)); }
+      if (s.n != null) assert(Number.isFinite(s.n) && s.n >= 0, di(s)); if (s.id === 'ricordo') assert(s.t.length <= 120, di(s));
+      /* chi condivide parla di sé */
+      if (!s.quiz && s.id !== 'ricordo') for (const t of [s.k, s.t, s.s].concat((s.motivi || []).map((m) => m[1]))) assert.doesNotMatch(racconto.mio(t), /\b(tu|tuo|tua|tuoi|tue|te|ti|hai|cammini|decidi)\b/i, racconto.mio(t));
+    }
+    for (const q of r.scene.filter((s) => s.quiz)) { assert.equal(new Set(q.scelte).size, 3, di(q)); assert(q.giusta >= 0 && q.giusta < 3, di(q)); }
+    assert.deepEqual(racconto.scrivi(periodo(caso)).scene, r.scene, 'le risposte non devono cambiare posto riguardando lo stesso mese');
+  }
+  assert.equal(racconto.mio('Di solito cammini di più di sabato. La tua strada, i tuoi esercizi: hai vinto.'), 'Di solito cammino di più di sabato. La mia strada, i miei esercizi: ho vinto.');
+});
+
+test('the month story counts what is really there', () => {
+  const I = periodo(), r = racconto.scrivi(I), passi = I.giorni.reduce((s, g) => s + g.passi, 0), dentro = I.sedute.filter((s) => s.d >= I.da), volume = dentro.reduce((s, x) => s + x.esercizi.reduce((t, e) => t + (e.cardio ? 0 : e.serie.reduce((u, q) => u + q.kg * q.rip, 0)), 0), 0);
+  assert.equal(scenaDi(r, 'passi').n, passi); assert.match(scenaDi(r, 'passi').t, new RegExp(String(Math.round(passi * 0.0007)))); assert.equal(scenaDi(r, 'palestra').n, dentro.length); assert.equal(scenaDi(r, 'sollevati').n, Math.round(volume)); assert.equal(scenaDi(r, 'tavola').n, I.giorni.reduce((s, g) => s + g.kcal, 0));
+  assert.equal(scenaDi(r, 'energia').n, 15000); assert.match(scenaDi(r, 'energia').t, /1,9 kg di grasso in meno/); assert.equal(scenaDi(r, 'presenza').n, 30); assert.equal(scenaDi(r, 'centro').n, 30); assert.equal(scenaDi(r, 'sonno').n, 225); assert.equal(scenaDi(r, 'peso').n, 1.7); assert.equal(scenaDi(r, 'peso').pre, '−');
+  const quiz = scenaDi(r, 'quiz-passi'), detto = +quiz.scelte[quiz.giusta].replace(/\D/g, ''); assert(Math.abs(detto / passi - 1) < 0.05, quiz.scelte.join()); quiz.scelte.forEach((s, i) => { if (i !== quiz.giusta) assert(Math.abs(+s.replace(/\D/g, '') / passi - 1) > 0.3, s); });
+  /* un record batte quello che c'era prima del mese; un esercizio nuovo non c'era; la corsa non è un esercizio con i pesi */
+  assert.deepEqual(scenaDi(r, 'record').lista.map((x) => x.nome).sort(), ['Dip', 'Panca piana']); assert.equal(scenaDi(r, 'nuovi').uno, 'Croci'); assert(!scenaDi(r, 'top').lista.some((x) => x.nome === 'Corsa'));
+  assert(!racconto.scrivi(periodo({ assistito: true })).scene.find((s) => s.id === 'record').lista.some((x) => x.nome === 'Dip'), 'con l\'aiuto della macchina non si contano record');
+  /* chi ha appena iniziato si confronta con la sua prima volta, e non ha un mese prima */
+  const nuovo = racconto.scrivi(periodo({ prima: false })); assert.equal(scenaDi(nuovo, 'record').u, 'esercizio migliorato'); assert(!scenaDi(nuovo, 'nuovi') && !scenaDi(nuovo, 'confronto'));
+});
+
+test('the month story only tells what the data supports', () => {
+  const vuoto = periodo(); vuoto.giorni.forEach((g) => Object.assign(g, { kcal: null, piena: false, stato: 'none', passi: 0, prot: 0, sonno: 0, pasti: [], bil: null, qualcosa: false })); vuoto.sedute = []; vuoto.linea = []; vuoto.pesate = []; vuoto.pesoDa = vuoto.pesoA = null; vuoto.obiettivo = null;
+  assert.deepEqual(racconto.scrivi(vuoto).scene.map((s) => s.id), ['copertina', 'finale']);
+  /* contro l'obiettivo non si fanno scene sull'energia; il peso si racconta comunque, senza giudizi */
+  assert(!scenaDi(racconto.scrivi(periodo({ bil: 400 })), 'energia')); assert.match(scenaDi(racconto.scrivi(periodo({ verso: 1, bil: 300 })), 'energia').t, /in più/);
+  /* la strada è quella di adesso: in un mese passato non c'entra */
+  assert(!scenaDi(racconto.scrivi(periodo()), 'strada')); assert(scenaDi(racconto.scrivi(periodo({ da: '2026-12-01', a: '2026-12-31' })), 'strada')); assert.match(scenaDi(racconto.scrivi(periodo({ da: '2026-12-01', a: '2026-12-31' })), 'finale').s, /Manca un giorno/);
+  /* il tipo cambia con quello che si è fatto, non solo con quanto si è segnato */
+  const tipo = (o) => scenaDi(racconto.scrivi(periodo(Object.assign({ stato: 'none', verso: 0, bil: 0, cresce: 0, passi: 5000, aSettimana: 1, prima: false }, o))), 'tipo'), base = tipo({});
+  assert.equal(base.nome, 'Orologio svizzero'); assert.equal(tipo({ passi: 12000 }).nome, 'Razzo'); assert.equal(tipo({ aSettimana: 5 }).nome, 'Montagna'); assert.equal(tipo({ stato: 'ok' }).nome, 'Freccia'); assert.equal(tipo({ passi: 12000, aSettimana: 5, stato: 'ok' }).nome, 'Supernova'); assert.equal(tipo({ segnaOgni: 6 }).nome, 'Germoglio'); assert(!('precisione' in base.q), 'senza obiettivi la precisione non si misura');
+  /* paragoni che si riescono a immaginare */
+  for (const kg of [1500, 4000, 14000, 60000, 130000, 900000]) assert(racconto.paragonePeso(kg).n >= 1 && racconto.paragonePeso(kg).n <= 9, kg); assert.equal(racconto.strada(143).frase, 'Più o meno come da Milano a Torino.'); assert.equal(racconto.strada(5), null);
+});
