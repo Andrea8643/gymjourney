@@ -90,9 +90,9 @@ html.semplice body:not(#zz):not(#zy) #tab-diario .dviews:not(#zz):not(#zy){grid-
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 
 /* prossimo carico, spesa, incoraggiamenti */
-.x-next{display:grid;gap:2px;margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(191,138,255,.14);border:1px solid rgba(191,138,255,.35)}
+.x-next{display:grid;gap:2px;margin-top:14px;padding:14px 16px;border-radius:16px}
 .x-next[hidden]{display:none}
-.x-next>span{font-size:.85rem;color:#D9BEFF}
+.x-next>span{font-size:.85rem;color:var(--tinta-l)}
 .x-next>b{font-size:1.5rem;line-height:1.25;color:#fff}
 .x-next>small{font-size:.88rem;line-height:1.45;color:var(--ink-2)}
 #spesa-n{font-weight:500;color:var(--ink-2);margin-left:6px}

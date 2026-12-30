@@ -27,6 +27,8 @@ function prepare(D, asOf, opts) {
   ctx.allVersions = plan.versions || [];
   ctx.events = (D.events || []).filter(function (e) { return e && dValid(e.from) && e.from <= asOf && known(e); });
   ctx.jobs = (D.jobs || []).filter(function (j) { return j && dValid(j.from) && j.from <= asOf && known(j); }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
+  /* già scritti ma non ancora cominciati: servono solo alle previsioni */
+  ctx.jobsNext = (D.jobs || []).filter(function (j) { return j && dValid(j.from) && j.from > asOf && known(j); }).sort(function (a, b) { return a.from < b.from ? -1 : 1; });
   ctx.supplements = (D.supplements || []).filter(known).map(function (s) { var c = M.clone(s); c.events = (c.events || []).filter(function (e) { return e && dValid(e.date) && e.date <= asOf && known(e); }); return c; });
   /* copertura di Hevy: un periodo inserito dopo asOf lascia il posto ai periodi più vecchi che aveva assorbito */
   ctx.hevy = M.clone(D.hevy || {});

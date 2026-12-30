@@ -300,15 +300,6 @@ function bindPlan(box) {
     if (a === 'act-del' && state.ped) { state.ped.v.habits.acts.splice(+b.dataset.i, 1); pedRender(); return; }
     if (a === 'ver-restore') { var v0 = planVersions().filter(function (x) { return x.id === b.dataset.id; })[0]; if (!v0) return; pedOpen(v0); var dm = $('#pf-modifica'); if (dm) { dm.open = true; pfBody(PF_ROWS[1]); dm.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); } return; }
     if (a === 'ver-cancel') { cancelVersion(b.dataset.id); return; }
-    if (a === 'job-add') {
-      var f = formVals($('#job-new')), days = WD.map(function (x, i) { var cb = $('#pf-lavoro input[name="jd' + i + '"]'); return cb && cb.checked ? i : -1; }).filter(function (i) { return i >= 0; }), hw = n2(f.hw), hd = n2(f.hd);
-      if (!dValidApp(f.from)) return msg('#job-msg', 'Data non valida.');
-      if (days.length && !(hd > 0)) return msg('#job-msg', 'Con i giorni scelti indica le ore al giorno.');
-      if (!days.length && hw == null && f.type !== 'seduto' && f.type !== 'non_so') return msg('#job-msg', 'Indica le ore a settimana o i giorni con le ore.');
-      var j = { from: f.from, type: f.type, origin: 'dichiarato nel Profilo', _k: todayStr() }; if (days.length) { j.days = days; j.hours = hd; } else j.hoursWeek = hw || 0;
-      listSave('jobs', (pl.jobs || []).concat([j]), 'lavoro dal ' + f.from); pfRefresh(['lavoro']); return;
-    }
-    if (a === 'job-del') { if (!confirm('Tolgo questo periodo di lavoro? Serve solo se era un errore: per un cambio di lavoro aggiungi una nuova riga.')) return; listSave('jobs', (pl.jobs || []).filter(function (j) { return !(j.from === b.dataset.from && j.type === b.dataset.type); }), 'lavoro tolto'); pfRefresh(['lavoro']); return; }
     if (a === 'ev-add') {
       var g = formVals($('#ev-new'));
       if (!dValidApp(g.from)) return msg('#ev-msg', 'Data non valida.');

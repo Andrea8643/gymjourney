@@ -14,16 +14,16 @@
 })();
 </script>
 <style>
-:root{color-scheme:dark;--f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Figtree","Segoe UI",system-ui,sans-serif;--fd:-apple-system,BlinkMacSystemFont,"SF Pro Display","Figtree","Segoe UI",system-ui,sans-serif;
---tinta:#93A0E0;--acc:#A578FF;--bg:#000;--fondo:#121217;--s1:var(--fondo);--ink:#fff;--ink2:#CDC9DA;--ink3:#A9A3B8;--good:#30D158;--bad:#FF453A;--scap:#FFD60A;--area:#D9C2FF;
-/* le stesse superfici neutre dell'app; il viola della Palestra resta su ciò che si tocca */
+:root{--tinta2:#B3A1FF;color-scheme:dark;--f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Figtree","Segoe UI",system-ui,sans-serif;--fd:-apple-system,BlinkMacSystemFont,"SF Pro Display","Figtree","Segoe UI",system-ui,sans-serif;
+--tinta:#74DDB8;--acc:#A578FF;--bg:#000;--fondo:#121217;--s1:var(--fondo);--ink:#fff;--ink2:#CDC9DA;--ink3:#A9A3B8;--good:#30D158;--bad:#FF453A;--scap:#FFD60A;--area:#D9C2FF;
+/* le stesse sfumature leggere della Palestra: menta e lilla, oro per la nota del coach; il viola resta su ciò che si tocca */
 --s2:color-mix(in srgb,var(--tinta) 8%,rgba(255,255,255,.035));--s3:color-mix(in srgb,var(--tinta) 16%,rgba(255,255,255,.055));--s4:color-mix(in srgb,var(--tinta) 27%,rgba(255,255,255,.07));--field:color-mix(in srgb,var(--tinta) 7%,rgba(6,6,11,.46));
 --line:color-mix(in srgb,var(--tinta) 22%,rgba(255,255,255,.06));--line2:color-mix(in srgb,var(--tinta) 42%,rgba(255,255,255,.09));--pan-b:color-mix(in srgb,var(--tinta) 30%,rgba(255,255,255,.07));
---scheda:radial-gradient(120% 130% at 0 0,color-mix(in srgb,var(--tinta) 17%,transparent),transparent 62%),linear-gradient(165deg,color-mix(in srgb,var(--tinta) 8%,transparent),color-mix(in srgb,var(--tinta) 4%,transparent) 78%),var(--fondo);
+--scheda:radial-gradient(125% 430px at 0 0,color-mix(in srgb,var(--tinta) 23%,transparent),transparent 72%),radial-gradient(100% 360px at 100% 0,color-mix(in srgb,var(--tinta2) 17%,transparent),transparent 72%),radial-gradient(125% 420px at 100% 100%,color-mix(in srgb,var(--tinta2) 12%,transparent),transparent 74%),linear-gradient(165deg,color-mix(in srgb,var(--tinta) 7%,transparent),color-mix(in srgb,var(--tinta) 4%,transparent)),var(--fondo);
 --acceso:linear-gradient(135deg,color-mix(in oklab,var(--acc) 58%,#fff),color-mix(in oklab,var(--acc) 88%,#fff));--alone:color-mix(in srgb,var(--acc) 26%,transparent);--disegno:#14161F}
 /* tema chiaro: schede chiare, i disegni restano su fondo scuro come fotografie */
 :root[data-tema="chiaro"]{color-scheme:light;--bg:#F2F2F6;--fondo:#FFFFFF;--ink:#17171F;--ink2:#40404C;--ink3:#5E5C6C;--good:#157F37;--bad:#C4261C;--scap:#8A6A00;--area:#6B3FC4;--s2:color-mix(in srgb,var(--tinta) 9%,rgba(38,38,64,.03));--s3:color-mix(in srgb,var(--tinta) 20%,rgba(38,38,64,.05));--s4:color-mix(in srgb,var(--tinta) 32%,rgba(38,38,64,.06));--field:rgba(255,255,255,.7);
---scheda:radial-gradient(120% 130% at 0 0,color-mix(in srgb,var(--tinta) 17%,transparent),transparent 62%),linear-gradient(165deg,color-mix(in srgb,var(--tinta) 8%,transparent),color-mix(in srgb,var(--tinta) 3%,transparent) 78%),var(--fondo)}
+--scheda:radial-gradient(125% 430px at 0 0,color-mix(in srgb,var(--tinta) 30%,transparent),transparent 72%),radial-gradient(100% 360px at 100% 0,color-mix(in srgb,var(--tinta2) 22%,transparent),transparent 72%),var(--fondo)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:14px/1.5 var(--f);-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -61,6 +61,7 @@ body.embed .wrap{max-width:none;padding:0 0 8px}
 .top h1{font-size:34px;font-weight:800;letter-spacing:-.03em}
 body.embed .top{display:none}
 /* elenco */
+.panel:has(>.coach){background:radial-gradient(110% 240px at 0 0,color-mix(in srgb,#FFCF70 24%,transparent),transparent 74%),radial-gradient(90% 220px at 100% 100%,color-mix(in srgb,#FF9EC0 15%,transparent),transparent 74%),var(--fondo);border-color:color-mix(in srgb,#FFCF70 34%,transparent)}
 .coach{display:flex;gap:12px;align-items:flex-start}
 .coach i{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,214,10,.18);color:var(--scap);display:grid;place-items:center;font:800 15px var(--fd);font-style:normal}
 .coach b{display:block;font-size:13px;color:var(--scap)}
@@ -72,7 +73,7 @@ body.embed .top{display:none}
 /* nella miniatura le scritte sarebbero illeggibili e una sull'altra */
 .row .th svg text{display:none}
 .row h3{font-size:17px;font-weight:700}
-.row p{margin:3px 0 0;color:var(--ink2);font-weight:500;font-size:13.5px;line-height:1.4}
+.row p{margin:3px 0 0;color:color-mix(in oklab,var(--good) 62%,var(--ink));font-weight:500;font-size:13.5px;line-height:1.4}
 .row small{display:block;margin-top:4px;color:var(--ink3);font-size:11.5px}
 .row .go{color:var(--area);font-size:22px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--ink3);font-size:12px;margin-top:14px}

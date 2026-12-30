@@ -11,7 +11,7 @@ function giorniCon(f, kcal, passi) {
   var sp = f.simPlan, E = state.E, K = GJM.K, H = +profileDoc().heightCm || 170, W = f.w0;
   if (!sp || !(sp.B0 > 0)) return null;
   var extra = passi ? passi * K.STRIDE * H / 100 * K.WALK * W * (E.base && E.base.k > 0 ? E.base.k : 1) : 0;
-  return GJM.arrival({ w0: f.w0, B0: sp.B0 + extra, perKg: sp.perKg, I: kcal, rho: sp.rho, ad: sp.ad }, S().goalWeight, goalDir(), K.ARR_MAX);
+  return GJM.arrival({ w0: f.w0, B0: sp.B0 + extra, perKg: sp.perKg, I: kcal, rho: sp.rho, ad: sp.ad, step: sp.step }, S().goalWeight, goalDir(), K.ARR_MAX);
 }
 function renderSe(f) {
   var box = $('#se-panel'); if (!box) return;

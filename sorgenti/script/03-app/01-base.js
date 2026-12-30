@@ -181,7 +181,7 @@ function renderProgress(list) {
   var vs = pts.map(function (p) { return p.v; }), pad1 = (Math.max.apply(null, vs) - Math.min.apply(null, vs)) * 0.15 + (weighted ? 2 : 1);
   var dec = weighted ? 1 : timed ? 0 : 0;
   lineChart(svg, {
-    h: 240, hex: '#A578FF', x0: x0, x1: x1, ymin: Math.max(0, Math.min.apply(null, vs) - pad1), ymax: Math.max.apply(null, vs) + pad1, dec: 0,
+    h: 240, hex: '#5FD6AC', x0: x0, x1: x1, ymin: Math.max(0, Math.min.apply(null, vs) - pad1), ymax: Math.max.apply(null, vs) + pad1, dec: 0,
     path: pts.map(function (p) { return { d: p.d, v: Math.round(p.v * 10) / 10 }; }), dots: pts.map(function (p) { return { d: p.d, v: Math.round(p.v * 10) / 10 }; }),
     hoverItems: function (xs, ys) {
       return pts.map(function (p) {

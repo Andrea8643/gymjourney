@@ -90,6 +90,12 @@ function tipiDaiPasti(day, I) {
   });
   return I > 0 && tot >= 0.4 * I ? by : null;
 }
+/* calorie arrivate (o tolte) dopo che la persona ha detto che cosa aveva mangiato: cibo.i sono quelle scritte in quel
+   momento. Il conto usa sempre quelle di adesso; qui si capisce solo se le risposte vanno riguardate */
+function ciboNuovo(day, I) {
+  var c = day && day.cibo, i = c ? +c.i : 0;
+  return i > 0 && I > 0 && (tipiDetti(day).length || c.s || c.h) && Math.abs(I - i) >= Math.max(100, 0.04 * i) ? I - i : 0;
+}
 /* fibre (g), peso del cibo (kg) e sodio (mg) di un giorno in più o in meno del solito */
 function foodLoad(day, food, us) {
   var I = food.kcal, U = us.kcal, q = day && day.cibo || {}, tipi = tipiDetti(day), by = tipi.length ? null : tipiDaiPasti(day, I), o = { fib: 0, g: 0, na: 0 };
@@ -208,8 +214,8 @@ function scaleTomorrow(ctx, info, goal) {
   /* quanto porta il cibo di oggi da solo, e quanto porterebbero 100 g di carboidrati in più del solito */
   var sola = waterParts(waterStep(CALMA, td.food, us, load)), cento = tot(waterStep(CALMA, { kcal: us.kcal + 400, p: us.p, c: us.c + 100, f: us.f }, us));
   /* una giornata molto più abbondante del solito, oggi o ieri: vale la pena chiedere che cosa si è mangiato */
-  var ieri = dAdd(asOf, -1), dy = ctx.days[ieri] || {}, iy = intakeOf(dy, false), uy = W.us[ieri], chi = function (d, q, I, u) { var by = tipiDaiPasti(q, I); return { d: d, kcal: I, inPiu: I - u.kcal, insolito: I - u.kcal >= Math.max(AQ.INSOLITO[0], AQ.INSOLITO[1] * u.kcal), risposte: q.cibo || null, pasti: by ? Object.keys(by) : [] }; };
-  var qo = chi(asOf, day, td.rec, us), qi = iy.kcal > 0 && uy ? chi(ieri, dy, iy.kcal, uy) : null, domanda = qo.insolito || !qi || !qi.insolito ? qo : qi;
+  var ieri = dAdd(asOf, -1), dy = ctx.days[ieri] || {}, iy = intakeOf(dy, false), uy = W.us[ieri], chi = function (d, q, I, u) { var by = tipiDaiPasti(q, I); return { d: d, kcal: I, inPiu: I - u.kcal, insolito: I - u.kcal >= Math.max(AQ.INSOLITO[0], AQ.INSOLITO[1] * u.kcal), nuove: ciboNuovo(q, I), risposte: q.cibo || null, pasti: by ? Object.keys(by) : [] }; };
+  var qo = chi(asOf, day, td.rec, us), qi = iy.kcal > 0 && uy ? chi(ieri, dy, iy.kcal, uy) : null, domanda = qo.insolito || qo.nuove || !qi || !(qi.insolito || qi.nuove) ? qo : qi;
   /* senza sapere che cosa si è mangiato in più, il peso del cibo e il sale restano più incerti */
   var ignoto = (load.come ? 0.08 : 0.18) * Math.abs(td.food.kcal - us.kcal) / 1000;
   var f1 = Math.pow(fit.phi, k + 1), se = S.se(asOf), var1 = fit.s2 * (1 - f1 * f1) / (1 - fit.phi * fit.phi) + 0.0013 + (1 - f1) * (1 - f1) * se * se + Math.pow(fit.sg * p1.m, 2)

@@ -97,7 +97,8 @@ var GROUP = new Proxy({}, { get: function (o, k) { return groupInfo(String(k)); 
 function wGroup(w) { return normTitle(w.title); }
 function renderCalDetail() {
   var box = $('#cal-detail'), d = state.calSel; if (!box || !d) return;
-  var v = state.days.get(d) || {};
+  var v = state.days.get(d) || {}, prima = Array.from(state.workouts.values()).filter(function (w) { return w.date === d; }).sort(function (x, y) { return (x.start || '') < (y.start || '') ? -1 : 1; })[0];
+  box.classList.toggle('con', !!prima); if (prima) box.style.setProperty('--c', GROUP[wGroup(prima)].c); else box.style.removeProperty('--c');
   box.innerHTML = '<div class="cd-head"><h3>' + esc(dayTitle(d)) + '</h3><button type="button" class="linkbtn small" data-day="' + d + '">Apri nel diario</button></div>'
     + '<div class="daystats">' + dayStatsHTML(d) + '</div>'
     + (v.note ? '<div class="daynote">' + esc(v.note) + '</div>' : '')

@@ -120,25 +120,27 @@ M.weekBudget = weekBudget;
    Nessuna probabilità: gli intervalli vengono dall'incertezza del consumo (k ± 1 deviazione) e del livello di partenza
    della tendenza (± il suo errore, registro: livello); separatamente, la sensibilità a ρ (5.000 e 9.400 kcal/kg).
    Non quantificati: giorni diversi dallo scenario, errori del diario, acqua. Oltre 84 giorni la previsione non è disponibile. */
+/* o.step(t): quanto cambia il consumo al giorno t per un lavoro già in programma (jobSteps); assente nella maggior parte dei casi */
 /* con o.ad (quota di adattamento già avvenuta) il consumo segue anche l'adattamento atteso; senza, resta quello di o.B0 */
 function simulate(o) {
   var w = o.w0, out = [w], rho = o.rho || K.RHO, a = o.ad, m = 1;
   for (var t = 0; t < o.days; t++) {
     var I = typeof o.I === 'function' ? o.I(t, w) : o.I;
-    var B = (o.B0 + (o.perKg || 0) * (w - o.w0)) * m, C = B + K.TEF * I;
+    var B = (o.B0 + (o.step ? o.step(t) : 0) + (o.perKg || 0) * (w - o.w0)) * m, C = B + K.TEF * I;
     w = w - (C - I) / rho; out.push(w);
     if (a != null) { a = adaptStep(a, I, B); m = (1 - a) / (1 - o.ad); }
   }
   return out;
 }
 function arrival(o, goal, dir, maxDays) {
-  var s = simulate({ w0: o.w0, B0: o.B0, perKg: o.perKg, I: o.I, rho: o.rho, ad: o.ad, days: maxDays });
+  var s = simulate({ w0: o.w0, B0: o.B0, perKg: o.perKg, I: o.I, rho: o.rho, ad: o.ad, step: o.step, days: maxDays });
   for (var k = 1; k < s.length; k++) if ((s[k] - goal) * dir >= 0) return k;
   return null;
 }
 /* Inversa della ricorrenza di simulate per un introito costante, senza simulare l'intera serie a ogni tentativo. */
 function requiredIntake(o, goal, days) {
   if (!(days > 0) || !isNum(days) || !isNum(goal)) return null;
+  if (o.step) { var es = 0, en = Math.ceil(days); for (var et = 0; et < en; et++) es += o.step(et); return requiredIntake(Object.assign({}, o, { B0: o.B0 + es / en, step: null }), goal, days); }
   /* con l'adattamento atteso: consumo medio del periodo, che dipende dalle calorie stesse (pochi passi bastano) */
   if (o.ad != null && o.B0 > 0) {
     var base = { w0: o.w0, B0: o.B0, perKg: o.perKg, rho: o.rho }, I = requiredIntake(base, goal, days), q = days / KF.ADAPT_DAYS, part = 1 - (1 - Math.exp(-q)) / q;
@@ -167,7 +169,7 @@ function scenarioOf(base, I, m, e, rho) {
   var r = base.rhoK && rho !== K.RHO && base.rhoK[rho] ? base.rhoK[rho] : 1, sc = base.rhoScale || 1, w0 = base.w0, pk = base.perKg || 0;
   var dw = base.rhoW && rho !== K.RHO && isFinite(base.rhoW[rho]) ? base.rhoW[rho] : 0;
   var In = base.closed && typeof I === 'number' ? function (t, w) { return I + pk * (w - w0) / (1 - K.TEF); } : I;
-  return { w0: base.w0 + e + dw, B0: base.B0 * m * r, perKg: base.perKg * m * r, I: In, rho: rho * sc };
+  return { w0: base.w0 + e + dw, B0: base.B0 * m * r, perKg: base.perKg * m * r, I: In, rho: rho * sc, step: base.step ? function (t) { return base.step(t) * m * r; } : null };
 }
 /* fonti d'incertezza a una deviazione, indipendenti fra loro: (1) consumo, con lo spostamento del livello che il filtro
    gli associa (correlazione c); (2) la parte del livello non spiegata dal consumo, se·√(1−c²); (3) energia per kg.
@@ -243,12 +245,14 @@ function quantile(a, q) { var i = (a.length - 1) * q, l = Math.floor(i), h = Mat
 function planPaths(sim, I, pol, fl, goal, dir, from, marks, few) {
   var tef = 1 - K.TEF, sc = sim.rhoScale || 1, rho0 = K.RHO * sc, B0 = sim.B0, pk = sim.perKg || 0, w0 = sim.w0, seek = dir !== 0 && goal > 0, maxM = marks && marks.length ? Math.max.apply(null, marks) : 0;
   var closed = !!pol, f = sim.kSDrel || 0, water = fl && fl.water > 0 ? fl.water : KF.WATER, u0 = water * water / (1 - KF.PHI * KF.PHI);
-  var Bof = function (w) { return B0 + pk * (w - w0); };
+  /* X[t]: consumo in più (o in meno) quel giorno per un lavoro che comincia o finisce; sempre zero se non ce n'è */
+  var X = sim.step ? (function () { var a = [0], n = Math.max(seek ? K.ARR_MAX : 0, maxM); for (var q = 1; q <= n; q++) a.push(sim.step(q - 1)); return a; })() : null, xt = function (t) { return X ? X[t < X.length ? t : X.length - 1] : 0; };
+  var Bof = function (w, t) { return B0 + xt(t) + pk * (w - w0); };
   /* una revisione è possibile da 7 giorni dopo l'ultima; stesse soglie, stesso passo e stessa data tenuta di planRevision.
      st = { T: calorie, last: giorno dell'ultima revisione, hold: giorno della data tenuta } */
   var revise = function (st, k, w, t, sdk, a) {
-    var R = k * Bof(w) / tef, end = pol.mode === 'data' ? pol.endIn : st.hold;
-    var q = targetIntake({ B: k * Bof(w), ad: a, perKg: k * pk, W: w, goal: goal, dir: dir, phase: pol.phase, mode: pol.mode, kcalDelta: pol.kcalDelta, left: end != null ? end - t : null });
+    var R = k * Bof(w, t) / tef, end = pol.mode === 'data' ? pol.endIn : st.hold;
+    var q = targetIntake({ B: k * Bof(w, t), ad: a, perKg: k * pk, W: w, goal: goal, dir: dir, phase: pol.phase, mode: pol.mode, kcalDelta: pol.kcalDelta, left: end != null ? end - t : null });
     var dk = q.T - st.T, wrong = dir < 0 ? st.T >= R : st.T <= R;
     if (!wrong && q.left0 != null && q.left0 < K.HOLD_END && !(end != null && end <= t)) return;
     if (!wrong && pol.mode === 'data' && end <= t) return;
@@ -264,7 +268,7 @@ function planPaths(sim, I, pol, fl, goal, dir, from, marks, few) {
   var snap = {}, G = [], sdk = [Math.sqrt(P[1][1] + rhoSD * rhoSD + pend)], due = 0, wp = fl && fl.weigh > 0 ? clamp(fl.weigh, 1 / 7, 1) : 1;
   /* guadagni e incertezza del filtro nei giorni che verranno: dipendono da quanto spesso ti pesi, non dai valori */
   var gain = function (t) {
-    var a = Bof(path[t - 1] != null ? path[t - 1] : L) / rho0, n = nx[t] || { k: 0, L: 0 };
+    var a = Bof(path[t - 1] != null ? path[t - 1] : L, t) / rho0, n = nx[t] || { k: 0, L: 0 };
     var p00 = P[0][0] - 2 * a * P[0][1] + a * a * P[1][1] + Math.pow(tef * KF.SD_I / rho0, 2) + n.L, p01 = P[0][1] - a * P[1][1], p02 = KF.PHI * (P[0][2] - a * P[1][2]), p11 = P[1][1] + KF.DRIFT * KF.DRIFT + n.k, p12 = KF.PHI * P[1][2], p22 = KF.PHI * KF.PHI * P[2][2] + water * water;
     pend = Math.max(0, pend - n.k); due += wp; G[t] = null;
     if (due >= 1 - 1e-9) {
@@ -278,7 +282,7 @@ function planPaths(sim, I, pol, fl, goal, dir, from, marks, few) {
   var ad0 = sim.ad || 0, adj = 1 / (1 - ad0), ac = ad0, mc = 1, gapA = B0 > 0 ? clamp(1 - tef * I * (1 - ad0) / B0, -0.6, 0.7) : 0;
   var slopeA = gapA * ad0 > 0 ? clamp(ad0 / (KF.ADAPT * gapA), 0, 1) * KF.ADAPT * (1 - gapA) : 0;
   for (t = 1; t <= H; t++) {
-    gain(t); var bc = Bof(L) * mc; L += (tef * st.T - bc) / rho0; path.push(L); ac = adaptStep(ac, st.T, bc); mc = (1 - ac) * adj;
+    gain(t); var bc = Bof(L, t) * mc; L += (tef * st.T - bc) / rho0; path.push(L); ac = adaptStep(ac, st.T, bc); mc = (1 - ac) * adj;
     if (c == null && reached(L)) { c = t; H = Math.min(H, Math.max(maxM, Math.ceil(3.5 * t) + 90)); }
     if (c != null && t >= maxM) break;
     if (closed && c == null && t - st.last >= K.REV_EVERY) revise(st, mc, L, t, sdk[t], ac);
@@ -299,8 +303,8 @@ function planPaths(sim, I, pol, fl, goal, dir, from, marks, few) {
     var x0 = w0, x1 = 1, x2 = 0, hit = null, j = i * 271, ai = ad0 + slopeA * (1 - 1 / k), aj = 1 / (1 - ai), mi = 1; st = start(); k0s.push(k); rs.push(rho);
     for (t = 1; t <= H; t++) {
       if (hit == null) {
-        var bi = k * mi * (cB + pk * l); l += (tef * (st.T + eat * Z[j & NMASK]) - bi) / rho + dL[t] * Z[(j + 3) & NMASK];
-        x0 += (tef * st.T - x1 * mi * (cB + pk * x0)) / rho0; k += dK[t] * Z[(j + 1) & NMASK]; ai = adaptStep(ai, st.T, bi); mi = (1 - ai) * aj;
+        var ct = X ? cB + xt(t) : cB, bi = k * mi * (ct + pk * l); l += (tef * (st.T + eat * Z[j & NMASK]) - bi) / rho + dL[t] * Z[(j + 3) & NMASK];
+        x0 += (tef * st.T - x1 * mi * (ct + pk * x0)) / rho0; k += dK[t] * Z[(j + 1) & NMASK]; ai = adaptStep(ai, st.T, bi); mi = (1 - ai) * aj;
         u = phi * u + water * Z[(j + 2) & NMASK]; x2 *= phi;
         if (G[t]) { var y = l + u - x0 - x2; x0 += g0[t] * y; x1 += g1[t] * y; if (x1 < 0.3) x1 = 0.3; x2 += g2[t] * y; }
       }
@@ -329,7 +333,7 @@ function sharpDay(q, sim, pol, fl, goal, dir, from, width) {
   var tight = function (t) {
     var a = q.snap[t]; if (!a) return false;
     var f = Math.sqrt(Math.max(0, a.P[1][1])), se = Math.sqrt(Math.max(0, a.P[0][0]));
-    var r = planPaths(Object.assign({}, sim, { w0: a.w, B0: (sim.B0 + (sim.perKg || 0) * (a.w - sim.w0)) * (1 - a.ad) / (1 - (sim.ad || 0)), perKg: (sim.perKg || 0) * (1 - a.ad) / (1 - (sim.ad || 0)), ad: a.ad, kSDrel: f, se: se, corr: f * se > 0 ? a.P[0][1] / (f * se) : 0 }), a.T,
+    var qa = (1 - a.ad) / (1 - (sim.ad || 0)), r = planPaths(Object.assign({}, sim, { step: sim.step ? function (i) { return sim.step(t + i) * qa; } : null, w0: a.w, B0: (sim.B0 + (sim.perKg || 0) * (a.w - sim.w0)) * (1 - a.ad) / (1 - (sim.ad || 0)), perKg: (sim.perKg || 0) * (1 - a.ad) / (1 - (sim.ad || 0)), ad: a.ad, kSDrel: f, se: se, corr: f * se > 0 ? a.P[0][1] / (f * se) : 0 }), a.T,
       pol ? Object.assign({}, pol, { endIn: pol.endIn - t, hold: a.hold != null ? a.hold - t : null, since: t - a.last }) : null,
       { P: a.P, water: fl && fl.water, weigh: fl && fl.weigh, next: fl && fl.next ? function (i) { return fl.next(t + i); } : null }, goal, dir, from, null, PATHS.few);
     var w = quantile(r.sorted, PATHS.hi) - quantile(r.sorted, PATHS.lo);

@@ -213,6 +213,17 @@ function weightTransitions(ctx) {
   return (ctx.memo.wt = out);
 }
 function jobWeekHours(j) { return j.days && j.days.length ? j.days.length * (+j.hours || 0) : +j.hoursWeek || 0; }
+/* Lavoro che comincia, cambia o finisce dopo oggi: di quanto cambia da quel giorno il consumo medio rispetto ad adesso, in kcal al
+   giorno e senza digestione. Una data di inizio già scritta è un fatto, non un'ipotesi: la previsione la conta subito, invece di
+   fare un salto quel giorno. null se non c'è niente in programma: allora i conti sono quelli di sempre */
+function jobSteps(ctx, asOf, W) {
+  var all = (ctx.jobs || []).concat(ctx.jobsNext || []), ds = {}, out = [];
+  var net = function (d) { var j = M.jobAt(all, d), t = j && M.JOB[j.type]; return t && t.net > 0 ? t.net * W * jobWeekHours(j) / 7 : 0; }, now = net(asOf), last = now;
+  all.forEach(function (j) { if (j.from > asOf) ds[j.from] = 1; if (dValid(j.to) && j.to >= asOf && j.to >= j.from) ds[dAdd(j.to, 1)] = 1; });
+  Object.keys(ds).sort().forEach(function (d) { var v = net(d), j = M.jobAt(all, d); if (Math.abs(v - last) > 1) { out.push({ d: d, delta: v - now, kcal: v, to: j && j.to || null, start: !!j && j.from === d }); last = v; } });
+  return out.length ? out : null;
+}
+M.jobSteps = jobSteps; M.jobWeekHours = jobWeekHours;
 function structuralChanges(ctx) {
   if (ctx.memo.sc) return ctx.memo.sc;
   /* un solo cambio per giorno: l'evento «nuovo lavoro» e il lavoro dichiarato nel Profilo con la stessa data sono lo
@@ -222,8 +233,12 @@ function structuralChanges(ctx) {
   (ctx.events || []).forEach(function (e) { if (STRUCT[e.kind] && dValid(e.from)) add({ d: e.from, kind: e.kind, label: e.label || STRUCT[e.kind] }); });
   /* il lavoro è un cambio solo se cambia il carico: tipo di lavoro diverso o almeno 2 ore a settimana in più o in meno.
      Le stesse ore scritte in un altro modo (giorni fissi oppure giorni variabili) danno lo stesso consumo nella settimana */
-  var pj = null;
-  (ctx.jobs || []).forEach(function (j) { if (!pj || j.type !== pj.type || Math.abs(jobWeekHours(j) - jobWeekHours(pj)) >= 2) add({ d: j.from, kind: 'lavoro', label: pj ? 'lavoro dichiarato diverso' : 'inizio del lavoro dichiarato' }); pj = j; });
+  var pj = null, fine = function (prima) {
+    if (!pj || !dValid(pj.to)) return; var e = dAdd(pj.to, 1); if (e > ctx.asOf || (prima && e >= prima)) return;
+    if (jobWeekHours(pj) >= 2) add({ d: e, kind: 'lavoro', label: 'fine del lavoro dichiarato' }); pj = null;
+  };
+  (ctx.jobs || []).forEach(function (j) { fine(j.from); if (!pj || j.type !== pj.type || Math.abs(jobWeekHours(j) - jobWeekHours(pj)) >= 2) add({ d: j.from, kind: 'lavoro', label: pj ? 'lavoro dichiarato diverso' : 'inizio del lavoro dichiarato' }); pj = j; });
+  fine();
   out.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
   return (ctx.memo.sc = out);
 }

@@ -1,30 +1,37 @@
-// Il racconto del mese e dell'anno (17e-il-tuo-mese.js): apre ogni scena di ogni conto di prova su uno schermo basso, su un telefono
+// Il racconto del mese, dell'anno, di tutto il percorso e il paragone fra due mesi: apre ogni scena di ogni conto di prova, fa ogni
+// gioco, su uno schermo basso, su un telefono
 // e al computer, con i movimenti fermi. Ogni scritta deve stare nel palco, sotto i comandi, senza toccarne un'altra, ed essere leggibile.
 // Lo lancia prova.mjs; da solo: node tests/schermate/prova.mjs racconto. Con CARATTERE="DejaVu Sans" si prova un altro carattere:
 // quello di sistema cambia da una macchina all'altra, e da un telefono all'altro.
 /* l'ultimo giro ha lettere più larghe del 10%: ogni telefono ha il suo carattere, e niente deve uscire lo stesso */
 export const FORMATI = [[360, 640], [390, 844], [1366, 768], [844, 390], [360, 640, 'lettere larghe']];
-/* conto, che cosa si racconta ('' = il mese di adesso, 'anno', 'passato' = un mese già chiuso), si provano anche quiz e immagini */
-export const RACCONTI = [['ricco', '', true], ['ricco', 'passato'], ['anno', 'anno', true], ['ostile', ''], ['vuoto', ''], ['pocheSettimane', ''], ['massa', '', true], ['raggiunto', '', true], ['senzaPiano', ''], ['conData', '']];
+/* conto, che cosa si racconta, si fanno anche i giochi e le immagini. '' = il mese di adesso, 'passato' = quello prima (con la freccia),
+   'tutto' = il percorso, 'paragona' = due mesi interi, 'stessi' = gli stessi giorni, 'anno', un numero = quanti mesi fa.
+   I giochi e le curiosità girano ogni mese: quattro mesi di fila li fanno vedere quasi tutti */
+export const RACCONTI = [['ricco', '', true], ['ricco', 'passato', true], ['ricco', 'tutto', true], ['ricco', 'paragona', true], ['ricco', 'stessi'], ['anno', 'anno', true], ['anno', 1], ['anno', 2, true], ['anno', 3, true], ['anno', 4], ['anno', 6], ['vario', '', true], ['vario', 1, true], ['vario', 2, true], ['vario', 3], ['ostile', ''], ['ostile', 'tutto'], ['ostile', 'paragona', true], ['vuoto', ''], ['vuoto', 'tutto'], ['pocheSettimane', ''], ['massa', '', true], ['raggiunto', ''], ['senzaPiano', ''], ['conData', '']];
 
 /* gira dentro la pagina */
 async function percorri({ che, tutto }) {
   const errori = [], dorme = (m) => new Promise((r) => setTimeout(r, m)), piu = (m) => { if (!errori.includes(m)) errori.push(m); };
   document.querySelector('.tab[data-tab="diario"]').click(); await dorme(120); document.querySelector('[data-dview="curiosita"]').click(); await dorme(160);
-  const B = Array.from(document.querySelectorAll('#month-banner-cu [data-month-open]')), b = che === 'anno' ? B.find((x) => x.dataset.monthOpen.length === 4) : che === 'passato' ? B.slice(1).find((x) => x.dataset.monthOpen.length === 7) : B[0]; if (!b) return { errori: ['manca la copertina ' + (che || 'del mese')], n: 0 };
-  b.click(); await dorme(60);
+  const S0 = () => document.querySelector('#month-banner-cu'), tocca = (q) => { const x = S0().querySelector(q); if (!x || x.disabled) { piu('scheda: manca ' + q); return; } x.click(); }; if (!S0().querySelector('.wrx')) return { errori: ['manca la scheda del racconto'], n: 0 };
+  if (che === 'passato') tocca('[data-wrx-vai="-1"]'); if (che === 'tutto') tocca('[data-wrx="tutto"]'); if (che === 'paragona' || che === 'stessi') tocca('[data-wrx="paragona"]'); if (che === 'paragona' && S0().querySelector('[data-wrx-modo="interi"]')) tocca('[data-wrx-modo="interi"]');
+  /* un mese qualunque, o l'anno: lo stesso comando della scheda, con un'altra chiave */
+  const oggi = new Date(), chiave = che === 'anno' ? String(oggi.getFullYear()) : typeof che === 'number' ? new Date(oggi.getFullYear(), oggi.getMonth() - che, 15).toLocaleDateString('sv-SE').slice(0, 7) : null, b = chiave ? document.body.appendChild(Object.assign(document.createElement('button'), { hidden: true })) : S0().querySelector('[data-month-open]'); if (chiave) b.dataset.monthOpen = chiave; if (!b) return { errori: ['non c\'è niente da guardare'], n: 0 };
   const cv = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }), rgba = (t) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = t; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
   const sopra = (a, z) => [0, 1, 2].map((i) => a[i] * a[3] + z[i] * (1 - a[3])), lum = (c) => { const f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }, contrasto = (a, z) => (Math.max(lum(a), lum(z)) + 0.05) / (Math.min(lum(a), lum(z)) + 0.05);
-  /* copertine: la scritta bianca si legge sul colore del mese, e non finisce sotto il pulsante */
-  B.forEach((x) => { const c = getComputedStyle(x).getPropertyValue('--c1'); if (c && contrasto([255, 255, 255], rgba(c)) < 4.5) piu('copertina ' + x.dataset.monthOpen + ': la scritta si legge poco'); });
-  { const g = document.querySelector('#month-banner-cu .wrb-go').getBoundingClientRect(), r = document.createRange(); document.querySelectorAll('#month-banner-cu .wrb-t>:not(.wrb-go)').forEach((e) => { r.selectNodeContents(e); Array.from(r.getClientRects()).forEach((k) => { if (k.right > g.left - 4 && k.left < g.right && k.bottom > g.top && k.top < g.bottom) piu('copertina: «' + e.textContent.slice(0, 20) + '» finisce sotto il pulsante'); }); }); }
-  const scena = () => document.querySelector('.wr-scene>:last-child'); let n = 0, ids = [];
-  for (; n < 40 && scena(); n++) {
-    const s = scena(), id = s.dataset.id, P = document.querySelector('.wr-palco').getBoundingClientRect(), Z = P.width / document.querySelector('.wr-palco').offsetWidth, alto = document.querySelector('.wr-alto').getBoundingClientRect(), S = getComputedStyle(s), dice = (m) => piu(id + ': ' + m); ids.push(id);
-    const rotto = (s.innerText + document.querySelector('.wr-voce').textContent).match(/.{0,24}(undefined|NaN|Infinity|\[object|null).{0,20}/); if (rotto) dice('valore rotto «' + rotto[0] + '»'); if (window.__xss || document.querySelector('[data-bad]')) { dice('testo non protetto'); window.__xss = 0; break; }
+  /* la scheda: ogni scritta sta dentro, non ne tocca un'altra, e la scritta bianca si legge sul colore del mese */
+  { const X = S0().querySelector('.wrx'), R = X.getBoundingClientRect(), z = getComputedStyle(X); ['--c1', '--a1', '--b1'].forEach((v) => { const c = z.getPropertyValue(v).trim(); if (c && contrasto([255, 255, 255], rgba(c)) < 4.5) piu('scheda ' + v + ' ' + c + ': la scritta si legge poco'); });
+    const T = Array.from(X.querySelectorAll('small,b,p,button,.wrx-due>i')).filter((e) => e.textContent.trim() || e.tagName === 'BUTTON').map((e) => ({ e, r: e.getBoundingClientRect(), n: (e.textContent || e.getAttribute('aria-label')).trim().slice(0, 20) })); T.forEach((a, i) => { if (a.r.left < R.left + 5 || a.r.right > R.right - 5 || a.e.scrollWidth > a.e.clientWidth + 1 && a.e.clientWidth) piu('scheda: «' + a.n + '» esce'); if (a.e.tagName === 'BUTTON' && a.r.height < 43.5) piu('scheda: «' + a.n + '» è alto ' + Math.round(a.r.height)); T.slice(i + 1).forEach((d) => { if (a.e.contains(d.e) || d.e.contains(a.e)) return; if (Math.min(a.r.right, d.r.right) - Math.max(a.r.left, d.r.left) > 1.5 && Math.min(a.r.bottom, d.r.bottom) - Math.max(a.r.top, d.r.top) > 4) piu('scheda: «' + a.n + '» tocca «' + d.n + '»'); }); }); }
+  b.click(); await dorme(60);
+  const scena = () => document.querySelector('.wr-scene>:last-child'); let n = 0, ids = [], attesa = false;
+  /* tutto quello che si legge in una scena, com'è adesso */
+  const esamina = (s, dopo) => {
+    const id = s.dataset.id + (dopo ? ' (risposta)' : ''), P = document.querySelector('.wr-palco').getBoundingClientRect(), Z = P.width / document.querySelector('.wr-palco').offsetWidth, alto = document.querySelector('.wr-alto').getBoundingClientRect(), S = getComputedStyle(s), dice = (m) => piu(id + ': ' + m);
+    const rotto = (s.innerText + document.querySelector('.wr-voce').textContent).match(/.{0,24}(undefined|NaN|Infinity|\[object|null).{0,20}/); if (rotto) dice('valore rotto «' + rotto[0] + '»'); if (window.__xss || document.querySelector('[data-bad]')) { dice('testo non protetto'); window.__xss = 0; return false; }
     /* le scritte vere, misurate riga per riga */
     const F = []; s.querySelectorAll('*').forEach((e) => {
-      if (e.closest('.wr-nastri,.wr-pioggia,.ret,.wr-emoji,.wr-cielo')) return; const t = Array.from(e.childNodes).filter((c) => c.nodeType === 3 && /[\p{L}\p{N}]/u.test(c.data)); if (!t.length) return;
+      if (e.closest('.wr-nastri,.wr-pioggia,.wr-emoji,.wr-cielo')) return; if (e.closest('.wr-carta') ? e.closest('.ret') : getComputedStyle(e).visibility === 'hidden') return; const t = Array.from(e.childNodes).filter((c) => c.nodeType === 3 && /[\p{L}\p{N}]/u.test(c.data)); if (!t.length) return;
       const r = document.createRange(); let q = null; t.forEach((c) => { r.selectNodeContents(c); Array.from(r.getClientRects()).forEach((k) => { if (k.width) q = q ? { l: Math.min(q.l, k.left), r: Math.max(q.r, k.right), t: Math.min(q.t, k.top), b: Math.max(q.b, k.bottom) } : { l: k.left, r: k.right, t: k.top, b: k.bottom }; }); }); if (!q) return;
       const z = getComputedStyle(e), px = parseFloat(z.fontSize) * Z, nome = '«' + e.textContent.trim().slice(0, 26) + '»', m = Math.max(0, ((q.b - q.t) - Math.round((q.b - q.t) / (px * 1.2)) * px * 0.74) / 2); F.push({ e, q, nome, m: Math.min(m, px * 0.24) });
       if (q.l < P.left - 1 || q.r > P.right + 1) dice(nome + ' esce di lato (' + Math.round(q.l - P.left) + ', ' + Math.round(P.right - q.r) + ')'); if (q.b - px * 0.2 > P.bottom || q.t + px * 0.2 < alto.bottom - 4) dice(nome + ' esce in alto o in basso (' + Math.round(q.t - alto.bottom) + ', ' + Math.round(P.bottom - q.b) + ')');
@@ -36,27 +43,41 @@ async function percorri({ che, tutto }) {
     F.forEach((a, i) => F.slice(i + 1).forEach((c) => { if (a.e.contains(c.e) || c.e.contains(a.e)) return; const x = Math.min(a.q.r, c.q.r) - Math.max(a.q.l, c.q.l), y = Math.min(a.q.b - a.m, c.q.b - c.m) - Math.max(a.q.t + a.m, c.q.t + c.m); if (x > 2 && y > 2) dice(a.nome + ' tocca ' + c.nome); }));
     /* la figura resta nel suo spazio, sopra le parole */
     const arte = s.querySelector('.wr-arte>*'), giu = s.querySelector('.wr-giu'); if (arte && giu && arte.getBoundingClientRect().bottom > giu.getBoundingClientRect().top + 3) dice('la figura finisce sulle parole');
-    if (s.classList.contains('t-notte') && !S.getPropertyValue('--tx')) dice('mancano i colori');
-    const Q = Array.from(s.querySelectorAll('[data-wr-scelta]')); if (Q.length && (Q.length !== 3 || new Set(Q.map((x) => x.textContent)).size !== 3)) dice('le risposte sono ' + Q.map((x) => x.textContent).join(', '));
-    if (Q.length && tutto) { Q[0].click(); if (s.querySelectorAll('.giusta').length !== 1 || !s.querySelector('.wr-esito').textContent) dice('non dice se la risposta è giusta'); const e = s.querySelector('.wr-esito').getBoundingClientRect(); if (e.bottom > P.bottom || e.right > P.right) dice('l\'esito esce dallo schermo'); if (innerWidth === 390) { await dorme(2050); if (scena() === s) dice('dopo la risposta non va avanti'); continue; } }
+    if (s.classList.contains('t-notte') && !S.getPropertyValue('--tx')) dice('mancano i colori'); return true;
+  };
+  for (; n < 45 && scena(); n++) {
+    const s = scena(), id = s.dataset.id, dice = (m) => piu(id + ': ' + m), P = document.querySelector('.wr-palco').getBoundingClientRect(); ids.push(id); if (!esamina(s)) break;
+    const Q = Array.from(s.querySelectorAll('[data-wr-scelta]')); if (Q.length && (Q.length > 4 || new Set(Q.map((x) => x.textContent)).size !== Q.length)) dice('le risposte sono ' + Q.map((x) => x.textContent).join(', '));
+    /* ogni gioco si fa davvero: la risposta si legge, sta nello schermo, e la prima volta si aspetta che vada avanti da sé */
+    if (tutto) {
+      const uno = (q) => s.querySelector(q), O = Array.from(s.querySelectorAll('[data-wr-ord]')), gioco = Q[0] || uno('[data-wr-torre]') || uno('[data-wr-carta]') || O[0] || uno('[data-wr-miss]') || uno('[data-wr-scopri]');
+      if (gioco) {
+        const corsa = uno('.wr-corsia input'); if (corsa) { corsa.value = +corsa.min + (corsa.max - corsa.min) / 2; corsa.dispatchEvent(new Event('input')); if (uno('.wr-cur b').textContent.replace(/\D/g, '') !== String(Math.round(corsa.value))) dice('il numero non segue il dito'); }
+        if (uno('[data-wr-miss="altra"]')) { const prima = uno('.wr-tt').textContent; uno('[data-wr-miss="altra"]').click(); if (uno('.wr-tt').textContent === prima) dice('«Un\'altra» non cambia'); }
+        if (O.length) O.forEach((x) => x.click()); else if (uno('[data-wr-miss]')) uno('[data-wr-miss="si"]').click(); else gioco.click();
+        if (!s.classList.contains('risposto')) dice('non registra la risposta'); if (Q.length && s.querySelectorAll('.giusta').length !== 1) dice('non dice qual era quella giusta'); const e = uno('.wr-esito'); if (e && !e.textContent.trim()) dice('non dice com\'è andata'); if (e && e.getBoundingClientRect().bottom > P.bottom + 1) dice('l\'esito esce dallo schermo'); await dorme(20); esamina(s, true);
+        if (!attesa && innerWidth === 390 && Q.length) { attesa = true; await dorme(2900); if (scena() === s) dice('dopo la risposta non va avanti'); continue; }
+      }
+    }
     const cond = document.querySelector('.wr-condividi'); if (tutto && innerWidth === 390 && !cond.hidden) { cond.click(); let im = null; for (let i = 0; i < 60 && !im; i++) { await dorme(25); im = document.querySelector('.gj-share img'); } if (!im) dice('non prepara l\'immagine'); else { await im.decode().catch(() => {}); if (im.naturalWidth !== 1080 || im.naturalHeight !== 1920) dice('immagine di ' + im.naturalWidth + ' × ' + im.naturalHeight); document.querySelector('.gj-share-x').click(); } }
     const av = document.querySelector('.wr-succ'); if (av.hidden) { n++; break; } av.click(); await dorme(4);
   }
-  if (ids[ids.length - 1] !== 'finale') piu('non arriva in fondo: ' + ids.join(', ')); if (new Set(ids).size !== ids.length) piu('scene ripetute');
-  document.querySelector('.wr-x').click(); if (document.querySelector('.wr') || document.documentElement.classList.contains('ms-open')) piu('non si chiude');
+  if (!/finale$/.test(ids[ids.length - 1])) piu('non arriva in fondo: ' + ids.join(', ')); if (new Set(ids).size !== ids.length) piu('scene ripetute');
+  if (che === 'paragona' || che === 'stessi' ? ids[0] !== 'vs-copertina' : ids[0] !== 'copertina') piu('comincia da ' + ids[0]); document.querySelector('.wr-x').click(); if (document.querySelector('.wr') || document.documentElement.classList.contains('ms-open')) piu('non si chiude');
   return { errori, n, ids };
 }
 
 /* un racconto su tutti i formati: restituisce gli errori trovati */
 export async function provaRacconto({ browser, base, archivio, docs, che, tutto }) {
-  const errori = []; let scene = 0, minimo = 99;
-  for (const [W, H, largo] of FORMATI) {
+  const errori = [], viste = new Set(); let scene = 0, minimo = 99;
+  /* computer e telefono girato hanno lo stesso palco, solo più grande o più piccolo: li provano i racconti completi */
+  for (const [W, H, largo] of FORMATI.filter((f) => tutto || f[0] < 600)) {
     const cx = await browser.newContext({ viewport: { width: W, height: H }, locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block', reducedMotion: 'reduce' }), pg = await cx.newPage(); pg.on('pageerror', (e) => errori.push(W + ' px · errore della pagina: ' + e.message.slice(0, 200)));
     await cx.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort())); await cx.addInitScript(archivio, docs);
     await pg.goto(base); await pg.waitForFunction(() => window.__archivio && document.querySelector('.tab[data-tab]'), null, { timeout: 15000 }); await pg.waitForTimeout(600); await pg.evaluate(([largo, carattere]) => { const i = document.querySelector('#intro'); if (i) i.remove(); if (largo) { const s = document.createElement('style'); s.textContent = '.wr *{letter-spacing:.07em!important}'; document.head.appendChild(s); } if (carattere) { const s = document.createElement('style'); s.textContent = '*{--f-body:"' + carattere + '"!important}'; document.head.appendChild(s); } }, [largo, process.env.CARATTERE || '']);
-    const r = await pg.evaluate(percorri, { che, tutto }).catch((e) => ({ errori: [e.message.slice(0, 300)], n: 0 })); r.errori.forEach((e) => errori.push(W + ' px' + (largo ? ', ' + largo : '') + ' · ' + e)); scene += r.n; minimo = Math.min(minimo, r.n); await cx.close();
+    const r = await pg.evaluate(percorri, { che, tutto }).catch((e) => ({ errori: [e.message.slice(0, 300)], n: 0 })); r.errori.forEach((e) => errori.push(W + ' px' + (largo ? ', ' + largo : '') + ' · ' + e)); scene += r.n; minimo = Math.min(minimo, r.n); (r.ids || []).forEach((x) => viste.add(x)); await cx.close();
   }
-  return { errori, scene, minimo };
+  return { errori, scene, minimo, viste };
 }
 
 /* nei primi giorni di gennaio la copertina dell'anno sta in cima a Oggi, si apre con un tocco e racconta un anno finito */

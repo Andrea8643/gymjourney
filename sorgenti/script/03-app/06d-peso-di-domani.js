@@ -9,7 +9,8 @@ function rispettoAlSolito(v, u, unita) { var d = v - u; return Math.abs(d) < Mat
 
 /* ---------- che cosa hai mangiato? tre domande da toccare, solo se la giornata è molto più abbondante del solito ----------
    4000 kcal di dolci pesano un chilo scarso, di verdura cinque: cambia quanto cibo resta in pancia, e quanto sale. Le risposte
-   stanno nel giorno (campo «cibo»: k tipi, s sale, h ora) e il motore le usa anche nei giorni dopo */
+   stanno nel giorno (campo «cibo»: k tipi, s sale, h ora, i calorie scritte in quel momento) e il motore le usa anche nei
+   giorni dopo. Si possono cambiare sempre; se dopo arriva altro cibo tornano da sole, già compilate */
 var DM_Q = {
   k: [['dolci', 'Dolci e creme', '#E8589A', '<path d="M6.2 11a5.8 5.8 0 0 1 11.6 0"/><path d="M4.8 11h14.4l-1.7 8.2a1 1 0 0 1-1 .8h-9a1 1 0 0 1-1-.8z"/><path d="M12 5.2V3.6M10 14.2l.5 2.8M14 14.2l-.5 2.8"/>'],
     ['pizza', 'Pizza e panini', '#EC5B2A', '<path d="M3.8 6.6c5-2.8 11.4-2.8 16.4 0L12 20.6z"/><path d="M5.6 9.8c4-2 8.8-2 12.8 0"/><path d="M10.4 12.8h.01M13.6 13.4h.01M12 16.6h.01"/>'],
@@ -21,19 +22,23 @@ var DM_Q = {
   h: [['presto', 'Entro le 20'], ['medio', '20–22'], ['tardi', 'Dopo le 22']]
 };
 var DM_POSATE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v7M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M7 10v11M17.5 13V3c-2.4 1-3.5 3.4-3.5 6.4 0 2 1.1 3.6 3.5 3.6zM17.5 13v8"/></svg>', DM_SPUNTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 12.5 4 4 9-9.5"/></svg>';
+var DM_MATITA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.4L15.8 4.8a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.4 19z"/><path d="m13.6 7 3.4 3.4"/></svg>';
 function dmNome(q, v) { var x = DM_Q[q].filter(function (y) { return y[0] === v; })[0]; return x ? x[1] : ''; }
 function dmTipi(q) { var r = q.risposte || {}; return (Array.isArray(r.k) ? r.k : []).filter(function (x) { return dmNome('k', x); }); }
 function dmRisposto(q) { var r = q.risposte || {}; return dmTipi(q).length > 0 || !!r.s || !!r.h; }
 function dmLetto(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-/* le domande servono: giornata insolita, nessuna risposta, niente nei nomi dei pasti, non saltate */
-function dmServe(q) { return !!q && q.insolito && !dmRisposto(q) && !q.pasti.length && dmLetto('gj-dm-salta') !== q.d; }
+/* le domande servono: dopo le risposte è arrivato altro cibo; oppure giornata insolita, nessuna risposta, niente nei nomi
+   dei pasti, non saltate */
+function dmServe(q) { return !!q && (!!q.nuove || q.insolito && !dmRisposto(q) && !q.pasti.length && dmLetto('gj-dm-salta') !== q.d); }
+/* «l'ho visto» e la × valgono per quelle calorie: se ne arrivano altre si torna a dirlo */
+function dmChiave(q) { return q.nuove ? q.d + ':' + Math.round(q.kcal) : q.d; }
 function domaniDomanda(q, stima) {
   if (!q) return '';
-  var r = q.risposte || {}, k = dmTipi(q), ha = dmRisposto(q), oggi = q.d === todayStr();
+  var r = q.risposte || {}, k = dmTipi(q), ha = dmRisposto(q), oggi = q.d === todayStr(), dai = !ha && q.insolito && q.pasti.length, nuove = q.nuove || (state.dmNuove && state.dmNuove.d === q.d ? state.dmNuove.n : 0);
   if (state.dmAperta !== q.d && !dmServe(q)) {
-    if (!ha && !(q.insolito && q.pasti.length)) return '';
-    var detto = ha ? k.map(function (x) { return dmNome('k', x); }).concat(r.s ? [{ poco: 'poco salato', normale: 'salato il giusto', molto: 'molto salato' }[r.s]] : [], r.h ? [{ presto: 'finito entro le 20', medio: 'finito fra le 20 e le 22', tardi: 'finito dopo le 22' }[r.h]] : []) : q.pasti.map(function (x) { return dmNome('k', x); });
-    return '<div class="dm-detto"><span><b>' + (oggi ? 'Oggi' : 'Ieri') + ':</b> ' + esc(detto.filter(Boolean).join(' · ')) + '</span><button type="button" class="btn fit small dm-cambia" data-dm-apri="' + q.d + '">Cambia</button></div>';
+    if (!ha && !dai) return q.kcal > 0 ? '<div class="dm-detto"><span><b>Che cosa hai mangiato ' + (oggi ? 'oggi' : 'ieri') + '?</b> Se lo dici, il numero è più preciso.</span><button type="button" class="dm-cambia" data-dm-apri="' + q.d + '">Rispondi</button></div>' : '';
+    var detto = ha ? k.map(function (x) { return dmNome('k', x); }).concat(r.s ? [{ poco: 'poco salato', normale: 'salato il giusto', molto: 'molto salato' }[r.s]] : [], r.h ? [{ presto: 'finito entro le\u00a020', medio: 'finito fra\u00a020\u00a0e\u00a022', tardi: 'finito dopo le\u00a022' }[r.h]] : []) : q.pasti.map(function (x) { return dmNome('k', x); });
+    return '<div class="dm-detto"><span><b>' + (oggi ? 'Oggi' : 'Ieri') + ':</b> ' + esc(detto.filter(Boolean).join(' · ')) + '</span><button type="button" class="dm-cambia" data-dm-apri="' + q.d + '">' + DM_MATITA + 'Cambia</button></div>';
   }
   var gruppo = function (i, n, titolo, nota) {
     var fatta = n === 'k' ? k.length > 0 : !!r[n];
@@ -42,9 +47,9 @@ function domaniDomanda(q, stima) {
       return tocca + (x[3] ? '<i class="dm-i" style="--c:' + x[2] + '" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + x[3] + '</svg></i><span>' + x[1].replace(' e ', '<br>e ') + '</span><em aria-hidden="true">' + (on ? DM_SPUNTA : '') + '</em>' : x[1]) + '</button>';
     }).join('') + '</div></div>';
   };
-  return '<div class="dm-chiedi tinta" role="group" aria-label="Domande su che cosa hai mangiato" tabindex="-1"><div class="dm-ehi"><i aria-hidden="true">' + DM_POSATE + '</i><p><b>' + (q.insolito ? (oggi ? 'Oggi' : 'Ieri') + ' hai mangiato ' + fmt(q.inPiu, 0) + ' kcal più del solito' : 'Dimmi che cosa hai mangiato ' + (oggi ? 'oggi' : 'ieri')) + '</b><span>Tocca le risposte qui sotto.</span></p></div>'
+  return '<div class="dm-chiedi tinta" role="group" aria-label="Domande su che cosa hai mangiato" tabindex="-1"><div class="dm-ehi"><i aria-hidden="true">' + DM_POSATE + '</i><p><b>' + (nuove ? 'Hai ' + (nuove > 0 ? 'aggiunto altre ' : 'tolto ') + fmt(Math.abs(nuove), 0) + '\u00a0kcal' + (oggi ? '' : nuove > 0 ? ' a ieri' : ' da ieri') : q.insolito ? (oggi ? 'Oggi' : 'Ieri') + ' hai mangiato ' + fmt(q.inPiu, 0) + '\u00a0kcal più del solito' : 'Dimmi che cosa hai mangiato ' + (oggi ? 'oggi' : 'ieri')) + '</b><span>' + (nuove ? 'Le risposte vanno ancora bene? Tocca quelle da cambiare.' : 'Tocca le risposte qui sotto.') + '</span></p></div>'
     + gruppo(1, 'k', 'Che cosa?', 'anche più di uno') + gruppo(2, 's', 'Quanto era salato?') + gruppo(3, 'h', 'A che ora hai finito?')
-    + '<div class="dm-fine"><p>Domani peserai circa<b>' + stima + ' kg</b></p>' + (ha ? '<button type="button" class="btn" data-dm-fatto="' + q.d + '">Fatto</button>' : '<button type="button" class="linkbtn small" data-dm-salta="' + q.d + '">Salta</button>') + '</div></div>';
+    + '<div class="dm-fine"><p>Domani peserai circa<b>' + stima + ' kg</b></p>' + (ha ? '<button type="button" class="btn" data-dm-fatto="' + q.d + '">' + (q.nuove ? 'Vanno bene' : 'Fatto') + '</button>' : '<button type="button" class="linkbtn small" data-dm-salta="' + q.d + '">Salta</button>') + '</div></div>';
 }
 /* ---------- il pop-up: compare da solo, in ogni sezione, quando ci sono domande che non si vedono; un tocco porta lì ----------
    Resta finché non si risponde, non si arriva alle domande o non lo si chiude (la × vale per tutto quel giorno) */
@@ -61,16 +66,16 @@ function dmLibero() {
 function dmDomanda() { var t = state.E && state.E.weight && state.E.weight.tomorrow; return t && !t.none ? t.domanda : null; }
 function domaniPopup() {
   var q = dmDomanda(), pop = document.getElementById('dm-pop'), acceso = !!pop && pop.classList.contains('on');
-  var serve = dmServe(q) && dmLetto('gj-dm-pop') !== q.d && state.dmVisto !== q.d;
-  if (serve && dmInVista()) { state.dmVisto = q.d; serve = false; }
+  var serve = dmServe(q), chiave = serve ? dmChiave(q) : ''; if (serve && (dmLetto('gj-dm-pop') === chiave || state.dmVisto === chiave)) serve = false;
+  if (serve && dmInVista()) { state.dmVisto = chiave; serve = false; }
   if (serve && !dmLibero()) { serve = false; dmPopupPresto(700); }
   if (!serve) { if (acceso) { pop.classList.remove('on'); setTimeout(function () { if (!pop.classList.contains('on')) pop.hidden = true; }, RM ? 0 : 300); } return; }
   if (!pop) { pop = document.createElement('div'); pop.id = 'dm-pop'; pop.className = 'dm-pop tinta'; pop.hidden = true; pop.setAttribute('role', 'status'); document.body.appendChild(pop); }
   var giorno = q.d === todayStr() ? 'oggi' : 'ieri';
-  if (acceso && pop.dataset.d === q.d && pop.dataset.g === giorno) return;
-  pop.dataset.d = q.d; pop.dataset.g = giorno;
+  if (acceso && pop.dataset.k === chiave && pop.dataset.g === giorno) return;
+  pop.dataset.k = chiave; pop.dataset.g = giorno;
   /* si tocca dappertutto, ma i comandi veri sono due: «Rispondi» e la × */
-  pop.innerHTML = '<div class="dm-pop-c" data-dm-vai><i aria-hidden="true">' + DM_POSATE + '</i><p><b>Ehi, ' + giorno + ' hai mangiato più del solito!</b><span>Rispondi a 3 domande: il peso di domani sarà più preciso.</span></p><button type="button" class="dm-pop-cta" data-dm-vai>Rispondi<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><button type="button" class="dm-pop-x" data-dm-popx aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>';
+  pop.innerHTML = '<div class="dm-pop-c" data-dm-vai><i aria-hidden="true">' + DM_POSATE + '</i><p><b>' + (q.nuove ? 'Hai ' + (q.nuove > 0 ? 'aggiunto altro cibo!' : 'cambiato il cibo di ' + giorno + '!') : 'Ehi, ' + giorno + ' hai mangiato più del solito!') + '</b><span>' + (q.nuove ? 'Il peso di domani è già ricalcolato. Le tue risposte vanno ancora bene?' : 'Rispondi a 3 domande: il peso di domani sarà più preciso.') + '</span></p><button type="button" class="dm-pop-cta" data-dm-vai>' + (q.nuove ? 'Controlla' : 'Rispondi') + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div><button type="button" class="dm-pop-x" data-dm-popx aria-label="Chiudi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>';
   pop.hidden = false; void pop.offsetWidth; pop.classList.add('on');
 }
 function dmPopupPresto(ms) { clearTimeout(state.dmPopT); state.dmPopT = setTimeout(domaniPopup, ms || (document.querySelector('#dm-pop.on') ? 60 : 900)); }
@@ -84,7 +89,7 @@ function dmInquadra(card) {
 }
 function dmVai() {
   var q = dmDomanda(), volte = 0; if (!q) return;
-  state.dmVisto = q.d; domaniPopup();
+  state.dmVisto = dmChiave(q); domaniPopup();
   /* da un'altra sezione il riquadro va prima disegnato: si aspetta che ci sia */
   var arriva = function () {
     var card = document.getElementById('domani-card'), c = card && card.querySelector('.dm-chiedi'); if (!c || !c.offsetHeight) { if (volte++ < 20) setTimeout(arriva, 60); return; }
@@ -97,21 +102,25 @@ function dmVai() {
   var fermo = 0, guarda = function () { if (!fermo && document.querySelector('#dm-pop.on')) fermo = requestAnimationFrame(function () { fermo = 0; if (dmInVista()) domaniPopup(); }); };
   window.addEventListener('scroll', guarda, { passive: true }); window.addEventListener('resize', guarda);
 })();
-/* la risposta si salva subito; il giorno in cui il giorno è stato scritto (_k) non cambia */
+/* la risposta si salva subito, con le calorie di quel momento; il giorno in cui il giorno è stato scritto (_k) non cambia.
+   Senza domanda (n) conferma quelle di prima */
 function dmRispondi(d, n, v) {
-  var next = JSON.parse(JSON.stringify(state.days.get(d) || {})), c = next.cibo && typeof next.cibo === 'object' && !Array.isArray(next.cibo) ? next.cibo : {};
+  var next = JSON.parse(JSON.stringify(state.days.get(d) || {})), c = next.cibo && typeof next.cibo === 'object' && !Array.isArray(next.cibo) ? next.cibo : {}, q = dmDomanda();
+  if (q && q.d === d && q.nuove) state.dmNuove = { d: d, n: q.nuove };
   if (n === 'k') { var k = Array.isArray(c.k) ? c.k : [], i = k.indexOf(v); if (i >= 0) k.splice(i, 1); else k.push(v); if (k.length) c.k = k; else delete c.k; }
-  else if (c[n] === v) delete c[n]; else c[n] = v;
-  if (Object.keys(c).length) next.cibo = c; else delete next.cibo;
-  next.date = d; state.dmAperta = d; state.days.set(d, next); renderAll();
+  else if (n) { if (c[n] === v) delete c[n]; else c[n] = v; }
+  delete c.i; if (Object.keys(c).length) { if (q && q.d === d && q.kcal > 0) c.i = Math.round(q.kcal); next.cibo = c; } else delete next.cibo;
+  next.date = d; state.dmAperta = n ? d : null; state.days.set(d, next); renderAll();
   Promise.resolve(saveDoc('days/' + d, next)).catch(function () {});
 }
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('[data-dmq],[data-dm-fatto],[data-dm-salta],[data-dm-apri],[data-dm-vai],[data-dm-popx]'); if (!b) return;
   if (b.hasAttribute('data-dm-vai')) { dmVai(); return; }
-  if (b.hasAttribute('data-dm-popx')) { try { localStorage.setItem('gj-dm-pop', b.parentNode.dataset.d); } catch (er) {} state.dmVisto = b.parentNode.dataset.d; domaniPopup(); return; }
+  if (b.hasAttribute('data-dm-popx')) { try { localStorage.setItem('gj-dm-pop', b.parentNode.dataset.k); } catch (er) {} state.dmVisto = b.parentNode.dataset.k; domaniPopup(); return; }
   if (b.dataset.dmq) { var q = b.dataset.dmq.split(':'); dmRispondi(b.dataset.dmd, q[0], q[1]); return; }
   if (b.dataset.dmSalta) { try { localStorage.setItem('gj-dm-salta', b.dataset.dmSalta); } catch (er) {} }
+  var qf = b.dataset.dmFatto && dmDomanda();
+  if (qf && qf.d === b.dataset.dmFatto && qf.nuove) dmRispondi(qf.d); state.dmNuove = null;
   state.dmAperta = b.dataset.dmApri || null; renderDomani();
   /* finite le domande il riquadro si accorcia: se il numero è rimasto sopra lo schermo, ci si torna */
   var card = document.getElementById('domani-card'); if (card && (b.dataset.dmApri || card.getBoundingClientRect().top < 0)) dmInquadra(card);
@@ -128,6 +137,17 @@ function domaniGrafico(P, vero) {
   return '<div class="dm-graf" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><path class="dm-area" d="' + area + '"/><path class="dm-vero" d="' + retta(vero) + '"/><path class="dm-linea" d="' + curva(w) + '"/></svg>'
     + P.map(function (p, i) { return '<i class="' + (p.domani ? 'dm-qui' : '') + '" style="left:' + X(i).toFixed(2) + '%;top:' + Y(p.c).toFixed(2) + '%"></i>'; }).join('')
     + '<span class="dm-nome" style="' + (sopra ? 'top:calc(' + Y(vero[n - 1]).toFixed(2) + '% + 5px)' : 'bottom:calc(' + (100 - Y(vero[n - 1])).toFixed(2) + '% + 5px)') + '">peso vero</span></div>';
+}
+/* il numero si rifà a ogni dato nuovo. Se il cibo è cambiato dall'ultima volta che lo si è visto (anche ieri sera dal
+   computer, o con Yazio) si dice da quale numero viene: è un appunto di questo telefono, vale per un giorno */
+function dmRicalcolo(c) {
+  var chi = 'gj-dm-stima-' + (window.GJ_user && GJ_user.uid || 'local'), oggi = todayStr(), p = null, prima = window.GJ_PROVA ? null : dmLetto(chi);
+  var firma = [addDays(oggi, -1), oggi].map(function (d) { var x = state.days.get(d) || {}; return ['kcal', 'protein', 'carbs', 'fat', 'fiber'].map(function (k) { return +x[k] || 0; }).join('/'); }).join(' ');
+  try { p = JSON.parse(prima); } catch (e) {}
+  if (!p || p.d !== oggi) p = { d: oggi }; else if (p.f !== firma && p.c !== c) { p.da = p.c; p.ora = hm(Date.now()); }
+  p.c = c; p.f = firma; var ora = JSON.stringify(p);
+  if (ora !== prima && !window.GJ_PROVA) try { localStorage.setItem(chi, ora); } catch (e) {}
+  return p.da == null || p.da === c ? '' : '<p class="dm-agg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4"/><path d="M19.6 3.4v4h-4"/></svg><span>Ricalcolato alle ' + p.ora + ' con il cibo nuovo: prima era <b>' + fmt(p.da, 1) + ' kg</b></span></p>';
 }
 function domaniHTML(t) {
   if (!t) return '';
@@ -162,11 +182,11 @@ function domaniHTML(t) {
     + (pv.errore != null ? '<p>' + (pv.ultima ? 'Per stamattina avevo previsto ' + fmt(pv.ultima.prevista, 1) + ' kg, la bilancia ha segnato ' + fmt(pv.ultima.pesata, 1) + '. ' : '') + 'Nell’ultimo mese ho sbagliato in media di ' + pesoPiccolo(pv.errore) + '.</p>' : '<p>Con le pesate dei prossimi giorni diventa più preciso.</p>');
   return testa
     + '<div class="dm-num"><div><b>' + fmt(c, 1) + '<i> kg</i></b><span>' + (Math.abs(delta) < 0.05 ? 'come ' + (t.oggi ? 'stamattina' : 'il tuo peso vero') : (delta > 0 ? '+' : '−') + fmt(Math.abs(delta), 1) + ' kg ' + (t.oggi ? 'da stamattina' : 'sul peso vero')) + '</span></div><div class="dm-fascia"><span>tra ' + fmt(t.lo, 1) + ' e ' + fmt(t.hi, 1) + '</span><small>8 volte su 10</small></div></div>'
-    + '<p class="dm-con">' + quale + '</p>' + domaniDomanda(t.domanda, fmt(c, 1))
+    + '<p class="dm-con">' + quale + '</p>' + dmRicalcolo(c) + domaniDomanda(t.domanda, fmt(c, 1))
     + '<div class="dm-due"><div class="dm-g tinta"><small>' + (surplus ? 'Grasso e muscolo' : 'Grasso vero') + '</small><b>' + pesoSegno(grasso) + '</b><span>' + notaG + '</span></div><div class="dm-a tinta"><small>Acqua e cibo</small><b>' + pesoSegno(acqua) + '</b><span>' + notaA + '</span></div></div>'
     + '<div class="dm-dopo' + (mosso ? '' : ' dm-calma') + '" data-avanzato>' + domaniGrafico(P, V) + giorni + '</div>'
     + '<p class="dm-torna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="4"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/></svg><span>' + torna + '</span></p>'
-    + '<details class="g3-more dm-perche" data-avanzato' + (state.domaniOpen ? ' open' : '') + '><summary>Come lo calcolo</summary><div class="g3-more-body"><p>' + (t.oggi ? 'Da stamattina a domani mattina' : 'Domani mattina, sul tuo peso vero') + ': ' + pesoSegno(acqua) + ' di acqua e cibo.</p>' + righe + conto + (t.domanda && !t.domanda.insolito && !t.domanda.risposte && state.dmAperta !== todayStr() ? '<button type="button" class="btn fit small dm-dimmi" data-dm-apri="' + todayStr() + '">Dimmi che cosa hai mangiato oggi</button>' : '') + '</div></details>';
+    + '<details class="g3-more dm-perche" data-avanzato' + (state.domaniOpen ? ' open' : '') + '><summary>Come lo calcolo</summary><div class="g3-more-body"><p>' + (t.oggi ? 'Da stamattina a domani mattina' : 'Domani mattina, sul tuo peso vero') + ': ' + pesoSegno(acqua) + ' di acqua e cibo.</p>' + righe + conto + '</div></details>';
 }
 document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('dm-perche')) state.domaniOpen = e.target.open; }, true);
 function renderDomani() {
