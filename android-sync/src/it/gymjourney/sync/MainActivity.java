@@ -13,14 +13,31 @@ import java.util.*;
 public class MainActivity extends Activity {
     private LinearLayout root; private TextView status; private boolean busy;
     static final int JOB=4219;
-    static void schedule(Context c){
-        JobScheduler js=c.getSystemService(JobScheduler.class);
-        if(Bridge.enabled(c)&&Bridge.has(c,Bridge.BG)){
-            JobInfo job=new JobInfo.Builder(JOB,new ComponentName(c,SyncJob.class)).setPeriodic(15*60*1000L).setPersisted(true).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build();js.schedule(job);
-        }else js.cancel(JOB);
+    static boolean schedule(Context c){
+        try {
+            JobScheduler js=c.getSystemService(JobScheduler.class);
+            if(js==null)return false;
+            if(Bridge.loggedIn(c)&&Bridge.enabled(c)&&Bridge.has(c,Bridge.BG)){
+                if(js.getPendingJob(JOB)!=null)return true;
+                JobInfo job=new JobInfo.Builder(JOB,new ComponentName(c,SyncJob.class)).setPeriodic(15*60*1000L).setPersisted(true).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build();
+                return js.schedule(job)==JobScheduler.RESULT_SUCCESS;
+            }
+            js.cancel(JOB);
+            return false;
+        }catch(RuntimeException e){
+            // A device-specific scheduler failure must not close the app or hide the manual sync result.
+            android.util.Log.w("GymJourneySync","Background scheduling unavailable: "+e.getClass().getSimpleName());
+            return false;
+        }
+    }
+    private boolean backgroundScheduled(){
+        try{
+            JobScheduler js=getSystemService(JobScheduler.class);
+            return js!=null&&js.getPendingJob(JOB)!=null;
+        }catch(RuntimeException e){return false;}
     }
     @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(17,24,44));getWindow().setNavigationBarColor(Color.rgb(17,24,44));render();}
-    @Override public void onResume(){super.onResume();if(!busy)render();}
+    @Override public void onResume(){super.onResume();if(!busy){schedule(this);render();}}
     private int dp(int x){return (int)(getResources().getDisplayMetrics().density*x);}
     private TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextColor(Color.WHITE);t.setTextSize(size);t.setPadding(0,dp(9),0,dp(9));root.addView(t);return t;}
     private Button btn(String label,Runnable action){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setEnabled(!busy);b.setOnClickListener(v->action.run());root.addView(b,new LinearLayout.LayoutParams(-1,-2));return b;}
@@ -44,7 +61,7 @@ public class MainActivity extends Activity {
             });
             btn("Attiva sincronizzazione e invia ora",()->run(()->Bridge.sync(this,true)));
             btn("Sincronizza ora",()->run(()->Bridge.sync(this,false)));
-            text(Bridge.enabled(this)?"Sincronizzazione attiva. Con il permesso in background Android può inviare aggiornamenti ogni circa 15 minuti (il sistema può ritardarli).":"Sincronizzazione in pausa.",15);
+            text(Bridge.enabled(this)?(backgroundScheduled()?"Sincronizzazione attiva. Android può inviare aggiornamenti ogni circa 15 minuti (il sistema può ritardarli).":"Sincronizzazione manuale attiva. Invio automatico non pianificato: controlla il permesso in background e riprova."):"Sincronizzazione in pausa.",15);
             btn("Metti in pausa",()->{Bridge.prefs(this).edit().putBoolean("enabled",false).commit();schedule(this);Bridge.status(this,"Sincronizzazione in pausa.");render();});
             btn("Apri GymJourney",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://andrea8643.github.io/gymjourney/"))));
             btn("Scollega account",()->run(()->{getSystemService(JobScheduler.class).cancel(JOB);Bridge.signOut(this);return "Account scollegato."; }));

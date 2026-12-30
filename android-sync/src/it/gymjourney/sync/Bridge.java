@@ -32,7 +32,7 @@ final class Bridge {
     static boolean loggedIn(Context c){return prefs(c).contains("session");}
     static boolean enabled(Context c){return prefs(c).getBoolean("enabled",false);}
     static String status(Context c){return prefs(c).getString("status","Non ancora sincronizzato.");}
-    static void status(Context c,String msg){prefs(c).edit().putString("status",msg).apply();}
+    static void status(Context c,String msg){prefs(c).edit().putString("status",msg).commit();}
     static JSONObject obj(Object... args)throws JSONException {JSONObject j=new JSONObject();for(int i=0;i<args.length;i+=2)j.put((String)args[i],args[i+1]);return j;}
     static JSONObject field(String type,Object value)throws JSONException{return obj(type,value);}
     private static SecretKey key()throws Exception{
