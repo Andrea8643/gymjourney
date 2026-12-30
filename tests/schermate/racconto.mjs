@@ -1,7 +1,8 @@
 // Il racconto del mese e dell'anno (17e-il-tuo-mese.js): apre ogni scena di ogni conto di prova su uno schermo basso, su un telefono
 // e al computer, con i movimenti fermi. Ogni scritta deve stare nel palco, sotto i comandi, senza toccarne un'altra, ed essere leggibile.
 // Lo lancia prova.mjs; da solo: node tests/schermate/prova.mjs racconto
-export const FORMATI = [[360, 640], [390, 844], [1366, 768], [844, 390]];
+/* l'ultimo giro ha lettere più larghe del 10%: ogni telefono ha il suo carattere, e niente deve uscire lo stesso */
+export const FORMATI = [[360, 640], [390, 844], [1366, 768], [844, 390], [360, 640, 'lettere larghe']];
 /* conto, che cosa si racconta ('' = il mese di adesso, 'anno', 'passato' = un mese già chiuso), si provano anche quiz e immagini */
 export const RACCONTI = [['ricco', '', true], ['ricco', 'passato'], ['anno', 'anno', true], ['ostile', ''], ['vuoto', ''], ['pocheSettimane', ''], ['massa', '', true], ['raggiunto', '', true], ['senzaPiano', ''], ['conData', '']];
 
@@ -48,11 +49,11 @@ async function percorri({ che, tutto }) {
 /* un racconto su tutti i formati: restituisce gli errori trovati */
 export async function provaRacconto({ browser, base, archivio, docs, che, tutto }) {
   const errori = []; let scene = 0, minimo = 99;
-  for (const [W, H] of FORMATI) {
+  for (const [W, H, largo] of FORMATI) {
     const cx = await browser.newContext({ viewport: { width: W, height: H }, locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block', reducedMotion: 'reduce' }), pg = await cx.newPage(); pg.on('pageerror', (e) => errori.push(W + ' px · errore della pagina: ' + e.message.slice(0, 200)));
     await cx.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort())); await cx.addInitScript(archivio, docs);
-    await pg.goto(base); await pg.waitForFunction(() => window.__archivio && document.querySelector('.tab[data-tab]'), null, { timeout: 15000 }); await pg.waitForTimeout(600); await pg.evaluate(() => { const i = document.querySelector('#intro'); if (i) i.remove(); });
-    const r = await pg.evaluate(percorri, { che, tutto }).catch((e) => ({ errori: [e.message.slice(0, 300)], n: 0 })); r.errori.forEach((e) => errori.push(W + ' px · ' + e)); scene += r.n; minimo = Math.min(minimo, r.n); await cx.close();
+    await pg.goto(base); await pg.waitForFunction(() => window.__archivio && document.querySelector('.tab[data-tab]'), null, { timeout: 15000 }); await pg.waitForTimeout(600); await pg.evaluate((largo) => { const i = document.querySelector('#intro'); if (i) i.remove(); if (largo) { const s = document.createElement('style'); s.textContent = '.wr *{letter-spacing:.07em!important}'; document.head.appendChild(s); } }, largo);
+    const r = await pg.evaluate(percorri, { che, tutto }).catch((e) => ({ errori: [e.message.slice(0, 300)], n: 0 })); r.errori.forEach((e) => errori.push(W + ' px' + (largo ? ', ' + largo : '') + ' · ' + e)); scene += r.n; minimo = Math.min(minimo, r.n); await cx.close();
   }
   return { errori, scene, minimo };
 }

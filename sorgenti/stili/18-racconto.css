@@ -65,8 +65,11 @@
 .wr-s{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:5cqw;box-sizing:border-box;padding:calc(var(--su) + 2cqw) 6.4cqw calc(8cqw + env(safe-area-inset-bottom,0px));overflow:hidden;background:var(--a);color:var(--tx);font-family:var(--f-body)}
 .wr-s>*{position:relative;z-index:1;min-width:0}
 .wr-arte{grid-row:1;min-height:0;container-type:size;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}
-.wr-giu{grid-row:2;display:grid;gap:1.6cqw}
-.wr-lato{grid-row:1/-1;align-self:center;display:grid;gap:3cqw}
+/* le colonne non si allargano mai col contenuto: una scritta troppo larga per quel carattere deve risultare tale, così adatta() la stringe */
+.wr-giu{grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);gap:1.6cqw}
+.wr-lato{grid-row:1/-1;align-self:center;display:grid;grid-template-columns:minmax(0,1fr);gap:3cqw}
+.wr-s{overflow-wrap:break-word}
+.wr-s :is(.wr-n,.wr-mega,.wr-tt,.wr-u){overflow-wrap:normal}
 /* una scena entra in tre modi, a turno: un cerchio che si apre, una lama in diagonale, una tenda dal basso */
 .wr-s.avanti{animation:wr-cerchio .56s cubic-bezier(.7,0,.2,1) both}
 .wr-s.p1{animation-name:wr-lama}
@@ -109,7 +112,8 @@
 .wr-s .wr-pill{margin-top:2cqw;font-weight:650;font-size:4.6cqw;line-height:1.4}
 .wr-pill em{font-style:normal;color:var(--e);font-weight:800}
 .wr-inriga{display:flex;align-items:flex-end;gap:3.4cqw}
-.wr-inriga .wr-u{margin-bottom:-.02em!important}
+.wr-inriga .wr-n{flex:none}
+.wr-inriga .wr-u{flex:1;min-width:0;margin-bottom:-.02em!important}
 
 /* copertina */
 .wr-s>.wr-nastri{position:absolute;inset:0;overflow:hidden;--ma:linear-gradient(transparent calc(var(--su) - 2cqw),#000 calc(var(--su) + 12cqw) calc(100% - 118cqw - env(safe-area-inset-bottom,0px)),transparent calc(100% - 87cqw - env(safe-area-inset-bottom,0px)));-webkit-mask-image:var(--ma);mask-image:var(--ma)}
@@ -141,7 +145,7 @@
 .wr-domanda{font-weight:900;font-size:min(62cqw,108cqh);line-height:.94;color:var(--e);transform-origin:50% 90%;animation:wr-dondola .9s ease-in-out infinite alternate}
 .risposto .wr-domanda{animation-play-state:paused}
 @keyframes wr-dondola{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
-.wr-sc{display:grid;gap:3cqw;margin-top:5cqw}
+.wr-sc{display:grid;grid-template-columns:minmax(0,1fr);gap:3cqw;margin-top:5cqw}
 .wr-sc button{box-sizing:border-box;width:100%;min-height:15.5cqw;margin:0;padding:2.5cqw 5cqw;border:.55cqw solid var(--e);border-radius:99px;background:rgba(255,255,255,.06);color:#fff;font:800 5.7cqw/1.15 var(--f-body);letter-spacing:-.02em;cursor:pointer;animation:wr-su .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.2s + var(--i)*.12s);transition:background-color .2s ease,color .2s ease,border-color .2s ease,opacity .2s ease}
 .wr-sc button:active{transform:scale(.97)}
 .wr-sc .giusta{background:var(--e);color:#0B0B1E;opacity:1}
@@ -180,7 +184,7 @@
 .wr-bilanciere .sx{right:calc(60% + var(--k)*6cqw);--da:-80cqw}.wr-bilanciere .dx{left:calc(60% + var(--k)*6cqw);--da:80cqw}
 .wr-bilanciere i:nth-of-type(4n+3),.wr-bilanciere i:nth-of-type(4n+4){background:#fff}
 @keyframes wr-disco{from{transform:translateX(var(--da))}to{transform:none}}
-.wr-s .wr-top{display:grid;gap:2cqw;margin-top:1.6cqw}
+.wr-s .wr-top{display:grid;grid-template-columns:minmax(0,1fr);gap:2cqw;margin-top:1.6cqw}
 .wr-top li{position:relative;display:grid;grid-template-columns:11.6cqw minmax(0,1fr);align-items:center;gap:2.6cqw;padding:3cqw 3cqw 3.2cqw;isolation:isolate;animation:wr-su .55s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.25s + var(--i)*.24s)}
 .wr-top li::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:4.4cqw;background:color-mix(in srgb,var(--tx) 11%,transparent)}
 .wr-top b{font-weight:900;font-size:9.4cqw;line-height:1;letter-spacing:-.04em;text-align:center}
@@ -215,9 +219,10 @@
 
 /* record, esercizi nuovi e giorno d'oro */
 .s-record .wr-n{font-size:min(30cqw,calc(60cqw/var(--l)))}
-.wr-s :is(.wr-rec,.wr-mot){display:grid;gap:2cqw;margin-top:3cqw}
+.wr-s :is(.wr-rec,.wr-mot){display:grid;grid-template-columns:minmax(0,1fr);gap:2cqw;margin-top:3cqw}
 .wr-rec li,.wr-mot li{display:flex;align-items:center;justify-content:space-between;gap:3cqw;padding:3.2cqw 4cqw;border-radius:4.4cqw;background:color-mix(in srgb,var(--tx) 11%,transparent);animation:wr-su .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.25s + var(--i)*.14s)}
-.wr-rec b{font-weight:800;font-size:5cqw;line-height:1.16;letter-spacing:-.02em;overflow-wrap:anywhere}
+.wr-rec b,.wr-mot span{min-width:0;overflow-wrap:anywhere}
+.wr-rec b{font-weight:800;font-size:5cqw;line-height:1.16;letter-spacing:-.02em}
 .wr-rec span{flex:none;font-weight:850;font-size:5cqw;line-height:1.16;text-align:right}
 .wr-rec small{display:block;margin-top:.4cqw;font-weight:650;font-size:4cqw;color:inherit}
 .wr-mot li{justify-content:flex-start;font-weight:750;font-size:5.2cqw;line-height:1.2;letter-spacing:-.015em}
@@ -246,13 +251,13 @@
 .wr-cielo i{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(var(--z)*1cqw);height:calc(var(--z)*1cqw);margin:calc(var(--z)*-.5cqw) 0 0 calc(var(--z)*-.5cqw);background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:wr-pop .4s cubic-bezier(.3,1.5,.5,1) both,wr-brilla 2.6s ease-in-out infinite;animation-delay:calc(.5s + var(--i)*.055s),calc(2.4s + var(--i)*.23s)}
 @keyframes wr-luna{from{transform:translate(-50%,60cqh)}to{transform:translate(-50%,-50%)}}
 @keyframes wr-brilla{50%{opacity:.3}}
-.wr-foglio{position:relative;display:grid;gap:3cqw;padding:11cqw 8cqw 9cqw;border-radius:1.6cqw;background:repeating-linear-gradient(transparent 0 9.9cqw,rgba(43,33,24,.09) 9.9cqw 10.2cqw) 0 7cqw,#FFFDF6;box-shadow:0 7cqw 16cqw rgba(70,48,14,.3);transform:rotate(-2.6deg);animation:wr-foglio .8s cubic-bezier(.2,1.2,.4,1) .15s both}
+.wr-foglio{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:3cqw;padding:11cqw 8cqw 9cqw;border-radius:1.6cqw;background:repeating-linear-gradient(transparent 0 9.9cqw,rgba(43,33,24,.09) 9.9cqw 10.2cqw) 0 7cqw,#FFFDF6;box-shadow:0 7cqw 16cqw rgba(70,48,14,.3);transform:rotate(-2.6deg);animation:wr-foglio .8s cubic-bezier(.2,1.2,.4,1) .15s both}
 .wr-foglio::before{content:"";position:absolute;top:-3.4cqw;left:50%;width:32cqw;height:8cqw;margin-left:-16cqw;background:rgba(221,20,82,.34);transform:rotate(2deg)}
 .wr-foglio blockquote{font:600 8cqw/10.2cqw "Noteworthy","Bradley Hand","Segoe Print","Chalkboard SE",cursive;overflow-wrap:anywhere}
 @keyframes wr-foglio{from{transform:translateY(-120cqh) rotate(9deg)}}
 
 /* confronto */
-.wr-s .wr-conf{display:grid;gap:2.2cqw;margin-top:2cqw}
+.wr-s .wr-conf{display:grid;grid-template-columns:minmax(0,1fr);gap:2.2cqw;margin-top:2cqw}
 .wr-conf li{display:grid;grid-template-columns:8.4cqw minmax(0,1fr) auto;align-items:center;gap:3cqw;padding:3.4cqw 4cqw 3.4cqw 3.4cqw;border-radius:4.6cqw;background:rgba(255,255,255,.09);animation:wr-su .5s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.2s + var(--i)*.14s)}
 .wr-conf i{display:grid;place-items:center;width:8.4cqw;height:8.4cqw;border-radius:50%;background:rgba(255,255,255,.18);font-style:normal;font-weight:900;font-size:5cqw;line-height:1}
 .wr-conf .su i{background:#30D158;color:#052A10}
@@ -280,7 +285,7 @@
 .wr-carta .fro p{grid-row:2;font-weight:700;font-size:5.4cqw;line-height:1.1;text-align:center}
 .wr-carta .fro p b{display:block;margin-top:.6cqw;font-weight:900;font-size:min(14cqw,calc(74cqw/var(--l)));line-height:1.02;letter-spacing:-.035em;white-space:nowrap}
 .wr-carta .fro>small{grid-row:3;max-width:27ch;font-weight:600;font-size:4.7cqw;line-height:1.3;color:inherit;text-wrap:balance}
-.wr-carta .fro>em{grid-row:4;margin-top:1cqw;padding:1.5cqw 3.6cqw;border-radius:99px;background:rgba(255,255,255,.14);font-style:normal;font-weight:700;font-size:4.1cqw;line-height:1.3;white-space:nowrap}
+.wr-carta .fro>em{grid-row:4;box-sizing:border-box;max-width:100%;margin-top:1cqw;padding:1.5cqw 3.6cqw;border-radius:99px;background:rgba(255,255,255,.14);font-style:normal;font-weight:700;font-size:4.1cqw;line-height:1.3;white-space:nowrap}
 .wr-radar{grid-row:5;align-self:end;position:relative;height:min(100%,72cqw);aspect-ratio:1}
 .wr-radar svg{position:absolute;inset:0;width:100%;height:100%}
 .wr-radar .gr{fill:none;stroke:rgba(255,255,255,.24);stroke-width:.6}

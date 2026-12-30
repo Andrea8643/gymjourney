@@ -179,7 +179,7 @@ var Racconto = (function () {
   }
   /* schermo basso o carattere più largo del previsto: le parole si rimpiccioliscono, non si tagliano */
   function adatta(s) {
-    s.querySelectorAll('.wr-n>span,.wr-mega>span,.wr-fin dd,.fro b').forEach(function (e) { var largo = e.scrollWidth, posto = e.clientWidth; if (posto && largo > posto + 1) { var p = e.closest('.wr-n,.wr-mega') || e; p.style.fontSize = (parseFloat(getComputedStyle(p).fontSize) * posto / largo * 0.99).toFixed(1) + 'px'; } });
+    s.querySelectorAll('.wr-n>span,.wr-mega>span,.wr-tt>span,.wr-u>span,.wr-fin dd,.fro b,.fro>em').forEach(function (e) { var largo = e.scrollWidth, posto = e.clientWidth; if (posto && largo > posto + 1) { var p = e.closest('.wr-r') || e; p.style.fontSize = (parseFloat(getComputedStyle(p).fontSize) * posto / largo * 0.99).toFixed(1) + 'px'; } });
     var g = s.querySelector('.wr-lato,.wr-giu'); if (!g) return; var c = getComputedStyle(s), H = s.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom), h = g.offsetHeight; if (h > H + 1) { g.style.alignSelf = 'start'; g.style.transformOrigin = '0 0'; g.style.transform = 'scale(' + (H / h).toFixed(3) + ')'; }
   }
   /* telefono girato: il palco resta in piedi, solo più piccolo; se cambia la larghezza la scena si rimisura */
