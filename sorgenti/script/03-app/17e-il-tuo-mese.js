@@ -43,7 +43,7 @@ function monthToShow() { var t = todayStr(), k = ymd(new Date(+t.slice(0, 4), +t
 function mesiRaccontabili() { var m = {}; state.days.forEach(function (g, d) { if (GJM.date.valid(d) && d <= todayStr() && (g.kcal > 0 || g.steps > 0 || g.weight > 0)) m[d.slice(0, 7)] = (m[d.slice(0, 7)] || 0) + 1; }); return Object.keys(m).filter(function (k) { return m[k] >= 5; }).sort().reverse(); }
 /* un colore per mese, dal blu di gennaio al viola di dicembre; sul primo dei due la scritta bianca si legge sempre (lo controlla la prova) */
 var WR_MESI = [['#1B62F5', '#4FA3FF'], ['#D1246B', '#FF7DB0'], ['#0A7F57', '#43CB95'], ['#7C3AED', '#B794F6'], ['#C2400D', '#FF9250'], ['#946200', '#F5B82E'], ['#077A97', '#3CC4DF'], ['#D62F2F', '#FF8A7A'], ['#A64D08', '#EE9E50'], ['#B83D0B', '#FF8F4F'], ['#4C5FD7', '#95A3FF'], ['#5B1FE0', '#B455F0']];
-function wrCopertina(chiave, sopra) { var anno = chiave.length === 4, c = anno ? ['#7A2FE0', '#FF5FA2'] : WR_MESI[+chiave.slice(5) - 1]; return '<button type="button" class="wrb" data-month-open="' + chiave + '" style="--c1:' + c[0] + ';--c2:' + c[1] + '"><span class="wrb-sf" aria-hidden="true"></span><span class="wrb-t"><small>' + sopra + '</small><b>' + (anno ? chiave : cap(MESI_L[+chiave.slice(5) - 1])) + '</b><span>Numeri, record e indovinelli: questa storia parla di te.</span></span><span class="wrb-go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.7L10 4.7a1 1 0 0 0-1.5.9z"/></svg>Guarda</span></button>'; }
+function wrCopertina(chiave, sopra) { var anno = chiave.length === 4, c = anno ? ['#7A2FE0', '#FF5FA2'] : WR_MESI[+chiave.slice(5) - 1]; return '<button type="button" class="wrb" data-month-open="' + chiave + '" style="--c1:' + c[0] + ';--c2:' + c[1] + '"><span class="wrb-sf" aria-hidden="true"></span><span class="wrb-t"><small>' + sopra + '</small><b>' + (anno ? chiave : cap(MESI_L[+chiave.slice(5) - 1])) + '</b><span class="wrb-f">Numeri, record e indovinelli: questa storia parla di te.</span><span class="wrb-go"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.7L10 4.7a1 1 0 0 0-1.5.9z"/></svg>Guarda</span></span></button>'; }
 function renderMonthBanner() {
   var t = todayStr(), ym = monthToShow(), cur = ym === t.slice(0, 7), altri = mesiRaccontabili().filter(function (k) { return k !== ym; }), tutti = altri.concat(ym).sort(), diAnno = function (a) { return tutti.filter(function (k) { return k.slice(0, 4) === a; }).length; };
   /* l'anno da raccontare: quello del mese in copertina, o il precedente finché il nuovo ha un mese solo */
@@ -169,12 +169,12 @@ var Racconto = (function () {
     });
   }
   function corpo(s, o) { var a = s.querySelector('[data-corpo="davanti"]'); if (!a) return; var b = s.querySelector('[data-corpo="dietro"]'), mx = Math.max.apply(null, Object.keys(o.carico).map(function (k) { return o.carico[k]; }).concat([1])); buildFigure(a, BODY.anteriorData); buildFigure(b, BODY.posteriorData); [a, b].forEach(function (svg) { svg.querySelectorAll('polygon').forEach(function (p, n) { p.removeAttribute('tabindex'); p.removeAttribute('role'); p.removeAttribute('aria-label'); var v = o.carico[p.getAttribute('data-m')] || 0; if (v > 0) { p.classList.add('acceso'); var k = 0.2 + 0.8 * v / mx; p.style.setProperty('--c', 'rgb(' + [[38, 255], [44, 90], [74, 31]].map(function (x) { return Math.round(x[0] + (x[1] - x[0]) * k); }).join(',') + ')'); p.style.setProperty('--i', n % 14); } }); }); }
-  /* scarpa e omino seguono la strada disegnata: le sue curve si traducono nei pixel del riquadro */
+  /* il segnaposto e l'omino seguono la strada disegnata: le sue curve si traducono nei pixel del riquadro (il disegno è centrato e intero) */
   function cammino(s) {
     s.querySelectorAll('[data-lungo]').forEach(function (e) {
-      var b = e.parentNode.getBoundingClientRect(), p = e.parentNode.querySelector('.st'), M = p.getScreenCTM(), L = p.getTotalLength(), f = +e.dataset.lungo, d = ''; if (!M || !b.width) return;
-      var z = b.width / e.parentNode.offsetWidth; for (var k = 0; k <= 40; k++) { var u = p.getPointAtLength(L * k / 40); d += (k ? 'L' : 'M') + ((u.x * M.a + M.e - b.left) / z).toFixed(1) + ' ' + ((u.y * M.d + M.f - b.top) / z).toFixed(1); }
-      e.style.offsetPath = 'path("' + d + '")'; e.style.setProperty('--fin', (f * 100).toFixed(1) + '%');
+      var r = e.parentNode, p = r.querySelector('.st'), v = p.ownerSVGElement.viewBox.baseVal, W = r.offsetWidth, H = r.offsetHeight, z = Math.min(W / v.width, H / v.height), x0 = (W - v.width * z) / 2, y0 = (H - v.height * z) / 2, L = p.getTotalLength(), d = ''; if (!z) return;
+      for (var k = 0; k <= 40; k++) { var u = p.getPointAtLength(L * k / 40); d += (k ? 'L' : 'M') + (x0 + u.x * z).toFixed(1) + ' ' + (y0 + u.y * z).toFixed(1); }
+      e.style.offsetPath = 'path("' + d + '")'; e.style.setProperty('--fin', (+e.dataset.lungo * 100).toFixed(1) + '%');
     });
   }
   /* schermo basso o carattere più largo del previsto: le parole si rimpiccioliscono, non si tagliano */

@@ -9,35 +9,36 @@
 #month-banner-oggi[hidden]{display:none}
 /* in Oggi le schede si ordinano con order: la copertina sta in cima, o nessuno la vede */
 #tab-oggi>#month-banner-oggi{order:-10}
-.wrb{position:relative;display:grid;grid-template:1fr auto auto/minmax(0,1fr) auto;align-items:end;gap:3px 14px;box-sizing:border-box;width:100%;min-height:182px;margin:0;padding:20px;border:0;border-radius:24px;overflow:hidden;background:linear-gradient(140deg,var(--c1),color-mix(in oklab,var(--c1) 45%,var(--c2)));box-shadow:0 14px 34px color-mix(in srgb,var(--c1) 38%,transparent);color:#fff;text-align:left;cursor:pointer;isolation:isolate}
+.wrb{position:relative;display:block;box-sizing:border-box;width:100%;margin:0;padding:20px;border:0;border-radius:24px;overflow:hidden;background:linear-gradient(140deg,var(--c1),color-mix(in oklab,var(--c1) 45%,var(--c2)));box-shadow:0 14px 34px color-mix(in srgb,var(--c1) 38%,transparent);color:#fff;text-align:left;cursor:pointer;isolation:isolate}
 .wrb-sf{position:absolute;z-index:-1;inset:0;overflow:hidden;-webkit-mask-image:linear-gradient(100deg,transparent 34%,#000 78%);mask-image:linear-gradient(100deg,transparent 34%,#000 78%)}
 .wrb-sf::before{content:"";position:absolute;right:-120px;top:50%;width:max(420px,72%);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,color-mix(in srgb,var(--c2) 66%,transparent) 0 22px,transparent 22px 44px);transform:translateY(-62%);animation:wrb-onde 7s ease-in-out infinite alternate}
 @keyframes wrb-onde{from{transform:translateY(-62%) scale(.88)}to{transform:translateY(-62%) scale(1.14)}}
-/* il titolo prende tutta la larghezza; sotto, la frase e il pulsante si dividono la riga */
-.wrb-t{display:contents}
+/* il titolo prende tutta la larghezza; sotto, la frase e «Guarda» si dividono la riga. La griglia sta in uno span: su Safari un <button>
+   non è un contenitore affidabile */
+.wrb-t{display:grid;grid-template:1fr auto auto/minmax(0,1fr) auto;align-items:end;gap:3px 14px;min-height:142px}
 .wrb-t :is(small,b){grid-column:1/-1}
 .wrb-t small{font:700 .9rem/1.3 var(--f-body);opacity:.92}
 .wrb-t b{font:900 clamp(2.3rem,11.5vw,3.3rem)/.98 var(--f-body);letter-spacing:-.04em}
-.wrb-t>span{grid-area:3/1;max-width:25ch;margin-top:5px;font:550 .93rem/1.38 var(--f-body);opacity:.94}
+.wrb-t>.wrb-f{grid-area:3/1;max-width:25ch;margin-top:5px;font:550 .93rem/1.38 var(--f-body);opacity:.94}
 .wrb-go{grid-area:3/2;display:inline-flex;align-items:center;gap:5px;min-height:46px;padding:0 18px 0 12px;border-radius:99px;background:#fff;color:var(--c1);font:800 .98rem/1 var(--f-body)}
 .wrb-go svg{width:20px;height:20px}
 .wrc-fila{display:flex;gap:9px;margin:0 -16px;padding:2px 16px 6px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:16px}
 .wrc-fila::-webkit-scrollbar{display:none}
-.wrc{position:relative;flex:none;display:grid;align-content:end;gap:1px;box-sizing:border-box;width:112px;height:112px;margin:0;padding:12px;border:0;border-radius:18px;overflow:hidden;background:linear-gradient(150deg,var(--c2),var(--c1) 72%);color:#fff;text-align:left;cursor:pointer;scroll-snap-align:start}
+.wrc{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:1px;box-sizing:border-box;width:112px;height:112px;margin:0;padding:12px;border:0;border-radius:18px;overflow:hidden;background:linear-gradient(150deg,var(--c2),var(--c1) 72%);color:#fff;text-align:left;cursor:pointer;scroll-snap-align:start}
 .wrc small{font:650 .78rem/1.2 var(--f-body);opacity:.9}
 .wrc b{font:850 1.05rem/1.1 var(--f-body);letter-spacing:-.03em}
 .wrc-anno{background:linear-gradient(150deg,#FF5FA2,#8450E6 48%,#1B62F5)}
 .wrc-anno b{font-size:1.75rem;letter-spacing:-.04em}
 .wrb:focus-visible,.wrc:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 @media (hover:hover){.wrb:hover,.wrc:hover{filter:brightness(1.08)}}
-@media (min-width:1024px){.wrb{min-height:200px;padding:26px 28px}.wrb-t b{font-size:3.6rem}.wrb-t>span{max-width:none}.wrc-fila{margin:0;padding-inline:0;scroll-padding-inline:0}.wrc{width:128px;height:128px}}
+@media (min-width:1024px){.wrb{padding:26px 28px}.wrb-t{min-height:148px}.wrb-t b{font-size:3.6rem}.wrb-t>.wrb-f{max-width:none}.wrc-fila{margin:0;padding-inline:0;scroll-padding-inline:0}.wrc{width:128px;height:128px}}
 
 /* ---------- il palco ---------- */
 .wr{position:fixed;z-index:9997;inset:0;display:grid;place-items:center;background:#000;color:#fff;outline:none;overscroll-behavior:contain;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--su:calc(var(--fascia,0px) + 66px)}
-.wr-palco{position:relative;width:100%;height:100%;overflow:hidden;container-type:size;background:var(--a);color:var(--tx);transition:background-color .5s ease}
-@media (min-width:700px){.wr{background:#0B0B12}.wr-palco{width:min(100vw,calc(94vh*.56));height:94vh;border-radius:30px;box-shadow:0 30px 90px rgba(0,0,0,.6)}}
+.wr-palco{position:absolute;inset:0;overflow:hidden;container-type:size;background:var(--a);color:var(--tx);transition:background-color .5s ease}
+@media (min-width:700px){.wr{background:#0B0B12}.wr-palco{position:relative;inset:auto;width:min(100vw,calc(94vh*.56));height:94vh;border-radius:30px;box-shadow:0 30px 90px rgba(0,0,0,.6)}}
 /* telefono girato: il palco resta un telefono in piedi, rimpicciolito (la misura la dà misura(), in 17e-il-tuo-mese.js) */
-.wr-palco.girato{position:absolute;left:50%;top:50%;width:390px;height:700px;margin:-350px 0 0 -195px;border-radius:40px}
+.wr-palco.girato{position:absolute;inset:50% auto auto 50%;width:390px;height:700px;margin:-350px 0 0 -195px;border-radius:40px}
 .wr-gira{display:none}
 @media (orientation:landscape) and (max-height:560px) and (pointer:coarse){.wr-gira{position:absolute;left:calc(18px + env(safe-area-inset-left,0px));top:50%;display:block;width:120px;margin:0;transform:translateY(-50%);font:650 .95rem/1.35 var(--f-body);color:#fff}}
 /* --a fondo, --b disegno di fondo, --tx scritte, --e colore che spicca */
@@ -274,9 +275,14 @@
 .wr-colle .arrivo{left:74%;top:-24%;font-size:24cqw;animation:wr-pop .6s cubic-bezier(.3,1.6,.5,1) 2.3s both}
 
 /* che tipo sei: la carta si gira */
-.wr-carta{grid-row:1/-1;align-self:center;position:relative;width:100%;height:min(100%,152cqw);transform-style:preserve-3d;transform:rotateY(180deg);animation:wr-volta 1.1s cubic-bezier(.6,0,.2,1) 2.1s both}
+.wr-carta{grid-row:1/-1;align-self:center;position:relative;width:100%;height:min(calc(100cqh - var(--su) - 10cqw - env(safe-area-inset-bottom,0px)),152cqw);transform-style:preserve-3d;transform:rotateY(180deg);animation:wr-volta 1.1s cubic-bezier(.6,0,.2,1) 2.1s both}
 @keyframes wr-volta{from{transform:rotateY(0) scale(.94)}50%{transform:rotateY(90deg) scale(1.03)}to{transform:rotateY(180deg)}}
 .wr-carta>div{position:absolute;inset:0;box-sizing:border-box;display:grid;justify-items:center;border:1.1cqw solid transparent;border-radius:9cqw;background:linear-gradient(165deg,#2B1470,#100A2B) padding-box,linear-gradient(135deg,#FF5FA2,#FFD60A 28%,#30D158 50%,#14D2FF 74%,#8450E6) border-box;text-align:center;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+/* le due facce si scambiano a metà giro, quando la carta è di taglio: non ci si affida solo a backface-visibility */
+.wr-carta .ret{visibility:hidden;animation:wr-ret 1.1s linear 2.1s both}
+.wr-carta .fro{animation:wr-fro 1.1s linear 2.1s both}
+@keyframes wr-ret{0%,49.9%{visibility:visible}50%,100%{visibility:hidden}}
+@keyframes wr-fro{0%,49.9%{visibility:hidden}50%,100%{visibility:visible}}
 .wr-carta .ret{align-content:center;gap:4cqw;padding:8cqw}
 .wr-carta .ret p{font-weight:850;font-size:9.6cqw;line-height:1.06;letter-spacing:-.03em;text-align:center}
 .wr-carta .ret b{font-weight:900;font-size:62cqw;line-height:.9;color:#FFD60A;animation:wr-batte .7s ease-in-out infinite}
@@ -324,13 +330,15 @@
 @keyframes wr-tempo{from{transform:scaleX(0)}to{transform:none}}
 .wr-comandi{display:flex;align-items:center;gap:2px}
 .wr-comandi span{flex:1;min-width:0;font:750 .82rem/1.2 var(--f-body);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wr-comandi button{display:grid;place-items:center;width:42px;height:42px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.wr-comandi button{display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
 .wr-comandi button[hidden]{display:none}
 .wr-comandi svg{width:23px;height:23px}
 .wr button:focus-visible{outline:3px solid var(--e);outline-offset:-4px}
 @media (hover:hover){.wr-comandi button:hover{background:color-mix(in srgb,var(--tx) 16%,transparent)}.wr-az button:hover,.wr-sc button:not(:disabled):hover{filter:brightness(1.1)}}
 .wr.fermo .wr-palco *,.wr.fermo .wr-palco *::before,.wr.fermo .wr-palco *::after{animation-play-state:paused!important}
 html.ms-open .qa-fab,html.ms-open .dm-pop{display:none!important}
+/* l'immagine da condividere si apre sopra una scena piena di scritte: il fondo è pieno, o traspaiono sotto i pulsanti */
+html.ms-open .gj-share.gj-share{background:#0B0B12!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.ms-open,html.ms-open body{overflow:hidden}
 
 /* movimento ridotto: ogni scena è già al suo posto, e si va avanti solo toccando */
