@@ -337,8 +337,8 @@ i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i
 .dm-chips [aria-pressed="true"] em{border-color:transparent!important;background:#2B1700!important;color:#FFC04D!important}
 .dm-chips em svg{width:11px!important;height:11px!important}
 .dm-fine{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding-top:13px!important;border-top:1px solid color-mix(in srgb,var(--tinta) 38%,transparent)!important}
-.dm-fine p{display:grid!important;gap:1px!important;margin:0!important;white-space:nowrap!important;font-size:.84rem!important;line-height:1.3!important;color:var(--ink-2)!important}
-.dm-fine p b{justify-self:start!important;font:750 1.4rem/1.15 var(--f-body)!important;letter-spacing:-.02em!important;color:var(--ink)!important}
+.dm-fine p{flex:1 1 0!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1px!important;min-width:0!important;margin:0!important;font-size:.84rem!important;line-height:1.3!important;color:var(--ink-2)!important}
+.dm-fine p b{justify-self:start!important;white-space:nowrap!important;font:750 1.4rem/1.15 var(--f-body)!important;letter-spacing:-.02em!important;color:var(--ink)!important}
 .dm-fine .btn{flex:none!important;width:auto!important;min-width:132px!important;min-height:48px!important;margin:0!important;border-radius:14px!important;font-size:1rem!important}
 .dm-fine .linkbtn{flex:none!important;min-height:44px!important;padding-inline:14px!important;font-size:.95rem!important}
 .dm-mosso{transform-origin:0 70%;animation:dm-mosso .5s cubic-bezier(.2,.9,.25,1.2)}

@@ -201,6 +201,8 @@ async function lavoro([nome, tab, asp]) {
   let visti = {}, finita = false, giri = 0, n = 0; const inizio = Date.now();
   while (!finita && Date.now() - inizio < SECONDI * 1000 && giri < 25) {
     await pg.goto(base + '?giro=' + giri++); await pg.waitForFunction(() => window.__archivio && document.querySelector('.tab[data-tab]'), null, { timeout: 15000 }); await pg.waitForTimeout(700);
+    /* CARATTERE="DejaVu Sans": il carattere di sistema cambia da un telefono all'altro, e su GitHub è più largo */
+    if (process.env.CARATTERE) { await pg.evaluate((c) => { const s = document.createElement('style'); s.textContent = '*{--f-body:"' + c + '"!important;--f-display:"' + c + '"!important}'; document.head.appendChild(s); }, process.env.CARATTERE); await pg.waitForTimeout(150); }
     const r = await pg.evaluate(esplora, { tab, visti, ms: Math.max(1000, SECONDI * 1000 - (Date.now() - inizio)) }).catch((e) => ({ n: 0, visti, errori: /navigation|context was destroyed/i.test(e.message) ? [] : ['pagina: ' + e.message.slice(0, 200)], finita: false }));
     visti = r.visti; n += r.n; finita = r.finita; r.errori.forEach((e) => errori.add(e));
   }

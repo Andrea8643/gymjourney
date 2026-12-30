@@ -17,7 +17,7 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 ## Come si lavora
 
 1. Modifica i file in `sorgenti/`, mai `index.html`; poi `node strumenti/costruisci.mjs`.
-2. Prove (comandi nel README): motore, schermate, regole e account. Un solo caso: `node tests/schermate/prova.mjs pieno:diario`. Le schermate girano nei due temi e segnalano anche i testi che non si leggono.
+2. Prove (comandi nel README): motore, schermate, regole e account. Un solo caso: `node tests/schermate/prova.mjs pieno:diario`. Le schermate girano nei due temi e segnalano anche i testi che non si leggono. Prima di spingere, una volta anche con `CARATTERE="DejaVu Sans"` davanti: ha lettere più larghe, come su GitHub e su certi telefoni.
 3. Prima di pubblicare: nuovo nome della cache in `sw.js` (`CACHE`). La versione del motore (`M.V` in `sorgenti/script/02-motore/01-regole-e-costanti.js`) cambia solo se cambiano i conti: nella storia della data compare come «aggiornamento del calcolo».
 4. Pubblicare significa unire una pull request in `main`. Il proprietario non vuole che glielo si chieda ogni volta: finito il lavoro che ha chiesto e con tutte le prove verdi si pubblica, si controlla che il sito risponda con la versione nuova e gli si dice che cosa è cambiato. Si chiede ancora prima di ciò che non si può annullare: cancellare dati, toccare gli account.
 5. Le regole di Firestore le pubblica il proprietario dalla console: le funzioni nuove devono continuare a funzionare (o sparire in silenzio) se non le ha ancora pubblicate.
