@@ -1,14 +1,77 @@
+/* ---------- riquadri ---------- */
+function lastNDays(n) { var out = [], t = todayStr(); for (var i = n - 1; i >= 0; i--) out.push(addDays(t, -i)); return out; }
+function sparkSvg(vals, hex, kind) {
+  var nums = vals.filter(function (v) { return v != null && v > 0; });
+  if (!nums.length) return '<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="36" x2="200" y2="36" stroke="rgba(255,255,255,.08)" stroke-dasharray="3 5"/></svg>';
+  var mn = Math.min.apply(null, nums), mx = Math.max.apply(null, nums);
+  if (kind === 'bars') {
+    var bw = 200 / vals.length;
+    return '<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true">' + vals.map(function (v, i) {
+      var hh = v > 0 ? Math.max(4, v / mx * 36) : 3;
+      return '<rect x="' + (i * bw + bw * .2).toFixed(1) + '" y="' + (40 - hh).toFixed(1) + '" width="' + (bw * .6).toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="2" fill="' + hex + '" opacity="' + (v > 0 ? .9 : .15) + '"/>';
+    }).join('') + '</svg>';
+  }
+  var fl = Math.abs(mx) * 0.15 || 1; if (mx - mn < fl) { var mid = (mx + mn) / 2; mx = mid + fl / 2; mn = mid - fl / 2; }
+  var pts = [];
+  vals.forEach(function (v, i) { if (v != null && v > 0) pts.push([i / (vals.length - 1) * 200, 36 - (v - mn) / (mx - mn) * 30]); });
+  var gid = 'sp' + hex.slice(1), d = smoothPath(pts), lp = pts[pts.length - 1];
+  return '<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + hex + '" stop-opacity=".35"/><stop offset="1" stop-color="' + hex + '" stop-opacity="0"/></linearGradient></defs>'
+    + (pts.length > 1 ? '<path d="' + d + ' L' + lp[0].toFixed(1) + ' 40 L' + pts[0][0].toFixed(1) + ' 40 Z" fill="url(#' + gid + ')"/><path d="' + d + '" fill="none" stroke="' + hex + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>' : '<line x1="0" y1="' + lp[1].toFixed(1) + '" x2="200" y2="' + lp[1].toFixed(1) + '" stroke="' + hex + '" stroke-width="2" vector-effect="non-scaling-stroke"/>')
+    + '</svg>';
+}
+var TILES = [
+  { id: 'kcal', c: HEX.kcal, l: 'Calorie medie', u: 'kcal' },
+  { id: 'steps', c: HEX.steps, l: 'Passi medi', u: '' },
+  { id: 'sleep', c: HEX.sleep, l: 'Sonno medio', u: 'h' },
+  { id: 'work', c: HEX.accent, l: 'Sedute', u: '' }
+];
+function renderTiles() {
+  var box = $('#tiles');
+  if (!box.dataset.init) {
+    box.dataset.init = '1';
+    box.innerHTML = TILES.map(function (T) {
+      return '<div class="panel tile" style="--c:' + T.c + '"><div class="l"><i></i>' + T.l + '</div><div class="v"><span id="tv-' + T.id + '">—</span>' + (T.u ? '<small>' + T.u + '</small>' : '') + '</div><div class="s" id="ts-' + T.id + '"></div><div id="tg-' + T.id + '"></div></div>';
+    }).join('');
+  }
+  var s = S(), d7 = lastNDays(7), d14 = lastNDays(14), dc7 = lastNDays(8).slice(0, 7), dc14 = lastNDays(15).slice(0, 14), get = function (d, k) { var v = state.days.get(d); return v && v[k] > 0 ? v[k] : null; };
+  var k7 = dc7.map(function (d) { return get(d, 'kcal'); }).filter(Boolean), avgK = mean(k7);
+  countTo($('#tv-kcal'), avgK != null ? Math.round(avgK) : null, 0);
+  var tc = function (id, c) { $('#tv-' + id).parentNode.style.color = c || ''; };
+  tc('kcal', avgK == null ? '' : kcalStatus(avgK) === 'ok' ? 'var(--good)' : kcalStatus(avgK) === 'over' ? 'var(--warn)' : 'var(--accent-2)');
+  var bl7 = dc7.map(balOf).filter(Boolean), balK = bl7.length ? mean(bl7.map(function (b) { return b.v; })) : null;
+  $('#ts-kcal').textContent = avgK == null ? 'Nessun dato negli ultimi 7 giorni' : balK != null ? 'Bilancio ' + sgn(balK, 0) + ' al giorno, su ' + bl7.length + (bl7.length === 1 ? ' giornata completa' : ' giornate complete') : 'Bilancio: nessuna giornata completa';
+  $('#tg-kcal').innerHTML = sparkSvg(dc14.map(function (d) { return get(d, 'kcal'); }), HEX.kcal);
+  var st7 = dc7.map(function (d) { return get(d, 'steps'); }).filter(Boolean), avgS = mean(st7);
+  countTo($('#tv-steps'), avgS != null ? Math.round(avgS) : null, 0);
+  tc('steps', avgS == null ? '' : avgS >= s.stepsMin ? 'var(--good)' : 'var(--warn)');
+  $('#ts-steps').textContent = 'Obiettivo ' + fmt(s.stepsMin, 0) + ' al giorno';
+  $('#tg-steps').innerHTML = sparkSvg(dc14.map(function (d) { return get(d, 'steps'); }), HEX.steps);
+  var sl = d7.map(function (d) { return get(d, 'sleepH'); }).filter(Boolean), avgSl = mean(sl);
+  countTo($('#tv-sleep'), avgSl, 2, fmtH);
+  tc('sleep', avgSl == null ? '' : avgSl >= (s.sleepGoal || 8) * 0.95 ? 'var(--good)' : 'var(--warn)');
+  $('#ts-sleep').textContent = avgSl != null ? 'Ultime ' + sl.length + (sl.length === 1 ? ' notte' : ' notti') : 'Inseriscilo dal pulsante sotto i cerchi, in Oggi';
+  $('#tg-sleep').innerHTML = sparkSvg(d14.map(function (d) { return get(d, 'sleepH'); }), HEX.sleep);
+  var t = todayStr(), wl = Array.from(state.workouts.values());
+  var w7 = wl.filter(function (w) { return w.date >= addDays(t, -6) && w.date <= t; }).length;
+  var w28 = wl.filter(function (w) { return w.date >= addDays(t, -27) && w.date <= t; }).length;
+  countTo($('#tv-work'), w7, 0);
+  var wT = weeklyTarget(); tc('work', w7 >= wT ? 'var(--good)' : w7 === wT - 1 ? 'var(--accent-2)' : 'var(--warn)');
+  $('#ts-work').textContent = 'Nelle ultime 4 settimane: ' + w28;
+  var wk = []; for (var i = 7; i >= 0; i--) { var ws0 = addDays(weekStart(t), -7 * i), we = addDays(ws0, 6); wk.push(wl.filter(function (w) { return w.date >= ws0 && w.date <= we; }).length); }
+  $('#tg-work').innerHTML = sparkSvg(wk, HEX.accent, 'bars');
+}
+
 /* un riquadro che non riesce a disegnarsi non deve fermare gli altri: l'errore resta nella console */
 function safeR(f) { try { f(); } catch (e) { console.error(e); } }
 /* si ridisegna solo ciò che si vede. Una parte nascosta (un'altra scheda o un'altra vista di Progressi) resta com'è
    finché non si apre: show() e setDview() chiamano renderAll dopo averla resa visibile, e lì si ridisegna con i dati
    di quel momento. Così nessuna parte mostra numeri vecchi, e un cambio di scheda non rifà il lavoro di tutte le altre. */
-function onScreen(id) { var el = typeof id === 'string' ? document.getElementById(id) : id; return !!el && !el.closest('main > section[hidden], .dsec[hidden], .fog[hidden]'); }
+function onScreen(id) { var el = typeof id === 'string' ? document.getElementById(id) : id; return !!el && !el.closest('main > section[hidden], .dsec[hidden]'); }
 function renderDash() {
-  [renderInsights, function () { if (onScreen('h-weight')) renderHero(); }, function () { if (onScreen('r-day')) renderRings(); }, 
+  [renderInsights, function () { if (onScreen('h-weight')) renderHero(); }, function () { if (onScreen('r-day')) renderRings(); }, function () { if (onScreen('tiles')) renderTiles(); },
     function () { if (onScreen('td-v')) renderTdee(); }, function () { if (onScreen('fc-v') || onScreen('impact-body')) renderForecast(); }, function () { if (onScreen('mis-body') && !$('#mis-body').firstChild) renderMisure(); },
     function () { if (onScreen('w-chart')) renderWeightChart(); }, function () { if (onScreen('k-chart')) renderKcalChart(); },
-    function () { if (onScreen('summary')) renderSummary(); }].forEach(safeR);
+    function () { if (onScreen('summary')) renderSummary(); }, function () { if (onScreen('rep-text')) renderReport(); }].forEach(safeR);
 }
 
 /* ---------- allenamenti ---------- */
@@ -32,6 +95,17 @@ function groupInfo(g) {
 }
 var GROUP = new Proxy({}, { get: function (o, k) { return groupInfo(String(k)); } });
 function wGroup(w) { return normTitle(w.title); }
+function renderCalDetail() {
+  var box = $('#cal-detail'), d = state.calSel; if (!box || !d) return;
+  var v = state.days.get(d) || {}, prima = Array.from(state.workouts.values()).filter(function (w) { return w.date === d; }).sort(function (x, y) { return (x.start || '') < (y.start || '') ? -1 : 1; })[0];
+  box.classList.toggle('con', !!prima); if (prima) box.style.setProperty('--c', GROUP[wGroup(prima)].c); else box.style.removeProperty('--c');
+  box.innerHTML = '<div class="cd-head"><h3>' + esc(dayTitle(d)) + '</h3><button type="button" class="linkbtn small" data-day="' + d + '">Apri nel diario</button></div>'
+    + '<div class="daystats">' + dayStatsHTML(d) + '</div>'
+    + (v.note ? '<div class="daynote">' + esc(v.note) + '</div>' : '')
+    + (v.kcal > 0 ? '<div class="bars">' + barsFor(d, false) + '</div>' : '')
+    + '<h3 class="cd-sub">Allenamento</h3>' + dayWorkHTML(d);
+  if (state.calPop) { state.calPop = false; box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); }
+}
 function initials(t) {
   var w = String(t || '').split(/\s+/).filter(function (x) { return x && !/^(e|di|con|su|a|al)$/i.test(x); });
   if (!w.length) return '·';
@@ -92,26 +166,39 @@ function renderWorkouts() {
   var firstM = (list.length ? list.map(function (w) { return w.date; }).sort()[0] : t).slice(0, 7);
   $$('[data-calmode]').forEach(function (b) {
     b.setAttribute('aria-pressed', b.dataset.calmode === state.calMode ? 'true' : 'false');
-    if (!b.dataset.bound) { b.dataset.bound = '1'; b.addEventListener('click', function () { state.calMode = b.dataset.calmode; state.calMonth = todayStr().slice(0, 7); try { localStorage.setItem('ml-calmode', state.calMode); } catch (er) {} renderWorkouts(); }); }
+    if (!b.dataset.bound) { b.dataset.bound = '1'; b.addEventListener('click', function () { state.calMode = b.dataset.calmode; state.calMonth = todayStr().slice(0, 7); state.calSel = null; try { localStorage.setItem('ml-calmode', state.calMode); } catch (er) {} renderWorkouts(); }); }
   });
   var nav = $('#cal-nav');
   if (isMonth) {
     nav.innerHTML = '<button type="button" data-calm="-1" aria-label="Mese precedente"' + (state.calMonth <= firstM ? ' disabled' : '') + '>‹</button><b>' + mName(state.calMonth) + '</b><button type="button" data-calm="1" aria-label="Mese successivo"' + (state.calMonth >= curM ? ' disabled' : '') + '>›</button>';
-    if (!nav.dataset.bound) { nav.dataset.bound = '1'; nav.addEventListener('click', function (e) { var b = e.target.closest('[data-calm]'); if (!b || b.disabled) return; state.calMonth = shiftM(state.calMonth, +b.dataset.calm); renderWorkouts(); }); }
+    if (!nav.dataset.bound) { nav.dataset.bound = '1'; nav.addEventListener('click', function (e) { var b = e.target.closest('[data-calm]'); if (!b || b.disabled) return; state.calMonth = shiftM(state.calMonth, +b.dataset.calm); state.calSel = null; renderWorkouts(); }); }
   } else nav.innerHTML = '';
+  var heatEl = $('#heat');
+  if (!heatEl.dataset.bound) {
+    heatEl.dataset.bound = '1';
+    heatEl.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-cal]'); if (!c) return;
+      state.calSel = c.dataset.cal; state.calAuto = false; state.calPop = true; renderWorkouts();
+      if (window.innerWidth < 860) { try { $('#cal-detail').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); } catch (er) {} }
+    });
+  }
+  if (!state.calSel || state.calAuto !== false || state.calSel < from || state.calSel > to) { state.calAuto = true;
+    var lw = list.filter(function (w) { return w.date >= from && w.date <= to; }).map(function (w) { return w.date; }).sort();
+    state.calSel = lw.length ? lw[lw.length - 1] : to;
+  }
   list.forEach(function (w) { (byDate[w.date] = byDate[w.date] || []).push(w); if (w.date >= from && w.date <= to) inWin.push(w); });
   var cells = DOW.map(function (x) { return '<div class="dow">' + x + '</div>'; }).join('');
   for (var d = weekStart(from), gEnd = addDays(weekStart(monthEnd), 6); d <= gEnd; d = addDays(d, 1)) {
     if (d > to && d <= monthEnd) { var pf = parseD(d); cells += '<div class="c fut" aria-hidden="true"><span class="n"><span class="cal-number">' + pf.getDate() + '</span></span></div>'; continue; }
     if (d < from || d > to) { cells += '<div class="c out" aria-hidden="true"></div>'; continue; }
     var dw = (byDate[d] || []).slice().sort(function (x, y) { return (x.start || '') < (y.start || '') ? -1 : 1; });
-    var pd = parseD(d), num = pd.getDate(), ml = d === from || num === 1 ? '<span class="cal-month">' + MESI[pd.getMonth()] + '</span>' : '', nome = num + ' ' + MESI_L[pd.getMonth()] + ' ' + pd.getFullYear() + ', ' + DOWL[(pd.getDay() + 6) % 7];
+    var pd = parseD(d), num = pd.getDate(), ml = d === from || num === 1 ? '<span class="cal-month">' + MESI[pd.getMonth()] + '</span>' : '', nome = num + ' ' + MESI_L[pd.getMonth()] + ' ' + pd.getFullYear() + ', ' + DOWL[(pd.getDay() + 6) % 7], sel = d === state.calSel ? ' sel' : '';
     if (dw.length) {
       var G = GROUP[wGroup(dw[0])];
       dw.forEach(function (w) { var gg = wGroup(w); counts[gg] = (counts[gg] || 0) + 1; });
-      cells += '<button type="button" class="c on' + (d === t ? ' today' : '') + '" data-che="allenamento" data-day="' + d + '" style="--c:' + G.c + '" aria-label="' + esc(nome + ': ' + dw.map(function (x) { return x.title; }).join(' e ')) + '"><span class="n"><span class="cal-number">' + num + '</span>' + ml + '</span><span class="t" data-t="' + esc(dw.map(function (x) { return GROUP[wGroup(x)].s; }).join('+')) + '"></span></button>';
+      cells += '<button type="button" class="c on' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" style="--c:' + G.c + '" aria-label="' + esc(nome + ': ' + dw.map(function (x) { return x.title; }).join(' e ')) + '"><span class="n"><span class="cal-number">' + num + '</span>' + ml + '</span><span class="t" data-t="' + esc(dw.map(function (x) { return GROUP[wGroup(x)].s; }).join('+')) + '"></span></button>';
     } else {
-      cells += '<button type="button" class="c' + (d === t ? ' today' : '') + '" data-che="allenamento" data-day="' + d + '" aria-label="' + nome + ': riposo"><span class="n"><span class="cal-number">' + num + '</span>' + ml + '</span></button>';
+      cells += '<button type="button" class="c' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" aria-label="' + nome + ': riposo"><span class="n"><span class="cal-number">' + num + '</span>' + ml + '</span></button>';
     }
   }
   $('#heat').innerHTML = cells;
@@ -119,6 +206,7 @@ function renderWorkouts() {
   $('#heat-hint').textContent = (isMonth
     ? (to === t ? 'Solo le sedute di ' + mName(state.calMonth) + ', dal 1° a oggi (' + nDays + (nDays === 1 ? ' giorno' : ' giorni') + '). Con le frecce vedi i mesi precedenti.' : 'Le sedute di tutto ' + mName(state.calMonth) + '.')
     : 'Gli ultimi 30 giorni fino a oggi, ' + alD('dal', from) + ' ' + alD('al', t) + ', anche a cavallo di due mesi.') + ' Tocca un giorno per i dettagli.';
+  renderCalDetail();
   $('#heat-legend').innerHTML = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).map(function (g) {
     return '<span><i style="background:' + GROUP[g].c + ';border-radius:50%"></i>' + esc(g) + ' (' + esc(GROUP[g].s) + '): <b style="color:var(--ink)">' + counts[g] + '</b></span>';
   }).join('') || '<span>Nessuna seduta ' + (isMonth ? 'a ' + MESI_L[parseD(from).getMonth()] : 'negli ultimi 30 giorni') + '.</span>';

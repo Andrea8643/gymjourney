@@ -6,7 +6,6 @@
 //   node tests/schermate/prova.mjs racconto   solo le scene del mese, dell'anno, del percorso e del paragone (racconto.mjs)
 //   node tests/schermate/prova.mjs lavoro     solo il lavoro proposto da un collegamento (lavoro.mjs)
 //   TEMA=chiaro VISTA=semplice                cambia tema e vista; SECONDI=20 cerca più a lungo in ogni sezione
-//   LENTO=4                                   processore quattro volte più lento, come sui computer di GitHub
 // Non usa la rete: Firebase non c'è, l'archivio è finto e vive nella pagina.
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -51,15 +50,11 @@ function archivio(docs) {
 /* gira dentro la pagina: preme i comandi visibili non ancora provati, entra nelle finestre e le chiude */
 async function esplora({ tab, visti, ms }) {
   const attesa = (m) => new Promise((r) => setTimeout(r, m)), errori = [], fine = performance.now() + ms;
-  /* un movimento finisce quando finisce: su un computer lento ci mette di più, quindi si aspetta che succeda e non un tempo fisso */
-  const finche = async (c, m = 3000) => { const t = performance.now(); while (!c() && performance.now() - t < m) await attesa(40); return c(); };
   let ora = 'apertura', n = 0;
   const pulito = (s) => String(s).split('\n').slice(0, 3).join(' | ').replace(/http:\/\/[^/]+\//g, ''), segna = (m) => { const k = ora + ' ⇒ ' + m; if (!errori.includes(k)) errori.push(k); };
   const suErrore = (e) => segna(pulito(e.error && e.error.stack || e.message)), suPromessa = (e) => segna('promessa: ' + pulito(e.reason && e.reason.stack || e.reason));
   document.addEventListener('securitypolicyviolation', (e) => { if (e.violatedDirective.startsWith('script') || !/^https?:/.test(e.blockedURI)) segna('bloccato dalla protezione: ' + e.violatedDirective + ' ' + e.blockedURI + ' ' + (e.sample || '')); });
   window.addEventListener('error', suErrore); window.addEventListener('unhandledrejection', suPromessa); window.open = () => null; window.print = () => {};
-  /* prima di leggere un colore: niente deve essere ancora in movimento (le animazioni senza fine non contano) */
-  const ferma = () => finche(() => !document.getAnimations().some((x) => { const t = x.effect && x.effect.getComputedTiming(); return x.playState === 'running' && t && t.iterations !== Infinity; }), 2500);
   const txt = (e) => (e.textContent || '').replace(/\s+/g, ' ').trim();
   const firma = (e) => e.tagName + '#' + (e.id || '').replace(/\d+/g, '#') + '[' + Array.from(e.attributes).filter((a) => /^data-/.test(a.name)).map((a) => a.name + '=' + a.value.replace(/\d+/g, '#').slice(0, 24)).join(',') + ']' + txt(e).replace(/[\d.,]+/g, '#').slice(0, 22);
   const vis = (e) => { const b = e.getBoundingClientRect(); if (!b.width || !b.height) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && !e.disabled; };
@@ -125,7 +120,7 @@ async function esplora({ tab, visti, ms }) {
   /* prima di tutto apre ogni pagina una volta: nessuna deve dipendere dal tempo che resta */
   if (tab === 'dati' && !visti.pagine) { visti.pagine = 1; for (const p of ['oggi', 'diario', 'allenamenti', 'corpo', 'correzioni', 'ricette', 'amici', 'dati', 'regole']) { ora = 'pagina ' + p; const b = document.querySelector('.tab[data-tab="' + p + '"]') || document.querySelector('.segbar button[data-sub="' + p + '"]') || (p === 'regole' ? document.querySelector('[data-profile-help]') : null); if (b) b.click(); await attesa(260); const s = document.getElementById('tab-' + p); if (!s || !vis(s)) segna('non si apre'); controlla(); } }
   await torna(); controlla(); if ((pagina().innerText || '').trim().length < 40) segna('sezione vuota');
-  await attesa(500); await ferma(); leggibile(document.body); await comodo(document.body); visti.lette = visti.lette || {};
+  await attesa(500); leggibile(document.body); await comodo(document.body); visti.lette = visti.lette || {};
   /* dopo una giornata molto sopra il solito il pop-up compare da solo: da Oggi porta alle domande, altrove si chiude e non torna */
   const giorniScritti = Array.from(window.__archivio.keys()).filter((k) => k.startsWith('days/')).sort(), diIeri = window.__archivio.get(giorniScritti.slice(-2)[0]), abbuffata = !!(diIeri && diIeri.kcal > 3500);
   if (!visti.popup) {
@@ -134,7 +129,7 @@ async function esplora({ tab, visti, ms }) {
     if (!!pop() !== abbuffata) segna(abbuffata ? 'non compare' : 'compare senza motivo');
     else if (abbuffata) {
       const giaDetto = !!(diIeri.cibo && diIeri.cibo.i); if (/altro cibo/.test(txt(pop())) !== giaDetto) segna('dice ' + txt(pop()).slice(0, 60));
-      const p = pop().getBoundingClientRect(), barra = document.querySelector('.tabs').getBoundingClientRect(); if (p.left < 0 || p.right > innerWidth || p.bottom > barra.top || p.top < innerHeight * 0.4) segna('fuori posto'); await ferma(); leggibile(pop()); await comodo(document.body);
+      const p = pop().getBoundingClientRect(), barra = document.querySelector('.tabs').getBoundingClientRect(); if (p.left < 0 || p.right > innerWidth || p.bottom > barra.top || p.top < innerHeight * 0.4) segna('fuori posto'); leggibile(pop()); await comodo(document.body);
       if (tab === 'oggi') {
         pop().querySelector('button[data-dm-vai]').click(); await attesa(1700); const d = document.querySelector('.dm-chiedi'), q = d && d.getBoundingClientRect(); if (pop()) segna('resta sopra le domande');
         if (!q || q.top < 0 || q.bottom > document.querySelector('.tabs').getBoundingClientRect().top) segna('non porta le domande in vista' + (q ? ': da ' + Math.round(q.top) + ' a ' + Math.round(q.bottom) : ''));
@@ -147,8 +142,6 @@ async function esplora({ tab, visti, ms }) {
     if (C.length) {
       const nudi = C.filter((e) => { const z = getComputedStyle(e), b = col(z.borderTopColor)[0]; return parseFloat(z.borderTopWidth) < 1 || !b || b[3] < 0.2; }); if (nudi.length) segna(nudi.length + ' caselle senza bordo'); if (parseFloat(getComputedStyle(G).columnGap) < 4) segna('caselle attaccate');
       const grigie = C.filter((e) => { const b = col(getComputedStyle(e).borderTopColor)[0]; return b && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) < 24; }); if (grigie.length) segna(grigie.length + ' caselle grigie');
-      /* un giorno di palestra toccato apre il suo foglio, con la seduta per prima e le serie già aperte */
-      const on = C.filter((e) => e.matches('.on')).pop(), f = document.getElementById('giorno'); if (on) { on.click(); await finche(() => f.classList.contains('on') && vis(f)); await attesa(420); const s = f.querySelector('.g-sedute'), d = f.querySelector('.g-dati'); if (!vis(f) || s.getBoundingClientRect().top > d.getBoundingClientRect().top || !f.querySelector('.sets')) segna('il giorno toccato non mostra per prima la seduta'); f.querySelector('.fog-x').click(); await finche(() => !vis(f)); }
     }
   }
   /* il peso di domani c'è, e i conti tornano: le righe di «Come lo calcolo» fanno il numero dell'acqua; acqua e grasso fanno la differenza scritta sotto il peso */
@@ -171,50 +164,12 @@ async function esplora({ tab, visti, ms }) {
       }
     }
   }
-  /* il giorno è un foglio sopra la pagina: si apre dalla data di Oggi, mostra il giorno che si tocca, si trascina via, e sotto la pagina non si è mossa */
-  const foglio = document.getElementById('giorno'), tocca = (e, tipo, x, y) => { const t = new Touch({ identifier: 1, target: e, clientX: x, clientY: y }); e.dispatchEvent(new TouchEvent(tipo, { bubbles: true, cancelable: true, touches: tipo === 'touchend' ? [] : [t], changedTouches: [t] })); };
-  if (tab === 'oggi' && !visti.giorno) {
-    visti.giorno = 1; ora = 'foglio del giorno'; window.scrollTo({ top: 240, behavior: 'instant' }); await attesa(80); const y = window.scrollY, giorni = () => Array.from(foglio.querySelectorAll('#cal [data-day]')), scelto = () => (foglio.querySelector('#cal .sel') || { dataset: {} }).dataset.day;
-    document.getElementById('ht-data').click(); await finche(() => foglio.classList.contains('on') && vis(foglio)); await attesa(420);
-    if (!foglio.classList.contains('on') || !vis(foglio)) segna('non si apre dalla data di Oggi');
-    else {
-      if (giorni().length < 28) segna('il mese ha ' + giorni().length + ' giorni'); const liberi = giorni().filter((e) => !e.disabled), g = liberi[Math.max(0, liberi.length - 3)], quale = g.dataset.day; g.click(); await finche(() => scelto() === quale); await attesa(250);
-      if (scelto() !== quale || !txt(foglio.querySelector('#d-title')).startsWith(String(+quale.slice(8)))) segna('ho toccato ' + quale + ', mostra ' + scelto() + ' e scrive ' + txt(foglio.querySelector('#d-title')));
-      foglio.querySelector('#d-date').click(); await finche(() => giorni().length === 7); await attesa(300); if (giorni().length !== 7) segna('chiuso il mese restano ' + giorni().length + ' giorni');
-      const c = foglio.querySelector('.fog-c'), r = c.getBoundingClientRect(); if (r.left < -1 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1) segna('fuori dallo schermo'); await ferma(); leggibile(foglio); await comodo(foglio);
-      /* un dito che scorre di lato cambia giorno; uno che trascina giù la testata chiude */
-      const corpo = foglio.querySelector('#d-stats'), prima = scelto(); tocca(corpo, 'touchstart', 100, 500); tocca(corpo, 'touchmove', 220, 505); tocca(corpo, 'touchend', 240, 505); await finche(() => scelto() < prima); await attesa(260); if (!(scelto() < prima)) segna('scorrendo di lato il giorno non cambia');
-      const testa = foglio.querySelector('.fog-testa'); for (const [t, d] of [['touchstart', 0], ['touchmove', 40], ['touchmove', 160], ['touchmove', 260], ['touchend', 260]]) { tocca(testa, t, 120, 90 + d); await attesa(30); }
-      if (!(await finche(() => !vis(foglio)))) { segna('trascinandolo giù non si chiude'); foglio.querySelector('.fog-x').click(); if (!(await finche(() => !vis(foglio)))) segna('la × non lo chiude'); }
-      if (Math.abs(window.scrollY - y) > 2) segna('la pagina sotto si è mossa da ' + Math.round(y) + ' a ' + Math.round(window.scrollY));
-    }
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }
-  /* Progressi: le voci stanno su una riga; le settimane sono righe che si aprono, restano aperte quando la pagina si ridisegna, e un giorno toccato apre il foglio */
-  if (tab === 'diario' && !visti.settimane) {
-    visti.settimane = 1; ora = 'settimane'; const voci = Array.from(document.querySelectorAll('#tab-diario .dviews [data-dview]')).filter(vis), cima = voci.map((e) => Math.round(e.getBoundingClientRect().top));
-    if (new Set(cima).size !== 1) segna('le voci di Progressi vanno a capo'); voci.forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) segna('la voce non ci sta: ' + txt(e)); });
-    document.querySelector('[data-dview="storico"]').click(); await attesa(350); const righe = () => Array.from(document.querySelectorAll('#summary .stt-riga')), dentro = () => document.querySelector('#summary .stt-dentro');
-    if (giorniScritti.length > 20 && !righe().length) segna('non ci sono settimane');
-    if (righe().length) {
-      const alta = document.documentElement.scrollHeight / innerHeight; if (alta > 4) segna('la pagina è lunga ' + alta.toFixed(1) + ' schermate'); righe()[0].click(); await finche(dentro); await attesa(300);
-      if (!dentro() || dentro().querySelectorAll('.stt-g').length !== 7) segna('la settimana non si apre con i suoi sette giorni');
-      else {
-        window.dispatchEvent(new Event('resize')); await attesa(450); if (!dentro()) segna('quando la pagina si ridisegna la settimana si chiude'); await ferma(); leggibile(document.getElementById('tab-diario')); await comodo(document.body);
-        const g = dentro().querySelector('.stt-g:not(:disabled)'); g.click(); await finche(() => vis(foglio)); await attesa(420); if (!vis(foglio) || foglio.querySelector('#cal .sel').dataset.day !== g.dataset.day) segna('un giorno toccato non apre il suo foglio'); else { foglio.querySelector('.fog-x').click(); if (!(await finche(() => !vis(foglio)))) segna('la × non chiude il foglio'); }
-        righe()[0].click(); if (!(await finche(() => !dentro()))) segna('la settimana non si chiude');
-      }
-    }
-    ora = 'calorie'; document.querySelector('[data-dview="calorie"]').click(); await attesa(350); const alta = document.documentElement.scrollHeight / innerHeight; if (alta > 3) segna('la pagina è lunga ' + alta.toFixed(1) + ' schermate');
-    for (const d of Array.from(document.querySelectorAll('#energy-now [data-qc]')).filter(vis)) { if (d.querySelector('.ex-in').childNodes.length) segna('la riga «' + d.dataset.qc + '» è già pronta prima di aprirla'); d.open = true; await finche(() => d.querySelector('.ex-in').childNodes.length); if (txt(d.querySelector('.ex-in')).length < 30) segna('la riga «' + d.dataset.qc + '» si apre vuota'); }
-    await ferma(); leggibile(document.getElementById('tab-diario')); await comodo(document.body); document.querySelector('[data-dview="peso"]').click(); await attesa(200);
-  }
   let finita = false, calma = 0;
   while (performance.now() < fine) {
     const f = finestra();
     if (f) {
       if ((f.innerText || '').trim().length < 12) segna('finestra vuota');
-      const nome = (f.id || '') + txt(f).replace(/[\d.,]+/g, '#').slice(0, 60); if (!visti.lette[nome]) { visti.lette[nome] = 1; await attesa(300); await ferma(); leggibile(f); await comodo(f); }
+      const nome = (f.id || '') + txt(f).replace(/[\d.,]+/g, '#').slice(0, 60); if (!visti.lette[nome]) { visti.lette[nome] = 1; await attesa(300); leggibile(f); await comodo(f); }
       const e = prossimo(f); if (e) { await premi(e); continue; }
       let chiusa = false;
       for (let i = 0; i < 4 && !chiusa; i++) { const c = finestra(); if (!c) { chiusa = true; break; } const b = Array.from(c.querySelectorAll('button')).filter((x) => vis(x) && (CHIUDI.test(txt(x)) || /chiudi/i.test(x.getAttribute('aria-label') || ''))).pop(); if (b) b.click(); else (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await attesa(80); chiusa = finestra() !== f; }
@@ -243,7 +198,6 @@ async function lavoro([nome, tab, asp]) {
   await cx.route('**/*', (r) => r.request().url().startsWith(base) ? r.continue() : r.abort());
   const docs = conti[nome](); if (docs['settings/main']) docs['settings/main'].vista = asp.vista;
   await cx.addInitScript(archivio, docs); await cx.addInitScript((a) => { try { localStorage.setItem('gj-tema', a.tema); localStorage.setItem('gj-vista', a.vista); } catch {} }, asp);
-  if (process.env.LENTO) await (await cx.newCDPSession(pg)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.LENTO });
   let visti = {}, finita = false, giri = 0, n = 0; const inizio = Date.now();
   while (!finita && Date.now() - inizio < SECONDI * 1000 && giri < 25) {
     await pg.goto(base + '?giro=' + giri++); await pg.waitForFunction(() => window.__archivio && document.querySelector('.tab[data-tab]'), null, { timeout: 15000 }); await pg.waitForTimeout(700);

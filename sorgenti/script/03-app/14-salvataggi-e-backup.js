@@ -88,16 +88,83 @@ async function doExport(kind) {
 }
 
 /* ---------- eventi ---------- */
+/* calendario per scegliere il giorno: mesi con le frecce o con i bottoni, giorni colorati come nel Diario */
+var dp = { ym: null };
+function dpOpen() {
+  dp.ym = state.sel.slice(0, 7); dpRender(0);
+  var pop = $('#dp-pop'), btn = $('#d-date'); tingi(pop, btn);
+  if (pop.parentNode !== document.body) document.body.appendChild(pop);
+  pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  if (window.innerWidth > 600) { var r = btn.getBoundingClientRect(); pop.style.top = (r.bottom + window.scrollY + 8) + 'px'; pop.style.left = Math.max(16, Math.min(r.left + window.scrollX, window.innerWidth - pop.offsetWidth - 16)) + 'px'; }
+  else { pop.style.top = ''; pop.style.left = ''; }
+  if (window.innerWidth <= 600 && !$('.dp-bg')) { var bg = document.createElement('div'); bg.className = 'dp-bg'; bg.addEventListener('click', dpClose); document.body.appendChild(bg); }
+}
+function dpClose() {
+  var pop = $('#dp-pop'); if (!pop || pop.hidden) return;
+  pop.hidden = true; $('#d-date').setAttribute('aria-expanded', 'false');
+  var bg = $('.dp-bg'); if (bg) bg.remove();
+}
+function dpRender(dir) {
+  var pop = $('#dp-pop'), t = todayStr(), s = S(), p = dp.ym.split('-'), y = +p[0], m = +p[1];
+  var first = dayList()[0] || s.startDate || t; if (s.startDate && s.startDate < first) first = s.startDate;
+  var minYm = first.slice(0, 7), maxYm = t.slice(0, 7);
+  var months = []; for (var k = minYm; k <= maxYm; k = ymd(new Date(+k.slice(0, 4), +k.slice(5, 7), 1)).slice(0, 7)) months.push(k);
+  var start = new Date(y, m - 1, 1), off = (start.getDay() + 6) % 7, nd = new Date(y, m, 0).getDate();
+  var wdays = {}; state.workouts.forEach(function (w) { wdays[w.date] = 1; });
+  var cells = DOW.map(function (d) { return '<span class="w">' + d + '</span>'; }).join('');
+  for (var i = 0; i < off; i++) cells += '<span></span>';
+  for (var dd = 1; dd <= nd; dd++) {
+    var ds = dp.ym + '-' + pad(dd), v = state.days.get(ds), st = v && v.kcal > 0 ? kcalStatus(v.kcal, ds) : '';
+    var cls = [st === 'none' ? 'reg' : st, wdays[ds] ? 'wo' : '', ds === t ? 'today' : '', ds === state.sel ? 'sel' : '', ds === s.startDate ? 'start' : ''].filter(Boolean).join(' ');
+    cells += '<button type="button" data-dp="' + ds + '" class="' + cls + '"' + (ds > t ? ' disabled' : '') + ' aria-label="' + fmtLong(ds) + '">' + dd + '</button>';
+  }
+  pop.innerHTML = '<div class="dp-h"><button type="button" data-dpm="-1" aria-label="Mese precedente"' + (dp.ym <= minYm ? ' disabled' : '') + '>‹</button><b>' + MESI_L[m - 1] + ' ' + y + '</b><button type="button" data-dpm="1" aria-label="Mese successivo"' + (dp.ym >= maxYm ? ' disabled' : '') + '>›</button></div>'
+    + (months.length > 1 ? '<div class="dp-mo">' + months.map(function (k) { return '<button type="button" data-dpy="' + k + '" class="' + (k === dp.ym ? 'on' : '') + '">' + MESI[+k.slice(5, 7) - 1] + (k.slice(0, 4) !== t.slice(0, 4) ? ' ' + k.slice(2, 4) : '') + '</button>'; }).join('') + '</div>' : '')
+    + '<div class="dp-g' + (dir ? ' swap' : '') + '" style="--dd:' + (dir || 1) + '">' + cells + '</div>'
+    + '<div class="dp-f"><div class="lg"><span><i class="ok"></i>nell’obiettivo</span><span><i class="over"></i>sopra</span><span><i class="under"></i>sotto</span><span><i style="background:var(--sleep);border-radius:50%"></i>allenamento</span></div>'
+    + '<div class="bt"><button type="button" class="btn ghost sm" data-dp="' + s.startDate + '">Inizio</button><button type="button" class="btn sm" data-dp="' + t + '">Oggi</button></div></div>';
+  var on = pop.querySelector('.dp-mo .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+function bindDatePicker() {
+  var pop = $('#dp-pop');
+  pop.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.dpm) { var p = dp.ym.split('-'), n = +b.dataset.dpm; dp.ym = ymd(new Date(+p[0], +p[1] - 1 + n, 1)).slice(0, 7); dpRender(n); return; }
+    if (b.dataset.dpy) { var old = dp.ym; dp.ym = b.dataset.dpy; dpRender(dp.ym > old ? 1 : -1); return; }
+    if (b.dataset.dp) { dpClose(); setSel(b.dataset.dp > todayStr() ? todayStr() : b.dataset.dp); }
+  });
+  var x0 = null;
+  pop.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  pop.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { var btn = pop.querySelector('[data-dpm="' + (dx < 0 ? 1 : -1) + '"]'); if (btn && !btn.disabled) btn.click(); } }, { passive: true });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.dp-wrap') && !e.target.closest('#dp-pop')) dpClose(); });
+  window.addEventListener('resize', dpClose);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dpClose(); });
+}
+function setSel(d) { state.sel = d; var ym = d.slice(0, 7); state.calMonth = ym; renderAll(); }
 
 function bind() {
   $$('.tab').forEach(function (b) { b.addEventListener('click', function () { var g = (b.dataset.group || '').split(' '); show(g.indexOf(state.tab) >= 0 ? state.tab : (b.dataset.last || b.dataset.tab)); }); });
   $$('.segbar button[data-sub]').forEach(function (b) { b.addEventListener('click', function () { var tb = $('.tab[data-group~="' + b.dataset.sub + '"]'); if (tb) tb.dataset.last = b.dataset.sub; show(b.dataset.sub); }); });
-  $('#go-diary').addEventListener('click', function () { apriGiorno(ringDay()); });
+  $('#go-diary').addEventListener('click', function () { setSel(ringDay()); setDview('giorno', true); });
+  $$('[data-range]').forEach(function (b) { b.addEventListener('click', function () { state.range = b.dataset.range; $$('[data-range]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); renderSummary(); }); });
 
 
-  bindGiorno();
+  $('#d-date').addEventListener('click', function (e) { e.stopPropagation(); if ($('#dp-pop').hidden) dpOpen(); else dpClose(); });
+  $('#d-prev').addEventListener('click', function () { setSel(addDays(state.sel, -1)); });
+  $('#d-next').addEventListener('click', function () { setSel(addDays(state.sel, 1)); });
+  $('#d-today').addEventListener('click', function () { setSel(todayStr()); });
+
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-day]'); if (!c) return;
+    setSel(c.dataset.day); if (state.dview !== 'giorno') { state.dview = 'giorno'; applyDview(false); } if (state.tab !== 'diario') show('diario');
+    else if (c.closest('#d-recent')) { var tt = $('#d-title'); if (tt) setTimeout(function () { try { tt.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); } catch (er) {} }, 60); }
+  });
+  $('#c-prev').addEventListener('click', function () { var p = state.calMonth.split('-'); var d = new Date(+p[0], +p[1] - 2, 1); state.calMonth = d.getFullYear() + '-' + pad(d.getMonth() + 1); renderCalendar(); });
+  $('#c-next').addEventListener('click', function () { var p = state.calMonth.split('-'); var d = new Date(+p[0], +p[1], 1); state.calMonth = d.getFullYear() + '-' + pad(d.getMonth() + 1); renderCalendar(); });
+
   $('#x-select').addEventListener('change', function (e) { state.exSel = e.target.value; renderWorkouts(); });
-  $('#w-more').addEventListener('click', function () { state.wShown += 10; renderWorkouts(); });
+  $('#w-more').addEventListener('click', function () { state.wShown += 12; renderWorkouts(); });
   $('#w-list').addEventListener('click', function (e) {
     var b = e.target.closest('[data-delwork]'); if (!b) return;
     e.preventDefault();

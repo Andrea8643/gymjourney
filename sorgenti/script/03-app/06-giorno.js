@@ -1,48 +1,4 @@
-/* ---------- il giorno ----------
-   Un foglio sopra la pagina in cui sei: lo apre ogni data che si tocca (Oggi, i grafici, le settimane, gli avvisi). Chiuso, la pagina
-   è ancora dov'era e il giorno scelto torna oggi. */
-function giornoAperto() { return Fogli.aperto($('#giorno')); }
-/* che: 'mese' apre il calendario intero, 'allenamento' mette la seduta per prima */
-function apriGiorno(d, che) {
-  var f = $('#giorno'), t = todayStr(), gia = giornoAperto(); d = !d || d > t ? t : d;
-  if (gia) { vaiGiorno(d); return; }
-  state.sel = d; state.gMese = d.slice(0, 7); state.gCal = che === 'mese'; f.hidden = false; giornoDisegna();
-  /* dalla Palestra interessa la seduta: sta per prima, con le serie già aperte */
-  $('#g-pagina').classList.toggle('prima-seduta', che === 'allenamento'); if (che === 'allenamento') $$('#d-work details').forEach(function (x) { x.open = true; });
-  $('#g-corpo').scrollTop = 0; Fogli.apri(f);
-}
-function giornoDisegna() { safeR(renderDiary); decorateHelpControls(); try { ibScan(); } catch (e) {} }
-/* un altro giorno nello stesso foglio: la pagina scorre dalla parte giusta */
-function vaiGiorno(d) {
-  var t = todayStr(), verso = d > state.sel ? 1 : -1; if (d > t) d = t; if (d === state.sel) return;
-  state.sel = d; if (!state.gCal || state.gMese !== d.slice(0, 7)) state.gMese = d.slice(0, 7); giornoDisegna();
-  if (!RM) $('#g-pagina').animate([{ opacity: 0, transform: 'translateX(' + 22 * verso + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.2,.8,.3,1)' });
-}
-/* apre e chiude il mese, con l'altezza che cresce sotto il dito */
-function giornoMese(su) {
-  var c = $('#g-cal'), a = c.offsetHeight; state.gCal = su; state.gMese = state.sel.slice(0, 7); renderCalendar(); var b = c.offsetHeight;
-  if (!RM && a !== b) c.animate([{ height: a + 'px', overflow: 'hidden' }, { height: b + 'px', overflow: 'hidden' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' });
-}
-function bindGiorno() {
-  var f = $('#giorno'), c = $('#g-corpo'), x0 = null, y0 = 0;
-  var mese = function (n) { var p = state.gMese.split('-'), d = new Date(+p[0], +p[1] - 1 + n, 1); state.gMese = d.getFullYear() + '-' + pad(d.getMonth() + 1); renderCalendar(); if (!RM) $('#cal').animate([{ opacity: 0, transform: 'translateX(' + 26 * n + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.3,1)' }); };
-  $('#d-date').addEventListener('click', function () { giornoMese(!state.gCal); });
-  $('#d-prev').addEventListener('click', function () { vaiGiorno(addDays(state.sel, -1)); });
-  $('#d-next').addEventListener('click', function () { vaiGiorno(addDays(state.sel, 1)); });
-  $('#c-prev').addEventListener('click', function () { mese(-1); });
-  $('#c-next').addEventListener('click', function () { mese(1); });
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-day]'); if (b) { apriGiorno(b.dataset.day, b.dataset.che); return; }
-    b = e.target.closest('[data-apri-giorno]'); if (b) apriGiorno(b.dataset.apriGiorno || ringDay(), b.dataset.che);
-  });
-  /* scorrendo di lato: sul calendario cambia settimana o mese, sotto cambia giorno. Le tabelle che scorrono da sole restano libere */
-  c.addEventListener('touchstart', function (e) { x0 = null; if (e.touches.length > 1) return; for (var q = e.target; q && q !== c; q = q.parentElement) if (q.scrollWidth > q.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(q).overflowX)) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-  c.addEventListener('touchend', function (e) {
-    if (x0 == null) return; var p = e.changedTouches[0], dx = p.clientX - x0, n = dx < 0 ? 1 : -1; x0 = null; if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(p.clientY - y0) * 1.6) return;
-    if (!e.target.closest('#g-cal')) vaiGiorno(addDays(state.sel, n)); else if (!state.gCal) vaiGiorno(addDays(state.sel, 7 * n)); else if (!(n > 0 && $('#c-next').disabled)) mese(n);
-  }, { passive: true });
-  f.addEventListener('foglio-chiuso', function () { state.sel = todayStr(); });
-}
+/* ---------- giorno ---------- */
 function gymDayText(date) {
   var x = dayInfoOf(date), g = x && x.A && x.A.gym, v = state.days.get(date) || {};
   if (date > todayStr()) return 'Giorno futuro';
@@ -50,13 +6,13 @@ function gymDayText(date) {
   if (g && g.orig && /coperto/.test(g.orig)) return 'Nessuna seduta';
   return 'Nessuna seduta';
 }
-function dayStatsHTML(date, senzaSeduta) {
+function dayStatsHTML(date) {
   var d = state.days.get(date) || {}, has = d.kcal > 0 || d.weight > 0 || d.steps > 0, x = dayInfoOf(date);
   var st = function (l, v, u, c, sub) { var txt = /[a-z]{3}/i.test(String(v).replace(/<[^>]+>/g, '')); return '<div class="ds' + (txt ? ' ds-txt' : '') + '" style="--c:' + c + '"><div class="l"><i></i>' + l + '</div><div class="v">' + v + (u && v !== '—' && String(v).indexOf('ds-add') < 0 ? '<small>' + u + '</small>' : '') + '</div>' + '<div class="s">' + (sub || '&nbsp;') + '</div></div>'; };
   /* G7 · un dato mancante si aggiunge da qui, con il campo giusto già selezionato */
   var add = function (k) { return date <= todayStr() ? '<button type="button" class="ds-add" data-addfield="' + k + '" data-adddate="' + date + '"><span aria-hidden="true">+</span> Aggiungi</button>' : '—'; };
   var w0 = Array.from(state.workouts.values()).filter(function (w) { return w.date === date; }), g0 = w0.length ? wGroup(w0[0]) : null;
-  var wTile = senzaSeduta ? '' : st('Allenamento', w0.length ? (w0.length > 1 ? w0.length + ' sedute' : esc(g0)) : gymDayText(date), '', g0 ? GROUP[g0].c : '#B07CFF');
+  var wTile = st('Allenamento', w0.length ? (w0.length > 1 ? w0.length + ' sedute' : esc(g0)) : gymDayText(date), '', g0 ? GROUP[g0].c : '#B07CFF');
   if (!has && date > todayStr()) return wTile + '<div class="empty" style="grid-column:1/-1;padding:12px 6px">Giorno futuro: i dati si aggiungono quando arriva.</div>';
   var ks = GJM.fieldState(d, 'kcal', date === todayStr()), b = balOf(date), T = dayTarget(date);
   var kSub = lb('fstate', ks) + (T.kcal ? ' · obiettivo ' + fmt(T.kcal, 0) : '');
@@ -107,19 +63,19 @@ function mealsHTML(date) {
     + '</tbody></table></div>' + (rc ? '<p class="p2-warn">Totale del giorno (' + fmt(rc.kcal, 0) + ' kcal) e somma dei pasti (' + fmt(rc.pasti, 0) + ' kcal) non coincidono: dati di una versione precedente. <button type="button" class="linkbtn small" data-meal-fix="' + date + '">Tieni il totale e aggiungi la correzione</button></p>' : '<p class="muted small">Il totale del giorno è la somma delle voci. Se correggi il totale a mano, la differenza diventa la voce «Correzione del totale».</p>') + '</div></details>';
 }
 function renderDiary() {
-  var date = state.sel, d = state.days.get(date) || {}, t = todayStr(), p = parseD(date), ago = diffDays(date, t), nome = DOWL[(p.getDay() + 6) % 7], guida = macroGapHTML(date) + mealsHTML(date) + '<details class="more day-energy-help"><summary>Quale consumo uso per questo giorno?</summary><div class="in">' + energyMethodHTML(date) + '</div></details>';
-  $('#d-title').textContent = p.getDate() + ' ' + MESI_L[p.getMonth()] + (p.getFullYear() !== new Date().getFullYear() ? ' ' + p.getFullYear() : '');
-  $('#d-quando').textContent = ago === 0 ? 'Oggi, ' + nome : ago === 1 ? 'Ieri, ' + nome : cap(nome);
-  $('#d-next').disabled = date >= t;
-  $('#d-modifica').textContent = d.kcal > 0 || d.weight > 0 || d.steps > 0 ? 'Modifica i dati' : 'Inserisci i dati';
+  var date = state.sel, d = state.days.get(date) || {};
+  var pdd = parseD(date); $('#d-date-txt').textContent = cap(DOWL[(pdd.getDay() + 6) % 7]) + ' ' + pdd.getDate() + ' ' + (date === todayStr() ? MESI_L : MESI)[pdd.getMonth()] + (pdd.getFullYear() !== new Date().getFullYear() ? ' ' + pdd.getFullYear() : '');
+  $('#d-title').textContent = 'I dati del giorno';
+  $('#d-today').hidden = date === todayStr();
   $('#d-src').hidden = d.source !== 'doc';
   $('#d-note').hidden = !d.note; $('#d-note').textContent = d.note || '';
-  $('#d-stats').innerHTML = dayStatsHTML(date, true);
-  $('#d-energy-guide').innerHTML = guida;
+  $('#d-stats').innerHTML = dayStatsHTML(date);
+  var dg = $('#d-energy-guide'); if (dg) dg.innerHTML = macroGapHTML(date) + mealsHTML(date) + '<details class="more day-energy-help"><summary>Quale consumo uso per questo giorno?</summary><div class="in">' + energyMethodHTML(date) + '</div></details>';
   $('#d-bars').hidden = !(d.kcal > 0);
   $('#d-bars').innerHTML = d.kcal > 0 ? barsFor(date, false) : '';
   $('#d-work').innerHTML = dayWorkHTML(date, true);
   renderCalendar();
+  renderRecent();
 }
 function bar(label, val, target, unit, mode, lo, hi, color, date) {
   var pct = target > 0 ? Math.min(100, val / target * 100) : 0, note = '';

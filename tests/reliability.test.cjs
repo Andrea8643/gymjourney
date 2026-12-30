@@ -300,28 +300,37 @@ test('Hevy imports midnight, mixed units, and colliding session names without lo
   assert.equal(set('Upper?').kg, 0);
 });
 
-test('weeks are one row each inside their month, and open with every average', () => {
+test('progress summary cards retain metrics in weekly and monthly views', () => {
+  const elements = { '#summary': {}, '#summary-legend': {} };
   const average = (values) => values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
-  const D = M.date, oggi = '2026-12-16', dow = (d) => (new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7, MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-  const days = new Map(); for (let d = '2026-11-16', i = 0; d <= oggi; d = D.add(d, 1), i++) days.set(d, { weight: 70 - i * 0.1, kcal: d === '2026-12-09' ? 1900 : 1500, protein: 129, carbs: 135, fat: 17, steps: 6987 });
-  const nodo = () => ({ hidden: true, innerHTML: '', addEventListener() {} }), elements = {}, $ = (k) => (elements[k] = elements[k] || nodo());
-  const context = vm.createContext({
-    $, document: { addEventListener() {} }, state: { workouts: new Map([['a', { date: '2026-12-08' }], ['b', { date: '2026-12-10' }]]), days }, S: () => ({ startDate: '2026-11-16' }), firstVersion: () => ({}), dayList: () => Array.from(days.keys()),
-    todayStr: () => oggi, weekStart: (d) => D.add(d, -dow(d)), addDays: D.add, diffDays: D.diff, fmtShort: (d) => +d.slice(8) + ' ' + MESI[+d.slice(5, 7) - 1], parseD: (d) => { const [y, m, g] = d.split('-').map(Number); return new Date(y, m - 1, g); }, pad: (n) => String(n).padStart(2, '0'),
-    isOutlier: () => ({}), dayClosed: () => true, hasKcal: () => true, countable: () => true, isFast: () => false, fastMacros: (x) => x, balOf: () => ({ v: -932 }), mean: average, mmean: (rows, key) => average(rows.map((row) => row[key])), rnd: (n, d) => Number(n.toFixed(d)), fmt: (n, d) => n.toFixed(d).replace('.', ','),
-    sgn: (n, d) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(d).replace('.', ','), goalDir: () => -1, cap: (t) => t[0].toUpperCase() + t.slice(1), alD: (p, d) => p + ' ' + d, kcalStatus: (k) => (!k ? 'none' : k > 1550 ? 'over' : 'ok'), dayTarget: () => ({ kcal: 1500 }), HEX: {}, RM: true,
-    MESI_L: ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'], DOW: ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'], DOWL: ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica']
-  });
-  const da = html.indexOf('/* settimane o mesi con dei dati, dal primo all\'ultimo'); vm.runInContext(html.slice(da, html.indexOf('/* apre o chiude un mese o una settimana', da)), context);
-  context.renderSummary(); const testo = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), elenco = () => elements['#summary'].innerHTML;
-  /* aperto c'è solo l'ultimo mese; la settimana in corso (14–20) non è nell'elenco; quella a cavallo sta nel mese con più giorni */
-  assert.deepEqual(Array.from(elenco().matchAll(/data-(mese|sett)="([\d-]+)"/g), (m) => m[2]), ['2026-12', '2026-12-07', '2026-11-30', '2026-11']);
-  assert.match(testo(elenco()), /Dicembre 2026 · in corso .*Calorie 1525 al giorno Deficit 932 al giorno Passi 6987 al giorno Allenamenti 2 Proteine 129 g Carboidrati 135 g Grassi 17 g/);
-  assert.doesNotMatch(elenco(), /stt-dentro/);
-  assert.match(elenco(), /aria-label="Settimana dal 2026-12-07 al 2026-12-13, peso medio 67,6 kg, −0,7 sulla settimana prima"/);
-  context.state.settSu['2026-12-07'] = true; context.renderSummary(); const dentro = elenco().slice(elenco().indexOf('stt-dentro'), elenco().indexOf('2026-11-30'));
-  assert.match(testo(dentro), /Calorie 1557 al giorno Deficit 932 al giorno .*Allenamenti 2/); assert.match(testo(dentro), /Calorie scritte in 7 giorni su 7\./);
-  assert.equal((dentro.match(/class="stt-g ok"/g) || []).length, 6); assert.match(dentro, /class="stt-g over" data-day="2026-12-09" aria-label="mercoledì 9 dicembre: 1900 kcal su 1500"/); assert.match(dentro, /data-rep-copia="2026-12-07"/);
+  const day = '2026-12-07';
+  const state = {
+    range: 'sett', workouts: [{ date: day }],
+    days: new Map([[day, { weight: 64, kcal: 1276, protein: 129, carbs: 135, fat: 17, steps: 6987 }]])
+  };
+  const context = {
+    state, $: (selector) => elements[selector], S: () => ({ startDate: day }),
+    todayStr: () => day, weekStart: () => day, addDays: (_, n) => '2026-12-' + String(7 + n).padStart(2, '0'),
+    diffDays: (a, b) => Number(b.slice(-2)) - Number(a.slice(-2)), fmtShort: String,
+    isOutlier: () => ({}), dayClosed: () => true, hasKcal: () => true, countable: () => true,
+    fastMacros: (x) => x, balOf: () => ({ v: -932 }), mean: average,
+    mmean: (rows, key) => average(rows.map((row) => row[key])), fmt: (n, d) => n.toFixed(d),
+    goalDir: () => -1, esc: String, sgn: String, cap: String, pad: String, MESI_L: Array(12).fill('Dicembre')
+  };
+  const begin = html.indexOf('function renderSummary()');
+  const end = html.indexOf('\n}', begin) + 2;
+  vm.runInNewContext(html.slice(begin, end), context);
+  for (const [range, title] of [['sett', 'Settimana 1'], ['mese', 'Dicembre 2026']]) {
+    state.range = range;
+    context.renderSummary();
+    const card = elements['#summary'].innerHTML;
+    assert(card.includes('<h3>' + title + '</h3>'));
+    assert.match(card, /progress-period is-current/);
+    for (const value of ['64.0', '1276', '<dt>Deficit</dt>', '932', '129', '135', '17', '6987', '1/1', 'Deficit calcolato su 1 giorno completo', range === 'sett' ? 'Sulla settimana prima' : 'Sul mese prima']) {
+      assert(card.includes(value));
+    }
+    assert.doesNotMatch(card, /<table/);
+  }
 });
 
 test('the weekly workout card counts repeated sessions as separate workouts', () => {
@@ -430,16 +439,6 @@ test('maintenance reports separate ranges for total energy and the work contribu
   const belowRest = reference();
   assert.equal(belowRest.belowRest, true);
   assert(belowRest.lo < belowRest.hi && belowRest.lo <= belowRest.R && belowRest.R <= belowRest.hi, JSON.stringify(belowRest));
-});
-
-test('half a year of averages is ready at once, the costly checks wait until someone looks', () => {
-  const data = input(), oggi = day(27); for (let i = 0; i <= 27; i++) data.days[day(i)] = { weight: 72 - i * 0.05, wOk: true, kcal: 2100, st: { kcal: 'completo' } };
-  const view = energySummary.build(data, M.engine(data, oggi), M), pigri = () => ['history', 'validation'].map((k) => typeof Object.getOwnPropertyDescriptor(view, k).get);
-  assert.deepEqual(pigri(), ['function', 'function'], 'chi apre l\'app non deve pagare un controllo che non guarda');
-  assert.equal(view.serie.at(-1).R, view.reference.R); assert(view.serie.length >= 4 && view.serie.length <= 27, String(view.serie.length)); assert(view.serie.every((x, i, l) => !i || x.from > l[i - 1].from));
-  /* le stesse settimane, con gli stessi numeri, quando si aprono */
-  assert.equal(view.history[0].reference.R, view.serie.at(-2).R); assert.equal(view.history, view.history); assert(view.history.length <= 7); assert(Math.abs(view.change.total - (view.reference.R - view.history[0].reference.R)) < 1e-9);
-  assert.equal(view.validation, view.validation); assert(Number.isInteger(view.validation.n));
 });
 
 test('calibration updates with diary and weight, freezes across gaps, and preserves manual targets', () => {
@@ -982,17 +981,17 @@ test('the balance numbers say what they are: eaten against burned, the plan and 
   const days = new Map([['2026-12-01', { kcal: 1300 }], ['2026-12-02', { kcal: 1400 }]]);
   let sign = -1;
   const page = vm.createContext({ $, fmt, kc, alD, GJM: M, KCAL_KG: M.K.RHO, state: { E: {}, days }, S: () => ({ startDate: '2026-12-01' }), todayStr: () => '2026-12-03', addDays: (d, n) => M.date.add(d, n), balOf: () => ({ v: sign * 1540, intake: 1300, C: 2840 }), countTo: (e, v) => { e.v = v; }, goalDir: () => -1, fmtShort: String, sgn: String });
-  vm.runInContext(slice('function renderTotal()', '/* ora e condizione della pesata'), page);
+  vm.runInContext(slice('function renderTotal()', '/* ---------- settimane ---------- */'), page);
   page.renderTotal();
   assert.equal(elements['#tot-title'].textContent, 'Il tuo deficit dal 2026-12-01');
   assert.match(elements['#tot-spiega'].innerHTML, /Hai mangiato <b>3080 kcal in meno<\/b> di quelle che hai consumato: valgono circa <b>0,4 kg<\/b> di grasso perso\..*Conta 2 giornate complete, fino a ieri: in media 1540 kcal in meno al giorno/);
   sign = 1; page.renderTotal();
   assert.equal(elements['#tot-title'].textContent, 'Il tuo surplus dal 2026-12-01');
-  vm.runInContext(slice('function weeklyDeficitBanner(W)', 'function renderWeekCard()'), page);
-  const text = (e) => page.weeklyDeficitBanner({ energyBalance: e }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  vm.runInContext(slice('function weeklyDeficitBanner(W, historical)', 'function renderWeekCard()'), page);
+  const text = (e, h) => page.weeklyDeficitBanner({ energyBalance: e }, h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   assert.equal(text({ accumulated: -447, target: 4828, n: 3 }), 'Finora hai mangiato 447 kcal in più di quelle che hai consumato Per seguire il piano, domenica dovresti essere a 4828 kcal in meno . Conta i 3 giorni completi su 7.');
   assert.match(text({ accumulated: 1207, target: 4828, n: 1 }), /1207 kcal in meno di quelle che hai consumato .* 4828 kcal in meno : sei al 25%\. Conta il solo giorno completo su 7/);
-  assert.match(text({ accumulated: 900, target: -1500, n: 5 }), /900 kcal in meno .* dovresti essere a 1500 kcal in più \. Conta i 5 giorni/);
+  assert.match(text({ accumulated: 900, target: -1500, n: 7 }, true), /In questa settimana hai mangiato 900 kcal in meno .* Il piano prevedeva 1500 kcal in più/);
 });
 
 test('what was eaten stays in the day when Yazio updates it', () => {

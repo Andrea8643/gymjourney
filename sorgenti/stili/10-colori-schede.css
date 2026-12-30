@@ -7,6 +7,7 @@
 #tab-diario .dsec[data-dsec="storico"]{--sec:#64D2FF;--sec-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 20v-8M10 20V5M15 20v-10M20 20v-5'/%3E%3C/svg%3E")}
 #tab-diario .dsec[data-dsec="curiosita"]{--sec:#BF5AF2;--sec-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z'/%3E%3C/svg%3E")}
 /* i 5 bottoni: ognuno col suo colore; quello scelto si accende */
+body .dviews button[data-dview="giorno"]:not(#z):not(#y){--tc:#FF9F0A}
 body .dviews button[data-dview="peso"]:not(#z):not(#y){--tc:#0A84FF}
 body .dviews button[data-dview="calorie"]:not(#z):not(#y){--tc:#FA114F}
 body .dviews button[data-dview="storico"]:not(#z):not(#y){--tc:#64D2FF}
@@ -30,6 +31,7 @@ body .ds .v:not(#z):not(#y){color:var(--c)!important}
 body .ds .v small:not(#z):not(#y){color:var(--ink-2)!important}
 body .ds .l:not(#z):not(#y){color:var(--ink-2)!important}
 /* scheda dei giorni nel calendario: oggi in arancio come la sezione */
+#tab-diario .dsec[data-dsec="giorno"] .cal .cell.today .d:not(#z):not(#y){color:#FF9F0A!important}
 /* grafico del peso: la tendenza è una linea azzurra piena, come dice la legenda */
 body .chart .l-trend:not(#z):not(#y){stroke:#64D2FF!important;stroke-width:3!important;stroke-dasharray:none!important;opacity:1!important}
 /* Oggi: riquadri del peso e del fabbisogno con la loro tinta, entrambi i fabbisogni accesi */

@@ -340,7 +340,7 @@ function renderNeed() {
   if (B && C && C.closed && C.assumeIntake != null) {
     var real = C.v - C.assumeIntake, rw = Math.abs(real) < 50 ? 'Equilibrio' : real > 0 ? 'Deficit di oggi' : 'Surplus di oggi';
     bTxt = Math.abs(real) < 50 ? rw : '<em>' + rw + '</em>' + kc(Math.abs(real));
-    bSub = 'Giornata chiusa: consumo stimato ' + fmt(C.v, 0) + ' − calorie confermate ' + fmt(C.assumeIntake, 0) + ' kcal. È lo stesso numero che trovi toccando quel giorno. In media consumi ' + fmt(B.R, 0) + ' kcal al giorno.';
+    bSub = 'Giornata chiusa: consumo stimato ' + fmt(C.v, 0) + ' − calorie confermate ' + fmt(C.assumeIntake, 0) + ' kcal. È lo stesso bilancio del Giorno e della Settimana in corso. In media consumi ' + fmt(B.R, 0) + ' kcal al giorno.';
   } else if (B) {
     var ex = B.expected, word = Math.abs(ex) < 50 ? 'Equilibrio' : ex > 0 ? 'Deficit atteso' : 'Surplus atteso';
     bTxt = Math.abs(ex) < 50 ? word : '<em>' + word + '</em>' + kc(Math.abs(ex));
