@@ -139,6 +139,38 @@ test('Firestore integration identity is write-only, owner-bound, current-date, n
   await sync.consume(mine,user,mine.doc(stepsPath),M,decode,stamp,del);
   paired=decode((await mine.doc(dayPath).get()).data());
   assert.equal(paired.steps,1000);assert.equal(paired.kcal,2000);assert.equal(paired.weight,65.5);
+  // A different signed-in user can supply its private Android inbox without any shared grant.
+  const peerBox = other.doc(`users/${peer}/yazioInbox/${date}`), peerDay = other.doc(`users/${peer}/days/${date}`);
+  const android = { date, source:'Health Connect', kcal:120, protein:4, carbs:15, pending:true,capturedAt:T.now() };
+  await assertSucceeds(peerBox.set(android));
+  await assertFails(mine.doc(peerBox.path).get());
+  await assertFails(mine.doc(peerBox.path).set(android));
+  await assertFails(tech.doc(boxPath).set({...p,source:'Health Connect',capturedAt:T.now()}));
+  await assertFails(tech.doc(peerBox.path).set(android));
+  await assertSucceeds(peerDay.set({f:{weight:'70',note:'"keep"',steps:'42',riposo:'false'},_u:T.now()}));
+  await sync.consume(other,peer,peerBox,M,decode,stamp,del);
+  const peerSaved=decode((await peerDay.get()).data());
+  assert.equal(peerSaved.kcal,120);assert.equal(peerSaved.steps,42);assert.equal(peerSaved.weight,70);assert.equal(peerSaved.note,'keep');assert.equal(peerSaved.riposo,false);assert.equal(peerSaved.st.kcal,'parziale');
   await env.withSecurityRulesDisabled(async c => {await c.firestore().doc(grant).set({enabled:false,ownerUid:user});});
   await assertFails(tech.doc(boxPath).set({...p,capturedAt:T.now()}));
+});
+
+test('Android imports Cronometer nutrition independently and never invents missing steps or rest', () => {
+  const snapshot = {date, source:'Health Connect', kcal:120, protein:4, carbs:15, pending:true, capturedAt:{toMillis:()=>Date.now()}};
+  const before = {date, steps:800, fat:7, weight:70, note:'preserve', riposo:false};
+  assert.equal(sync.valid(snapshot,date,false),true);
+  const a = sync.merge(before,snapshot,M);
+  assert.equal(a.steps,800); assert.equal(a.fat,7); assert.equal(a.weight,70); assert.equal(a.riposo,false); assert.equal(a.st.kcal,'parziale');
+  assert.equal(a.kcal,120); assert.equal(a.protein,4); assert.equal(a.carbs,15);
+  assert.deepEqual(sync.patch(a,sync.merge(a,snapshot,M)),{});
+  assert.equal(sync.valid({...snapshot, fat:'bad'},date,false),false);
+  assert.equal(sync.valid({...snapshot, steps:-1},date,false),false);
+});
+test('Android steps-only snapshot labels the true source and preserves nutrition and rest', () => {
+  const snapshot = {date, source:'Health Connect', steps:2040,pending:true,capturedAt:{toMillis:()=>Date.now()}};
+  assert.equal(sync.valid(snapshot,date,true),true);
+  const before={date,kcal:1500,protein:100,st:{kcal:'completo'},riposo:false};
+  const a=sync.merge(before,snapshot,M);
+  assert.equal(a.steps,2040); assert.equal(a.stepsSrc,'Health Connect'); assert.equal(a.riposo,false); assert.equal(a.st.kcal,'completo'); assert.equal(a.kcal,1500);
+  assert.equal(sync.valid({...snapshot, steps:undefined},date,true),false);
 });
