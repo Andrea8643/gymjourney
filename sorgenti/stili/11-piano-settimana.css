@@ -164,10 +164,6 @@ body .p2-tt button.ib:not(#z):not(#y):not(#x){width:22px!important;height:22px!i
 .p2-act{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:2px 0 0!important;font-size:.84rem;color:var(--ink)}
 .p2-act .row{display:flex;gap:8px;margin:0}
 .p2-act small{color:var(--ink-2)}
-/* ===================== Progressi › Settimana in corso ===================== */
-body .dviews button[data-dview="settimana"]:not(#z):not(#y){--tc:#30D158}
-#tab-diario .dsec[data-dsec="settimana"]{--sec:#30D158;--scope:#30D158;--sec-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='3'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4M7 14.5h2M11 14.5h2M15 14.5h2'/%3E%3C/svg%3E")}
-@media (max-width:560px){body #tab-diario .dviews:not(#z):not(#y){display:grid!important;grid-template-columns:1.4fr 1fr 1fr!important;gap:3px!important}body #tab-diario .dviews button:not(#z):not(#y){padding:9px 4px!important;white-space:nowrap;font-size:.84rem!important;min-width:0}}
 .wk-hero{padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,#30D158 34%,var(--surface)),color-mix(in srgb,#64D2FF 20%,var(--surface)));margin-top:6px}
 .wk-hero-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 .wk-hero small{color:#D7F7E0;font-size:.8rem;font-weight:600}
@@ -177,32 +173,6 @@ body .dviews button[data-dview="settimana"]:not(#z):not(#y){--tc:#30D158}
 .wk-prog i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#30D158,#FFD60A)}
 .wk-hero-foot{display:flex;justify-content:space-between;gap:10px;font-size:.8rem;color:var(--ink)}
 .wk-deficit{margin:0 0 12px}.wk-deficit .wk-hero-foot{flex-wrap:wrap}.wk-deficit .wk-hero-top>div{min-width:0}
-.wk-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 12px}
-.wk-t{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;background:var(--surface-2);background:color-mix(in srgb,var(--wc) 16%,var(--surface));min-width:0}
-.wk-t small{color:var(--ink-2);color:color-mix(in srgb,var(--wc) 50%,var(--ink-2));font-size:.76rem;font-weight:600}
-.wk-t b{color:#fff;font-size:1.05rem;font-variant-numeric:tabular-nums}
-.wk-t span{font-size:.76rem;color:var(--ink-2)}
-.wk-t.t-goal{--wc:#FA114F}.wk-t.t-eat{--wc:#FF9F0A}.wk-t.t-need{--wc:#64D2FF}.wk-t.t-days{--wc:#30D158}
-.wk-days{display:grid;gap:6px}
-.wk-day{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--surface-2)}
-.wk-day.wk-oggi{background:color-mix(in srgb,#30D158 16%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,#30D158 55%,transparent)}
-.wk-day.wk-futuro{opacity:.6}
-.wk-dn{display:flex;flex-direction:column;align-items:center;font-size:.76rem;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
-.wk-dn b{font-size:1.05rem;color:#fff;letter-spacing:0}
-.wk-mid{min-width:0}
-.wk-bar{position:relative;height:8px;border-radius:5px;background:var(--surface-3)}
-.wk-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--bc,#8E8E93)}
-.wk-bar em{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#fff;border-radius:1px}
-.t-ok{--bc:#30D158}.t-over{--bc:#FFD60A}.t-under{--bc:#40C4FF}.t-none{--bc:#5C5C70}
-.wk-mid small{display:block;margin-top:5px;font-size:.76rem;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wk-st{color:var(--ink-2)}
-.wk-day.t-over .wk-st{color:#FFE266}.wk-day.t-ok .wk-st{color:#7EE8A0}
-.wk-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.wk-num b{display:block;color:#fff;font-size:.95rem}
-.wk-num small{font-size:.76rem;color:var(--ink-3)}
-.wk-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.75rem;color:var(--ink-2)}
-.wk-key span::before{content:'';display:inline-block;width:12px;height:6px;border-radius:3px;background:var(--bc);margin-right:6px;vertical-align:middle}
-.wk-key .t-mark::before{width:2px;height:11px;border-radius:1px;background:#fff}
 /* ===================== grafico del peso sul telefono ===================== */
 body .chart .dot-s:not(#z){stroke:none!important;fill:#E5F1FF!important;opacity:.55}
 .chart .ev-n{fill:#000!important;font-size:12px!important;font-weight:700}

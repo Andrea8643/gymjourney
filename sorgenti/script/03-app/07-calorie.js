@@ -64,73 +64,9 @@ function renderTotal() {
   $('#tot-text').textContent = 'È quello che hai mangiato meno quello che hai consumato, sommato per tutte le giornate complete.' + (skipped ? ' ' + skipped + (skipped === 1 ? ' giornata non completa non è contata.' : ' giornate non complete non sono contate.') : '') + ' Se nel diario manca sempre qualcosa, il numero vero può essere un po\' diverso.';
   box.innerHTML = rows.length ? '<details class="more" data-ibfold><summary>Controlla il calcolo giorno per giorno</summary><div class="in"><div class="tw"><table><thead><tr><th>Data</th><th>Mangiate</th><th>Consumate</th><th>Differenza</th></tr></thead><tbody>' + rows.map(function (r) { return '<tr><td>' + fmtShort(r.d) + '</td><td>' + fmt(r.kcal, 0) + '</td><td>' + fmt(r.td, 0) + '</td><td>' + sgn(r.delta, 0) + '</td></tr>'; }).join('') + '</tbody></table></div></div></details>' : '';
 }
-/* ---------- settimane ---------- */
-function renderSummary() {
-  var s = S(), isWeek = state.range === 'sett', start = s.startDate || firstVersion().from || (dayList()[0]);
-  var keyFn = isWeek ? function (d) { return weekStart(d); } : function (d) { return d.slice(0, 7); };
-  var groups = new Map(), g = function (k) { if (!groups.has(k)) groups.set(k, { days: [], work: 0 }); return groups.get(k); }, t0 = todayStr();
-  if (!start) { $('#summary').innerHTML = '<div class="empty">Qui compariranno settimane e mesi.</div>'; return; }
-  state.days.forEach(function (v, d) { if (d >= start && d <= t0) g(keyFn(d)).days.push(Object.assign({ d: d }, v)); });
-  state.workouts.forEach(function (w) { if (w.date >= start && w.date <= t0) g(keyFn(w.date)).work++; });
-  var keys = Array.from(groups.keys()).sort();
-  if (!keys.length) { $('#summary').innerHTML = '<div class="empty">Qui compariranno le settimane e i mesi del tuo percorso ' + alD('dal', start) + '.</div>'; return; }
-  var rows = [], prevW = null, bad = isOutlier(), t = dayClosed(t0, state.days.get(t0)) ? t0 : addDays(t0, -1);
-  keys.forEach(function (k) {
-    var gr0 = groups.get(k), ds = gr0.days;
-    var w = mean(ds.filter(function (x) { return x.weight > 0 && !bad[x.d]; }).map(function (x) { return x.weight; }));
-    var kd = ds.filter(function (x) { return hasKcal(x) && countable(x.d, x); }).map(fastMacros), kc0 = kd.filter(function (x) { return balOf(x.d); });
-    var label, sub, span;
-    if (isWeek) { var n = Math.floor(diffDays(weekStart(start), k) / 7) + 1, sun = addDays(k, 6); label = 'Settimana ' + n + (sun >= t0 ? ' (in corso)' : ''); sub = fmtShort(k < start ? start : k) + '–' + fmtShort(sun); span = Math.max(0, diffDays(k < start ? start : k, sun < t ? sun : t) + 1); }
-    else { var p = k.split('-'), first = k + '-01', last = k + '-' + pad(new Date(+p[0], +p[1], 0).getDate()); label = cap(MESI_L[+p[1] - 1]) + ' ' + p[0] + (k === t0.slice(0, 7) ? ' (in corso)' : ''); sub = ''; span = Math.max(0, diffDays(first < start ? start : first, last < t ? last : t) + 1); }
-    rows.push({ label: label, sub: sub, w: w, dw: w != null && prevW != null ? w - prevW : null, k: mean(kd.map(function (x) { return x.kcal; })), bal: kc0.length ? mean(kc0.map(function (x) { return balOf(x.d).v; })) : null, nb: kc0.length,
-      p: mmean(kd, 'protein'), c: mmean(kd, 'carbs'), f: mmean(kd, 'fat'), st: mean(ds.filter(function (x) { return x.steps > 0 && countable(x.d, x); }).map(function (x) { return x.steps; })), sl: mean(ds.filter(function (x) { return x.sleepH > 0; }).map(function (x) { return x.sleepH; })), work: gr0.work, nd: kd.length, span: span });
-    prevW = w;
-  });
-  rows.reverse();
-  var dir = goalDir();
-  var value = function (v, precision) { return v == null ? '—' : fmt(v, precision); };
-  function metric(label, number, unit, tone) {
-    return '<div class="progress-metric"><dt>' + label + '</dt><dd class="' + (tone || '') + '">' + number
-      + (unit ? '<small>' + unit + '</small>' : '') + '</dd></div>';
-  }
-  $('#summary').innerHTML = rows.map(function (r) {
-    var live = r.label.endsWith(' (in corso)'), title = esc(r.label.replace(' (in corso)', ''));
-    var coverage = r.span > 0 ? Math.min(100, 100 * r.nd / r.span) : 0;
-    var changeTone = r.dw == null || !dir ? '' : r.dw * dir > 0 ? 'down' : 'up';
-    var balanceTone = r.bal == null || !dir ? '' : r.bal * dir > 0 ? 'down' : 'up';
-    return '<article class="progress-period' + (live ? ' is-current' : '') + '">'
-      + '<div class="progress-period-top"><header><h3>' + title + '</h3>'
-      + (r.sub ? '<p>' + esc(r.sub) + '</p>' : '') + (live ? '<span class="progress-live">In corso</span>' : '') + '</header>'
-      + '<dl class="progress-primary">'
-      + metric('Peso medio', value(r.w, 1), r.w != null ? 'kg' : '', 'weight')
-      + metric(isWeek ? 'Sulla settimana prima' : 'Sul mese prima', r.dw == null ? '—' : sgn(r.dw, 1), r.dw != null ? 'kg' : '', changeTone)
-      + metric('Calorie', value(r.k, 0), r.k != null ? 'kcal/giorno' : '', 'calories')
-      + metric(r.bal > 0 ? 'Surplus' : 'Deficit', r.bal == null ? '—' : fmt(Math.abs(r.bal), 0), r.bal != null ? 'kcal/giorno' : '', balanceTone)
-      + '</dl></div><div class="progress-period-details"><dl class="progress-secondary">'
-      + metric('Proteine', value(r.p, 0), r.p != null ? 'g/giorno' : '', 'protein')
-      + metric('Carboidrati', value(r.c, 0), r.c != null ? 'g/giorno' : '', 'carbs')
-      + metric('Grassi', value(r.f, 0), r.f != null ? 'g/giorno' : '', 'fat')
-      + metric('Passi', value(r.st, 0), r.st != null ? 'al giorno' : '', 'steps')
-      + metric('Allenamenti', fmt(r.work, 0), r.work === 1 ? 'seduta' : 'sedute')
-      + '</dl><div class="progress-coverage"><span>Giorni con calorie <b>' + r.nd + '/' + r.span + '</b></span>'
-      + '<div class="progress-coverage-track" aria-hidden="true"><i style="width:' + coverage.toFixed(1) + '%"></i></div>'
-      + (r.nb ? '<small>' + (r.bal > 0 ? 'Surplus' : 'Deficit') + ' calcolato su ' + r.nb + (r.nb === 1 ? ' giorno completo' : ' giorni completi') + '</small>' : '')
-      + '</div></div></article>';
-  }).join('');
-  $('#summary-legend').innerHTML = '<p><b>Deficit</b>: quanto hai mangiato in meno di quello che hai consumato, in media al giorno. Se hai mangiato di più si chiama <b>surplus</b>. Conta solo le giornate complete ed è una stima.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
-}
 /* ora e condizione della pesata, quando le hai scritte (sezione 11): restano accanto al valore osservato */
 var WCOND = { mattino_digiuno: 'mattino, a digiuno', mattino: 'mattino', sera: 'sera', dopo_pasto: 'dopo mangiato', altro: 'altro momento' };
 function wInfo(d) { return [d.weightCond && WCOND[d.weightCond] ? WCOND[d.weightCond] : ''].filter(Boolean).join(' · '); }
-function renderRecent() {
-  var t = todayStr(), from = addDays(t, -29), days = dayList().filter(function (d) { return d >= from && d <= t; }).reverse();
-  $('#d-recent-n').textContent = days.length ? days.length + (days.length === 1 ? ' giorno registrato' : ' giorni registrati') + ' negli ultimi 30' : '';
-  if (!days.length) { $('#d-recent').innerHTML = '<div class="empty">Appena registri un giorno, lo ritrovi qui.</div>'; return; }
-  $('#d-recent').innerHTML = '<table aria-label="Dati degli ultimi 30 giorni"><thead><tr><th>Giorno<small>apri il diario</small></th><th>Peso<small>kg</small></th><th>Calorie<small>kcal</small></th><th style="text-align:left">Stato<small>calorie del giorno</small></th><th>Bilancio<small>kcal</small></th><th>Proteine<small>g</small></th><th>Carboidrati<small>g</small></th><th>Grassi<small>g</small></th><th>Passi<small>registrati</small></th><th style="text-align:left">Note</th></tr></thead><tbody>' + days.map(function (ds) {
-    var v = state.days.get(ds), b = balOf(ds);
-    return '<tr'+(ds===t?' class="recent-today"':'')+' data-day="' + ds + '"><td><button type="button" class="linkbtn recent-date" data-day="' + ds + '" aria-label="Apri il diario del '+esc(fmtDay(ds))+'">' + fmtShort(ds) + '<span aria-hidden="true">›</span></button></td><td>' + (v.weight > 0 ? fmt(v.weight) + (wInfo(v) ? '<small class="recent-weight-note">' + wInfo(v) + '</small>' : '') : '—') + '</td><td>' + (v.kcal > 0 ? fmt(v.kcal, 0) : '—') + '</td><td>' + (v.kcal > 0 ? '<span class="recent-state" data-state="'+esc(GJM.fieldState(v, 'kcal', ds === t))+'">'+lb('fstate', GJM.fieldState(v, 'kcal', ds === t)).toLowerCase()+'</span>' : '—') + '</td><td>' + (b ? sgn(b.v, 0) : '—') + '</td><td>' + (v.protein != null ? fmt(v.protein, 0) : '—') + '</td><td>' + (v.carbs != null ? fmt(v.carbs, 0) : '—') + '</td><td>' + (v.fat != null ? fmt(v.fat, 0) : '—') + '</td><td>' + (v.steps > 0 ? fmt(v.steps, 0) : '—') + '</td><td class="note" title="' + esc(v.note || '') + '">' + esc(v.note || '') + '</td></tr>';
-  }).join('') + '</tbody></table>';
-}
 /* ---------- resoconto della settimana ---------- */
 function plainSgn(n, d) { if (n == null || isNaN(n)) return 'N/D'; var r = rnd(n, d); return (r > 0 ? '+' : r < 0 ? '-' : '') + fmt(Math.abs(r), d); }
 function judge(v, t) { if (v == null || !(t > 0)) return ''; var x = v / t; return x < 0.95 ? 'sotto l\'obiettivo' : x > 1.05 ? 'sopra l\'obiettivo' : 'vicino all\'obiettivo'; }
@@ -177,22 +113,7 @@ function buildReport(wsDate) {
   L.push('', 'Bilancio = calorie registrate − consumo stimato del giorno (stima, non misura).');
   return { text: L.join('\n'), n: n, from: wsDate, to: we, has: !!(kk.length || ww.length) };
 }
-function renderReport() {
-  if (!state.repWeek || !state.repManual) state.repWeek = weekStart(lastDataDate() || todayStr());
-  var r = buildReport(state.repWeek);
-  $('#rep-title').textContent = 'Settimana ' + r.n + ', ' + fmtShort(r.from) + '–' + fmtShort(r.to);
-  $('#rep-text').textContent = r.has ? r.text : 'Nessun dato registrato in questa settimana.';
-  $('#rep-copy').disabled = !r.has;
-  $('#rep-next').disabled = r.from >= weekStart(todayStr());
-}
 function bindModel() {
-  $('#rep-prev').addEventListener('click', function () { state.repManual = true; state.repWeek = addDays(state.repWeek, -7); $('#rep-msg').textContent = ''; renderReport(); });
-  $('#rep-next').addEventListener('click', function () { state.repManual = true; state.repWeek = addDays(state.repWeek, 7); $('#rep-msg').textContent = ''; renderReport(); });
-  $('#rep-copy').addEventListener('click', function () {
-    var txt = $('#rep-text').textContent, msg = $('#rep-msg');
-    function selectIt() { try { var rg = document.createRange(); rg.selectNodeContents($('#rep-text')); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rg); } catch (e) {} msg.textContent = 'Ho selezionato il testo: copialo con Copia del tuo dispositivo.'; }
-    try { navigator.clipboard.writeText(txt).then(function () { msg.textContent = 'Copiato.'; }, selectIt); } catch (e) { selectIt(); }
-  });
   /* azioni del motore 2: revisioni, pasti, piano */
   document.addEventListener('click', function (e) {
     var b;

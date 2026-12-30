@@ -236,10 +236,8 @@ html body .disclosure-cue:not(#a):not(#b){border-radius:999px!important;padding-
 /* Selettori in alto: ogni voce con il colore della sua sezione */
 html body #tab-diario .dviews button:not(#a):not(#b):not(#c):not(#d):not(#e){color:var(--sel-c,var(--ink-2))!important}
 html body #tab-diario .dviews button[aria-selected="true"]:not(#a):not(#b):not(#c):not(#d):not(#e){background:linear-gradient(135deg,var(--sel-a),var(--sel-b))!important;color:var(--sel-t,#141216)!important;box-shadow:0 4px 14px -4px var(--sel-a)!important}
-html body #tab-diario .dviews button[data-dview="giorno"]{--sel-c:#FFC266;--sel-a:#FFB340;--sel-b:#FF9F0A;--sel-t:#2B1700}
 html body #tab-diario .dviews button[data-dview="peso"]{--sel-c:#7DBBFF;--sel-a:#3B9BFF;--sel-b:#0A84FF;--sel-t:#fff}
 html body #tab-diario .dviews button[data-dview="calorie"]{--sel-c:#FF7A9C;--sel-a:#FF3B6B;--sel-b:#FA114F;--sel-t:#fff}
-html body #tab-diario .dviews button[data-dview="settimana"]{--sel-c:#7FE3A0;--sel-a:#4CDB74;--sel-b:#30D158;--sel-t:#062A12}
 html body #tab-diario .dviews button[data-dview="storico"]{--sel-c:#9FE4FF;--sel-a:#8ADDFF;--sel-b:#64D2FF;--sel-t:#04222E}
 html body #tab-diario .dviews button[data-dview="curiosita"]{--sel-c:#D9A6F8;--sel-a:#CF7BF6;--sel-b:#BF5AF2;--sel-t:#fff}
 /* niente più riga che scorre con voci tagliate: le voci vanno a capo e riempiono lo spazio */

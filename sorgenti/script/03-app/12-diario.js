@@ -1,6 +1,7 @@
-/* ---------- diario: quattro sezioni ---------- */
+/* ---------- Progressi: peso, calorie, settimane, curiosità. Il giorno è un foglio (06-giorno.js) ---------- */
+function dviewVero(v) { return v === 'settimana' ? 'storico' : /^(peso|calorie|storico|curiosita)$/.test(v || '') ? v : 'peso'; }
 function applyDview(anim) {
-  if (!state.dview) { try { state.dview = localStorage.getItem('ml-dview') || 'giorno'; } catch (e) { state.dview = 'giorno'; } }
+  if (!state.dview) { var ultima = ''; try { ultima = localStorage.getItem('ml-dview'); } catch (e) {} state.dview = dviewVero(ultima); }
   $$('.dviews [data-dview]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.dview === state.dview ? 'true' : 'false'); });
   (function () { var on = document.querySelector('.dviews [data-dview][aria-selected="true"]'), bar = on && on.parentElement; if (bar && bar.scrollWidth > bar.clientWidth) { var l = on.offsetLeft - bar.offsetLeft, r = l + on.offsetWidth; if (l < bar.scrollLeft || r > bar.scrollLeft + bar.clientWidth) bar.scrollTo({ left: Math.max(0, l - (bar.clientWidth - on.offsetWidth) / 2), behavior: 'smooth' }); } })();
   $$('.dsec').forEach(function (sec) {
@@ -10,7 +11,7 @@ function applyDview(anim) {
   });
 }
 function setDview(v, go) {
-  state.dview = v; try { localStorage.setItem('ml-dview', v); } catch (e) {}
+  v = dviewVero(v); state.dview = v; try { localStorage.setItem('ml-dview', v); } catch (e) {}
   if (go && state.tab !== 'diario') { applyDview(false); show('diario'); }
   else { applyDview(true); renderAll(); if (go) try { window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); } catch (e) {} }
 }
@@ -29,7 +30,7 @@ function bindRules() {
 
 function renderInsights() {
   [function () { if (onScreen('energy-now')) renderCurrentEnergy(); }, renderAlerts, function () { if (onScreen('split-oggi')) renderSplitBox('split-oggi'); }, function () { if (onScreen('split-all')) renderSplitBox('split-all'); },
-    function () { if (onScreen('sum-kv')) renderSummaryBox(); }, renderFresh, function () { if (onScreen('tot-v')) renderTotal(); }, function () { if (onScreen('proj-cards')) renderProjection(); }].forEach(safeR);
+    renderFresh, function () { if (onScreen('tot-v')) renderTotal(); }, function () { if (onScreen('proj-cards')) renderProjection(); }].forEach(safeR);
 }
 
 /* ---------- render globale ---------- */
