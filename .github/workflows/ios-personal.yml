@@ -18,7 +18,7 @@ concurrency:
 jobs:
   build:
     name: Compila IPA iPhone non firmata
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
