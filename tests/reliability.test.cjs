@@ -1173,3 +1173,6 @@ test('answers about the food come back when the calories change after them', () 
   /* ieri corretto dopo le risposte: la domanda è su ieri */
   const ieri = scale({ kcal: 1900 }, { 1: { kcal: 3000, carbs: 400, cibo: cibo(2300) } }).domanda; assert.equal(ieri.d, day(41)); assert.equal(ieri.nuove, 700);
 });
+
+// Android companion manifest regression checks.
+require("./android-sync.test.cjs");
