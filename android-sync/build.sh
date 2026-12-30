@@ -19,6 +19,6 @@ export JAVA_HOME
 "$B/aapt2" link -I "$A" --manifest "$ROOT/AndroidManifest.xml" -o "$OUT/unsigned.apk" --min-sdk-version 34 --target-sdk-version 35 "$OUT/res.zip"
 (cd "$OUT/dex"; "$JAVA_HOME/bin/jar" uf "$OUT/unsigned.apk" classes.dex)
 "$B/zipalign" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
-"$B/apksigner" sign --ks "$SIGNING_KEYSTORE" --ks-key-alias gymjourney-sync --ks-pass "file:$SIGNING_PASSWORD_FILE" --out "$OUT/GymJourney-Sync.apk" "$OUT/aligned.apk"
-"$B/apksigner" verify --verbose "$OUT/GymJourney-Sync.apk"
-"$B/aapt" dump badging "$OUT/GymJourney-Sync.apk" | sed -n '1,14p'
+"$B/apksigner" sign --ks "$SIGNING_KEYSTORE" --ks-key-alias gymjourney-sync --ks-pass "file:$SIGNING_PASSWORD_FILE" --out "$OUT/GymJourney.apk" "$OUT/aligned.apk"
+"$B/apksigner" verify --verbose "$OUT/GymJourney.apk"
+"$B/aapt" dump badging "$OUT/GymJourney.apk" | sed -n '1,14p'
