@@ -49,3 +49,12 @@ test('native diary constrains navigation and pairs only after explicit consent a
     assert.match(web, /ACTION_CREATE_DOCUMENT/);
     assert.match(web, /onShowFileChooser/);
 });
+
+test('toolbar exposes direct sync, diary reload and settings as separate actions', () => {
+    const web = src('src/it/gymjourney/sync/JourneyActivity.java');
+    assert.match(web, /title\.setText\("GymJourney"\)[\s\S]*?action\("Sincronizza ora",this::syncNow\)[\s\S]*?action\("↻"[\s\S]*?action\("Impostazioni",this::openSync\)/);
+    assert.match(web, /private void syncNow\(\)[\s\S]*?if\(syncing\|\|pairing\)return/);
+    assert.match(web, /private void sendDirectSync\(\)[\s\S]*?Bridge\.sync\(this,false\)[\s\S]*?finishDirectSync\(result,updated\)/);
+    assert.match(web, /private void finishDirectSync[\s\S]*?if\(refresh&&diaryPage\(\)\)[\s\S]*?web\.reload\(\)/);
+    assert.match(web, /private void syncNow\(\)[\s\S]*?account\.optString\("uid"\)\.equals\(Bridge\.uid\(this\)\)/);
+});
