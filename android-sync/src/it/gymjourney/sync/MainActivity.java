@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(24),dp(24),dp(24),dp(24));root.setBackgroundColor(Color.rgb(17,24,44));scroll.addView(root,new ScrollView.LayoutParams(-1,-1));setContentView(scroll);
         root.setOnApplyWindowInsetsListener((view,insets)->{android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()); root.setPadding(dp(24)+bars.left,dp(24)+bars.top,dp(24)+bars.right,dp(24)+bars.bottom); return insets;});
         root.requestApplyInsets();
-        text("GymJourney Sync",30);text("Cronometer e passi da Health Connect, direttamente nel tuo diario GymJourney.",16);
+        text("Sincronizzazione Health Connect",26);text("Cronometer e passi da Health Connect, direttamente nel tuo diario GymJourney.",16);
         if(!Bridge.loggedIn(this)){
             text("Accedi con il tuo account GymJourney. La password viene inviata solo a Firebase e non viene conservata.",15);
             EditText email=input("E-mail GymJourney",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
@@ -63,9 +63,10 @@ public class MainActivity extends Activity {
             btn("Sincronizza ora",()->run(()->Bridge.sync(this,false)));
             text(Bridge.enabled(this)?(backgroundScheduled()?"Sincronizzazione attiva. Android può inviare aggiornamenti ogni circa 15 minuti (il sistema può ritardarli).":"Sincronizzazione manuale attiva. Invio automatico non pianificato: controlla il permesso in background e riprova."):"Sincronizzazione in pausa.",15);
             btn("Metti in pausa",()->{Bridge.prefs(this).edit().putBoolean("enabled",false).commit();schedule(this);Bridge.status(this,"Sincronizzazione in pausa.");render();});
-            btn("Apri GymJourney",()->startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://andrea8643.github.io/gymjourney/"))));
+            btn("Torna al diario",()->{startActivity(new Intent(this,JourneyActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));finish();});
             btn("Scollega account",()->run(()->{getSystemService(JobScheduler.class).cancel(JOB);Bridge.signOut(this);return "Account scollegato."; }));
         }
+        if(!Bridge.loggedIn(this))btn("Torna al diario",()->{startActivity(new Intent(this,JourneyActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP));finish();});
         status=text(Bridge.status(this),15); if(busy)status.setText("Operazione in corso…");
         btn("Informativa privacy",()->new AlertDialog.Builder(this).setTitle("Privacy").setMessage(PrivacyActivity.NOTE).setPositiveButton("Chiudi",null).show());
     }

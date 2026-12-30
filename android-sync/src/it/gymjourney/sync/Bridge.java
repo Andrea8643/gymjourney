@@ -71,6 +71,16 @@ final class Bridge {
         status(c,"Account collegato. Concedi i permessi e attiva la sincronizzazione.");
     }
     static String email(Context c){try{return session(c).getString("email");}catch(Exception e){return "";}}
+    static String uid(Context c){try{return session(c).getString("uid");}catch(Exception e){return "";}}
+    // Explicit, local handoff of the existing Firebase session from the trusted in-app diary.
+    // Validate the token's owner with Firebase before persisting anything. No password is passed.
+    static synchronized void attachWebSession(Context c,String uid,String email,String refresh)throws Exception{
+        if(!uid.matches("[A-Za-z0-9_-]{1,128}")||refresh.isEmpty())throw new IOException("Sessione non valida.");
+        JSONObject res=request("https://securetoken.googleapis.com/v1/token?key="+API,"POST",null,"application/x-www-form-urlencoded","grant_type=refresh_token&refresh_token="+URLEncoder.encode(refresh,"UTF-8"));
+        if(!uid.equals(res.getString("user_id")))throw new IOException("Account non corrispondente.");
+        save(c,obj("uid",uid,"refresh",res.getString("refresh_token"),"email",email));
+        prefs(c).edit().putBoolean("enabled",false).putString("status","Account collegato. Concedi i permessi e attiva la sincronizzazione.").commit();
+    }
     private static JSONObject token(Context c)throws Exception{
         JSONObject a=session(c);
         JSONObject res=request("https://securetoken.googleapis.com/v1/token?key="+API,"POST",null,"application/x-www-form-urlencoded","grant_type=refresh_token&refresh_token="+URLEncoder.encode(a.getString("refresh"),"UTF-8"));

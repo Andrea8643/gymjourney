@@ -1,4 +1,8 @@
-# GymJourney Sync (Android 14+)
+# GymJourney (Android 14+)
+
+L’APK unica contiene il diario GymJourney (la stessa interfaccia e lo stesso account, aperti in una WebView interna sul sito HTTPS ufficiale) e la sincronizzazione nativa Health Connect. Gli aggiornamenti del diario pubblicati su GitHub Pages sono disponibili anche nell’app, senza reinstallarla; le modifiche native richiedono un aggiornamento APK. Il pulsante Sincronizzazione apre le impostazioni native nella stessa app. Se si è già acceduto al diario, il collegamento al medesimo account richiede un consenso esplicito, non una seconda password. Il token è verificato da Firebase e conservato cifrato dal Keystore; nessuna interfaccia JavaScript nativa generalizzata. Un account diverso mette in pausa un collegamento preesistente. I file selezionati e gli export usano il selettore documenti Android. Le normali funzionalità web, incluso il login, richiedono connettività quando non disponibili dalla cache.
+
+## Health Connect
 Companion app per leggere solamente i totali nutrizionali di Cronometer (sorgente `com.cronometer.android.gold`) e passi aggregati in Health Connect. Richiede Android 14 o successivo e un account GymJourney già esistente. I dati sono inviati esclusivamente alla casella privata dell'utente autenticato, dalla normale sessione Firebase dell'utente; nessuna chiave amministrativa, identità tecnica condivisa, modifica delle regole o servizio a pagamento. L'app web applica atomicamente il dato all'apertura; gli invii Android non segnano automaticamente riposo né alimentazione conclusa. L'assenza di un campo non è zero. L'energia è espressa in kcal (API nativa in calorie, divisione per 1000). Il totale passi usa l'aggregazione nativa per evitare duplicazioni. L'app invia il giorno corrente al tocco e, soltanto dopo autorizzazione alla lettura in background, mediante JobScheduler (intervallo minimo 15 minuti, Android può ritardare la consegna). Nessuna garanzia di invio immediato alla chiusura di Cronometer. Scollegare cancella i token cifrati; pausa annulla il job. Gli invii non sono sommati.
  
 ## Compilazione
@@ -6,5 +10,7 @@ Servono Android SDK Platform 35/build tools 35.0.0, JDK 17+ e una chiave di firm
  
 ## Prova reale (richiede un dispositivo e un utente consenziente)
 1. Verificare che Cronometer esporti Alimentazione in Health Connect e che siano presenti passi.
-2. Installare l'APK firmato; accedere con il proprio account, concedere solo i permessi di lettura Nutrizione e Passi, eventuale background se supportato, attivare.
-3. Aprire GymJourney aggiornato: confrontare i totali realmente presenti, ripetere l'invio e controllare che non siano duplicati. Verificare la conservazione di peso, note e allenamenti. Verificare pausa, revoca permessi e invio automatico dopo aggiornamento naturale del diario.
+2. Installare l’APK firmato (versione 2.0 aggiorna la 1.0.1 con la stessa firma e conserva account e permessi); aprire il diario e accedere una volta. Toccare Sincronizzazione, collegare eventualmente l’account già aperto, concedere solo i permessi di lettura Nutrizione e Passi, eventuale background se supportato, attivare.
+3. Toccare Torna al diario (senza aprire il browser): confrontare i totali realmente presenti, ripetere l'invio e controllare che non siano duplicati. Verificare la conservazione di peso, note e allenamenti. Verificare pausa, revoca permessi e invio automatico dopo aggiornamento naturale del diario.
+
+Per ripetere i test della navigazione, da android-sync: `javac -d /tmp/gymjourney-origin src/it/gymjourney/sync/WebOrigin.java tests/OriginTest.java && java -cp /tmp/gymjourney-origin it.gymjourney.sync.OriginTest`.
