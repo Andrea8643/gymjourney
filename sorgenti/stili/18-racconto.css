@@ -130,7 +130,7 @@
 
 /* presenza */
 .wr-griglia{--w:min(100cqw,calc(100cqh*7/var(--r)));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:calc(var(--w)*.019);width:var(--w)}
-.wr-griglia i,.wr-anno i{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:30%;font-style:normal;font-weight:750;font-size:calc(var(--w)*.046);animation:wr-pop .5s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(.35s + var(--i,0)*.026s)}
+.wr-griglia i,.wr-anno i{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:30%;font-style:normal;font-weight:750;font-size:calc(var(--w)*.055);animation:wr-pop .5s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(.35s + var(--i,0)*.026s)}
 .wr-griglia .fuori,.wr-anno .fuori{visibility:hidden}
 :is(.wr-griglia,.wr-anno) .si{background:var(--e);color:#0C2E12}
 :is(.wr-griglia,.wr-anno) .no{background:rgba(0,0,0,.2);color:rgba(255,255,255,.86)}

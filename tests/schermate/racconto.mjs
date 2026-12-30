@@ -1,6 +1,7 @@
 // Il racconto del mese e dell'anno (17e-il-tuo-mese.js): apre ogni scena di ogni conto di prova su uno schermo basso, su un telefono
 // e al computer, con i movimenti fermi. Ogni scritta deve stare nel palco, sotto i comandi, senza toccarne un'altra, ed essere leggibile.
-// Lo lancia prova.mjs; da solo: node tests/schermate/prova.mjs racconto
+// Lo lancia prova.mjs; da solo: node tests/schermate/prova.mjs racconto. Con CARATTERE="DejaVu Sans" si prova un altro carattere:
+// quello di sistema cambia da una macchina all'altra, e da un telefono all'altro.
 /* l'ultimo giro ha lettere più larghe del 10%: ogni telefono ha il suo carattere, e niente deve uscire lo stesso */
 export const FORMATI = [[360, 640], [390, 844], [1366, 768], [844, 390], [360, 640, 'lettere larghe']];
 /* conto, che cosa si racconta ('' = il mese di adesso, 'anno', 'passato' = un mese già chiuso), si provano anche quiz e immagini */
@@ -52,7 +53,7 @@ export async function provaRacconto({ browser, base, archivio, docs, che, tutto 
   for (const [W, H, largo] of FORMATI) {
     const cx = await browser.newContext({ viewport: { width: W, height: H }, locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block', reducedMotion: 'reduce' }), pg = await cx.newPage(); pg.on('pageerror', (e) => errori.push(W + ' px · errore della pagina: ' + e.message.slice(0, 200)));
     await cx.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort())); await cx.addInitScript(archivio, docs);
-    await pg.goto(base); await pg.waitForFunction(() => window.__archivio && document.querySelector('.tab[data-tab]'), null, { timeout: 15000 }); await pg.waitForTimeout(600); await pg.evaluate((largo) => { const i = document.querySelector('#intro'); if (i) i.remove(); if (largo) { const s = document.createElement('style'); s.textContent = '.wr *{letter-spacing:.07em!important}'; document.head.appendChild(s); } }, largo);
+    await pg.goto(base); await pg.waitForFunction(() => window.__archivio && document.querySelector('.tab[data-tab]'), null, { timeout: 15000 }); await pg.waitForTimeout(600); await pg.evaluate(([largo, carattere]) => { const i = document.querySelector('#intro'); if (i) i.remove(); if (largo) { const s = document.createElement('style'); s.textContent = '.wr *{letter-spacing:.07em!important}'; document.head.appendChild(s); } if (carattere) { const s = document.createElement('style'); s.textContent = '*{--f-body:"' + carattere + '"!important}'; document.head.appendChild(s); } }, [largo, process.env.CARATTERE || '']);
     const r = await pg.evaluate(percorri, { che, tutto }).catch((e) => ({ errori: [e.message.slice(0, 300)], n: 0 })); r.errori.forEach((e) => errori.push(W + ' px' + (largo ? ', ' + largo : '') + ' · ' + e)); scene += r.n; minimo = Math.min(minimo, r.n); await cx.close();
   }
   return { errori, scene, minimo };
