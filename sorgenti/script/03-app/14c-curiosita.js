@@ -14,7 +14,7 @@ function num(v) { return typeof v === 'number' && Number.isFinite(v); }
 function avg(a) { return a.length ? a.reduce(function (s, v) { return s + v; }, 0) / a.length : null; }
 function med(a) { if (!a.length) return null; var b = a.slice().sort(function (x, y) { return x - y; }), n = b.length; return n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2; }
 /* 1769 · 200.000 · 62,5 */
-function f(v, n) { return num(v) ? v.toLocaleString('it-IT', { maximumFractionDigits: n || 0, useGrouping: Math.abs(v) >= 10000 }) : '—'; }
+function f(v, n) { return num(v) ? v.toLocaleString('it-IT', { maximumFractionDigits: n || 0 }) : '—'; }
 function segno(v, n) { var t = f(Math.abs(v), n); return t === '0' ? t : (v > 0 ? '+' : '−') + t; }
 function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 function clean(s) { return String(s || '').trim().replace(/\s+/g, ' '); }

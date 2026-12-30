@@ -7,7 +7,8 @@
 'use strict';
 var MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'], GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
 var KM_PASSO = 0.0007, UOVO = 6.3, PIZZA = 850, PANETTO = 0.25;
-function f(v, n) { return Number(v).toLocaleString('it-IT', { maximumFractionDigits: n || 0, useGrouping: Math.abs(v) >= 10000 }); }
+/* il punto delle migliaia lo decide il telefono («1800» su Chrome, «1.800» su Safari), come nel resto dell'app */
+function f(v, n) { return Number(v).toLocaleString('it-IT', { maximumFractionDigits: n || 0 }); }
 function segno(v, n) { var t = f(Math.abs(v), n); return t === '0' ? t : (v > 0 ? '+' : '−') + t; }
 function somma(a) { return a.reduce(function (s, v) { return s + v; }, 0); }
 function media(a) { return a.length ? somma(a) / a.length : null; }
