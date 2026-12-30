@@ -190,6 +190,28 @@ async function esplora({ tab, visti, ms }) {
     }
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
+  /* registrare in un attimo: il «+» apre il foglietto sul dato che manca, − e + spostano il numero, Salva scrive solo quello e lascia stare il resto del giorno */
+  if (tab === 'oggi' && !visti.registra) {
+    visti.registra = 1; ora = 'registra'; const F = document.getElementById('registra'), db = await window.claude.use('db'), oggi = new Date().toLocaleDateString('sv-SE'), K = 'days/' + oggi, vecchio = window.__archivio.get(K), leggi = () => window.__archivio.get(K) || {}, V = F.querySelector('#reg-v'), num = () => parseFloat(V.value.replace(',', '.')), via = async () => { F.querySelector('.fog-x').click(); await finche(() => !vis(F)); };
+    const apre = async (q) => { document.querySelector(q).click(); await finche(() => F.classList.contains('on') && vis(F)); await attesa(420); if (!vis(F)) segna('non si apre: ' + q); }, voce = () => F.dataset.voce;
+    await db.doc(K).set(Object.assign({}, vecchio, { note: 'resta', weight: undefined })); await attesa(500); await apre('#qa-fab');
+    if (vis(F)) {
+      if (voce() !== 'weight') segna('manca il peso ma apre ' + voce()); if (parseFloat(getComputedStyle(V).fontSize) < 40) segna('il numero è piccolo: ' + getComputedStyle(V).fontSize); const c = F.querySelector('.fog-c').getBoundingClientRect(); if (c.left < -1 || c.right > innerWidth + 1 || c.top < 0 || c.bottom > innerHeight + 1) segna('fuori dallo schermo');
+      const a = num(); F.querySelector('[data-reg-passo="1"]').click(); if (Math.abs(num() - a - 0.1) > 0.001) segna('+ porta il peso da ' + a + ' a ' + num()); if (!txt(F.querySelector('#reg-nota'))) segna('non dice niente del peso');
+      const p = num(); F.querySelector('#reg-salva').click(); if (!(await finche(() => !vis(F)))) segna('dopo Salva resta aperto: ' + txt(F.querySelector('#reg-msg'))); if (leggi().weight !== p) segna('ho salvato ' + p + ', nel giorno c\'è ' + leggi().weight); if (leggi().note !== 'resta' || leggi().steps !== (vecchio || {}).steps) segna('salvando il peso è cambiato altro');
+      for (const k of ['kcal', 'steps', 'hevy']) { await apre('#qa-fab'); F.querySelector('[data-reg="' + k + '"]').click(); await attesa(250); await ferma(); leggibile(F); await comodo(F);
+        if (k === 'kcal') { V.value = '19000'; V.dispatchEvent(new Event('input', { bubbles: true })); F.querySelector('[data-reg-stato="completo"]').click(); F.querySelector('#reg-salva').click(); await attesa(200); if (!/molto alte/.test(txt(F.querySelector('#reg-msg')))) segna('19.000 kcal passano senza chiedere'); V.value = '1850'; V.dispatchEvent(new Event('input', { bubbles: true })); F.querySelector('#reg-salva').click(); await finche(() => !vis(F)); if (leggi().kcal !== 1850 || (leggi().st || {}).kcal !== 'completo') segna('calorie non salvate: ' + leggi().kcal); }
+        else { if (k === 'steps') { V.value = '23456'; V.dispatchEvent(new Event('input', { bubbles: true })); if (V.scrollWidth > V.clientWidth + 1) segna('un numero di cinque cifre non ci sta'); } await via(); } }
+      if (document.querySelector('#registra #hevy-panel')) { await attesa(400); if (document.querySelector('#registra #hevy-panel')) segna('il pannello di Hevy non torna nel Profilo'); }
+    }
+    await db.doc(K).set(Object.assign({}, vecchio, { steps: undefined })); await attesa(500); document.getElementById('ht-add').click(); await finche(() => vis(foglio)); await attesa(420); const piu = foglio.querySelector('.ds-add[data-addfield="steps"]');
+    if (!piu) segna('nel foglio del giorno non si possono aggiungere i passi'); else {
+      piu.click(); await finche(() => F.classList.contains('on') && vis(F)); await attesa(420); const r = F.querySelector('.fog-c').getBoundingClientRect(), sopra = document.elementFromPoint(r.left + r.width / 2, r.top + 40); if (voce() !== 'steps' || !F.contains(sopra)) segna('«Aggiungi» dal giorno non apre il foglietto sopra');
+      V.value = '7300'; V.dispatchEvent(new Event('input', { bubbles: true })); F.querySelector('#reg-salva').click(); await finche(() => !vis(F)); await attesa(300); if (!/7\.?300/.test(txt(foglio.querySelector('#d-stats')))) segna('salvati i passi, il foglio del giorno non si aggiorna');
+    }
+    foglio.querySelector('.fog-x').click(); await finche(() => !vis(foglio));
+    if (vecchio) await db.doc(K).set(vecchio); else await db.doc(K).delete(); await attesa(400);
+  }
   /* Progressi: le voci stanno su una riga; le settimane sono righe che si aprono, restano aperte quando la pagina si ridisegna, e un giorno toccato apre il foglio */
   if (tab === 'diario' && !visti.settimane) {
     visti.settimane = 1; ora = 'settimane'; const voci = Array.from(document.querySelectorAll('#tab-diario .dviews [data-dview]')).filter(vis), cima = voci.map((e) => Math.round(e.getBoundingClientRect().top));

@@ -59,7 +59,7 @@ function dmInVista() {
 }
 /* le finestre aperte, gli altri avvisi e chi sta scrivendo vengono prima */
 function dmLibero() {
-  if ((intro && !intro.gone && document.getElementById('intro')) || /(^| )(intro-on|dayform-open|foglio-su|qa-open|ib-on|ms-open|profile-modal-open|recipe-dialog-open|gj-game-modal-open)( |$)/.test(document.documentElement.className)) return false;
+  if ((intro && !intro.gone && document.getElementById('intro')) || /(^| )(intro-on|dayform-open|foglio-su|ib-on|ms-open|profile-modal-open|recipe-dialog-open|gj-game-modal-open)( |$)/.test(document.documentElement.className)) return false;
   var a = document.activeElement; if (a && a.matches && a.matches('textarea,input:not([type=range]):not([type=checkbox]):not([type=radio])')) return false;
   return !Array.prototype.some.call(document.querySelectorAll('dialog[open],[aria-modal="true"],#still-complete,.gj-cheer'), function (x) { return x.getClientRects().length > 0; });
 }
