@@ -61,7 +61,7 @@ function show(tab) {
   state.tab = tab;
   $$('.tab').forEach(function (b) { b.setAttribute('aria-selected', (' ' + (b.dataset.group || b.dataset.tab) + ' ').indexOf(' ' + tab + ' ') >= 0 ? 'true' : 'false'); });
   $$('.segbar button[data-sub]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.sub === tab ? 'true' : 'false'); });
-  var PT = { amici: 'Amici', diario: 'Progressi', allenamenti: 'Allenamenti', corpo: 'Allenamenti', correzioni: 'Allenamenti', ricette: 'Ricette', regole: 'Profilo', dati: 'Profilo' };
+  var PT = { amici: 'Amici', diario: 'Progressi', allenamenti: 'Allenamenti', corpo: 'Allenamenti', correzioni: 'Allenamenti', ricette: 'Ricette', regole: 'Come funziona', dati: 'Profilo' };
   $('#h-greet').hidden = tab !== 'oggi'; if ($('#h-fresh')) $('#h-fresh').hidden = tab !== 'oggi'; $('#h-page').hidden = tab === 'oggi'; $('#h-page').textContent = PT[tab] || '';
   $$('main > section').forEach(function (s) { s.hidden = s.id !== 'tab-' + tab; });
   var sec = $('#tab-' + tab), order = ['oggi', 'diario', 'allenamenti', 'corpo', 'correzioni', 'ricette', 'amici', 'dati', 'regole'];

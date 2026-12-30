@@ -21,7 +21,7 @@ document.addEventListener('click', async function (e) {
   } catch (x) {
     b.disabled = false; var c = x && x.code || '';
     dire(/wrong-password|invalid-credential|invalid-login/.test(c) ? 'La password non è giusta: non ho cancellato niente.' : /too-many-requests/.test(c) ? 'Troppi tentativi: aspetta qualche minuto e riprova.'
-      : /permission-denied/.test(c) ? 'Da qui non si può ancora completare: riprova dopo il prossimo aggiornamento. Se vuoi, intanto usa «Azzera il percorso» in Backup ed esportazioni.'
+      : /permission-denied/.test(c) ? 'Da qui non si può ancora completare: riprova dopo il prossimo aggiornamento. Se vuoi, intanto usa «Azzera il percorso» in Copia di sicurezza.'
       : 'Si è interrotto' + (c ? ' (' + c + ')' : '') + ': controlla la connessione e tocca di nuovo «Elimina per sempre», riprende da dove era rimasto.');
   }
 });

@@ -314,7 +314,6 @@ function n2(x) { if (x == null || x === '') return null; var v = parseFloat(Stri
 function setP(o, path, v) { var ks = path.split('.'), a = o; for (var i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null || typeof a[ks[i]] !== 'object') a[ks[i]] = {}; a = a[ks[i]]; } a[ks[ks.length - 1]] = v; }
 function opts(map, cur) { return Object.keys(map).map(function (k) { return '<option value="' + esc(k) + '"' + (String(cur) === k ? ' selected' : '') + '>' + esc(map[k]) + '</option>'; }).join(''); }
 function pinp(pk, val, t, attrs) { return '<input data-pk="' + pk + '" data-t="' + (t || 'num') + '"' + (attrs || '') + ' value="' + esc(val == null ? '' : val) + '">'; }
-function fld(label, inner, hint) { return '<label class="f">' + label + inner + (hint ? '<small class="muted">' + hint + '</small>' : '') + '</label>'; }
 function psel(pk, map, cur, re) { return '<select data-pk="' + pk + '" data-t="str"' + (re ? ' data-re="1"' : '') + '>' + opts(map, cur) + '</select>'; }
 function lastFrom() { var l = planVersions().filter(function (v) { return v.status === 'attiva'; }).map(function (v) { return v.from; }).sort(); return l.length ? l[l.length - 1] : null; }
 
@@ -380,8 +379,8 @@ function pedBlocked(pv) {
   if (!pv || pv.err) return pv && pv.err || 'anteprima non disponibile';
   var r = pv.res; if (!r) return 'nessun risultato';
   var codes = r.errors.map(function (e) { return e.code; }), bad = codes.filter(function (c) { return BLOCK.indexOf(c) >= 0; });
-  if (bad.length) return r.errors.filter(function (e) { return BLOCK.indexOf(e.code) >= 0; }).map(function (e) { return e.msg; }).join('; ');
-  if (r.T == null) return 'senza calorie valide non salvo un piano automatico: ' + (r.errors.map(function (e) { return e.msg; }).join('; ') || 'calorie non calcolabili');
+  if (bad.length) return r.errors.filter(function (e) { return BLOCK.indexOf(e.code) >= 0; }).map(function (e) { return pedMsg(e.msg, e.code); }).join('; ');
+  if (r.T == null) return r.errors.map(function (e) { return pedMsg(e.msg, e.code); }).join('; ') || 'mancano le calorie';
   return null;
 }
 function pedSave() {

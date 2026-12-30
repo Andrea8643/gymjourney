@@ -494,7 +494,7 @@
 
     <!-- DATI -->
     <section id="tab-regole" class="view" hidden>
-      <div class="segbar" role="tablist" aria-label="Profilo"><button type="button" role="tab" data-sub="dati">Il tuo profilo</button><button type="button" role="tab" data-sub="regole">Come funziona</button></div>
+      <button type="button" class="pr-indietro" data-torna-profilo><span aria-hidden="true">‹</span> Impostazioni</button>
       <div class="area-lead" style="--area:#c5a9ff;--area2:#8e8bff"><span class="area-kicker">PROFILO / COME FUNZIONA</span><strong>Dietro ogni numero c’è una scelta.</strong><p>Cerca un termine, apri la sua spiegazione e scopri su quali dati si basa.</p><span class="area-mark" aria-hidden="true">?</span></div>
       <div class="panel rules-top">
         <div class="panel-head"><h2>Regole: come si calcola ogni numero</h2><span class="hint" id="rules-count"></span></div>
@@ -513,24 +513,20 @@
       <div class="segbar" role="tablist" aria-label="Profilo"><button type="button" role="tab" data-sub="dati">Il tuo profilo</button><button type="button" role="tab" data-sub="regole">Come funziona</button></div>
       <div class="area-lead" style="--area:#8ee0cf;--area2:#6bb6ca"><span class="area-kicker">PROFILO</span><strong>Il centro di controllo.</strong><p>Fonti, obiettivi e copie dei dati: ogni impostazione ha il suo posto.</p><span class="area-mark" aria-hidden="true">◉</span></div>
       <div class="panel stack" id="peso-panel">
-        <h3 class="sd-tit" style="margin-top:0!important">Promemoria per pesarti</h3>
-        <p class="sd-nota">Una notifica ogni giorno all’ora che scegli, dal calendario del telefono. Per toglierla cancella l’evento «Pesati».</p>
-        <div class="row" style="align-items:end"><label class="f" style="flex:0 1 130px"><span>Ora</span><select id="pro-ora"></select></label><a class="btn fit small" id="pro-link" href="promemoria/pesati-0700.ics" target="_blank" rel="noopener">Aggiungi al calendario</a></div>
-        <h3 class="sd-tit">Il peso arriva da solo</h3>
-        <div id="peso-body"></div>
+        <section class="im-carta"><h3>Promemoria per pesarti</h3><p>Ogni giorno all’ora che scegli, dal calendario del telefono.</p>
+          <div class="im-riga"><label class="f"><span>A che ora</span><select id="pro-ora"></select></label><a class="btn" id="pro-link" href="promemoria/pesati-0700.ics" target="_blank" rel="noopener">Aggiungi al calendario</a></div>
+          <small>Per toglierlo, cancella l’evento «Pesati».</small></section>
+        <section class="im-carta"><h3>Il peso arriva da solo</h3><div id="peso-body"></div></section>
       </div>
       <div class="panel stack" id="aspetto-panel">
-        <h3 class="sd-tit" style="margin-top:0!important">Tema</h3>
-        <div class="asp-scelta" role="group" aria-label="Tema"><button type="button" data-tema="scuro" aria-pressed="true">Scuro</button><button type="button" data-tema="chiaro" aria-pressed="false">Chiaro</button><button type="button" data-tema="auto" aria-pressed="false">Come il telefono</button></div>
-        <h3 class="sd-tit">Quanto vedere</h3>
-        <div class="asp-scelta" role="group" aria-label="Quanto vedere"><button type="button" data-vista="semplice" aria-pressed="false">Semplice</button><button type="button" data-vista="completa" aria-pressed="true">Completa</button></div>
-        <p class="sd-nota">Semplice mostra solo l’essenziale: la giornata, il peso, la data di arrivo e gli allenamenti. I calcoli restano gli stessi e puoi tornare indietro quando vuoi.</p>
+        <section class="im-carta"><h3>Colori</h3><div class="asp-scelta" role="group" aria-label="Tema"><button type="button" data-tema="scuro" aria-pressed="true">Scuro</button><button type="button" data-tema="chiaro" aria-pressed="false">Chiaro</button><button type="button" data-tema="auto" aria-pressed="false">Come il telefono</button></div></section>
+        <section class="im-carta"><h3>Quanto vedere</h3><div class="asp-scelta" role="group" aria-label="Quanto vedere"><button type="button" data-vista="semplice" aria-pressed="false">Semplice</button><button type="button" data-vista="completa" aria-pressed="true">Completa</button></div>
+          <p>Semplice mostra solo la giornata, il peso, la data di arrivo e gli allenamenti. I conti restano gli stessi.</p></section>
       </div>
       <div class="panel stack">
-        <div class="panel-head" style="margin:0"><h2>Il tuo account</h2><button class="btn ghost fit" type="button" id="acct-out">Esci</button></div>
-        <p class="muted" style="margin:0">Sei entrato come <b id="acct-email">—</b>. I tuoi dati sono salvati online e li vedi solo tu, da qualsiasi telefono o computer su cui entri.</p>
+        <section class="im-carta"><h3>Sei dentro come</h3><p class="im-email"><b id="acct-email">—</b></p><p>I tuoi dati li vedi solo tu, da ogni telefono o computer su cui entri.</p><button class="btn ghost" type="button" id="acct-out">Esci</button></section>
         <details class="more" id="problemi-box" hidden><summary>Problemi dell’app su questo telefono</summary><div class="in"><p class="sd-nota">Errori tecnici capitati qui. Non contengono i dati del tuo diario.</p><ul class="sd-lista" id="problemi-lista"></ul><div class="row"><button type="button" class="btn ghost small fit" data-problemi="copia">Copia</button><button type="button" class="btn ghost small fit" data-problemi="svuota">Svuota</button></div></div></details>
-        <p class="sd-nota"><a href="privacy.html">Come trattiamo i tuoi dati</a></p>
+        <a class="im-link" href="privacy.html">Come trattiamo i tuoi dati</a>
         <details class="more" id="elimina-box" hidden><summary>Elimina l’account</summary><div class="in"><p class="sd-nota">Cancella per sempre l’account e tutto quello che contiene: diario, allenamenti, ricette, misure, amici e sfide. Non si può tornare indietro.</p><div class="row"><button type="button" class="btn ghost fit small" data-elimina="copia">Scarica prima una copia</button></div><div id="elimina-campo"></div><div class="row"><button type="button" class="btn danger fit small" data-elimina="ok">Elimina per sempre</button></div><p class="sd-nota" id="elimina-msg" role="status"></p></div></details>
       </div>
       <div class="panel stack" hidden>
@@ -549,15 +545,12 @@
       </div>
 
       <div class="panel stack" id="hevy-panel">
-        <h2>Importa da Hevy</h2>
-        <div class="row" style="align-items:end">
-          <label class="f"><span>Importa le sedute Hevy dal</span><input id="hevy-from" type="text" inputmode="numeric" placeholder="GG/MM/AAAA" maxlength="10" enterkeyhint="done" autocomplete="off" disabled><small class="muted">La data resta salvata nel tuo profilo e vale per tutti i prossimi file, finché non la cambi tu. Lascia vuoto per importare tutte le date.</small></label>
-          <button type="button" class="btn fit" id="hevy-from-save" disabled>Salva data</button>
-        </div>
-        <p id="hevy-from-msg" class="muted small" role="status" hidden></p>
-        <p id="hevy-filter" class="hevy-filter" role="status" hidden></p>
-        <div class="row" style="align-items:center"><label class="btn fit imp-pick">Scegli il file di Hevy<input id="imp-file" type="file" accept=".csv,text/csv,.txt"></label><span class="muted small imp-name" id="imp-name"></span></div>
-        <details class="more" data-ibfold><summary>Come esportare il file da Hevy</summary><div class="in"><p class="muted" style="margin:0">Nell'app Hevy vai su <b>Profilo → Impostazioni (⚙️) → Esporta e importa dati → Esporta allenamenti</b> e salva il file. Poi sceglilo qui. Puoi caricare ogni volta l'export completo: le sedute già presenti non si duplicano.</p></div></details>
+        <section class="im-carta"><h3>Il file di Hevy</h3><p>Caricalo quando vuoi, anche intero: le sedute che ci sono già non si ripetono.</p>
+          <label class="btn imp-pick">Scegli il file<input id="imp-file" type="file" accept=".csv,text/csv,.txt"></label><span class="muted small imp-name" id="imp-name"></span></section>
+        <section class="im-carta"><h3>Solo da un certo giorno</h3>
+          <div class="im-riga"><label class="f"><span>Importa le sedute dal</span><input id="hevy-from" type="text" inputmode="numeric" placeholder="GG/MM/AAAA" maxlength="10" enterkeyhint="done" autocomplete="off" disabled></label><button type="button" class="btn ghost" id="hevy-from-save" disabled>Salva</button></div>
+          <p id="hevy-from-msg" role="status" hidden></p><p id="hevy-filter" class="hevy-filter" role="status" hidden></p><small>Vale anche per i prossimi file. Vuoto vuol dire tutte.</small></section>
+        <details class="more" data-ibfold><summary>Dove trovo il file in Hevy</summary><div class="in"><p>Nell’app Hevy: <b>Profilo</b>, <b>Impostazioni</b>, <b>Esporta e importa dati</b>, <b>Esporta allenamenti</b>.</p></div></details>
         <pre class="prev" id="imp-prev" hidden></pre>
         <div id="imp-amb" class="stack" hidden></div>
         <label class="f" id="imp-steps-l" hidden><span>Che cosa contano i passi di questo file?</span><select id="imp-steps"><option value="totali_giornata">Tutti i passi della giornata, palestra compresa (di solito telefono e contapassi)</option><option value="quotidiani_esclusa_palestra">Solo i passi quotidiani, palestra esclusa</option><option value="semantica_sconosciuta">Non lo so</option></select><small class="muted">Il campo passi dell'app conta solo i passi quotidiani, palestra esclusa. Un file con tutti i passi della giornata non viene trasformato togliendo passi inventati: resta «palestra compresa» e, nei giorni con cardio in palestra, il consumo mostra un intervallo invece di contare due volte gli stessi passi. Puoi cambiarlo per un periodo in Profilo › Passi.</small></label>
@@ -572,23 +565,15 @@
         <div class="row" style="align-items:center"><button class="btn ghost fit" id="unsaved-dl">Scarica l'elenco</button><span class="muted small" id="unsaved-msg"></span></div>
       </div>
       <div class="panel stack">
-        <h2>Copia di sicurezza</h2>
-        <p class="muted">Il backup completo contiene tutto: profilo e impostazioni, ogni giorno del diario con tutti i campi, le sedute di Hevy complete e le ricette. Con «Ripristina» lo ricarichi qui, anche in un account nuovo.</p>
-        <div class="row" style="align-items:center">
-          <button class="btn fit" id="bk-down">Scarica il backup completo</button>
-          <button type="button" class="btn danger fit" id="bk-reset">Azzera il percorso e i traguardi</button>
-          <label class="btn ghost fit imp-pick">Ripristina da un backup<input id="bk-file" type="file" accept=".json,application/json"></label>
-        </div>
+        <section class="im-carta"><h3>Scarica una copia</h3><p>Contiene tutto: piano, diario, allenamenti, ricette e impostazioni.</p><button class="btn" id="bk-down">Scarica la copia</button></section>
+        <section class="im-carta"><h3>Rimetti una copia</h3><p>Riporta qui i dati di una copia, anche in un account nuovo. Prima di farlo ti mostro che cosa cambia.</p><label class="btn ghost imp-pick">Scegli la copia<input id="bk-file" type="file" accept=".json,application/json"></label></section>
         <span class="muted small" id="bk-msg"></span>
         <div id="bk-prev" class="stack" hidden></div>
-        <details class="more"><summary>Esportazioni CSV, solo da consultare</summary><div class="in">
-          <p class="muted" style="margin:0 0 8px">Per aprire i dati in un foglio di calcolo. Non contengono tutto (note, orari, durate, impostazioni) e non si possono reimportare: per conservare i dati usa il backup completo.</p>
-          <div class="row">
-            <button class="btn ghost fit" id="ex-days">Scarica il diario</button>
-            <button class="btn ghost fit" id="ex-work">Scarica gli allenamenti</button>
-            <span class="muted small" id="ex-msg" style="flex:1 1 200px"></span>
-          </div>
+        <details class="more"><summary>Apri i dati in un foglio di calcolo</summary><div class="in">
+          <p>Solo da guardare: per conservare i dati usa la copia qui sopra.</p>
+          <div class="im-riga"><button class="btn ghost" id="ex-days">Il diario</button><button class="btn ghost" id="ex-work">Gli allenamenti</button></div><span class="muted small" id="ex-msg"></span>
         </div></details>
+        <section class="im-carta is-pericolo"><h3>Ricomincia da capo</h3><p>Cancella il percorso e i traguardi. Prima scarica una copia.</p><button type="button" class="btn danger" id="bk-reset">Azzera il percorso e i traguardi</button></section>
       </div>
     </section>
   <p class="solo-semplice" id="solo-semplice">Stai usando la vista semplice. <button type="button" class="linkbtn" data-vista="completa">Mostra tutto</button></p>

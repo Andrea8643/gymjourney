@@ -16,6 +16,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), deps = process.env.GJ_FIREBASE_TEST_DEPS ? resolve(process.env.GJ_FIREBASE_TEST_DEPS) : root;
 const load = createRequire(join(deps, 'package.json')), { initializeTestEnvironment } = load('@firebase/rules-unit-testing');
 const PROGETTO = 'gymjourney-2df4b', FS = 'http://127.0.0.1:8787', ACCESSO = 'http://127.0.0.1:9099', DOC = `${FS}/v1/projects/${PROGETTO}/databases/(default)/documents`, CAPO = { Authorization: 'Bearer owner' };
+/* due quadratini colorati: la foto di Bruno e quella di Anna */
+const FOTO = ['iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='];
 const attesa = (ms) => new Promise((r) => setTimeout(r, ms)), passo = (t) => console.log('ok  ' + t);
 
 const env = await initializeTestEnvironment({ projectId: PROGETTO, firestore: { host: '127.0.0.1', port: 8787, rules: await readFile(join(root, 'firestore.rules'), 'utf8') } });
@@ -63,9 +65,9 @@ async function archivio(p = '') {
 
 try {
   const a = await persona('anna'), b = await persona('bruno'); await Promise.all([a.iscrivi(), b.iscrivi()]); passo('due persone si iscrivono');
-  const docs = conti.pocheSettimane(), oggi = await a.pg.evaluate(() => new Date().toLocaleDateString('sv-SE')); await semina(b.uid, docs); delete docs['days/' + oggi]; await semina(a.uid, docs);
-  for (const P of [a, b]) { await P.daCapo(); await P.premi('.tab[data-tab="amici"]'); await P.premi('[data-friends-view="settings"]'); await P.pg.fill('#friend-nickname', P.nome); await P.premi('[data-friend-action="activate"]', '.friends-code-card b'); }
-  const codice = (await b.testo('.friends-code-card b')).replace(/[^A-Z2-7]/g, ''); await a.premi('[data-friends-view="settings"]'); await a.pg.fill('#friend-request-form [name=code]', codice); await a.premi('#friend-request-form button');
+  const docs = conti.pocheSettimane(), foto = (c) => ({ img: 'data:image/png;base64,' + c }), oggi = await a.pg.evaluate(() => new Date().toLocaleDateString('sv-SE')); docs['settings/avatar'] = foto(FOTO[0]); await semina(b.uid, docs); delete docs['days/' + oggi]; docs['settings/avatar'] = foto(FOTO[1]); await semina(a.uid, docs);
+  for (const P of [a, b]) { await P.daCapo(); await P.premi('.tab[data-tab="amici"]'); await P.premi('[data-friends-view="settings"]'); await P.pg.fill('#friend-nickname', P.nome); await P.premi('[data-friend-action="activate"]', '.friends-code-card .ax-cod>b'); }
+  const codice = (await b.testo('.friends-code-card .ax-cod>b')).replace(/[^A-Z2-7]/g, ''); await a.premi('[data-friends-view="settings"]'); await a.pg.fill('#friend-request-form [name=code]', codice); await a.premi('#friend-request-form button');
   await b.premi('[data-friends-view="list"]'); await b.premi('[data-friend-action="accept"]'); await a.premi('[data-friends-view="list"]'); await a.premi('.friends-pill', '.friends-cheer-send summary'); passo('diventano amiche');
 
   await a.premi('.friends-cheer-send summary'); await a.premi('[data-friend-action="cheer"][data-key="forza"]'); await b.pg.waitForSelector('.friends-cheers'); assert.match(await b.testo('.friends-cheers'), /Forza, ci sei quasi! \/ anna/);
@@ -74,8 +76,21 @@ try {
   /* la mail dell'account non deve finire nella ricerca delle ricette: nessun campo password in pagina, e se arriva lo stesso si toglie */
   await a.premi('.tab[data-tab="ricette"]'); assert.deepEqual(await a.pg.evaluate(() => { const c = document.querySelector('#r-search'); c.value = window.GJ_user.email; c.dispatchEvent(new Event('change', { bubbles: true })); return [document.querySelectorAll('input[type="password"]').length, c.value]; }), [0, '']); await a.premi('.tab[data-tab="amici"]'); passo('la mail non resta nella ricerca delle ricette');
 
-  for (const P of [a, b]) { await P.premi('[data-friends-view="settings"]'); await P.pg.waitForSelector('#tab-amici [data-game-consent]'); await P.pg.evaluate(() => { const c = document.querySelector('#tab-amici [data-game-consent]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); await P.premi('#tab-amici [data-game-action="enable"]'); await attesa(1500); }
-  await a.premi('[data-friends-view="games"]'); await a.premi('[data-game-action="invite"]'); await attesa(1500); assert(!(await a.testo('#friend-game-content')).includes('Operazione non')); assert((await archivio()).some((d) => d.p.startsWith('/sparkGameRounds/'))); passo('parte una sfida');
+  /* che cosa vedono gli amici: gli interruttori si salvano da soli */
+  await b.premi('[data-friends-view="settings"]'); await b.premi('#friend-sharing-form [name=enabled]'); await b.pg.waitForFunction(() => /Salvato/.test((document.querySelector('.ax-ok') || {}).textContent || ''));
+  await b.premi('#friend-sharing-form [name=weight]'); await attesa(2600); const condivisi = (await archivio()).find((d) => d.p === '/friendShares/' + b.uid).testo; for (const k of ['calories', 'macros', 'steps', 'workouts', 'weight']) assert.match(condivisi, new RegExp('"' + k + '":\\{"booleanValue":true'));
+  await b.pg.fill('#friend-name-form [name=nickname]', 'Bruno B'); await b.premi('#friend-name-form button'); await attesa(1200); assert((await archivio()).find((d) => d.p === '/socialProfiles/' + b.uid).testo.includes('Bruno B')); passo('gli interruttori e il nome si salvano da soli');
+  /* in ogni confronto si vede chi è chi: due foto per scheda, mai le iniziali */
+  await a.premi('[data-friends-view="list"]'); await a.pg.waitForFunction(() => { const c = [...document.querySelectorAll('#friend-comparison .fz-card')]; return c.length >= 5 && c.every((x) => x.querySelectorAll('.fz-h .fz-f img').length === 2) && document.querySelectorAll('.fz-hero .fz-av img').length === 2; }); passo('nel confronto ci sono le due foto');
+
+  for (const P of [a, b]) { await P.premi('[data-friends-view="settings"]'); await P.premi('#tab-amici [data-game-switch]'); await P.pg.waitForFunction(() => { const c = document.querySelector('#tab-amici [data-game-switch]'); return c && c.checked && !c.disabled; }); }
+  await a.premi('[data-friends-view="games"]'); await a.premi('[data-game-action="invite"]'); await a.pg.waitForFunction(() => /Hai sfidato/.test(document.querySelector('#friend-game-content').innerText) && document.querySelectorAll('.sf-due .gg-avatar img').length === 2);
+  const sfida = (await archivio()).find((d) => /^\/sparkGameRounds\/[^/]+$/.test(d.p)); assert(sfida); await b.premi('[data-friends-view="games"]'); await b.premi('[data-game-action="accept"]'); await a.pg.waitForFunction(() => /Si parte il/.test(document.querySelector('#friend-game-content').innerText)); passo('parte una sfida');
+  /* la si porta al terzo giorno: «giorno per giorno» deve far vedere le facce, con la spunta di chi ha completato il diario */
+  const G = 86400000, piu = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * G).toISOString().slice(0, 10), via = piu(oggi, -2), mezza = (d) => Date.parse(d + 'T00:00:00+01:00'), confini = Array.from({ length: 8 }, (_, i) => mezza(piu(via, i)));
+  await env.withSecurityRulesDisabled((x) => x.firestore().doc(sfida.p.slice(1)).update({ startDate: via, endDate: piu(via, 6), boundaries: confini, startMs: confini[0], endMs: confini[7], settleMs: confini[7] + 2 * G }));
+  await a.pg.waitForFunction(() => { const r = [...document.querySelectorAll('.gz-day')]; return r.length === 3 && r.every((x) => x.querySelectorAll('.sf-g img').length === 2); }); assert.equal(await a.pg.evaluate(() => [...document.querySelectorAll('#friend-game-content .gg-avatar')].filter((x) => !x.querySelector('img')).length), 0);
+  await a.premi('.gz-day', '#gj-game-dialog .sf-p'); assert.equal(await a.pg.evaluate(() => document.querySelectorAll('#gj-game-dialog .sf-p img').length), 2); await a.premi('#gj-game-dialog [data-game-action="close"]'); passo('giorno per giorno ci sono le facce, non le lettere');
 
   await a.pg.evaluate(() => GJ_peso.attiva()); const casella = await a.pg.evaluate(() => GJ_peso.url()); assert.equal((await fetch(casella.replace('https://firestore.googleapis.com', FS) + '74%2C3', { method: 'POST' })).status, 200);
   assert.deepEqual(await a.pg.evaluate(() => GJ_peso.controlla()), { n: 1, ultimo: { d: oggi, w: 74.3 } }); await a.premi('.tab[data-tab="oggi"]'); await a.pg.waitForFunction(() => /74,3 kg/.test(document.querySelector('#hero-today').innerText)); passo('il peso del telefono arriva nel diario');

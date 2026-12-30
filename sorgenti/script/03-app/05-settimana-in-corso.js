@@ -223,10 +223,10 @@ function summaryExplanationHTML() {
 /* ---------- avvisi: solo controlli implementati ---------- */
 function computeAlerts() {
   var out = [], t = todayStr(), v = state.days.get(t), E = state.E;
-  if (v && !(v.kcal > 0) && (v.protein > 0 || v.carbs > 0 || v.fat > 0)) out.push({ lvl: 'info', t: 'Giornata ancora incompleta', x: 'Per oggi hai scritto dei macro, ma non le calorie. Non viene trattata come giornata da zero calorie.', short: 'calorie di oggi mancanti' });
+  if (v && !(v.kcal > 0) && (v.protein > 0 || v.carbs > 0 || v.fat > 0)) out.push({ lvl: 'info', t: 'Mancano le calorie di oggi', x: 'Hai scritto i macro ma non le calorie: aggiungile quando hai finito di mangiare.', short: 'calorie di oggi mancanti' });
   ((E && E.alerts) || []).forEach(function (a) { out.push({ lvl: a.livello === 'attenzione' ? 'warn' : 'info', t: a.titolo, x: a.testo, short: a.titolo.toLowerCase(), id: a.id }); });
   var conf = 0, from = addDays(t, -28); state.days.forEach(function (x, d) { if (d >= from && d < t && x.kcal > 0 && GJM.fieldState(x, 'kcal', false) === 'da_confermare') conf++; });
-  if (conf) out.push({ lvl: 'info', t: 'Giornate da confermare', x: conf + (conf === 1 ? ' giornata' : ' giornate') + ' degli ultimi 28 giorni hanno calorie senza lo stato «completa» o «parziale». Finché non le confermi non entrano nel confronto con il peso: apri il giorno e scegli lo stato, oppure confermale tutte insieme dal Profilo.', short: 'giornate da confermare' });
+  if (conf) out.push({ lvl: 'info', t: 'Giornate da confermare', x: (conf === 1 ? 'In 1 giorno' : 'In ' + conf + ' giorni') + ' delle ultime 4 settimane non so se hai scritto tutto quello che hai mangiato. Finché non lo dici, non li conto.', short: 'giornate da confermare' });
   return out;
 }
 /* ---------- consumo stimato: componenti e calibrazione (Progressi > Calorie) ---------- */

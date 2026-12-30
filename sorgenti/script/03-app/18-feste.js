@@ -23,7 +23,7 @@
   function show(o) {
     busy = true;
     var el = document.createElement('div'); el.className = 'gj-cheer'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
-    el.innerHTML = '<span class="gj-cheer-sym" style="--c:' + (o.color || '#FFD60A') + '" aria-hidden="true">' + o.symbol + '</span><span class="gj-cheer-t"><b></b><small></small></span>';
+    el.innerHTML = (o.medaglia ? GJBadge.coin(o.medaglia, { size: 'sm' }) : '<span class="gj-cheer-sym" style="--c:' + (o.color || '#FFD60A') + '" aria-hidden="true">' + o.symbol + '</span>') + '<span class="gj-cheer-t"><b></b><small></small></span>';
     el.querySelector('b').textContent = o.title; el.querySelector('small').textContent = o.sub || '';
     document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add('on'); });
     confetti(); try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
@@ -53,9 +53,9 @@
     var b = readBase();
     if (!b) { writeBase({ ms: now.ms, streak: now.streak, day: now.day }); return; }
     var fresh = ms.filter(function (m) { return b.ms.indexOf(m.id) < 0; }), cheer = null;
-    if (fresh.length) cheer = { symbol: fresh[0].symbol || '★', title: 'Nuovo traguardo: ' + fresh[0].name, sub: fresh.length > 1 ? 'e altri ' + (fresh.length - 1) + ' sbloccati' : 'Lo trovi in Amici › Il mio percorso', color: '#FFD60A' };
-    else if (now.streak > (b.streak || 0) && now.streak >= 2) cheer = { symbol: '🔥', title: now.streak + ' settimane di fila in palestra', sub: 'La serie continua', color: '#FF9F0A' };
-    else if (now.day && b.day !== now.day) cheer = { symbol: '✓', title: 'Giornata completa', sub: 'Il diario di oggi è chiuso', color: '#30D158' };
+    if (fresh.length) cheer = { medaglia: fresh[0], title: 'Nuovo traguardo: ' + fresh[0].name, sub: fresh.length > 1 ? 'e altri ' + (fresh.length - 1) + ' sbloccati' : 'Lo trovi in Profilo, alla voce Percorso' };
+    else if (now.streak > (b.streak || 0) && now.streak >= 2) cheer = { symbol: prSvg('seduta'), title: now.streak + ' settimane di fila in palestra', sub: 'La serie continua', color: '#FF9F0A' };
+    else if (now.day && b.day !== now.day) cheer = { symbol: prSvg('spunta'), title: 'Giornata completa', sub: 'Il diario di oggi è chiuso', color: '#30D158' };
     writeBase({ ms: Array.from(new Set(b.ms.concat(now.ms))), streak: Math.max(now.streak, b.streak || 0), day: now.day || b.day });
     if (cheer) show(cheer);
   }

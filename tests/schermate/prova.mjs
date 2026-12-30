@@ -20,7 +20,7 @@ import { RACCONTI, provaCapodanno, provaRacconto } from './racconto.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = process.env.RADICE || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SEZIONI = ['oggi', 'diario', 'allenamenti', 'ricette', 'amici', 'dati'];
-const PROVE = [['pieno', SEZIONI], ['ostile', SEZIONI], ['vuoto', ['oggi', 'diario', 'dati']], ['pocheSettimane', ['diario', 'dati']], ['conData', ['diario', 'dati']], ['massa', ['diario']], ['raggiunto', ['diario', 'oggi']], ['senzaPiano', ['oggi', 'diario']], ['abbuffata', ['oggi', 'diario']], ['aggiunto', ['oggi'], { largo: 360 }]];
+const PROVE = [['pieno', SEZIONI], ['ostile', SEZIONI], ['vuoto', ['oggi', 'diario', 'dati']], ['pocheSettimane', ['diario', 'dati']], ['conData', ['diario', 'dati']], ['massa', ['diario']], ['raggiunto', ['diario', 'oggi']], ['senzaPiano', ['oggi', 'diario', 'dati']], ['abbuffata', ['oggi', 'diario']], ['aggiunto', ['oggi'], { largo: 360 }]];
 /* un giro in più con il tema chiaro e la vista semplice */
 if (!process.argv[2]) PROVE.push(['pieno', SEZIONI, { tema: 'chiaro' }], ['pieno', ['oggi', 'diario', 'allenamenti', 'dati'], { tema: 'chiaro', vista: 'semplice' }]);
 const SECONDI = +(process.env.SECONDI || 9), INSIEME = +(process.env.INSIEME || 4);
@@ -145,6 +145,38 @@ async function esplora({ tab, visti, ms }) {
     }
   }
   /* il peso di domani c'è, e i conti tornano: le righe di «Come lo calcolo» fanno il numero dell'acqua; acqua e grasso fanno la differenza scritta sotto il peso */
+  /* Profilo: chi ha deciso ogni numero e, se il piano manca, che lo si dica; ogni riga apre il suo passo e le finestre salvano quello che mostrano */
+  const inUso = ((window.__archivio.get('settings/piano') || {}).versions || []).filter((v) => v.status === 'attiva' && v.from <= new Date().toLocaleDateString('sv-SE')).sort((x, y) => (x.from < y.from ? -1 : 1)).pop(), fino = async (c, m = 5000) => { const t = performance.now(); while (performance.now() - t < m) { if (c()) return true; await attesa(50); } return false; };
+  if (tab === 'oggi' && !inUso && !visti.manca) {
+    visti.manca = 1; ora = 'manca il piano'; const pop = () => { const e = document.querySelector('#pn-pop.on'); return e && vis(e) ? e : null; };
+    if (!await fino(pop, 7000)) segna('senza un piano il pop-up non arriva'); else { await attesa(450); leggibile(pop()); await comodo(pop()); pop().querySelector('[data-pn-x]').click(); await attesa(450); if (pop()) segna('la × non chiude il pop-up del piano'); }
+  }
+  if (tab === 'dati' && !visti.profilo) {
+    visti.profilo = 1; ora = 'profilo'; const q = (x) => document.querySelector(x), D = q('#profile-dialog'), db = await window.claude.use('db'), P0 = window.__archivio.get('settings/piano'), vai = async (k) => { q('#profile-tab-' + k).click(); await attesa(300); }, leggi = () => window.__archivio.get('settings/piano') || {};
+    const lascia = async () => { if (D.open) { q('[data-profile-discard]').click(); await fino(() => !D.open); await attesa(120); } }, apri = async (x) => { q(x).click(); await fino(() => D.open && !D.classList.contains('is-closing')); await attesa(200); }, scrivi = (e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, salva = async () => { q('[data-profile-commit]').click(); await attesa(400); };
+    q('.tab[data-tab="dati"]').click(); await fino(() => vis(q('#pr-chi'))); await vai('plan');
+    if (!inUso) {
+      if (!/Imposta il piano|parte il/.test(txt(q('#profile-plan-panel')))) segna('senza piano il Profilo non lo dice'); await vai('notices'); if (!(P0 && (P0.versions || []).length) && (!/imposta un piano/i.test(txt(q('#notices-body'))) || q('#profile-tab-notices .notice-count').hidden)) segna('manca l’avviso «imposta un piano»');
+    } else {
+      const tu = txt(q('.pr-g.is-tu')), app = txt(q('.pr-g.is-app')), mie = inUso.kcal.mode === 'manuale'; if (!/Attivo dal/.test(txt(q('.pr-stato')))) segna('non dice che il piano è attivo');
+      if (!/Calorie/.test(mie ? tu : app) || /Calorie/.test(mie ? app : tu)) segna('le calorie stanno dalla parte sbagliata'); if (inUso.macros.mode !== 'ibrido' && !/carboidrati/i.test(inUso.macros.mode === 'manuale' ? tu : app)) segna('i macro stanno dalla parte sbagliata');
+      for (const n of Array.from(document.querySelectorAll('.pr-piano .pr-r[data-profile-edit]')).map((e, i) => [i, e.dataset.profileEdit])) { document.querySelectorAll('.pr-piano .pr-r[data-profile-edit]')[n[0]].click(); await fino(() => D.open); await attesa(220); const c = q('.profile-steps [aria-current]'); if (!c || c.dataset.profileStep !== n[1]) segna('la riga ' + n[0] + ' del piano non apre il passo ' + n[1]); if (!n[0]) { for (const g of [1, 2, 3]) { await attesa(150); leggibile(D); await comodo(D); await salva(); } } await lascia(); }
+      /* un obiettivo di passi: si scrive, si salva, si rilegge */
+      await apri('.pr-piano .pr-r[data-profile-edit="2"]'); scrivi(q('[data-pk="v.steps.min"]'), '8250'); await attesa(500); await salva(); if (q('[data-profile-commit]').disabled) segna('il piano non si può salvare: ' + txt(q('#profile-save-status'))); else { await salva(); if (!await fino(() => (leggi().versions || []).some((v) => v.steps && v.steps.min === 8250))) segna('i passi scritti nel piano non restano'); }
+      if (D.open) { q('[data-profile-close]').click(); await fino(() => !D.open); } await vai('plan'); if (!await fino(() => /8\.?250/.test(txt(q('.pr-g.is-tu'))))) segna('il piano salvato non si vede: ' + txt(q('.pr-g.is-tu')).slice(0, 80)); await db.doc('settings/piano').set(P0); await attesa(500);
+    }
+    /* il percorso: la strada, i sette giorni, e una medaglia disegnata per ogni traguardo (niente faccine) */
+    await vai('journey'); if (document.querySelectorAll('.pr-7 button').length !== 7) segna('nella costanza non ci sono sette giorni'); q('[data-game-action="rewards"]').click(); await fino(() => q('#gj-game-dialog')); await attesa(350); const g = q('#gj-game-dialog'), n = g ? g.querySelectorAll('.mz svg').length : 0; if (n < 60) segna('traguardi disegnati: ' + n);
+    if (/\p{Extended_Pictographic}/u.test((txt(q('#tab-dati')) + (g ? txt(g) : '')).replace(/[©®™↗]/g, ''))) segna('faccine fra i traguardi'); if (g) { leggibile(g); g.querySelector('[data-game-action="close"]').click(); await attesa(300); }
+    /* eventi, lavoro, integratori: un tocco sulla tessera, un valore, e resta scritto */
+    await vai('settings'); if (document.querySelectorAll('.pr-m').length < 12) segna('voci nelle impostazioni: ' + document.querySelectorAll('.pr-m').length);
+    await apri('[data-profile-editor="eventi"]>summary'); q('[data-ev-k="lavoro"]').click(); if (vis(q('[data-ev-fine]'))) segna('un cambio che resta chiede la fine'); q('[data-ev-k="viaggio"]').click(); if (!vis(q('[data-ev-fine]'))) segna('un viaggio non chiede la fine'); await attesa(120); leggibile(D); await comodo(D); await salva(); if (!await fino(() => (leggi().events || []).some((e) => e.kind === 'viaggio'))) segna('l’evento non resta'); if (!/Viaggio/.test(txt(q('.im-lista')))) segna('l’evento salvato non si vede'); await lascia();
+    await apri('[data-profile-editor="lavoro"]>summary'); const L = q('#job-new'), chiuso = L.closest('details'); if (chiuso) chiuso.open = true; await attesa(200); q('[data-lv-t="pesante"]').click(); scrivi(q('#job-new [name=hw]'), '38'); await attesa(150); leggibile(D); await comodo(D); await salva(); if (!await fino(() => (leggi().jobs || []).some((j) => j.type === 'pesante' && j.hoursWeek === 38))) segna('il lavoro non resta'); await lascia();
+    await apri('[data-profile-editor="integratori"]>summary'); const piu = q('.profile-add-supp'); if (piu) piu.open = true; await attesa(200); q('[data-sup-p="1"]').click(); await attesa(150); leggibile(D); await comodo(D); await salva(); if (!await fino(() => (leggi().supplements || []).some((x) => x.name === 'Proteine in polvere'))) segna('l’integratore non resta'); await lascia();
+    for (const t of ['aspetto', 'peso', 'import', 'backup', 'account']) { await apri('[data-profile-tool="' + t + '"]>summary'); leggibile(D); await comodo(D); q('[data-profile-close]').click(); await fino(() => !D.open); await attesa(120); }
+    if (P0) await db.doc('settings/piano').set(P0); await attesa(500); await vai('plan');
+  }
+  /* fine Profilo */
   if (tab === 'oggi' && !visti.domani) {
     visti.domani = 1; ora = 'peso di domani'; const c = document.getElementById('domani-card'), giorni = giorniScritti.length;
     const g = (e) => { const t = txt(e).replace('−', '-').replace(',', '.'); return /come/.test(t) ? 0 : parseFloat(t) * (/kg/.test(t) ? 1000 : 1); };
