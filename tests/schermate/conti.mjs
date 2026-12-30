@@ -7,7 +7,10 @@ const OSTILE = '<img src=x onerror="window.__xss=1"><b data-bad>x</b>';
 
 function caso(seme) { let r = seme >>> 0; return () => { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; return r / 4294967296 - 0.5; }; }
 
-function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiettivo = null, data = null, testo = '', piano = true, buchi = false, ciclo = false, abbuffata = false } = {}) {
+/* per il racconto del mese: tanti esercizi, pasti con il loro nome, passi che cambiano, una nota */
+const PIATTI = [['Yogurt e avena', 'Uova e pane tostato'], ['Riso e pollo', 'Pasta al pomodoro', 'Insalata di tonno'], ['Salmone e patate', 'Pizza margherita', 'Riso e pollo', 'Zuppa di legumi']];
+const ESERCIZI = [[['Panca piana (bilanciere)', 60, 4], ['Shoulder press (manubri)', 18, 3], ['Croci ai cavi', 15, 3], ['Pushdown ai cavi', 25, 3]], [['Lat machine', 55, 4], ['Rematore con bilanciere', 50, 4], ['Curl con manubri', 12, 3]], [['Squat (bilanciere)', 80, 4], ['Leg press', 160, 3], ['Leg curl', 40, 3], ['Calf raise', 60, 3]]];
+function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiettivo = null, data = null, testo = '', piano = true, buchi = false, ciclo = false, abbuffata = false, ricco = false } = {}) {
   const x = caso(7), docs = {}, w0 = 80, dir = kcal < consumo ? -1 : 1;
   for (let i = giorni; i >= 0; i--) {
     const d = giorno(-i), passati = giorni - i, peso = w0 - passati * (consumo - kcal) * 0.9 / 7700 + 0.9 * x();
@@ -19,8 +22,10 @@ function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiet
     /* ieri molto più del solito, e stamattina la bilancia lo sente: il peso di domani chiede che cosa si è mangiato */
     if (abbuffata && i === 1) { Object.assign(g, { kcal: 3900, protein: 140, carbs: 470, fat: 160 }); delete g.meals; }
     if (abbuffata && i === 0) g.weight = Math.round((g.weight + 1.2) * 10) / 10;
+    if (ricco) { const w = new Date(d + 'T12:00:00Z').getUTCDay(), P = PIATTI; g.steps = Math.round(5600 + (i < 30 ? 900 : 0) + 2900 * (0.5 + x()) + (w === 6 ? 4200 : 0)); g.sleepH = Math.round((i < 30 ? 7.4 : 6.8) * 10 + 9 * x()) / 10; g.protein = i < 30 ? 141 : 128; g.meals = [0, 1, 2].map((k) => ({ id: 'p' + i + k, slot: ['Colazione', 'Pranzo', 'Cena'][k], name: P[k][(passati * (k + 1)) % P[k].length], kcal: 500, p: 35, c: 60, f: 15 })); if (i === 12) g.note = 'Prima corsa sotto la pioggia, e mi è pure piaciuta'; else delete g.note; }
     docs['days/' + d] = g;
-    if (passati % 3 === 0) docs['workouts/w' + i] = { id: 'w' + i, date: d, title: ['Spinta', 'Tirata', 'Gambe'][passati % 9 / 3 | 0] + (testo ? ' ' + testo : ''), durMin: 65, source: 'hevy', notes: testo, exercises: [{ name: 'Panca piana ' + testo, sets: [{ kg: 60 + (passati / 10 | 0), reps: 8, type: 'normal' }, { kg: 60 + (passati / 10 | 0), reps: 7, type: 'normal' }] }, { name: 'Lat machine', sets: [{ kg: 50, reps: 10, type: 'normal' }] }] };
+    if (ricco && (i < 30 ? [1, 3, 5] : [1, 4]).includes(new Date(d + 'T12:00:00Z').getUTCDay())) { const k = Math.floor(passati / 2.34) % 3, su = Math.floor(passati / 12) * 2.5; docs['workouts/w' + i] = { id: 'w' + i, date: d, start: '18:3' + k, title: ['Spinta', 'Tirata', 'Gambe'][k], durMin: 58 + (passati % 5) * 6, source: 'hevy', notes: '', exercises: ESERCIZI[k].concat(i < 20 && k === 2 ? [['Hip thrust', 70, 3], ['Affondi con manubri', 14, 2]] : i < 20 ? [['Face pull', 20, 3]] : []).map(([name, kg, serie]) => ({ name, sets: Array.from({ length: serie }, (_, q) => ({ kg: kg ? kg + su : null, reps: 10 - q, type: 'normal' })) })) }; }
+    else if (!ricco && passati % 3 === 0) docs['workouts/w' + i] = { id: 'w' + i, date: d, title: ['Spinta', 'Tirata', 'Gambe'][passati % 9 / 3 | 0] + (testo ? ' ' + testo : ''), durMin: 65, source: 'hevy', notes: testo, exercises: [{ name: 'Panca piana ' + testo, sets: [{ kg: 60 + (passati / 10 | 0), reps: 8, type: 'normal' }, { kg: 60 + (passati / 10 | 0), reps: 7, type: 'normal' }] }, { name: 'Lat machine', sets: [{ kg: 50, reps: 10, type: 'normal' }] }] };
   }
   const ultimo = w0 - giorni * (consumo - kcal) * 0.9 / 7700, meta = obiettivo != null ? obiettivo : Math.round((ultimo + dir * 4) * 10) / 10, da = giorno(-giorni);
   /* fotografie delle previsioni: la data oscilla di qualche giorno e a metà cambia la versione del calcolo */
@@ -54,5 +59,7 @@ export const conti = {
   raggiunto: () => conto({ obiettivo: 79 }),
   senzaPiano: () => conto({ giorni: 30, piano: false }),
   ostile: () => conto({ testo: OSTILE }),
-  abbuffata: () => conto({ abbuffata: true })
+  abbuffata: () => conto({ abbuffata: true }),
+  ricco: () => conto({ ricco: true, obiettivo: 73 }),
+  anno: () => conto({ ricco: true, giorni: 300, kcal: 2230, obiettivo: 72 })
 };

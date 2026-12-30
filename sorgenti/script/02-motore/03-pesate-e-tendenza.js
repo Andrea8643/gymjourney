@@ -132,7 +132,7 @@ function refWeight(ctx, asOf) {
   var slope = back ? (kh.level.v - back.L) / dDiff(back.d, asOf) : tr.slope;
   return (ctx.memo[key] = Object.assign({}, tr, { v: kh.level.v, se: kh.level.se, slope: slope, ref: 'filtro', line: { v: tr.v, slope: tr.slope }, k: kh.k, run: run, cfg: cfg }));
 }
-M.refWeight = refWeight; M.weighIns = weighIns; M.trendAt = trendAt;
+M.refWeight = refWeight; M.weighIns = weighIns; M.trendAt = trendAt; M.levelHistory = levelHistory;
 
 /* ---------- calibrazione sul diario ----------
    Relazione locale (su una finestra di settimane, non su tutta la vita dell'account):

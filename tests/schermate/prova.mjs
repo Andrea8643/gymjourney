@@ -3,6 +3,7 @@
 // se è più larga del telefono, se due comandi si accavallano o se un campo si comporterebbe male su iPhone.
 //   node tests/schermate/prova.mjs            tutte le prove (poco più di un minuto)
 //   node tests/schermate/prova.mjs pieno:oggi solo un conto e una sezione
+//   node tests/schermate/prova.mjs racconto   solo le scene del mese e dell'anno (racconto.mjs)
 //   TEMA=chiaro VISTA=semplice                cambia tema e vista; SECONDI=20 cerca più a lungo in ogni sezione
 // Non usa la rete: Firebase non c'è, l'archivio è finto e vive nella pagina.
 import { createServer } from 'node:http';
@@ -11,6 +12,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { conti } from './conti.mjs';
+import { RACCONTI, provaCapodanno, provaRacconto } from './racconto.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = process.env.RADICE || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -91,7 +93,7 @@ async function esplora({ tab, visti, ms }) {
       const D = new Set(), V = document.documentElement.clientWidth; if (document.scrollingElement.scrollWidth > V + 1) D.add('pagina larga ' + document.scrollingElement.scrollWidth + ' su uno schermo di ' + V);
       const fisso = (e) => { for (let q = e; q && q !== r; q = q.parentElement) if (/fixed|sticky/.test(getComputedStyle(q).position)) return true; return false; };
       const visto = (e) => { let b = e.getBoundingClientRect(); b = { l: b.left, r: b.right, t: b.top, b: b.bottom }; for (let q = e.parentElement; q && q !== document.body; q = q.parentElement) { const z = getComputedStyle(q); if (/auto|scroll|hidden|clip/.test(z.overflowX + z.overflowY)) { const a = q.getBoundingClientRect(); b = { l: Math.max(b.l, a.left), r: Math.min(b.r, a.right), t: Math.max(b.t, a.top), b: Math.min(b.b, a.bottom) }; } if (z.position === 'fixed') break; } return b; };
-      const C = Array.from(r.querySelectorAll('button,input:not([type=hidden]):not([type=file]),select,textarea,summary,a[href]')).filter((e) => vis(e) && e.checkVisibility({ opacityProperty: true }) && getComputedStyle(e).pointerEvents !== 'none' && !e.closest('#intro,.ms-story,.sr-solo')), B = C.map(visto), F = C.map(fisso);
+      const C = Array.from(r.querySelectorAll('button,input:not([type=hidden]):not([type=file]),select,textarea,summary,a[href]')).filter((e) => vis(e) && e.checkVisibility({ opacityProperty: true }) && getComputedStyle(e).pointerEvents !== 'none' && !e.closest('#intro,.wr,.sr-solo')), B = C.map(visto), F = C.map(fisso);
       C.forEach((e, i) => {
         const z = getComputedStyle(e);
         if (/^(SELECT|TEXTAREA)$/.test(e.tagName) || (e.tagName === 'INPUT' && !/checkbox|radio|range/.test(e.type))) { if (parseFloat(z.fontSize) < 16) D.add('campo sotto i 16 punti: ' + firma(e)); if ((e.tagName === 'SELECT' || /date|time|month/.test(e.type)) && z.appearance !== 'none') D.add('campo con l\'aspetto di sistema: ' + firma(e)); }
@@ -187,7 +189,13 @@ async function lavoro([nome, tab, asp]) {
   await cx.close(); comandi += n; if (errori.size) guasti++;
   console.log((errori.size ? 'NO  ' : 'ok  ') + (nome + ' › ' + tab + (asp.tema === 'chiaro' ? ' · chiaro' : '') + (asp.vista === 'semplice' ? ' · semplice' : '')).padEnd(42) + String(n).padStart(4) + ' comandi' + (finita ? '' : ' (tempo finito)')); Array.from(errori).slice(0, 6).forEach((e) => console.log('      ' + e.slice(0, 380)));
 }
-await Promise.all(Array.from({ length: INSIEME }, async () => { while (lavori.length) await lavoro(lavori.shift()); }));
+/* il racconto del mese: tutte le scene, a movimenti fermi */
+async function lavoroRacconto([nome, che, tutto]) {
+  const r = await (che === 'Capodanno' ? provaCapodanno : provaRacconto)({ browser, base, archivio, docs: conti[nome](), che, tutto }); if (nome === 'ricco' && !che && r.minimo < 20) r.errori.push('solo ' + r.minimo + ' scene con tanti dati'); if (r.errori.length) guasti++; comandi += r.scene;
+  console.log((r.errori.length ? 'NO  ' : 'ok  ') + ('racconto › ' + nome + (che ? ' · ' + che : '')).padEnd(42) + String(r.scene).padStart(4) + ' scene'); r.errori.slice(0, 14).forEach((e) => console.log('      ' + e.slice(0, 300)));
+}
+const racconti = !solo || solo === 'racconto' ? RACCONTI.concat([['ricco', 'Capodanno']]) : [];
+await Promise.all(Array.from({ length: INSIEME }, async () => { while (lavori.length) await lavoro(lavori.shift()); while (racconti.length) await lavoroRacconto(racconti.shift()); }));
 await browser.close(); server.close();
-console.log((guasti ? guasti + ' sezioni con errori' : 'Tutte le schermate a posto') + ': ' + comandi + ' comandi in ' + Math.round((Date.now() - t0) / 1000) + ' secondi');
+console.log((guasti ? guasti + ' sezioni con errori' : 'Tutte le schermate a posto') + ': ' + comandi + ' comandi e scene in ' + Math.round((Date.now() - t0) / 1000) + ' secondi');
 process.exit(guasti ? 1 : 0);
