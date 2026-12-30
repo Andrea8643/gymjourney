@@ -366,7 +366,7 @@
 @keyframes wr-cala{from{transform:translateY(-50%)}}
 @keyframes wr-sorge{from{transform:translateY(60%)}}
 .s-vs-copertina .wr-duello{grid-row:1;align-self:center;gap:5cqw}
-.wr-duello .wr-mega{font-size:min(23cqw,calc(82cqw/var(--l)))}
+.wr-duello .wr-mega{font-size:min(23cqw,calc(80cqw/var(--l)))}
 .wr-duello .wr-mega:last-child{text-align:right}
 .wr-duello em{justify-self:center;display:flex;align-items:center;justify-content:center;width:19cqw;height:19cqw;border-radius:50%;background:#fff;color:#1A1330;font-style:normal;font-weight:900;font-size:8.4cqw;letter-spacing:-.05em;box-shadow:0 2cqw 8cqw rgba(0,0,0,.3);animation:wr-pop .6s cubic-bezier(.3,1.6,.5,1) .7s both}
 .s-vs-copertina .wr-tocca{background:#fff}
