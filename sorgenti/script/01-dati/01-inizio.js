@@ -323,6 +323,44 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         scheduleYazioDrain(0);
       }, function (e) { console.warn('Yazio inbox:', errCode(e)); yazioListener = null; });
   }
+  // Scope the requested default to an owner with a proven Health Connect source only.
+  var androidRestTimer = 0, androidRestCreating = new Set(), androidRestDeleted = new Set();
+  function androidRestToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function scheduleAndroidRest(delay) {
+    if (androidRestTimer || PROVA || !uid || !lastPull || !window.GJYazioSync) return;
+    androidRestTimer = setTimeout(function () { androidRestTimer = 0; reconcileAndroidRest(); }, delay == null ? 120 : delay);
+  }
+  function createAndroidRestDay(item) {
+    // An explicitly deleted day is not recreated solely to add the default.
+    if (androidRestCreating.has(item.path) || androidRestDeleted.has(item.path)) return;
+    androidRestCreating.add(item.path);
+    var r = ref(item.path), day = item.path.slice(5);
+    fs.runTransaction(async function (tx) {
+      var old = await tx.get(r);
+      if (old.exists) return old.data()._del ? 'deleted' : 'present';
+      if (window.GJYazioSync.workoutOn(store, day)) return 'workout';
+      tx.set(r, { f: encodeAll(item.fields), _u: stamp() }, { merge: true }); return 'created';
+    }).then(function (out) {
+      if (out === 'deleted') androidRestDeleted.add(item.path);
+      if (out === 'created' || out === 'present') return pull().then(function (ch) { ch.forEach(emit); });
+    }).catch(function () {}).finally(function () { androidRestCreating.delete(item.path); });
+  }
+  function reconcileAndroidRest() {
+    var cfg = store.get('settings/yazio-sync');
+    if (chiuso || PROVA || !cfg || cfg.enabled !== true || !window.GJYazioSync) return;
+    var plan = window.GJYazioSync.androidRestDefaults(store, androidRestToday(), true);
+    if (!plan.length) return;
+    var dialog = document.getElementById('dayform');
+    if (yazioBusy || (dialog && !dialog.hidden) || (window.GJ_backup && GJ_backup.restoring())) { scheduleAndroidRest(2000); return; }
+    var waiting = false;
+    plan.forEach(function (item) {
+      if (queue[item.path] || inflight[item.path]) { waiting = true; return; }
+      if (!store.has(item.path)) { createAndroidRestDay(item); return; }
+      // Only the two automatic flags (and missing day identity) are patched. Manual data remains.
+      edit(item.path, 'merge', item.fields).catch(function () {});
+    });
+    if (waiting) scheduleAndroidRest(2000);
+  }
   function scheduleYazioDrain(delay) {
     if (yazioTimer || yazioBusy || !yazioPending.size) return;
     yazioTimer = setTimeout(function () { yazioTimer = 0; drainYazioInbox(); }, delay);
@@ -340,7 +378,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
         if (queue[path] || inflight[path] || (dialog && !dialog.hidden)) continue;
         try {
           var out = await window.GJYazioSync.consume(fs, uid, entry[1].ref, window.GJM, decode, stamp,
-            function () { return firebase.firestore.FieldValue.delete(); });
+            function () { return firebase.firestore.FieldValue.delete(); }, window.GJYazioSync.workoutOn(store, day));
           if (yazioPending.get(date) === entry[1]) yazioPending.delete(date); if (out && out.changed) changed = true;
         } catch (e) { console.warn('Yazio sync:', errCode(e)); }
       }
@@ -408,7 +446,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       });
     });
     if (full) conf.forEach(function (v, p) { if (!seen[p]) { conf.delete(p); orphan(p, v); if (refresh(p)) changed.push(p); } });
-    since = max; lastPull = Date.now(); saveCache(); reconcileYazioInbox(); mandaProblemi();
+    since = max; lastPull = Date.now(); saveCache(); reconcileYazioInbox(); scheduleAndroidRest(); mandaProblemi();
     clearTimeout(pesoT); if (pesoChiave()) pesoT = setTimeout(function () { pesoControlla().catch(function (e) { console.warn('Peso dal telefono:', errCode(e)); }); }, 1200);
     return changed;
   }
@@ -531,6 +569,7 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
       }
     } finally { inflight[p] = false; }
     if (good && queue[p] && queue[p].n !== snap.n) flushOne(p);
+    if (good && p.indexOf('workouts/') === 0) scheduleAndroidRest();
   }
   function flushAll() { clearTimeout(retryT); retryT = 0; Object.keys(queue).forEach(flushOne); }
   function retryLater() {
@@ -564,8 +603,10 @@ if(typeof module==='object'&&module.exports)module.exports=V;else root.GJEnergyS
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState !== 'visible' || !uid) return;
     if (Object.keys(queue).length) { tries = 0; flushAll(); }
+    scheduleAndroidRest();
     if (Date.now() - lastPull > 60 * 1000) pull().then(function (ch) { ch.forEach(emit); }).catch(function () {});
   });
+  setInterval(function () { if (document.visibilityState === 'visible') scheduleAndroidRest(); }, 60000);
   var db = {
     doc: function (p) {
       return {

@@ -37,7 +37,47 @@
     }) && s.kcal > 0);
   }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
-  function merge(before, snapshot, engine, skipSteps) {
+  // The Android user's explicit default is rest until an actual workout is recorded.
+  // This is independent of nutrition completeness and never affects an iPhone-only account.
+  function androidDay(d) { return d && (d.androidRestAuto === true || d.stepsSrc === 'Health Connect'); }
+  function restFields(d, hasWorkout) {
+    var f = {}, rest = !hasWorkout;
+    if (d.androidRestAuto !== true) f.androidRestAuto = true;
+    if (d.riposo !== rest) f.riposo = rest;
+    return f;
+  }
+  function workoutOn(store, date) {
+    for (var entry of store) if (entry[0].indexOf('workouts/') === 0 && entry[1] && entry[1].date === date) return true;
+    return false;
+  }
+  // Existing Health Connect days are recognized, including those received before this feature.
+  // Do not fill undocumented historical gaps or alter any iPhone-only account.
+  function androidRestDefaults(store, today, enabled) {
+    var active = false, days = new Map(), workouts = new Set(), out = [];
+    if (!enabled || !dayOK(today)) return out;
+    for (var entry of store) {
+      var p = entry[0], d = entry[1];
+      if (p.indexOf('workouts/') === 0 && d && dayOK(d.date)) workouts.add(d.date);
+      if (p.indexOf('days/') === 0 && d && dayOK(p.slice(5))) {
+        days.set(p.slice(5), d); if (androidDay(d)) active = true;
+      }
+    }
+    if (!active) return out;
+    // Confirm only today's default and actual Android-synced days. A real session wins.
+    if (!days.has(today) && !workouts.has(today)) days.set(today, {});
+    for (var entry of days) {
+      var date = entry[0], d = entry[1];
+      if (date > today || (date !== today && !androidDay(d))) continue;
+      var f = restFields(d, workouts.has(date));
+      if (!Object.keys(f).length) continue;
+      if (!d.date) f.date = date;
+      if (!d._k) f._k = date;
+      if (!d.source) f.source = 'app';
+      out.push({ path: 'days/' + date, fields: f });
+    }
+    return out;
+  }
+  function merge(before, snapshot, engine, skipSteps, hasWorkout) {
     if (!valid(snapshot, snapshot && snapshot.date)) throw new Error('invalid Yazio snapshot');
     var d = copy(before), target = {}, macros = FIELDS.slice(0, 4), changed = false;
     var only = stepsOnly(snapshot);
@@ -55,6 +95,7 @@
       if (android(snapshot)) { if (!d.st.kcal || d.st.kcal === 'mancante' || d.st.kcal === 'zero_confermato') d.st.kcal = 'parziale'; }
       else { d.st.kcal = 'completo'; d.riposo = true; }
     }
+    if (android(snapshot)) Object.assign(d, restFields(d, !!hasWorkout));
     d.date = d.date || snapshot.date; d._k = d._k || snapshot.date; d.source = d.source || 'app';
     if (!skipSteps && hasSteps(snapshot)) {
       // Apple Health counts the full day, including any gym steps; do not double-count exercise.
@@ -74,7 +115,7 @@
   // Executed exclusively under the owner's existing Firebase session. The technical account
   // never reads the diary or has permission to write a day document. One Firestore transaction
   // consumes a snapshot and writes only the changed fields, retry-safe across multiple devices.
-  async function consume(fs, owner, inboxRef, engine, decode, stamp, deleteField) {
+  async function consume(fs, owner, inboxRef, engine, decode, stamp, deleteField, hasWorkout) {
     var date = dayForInbox(inboxRef.id), only = inboxRef.id.endsWith('-steps');
     if (!date) return { skipped: true };
     var dayRef = fs.doc('users/' + owner + '/days/' + date);
@@ -99,12 +140,12 @@
       var newer = os && hasSteps(os) && os.outcome !== 'invalid' && os.outcome !== 'deleted_after_capture' &&
         valid(Object.assign({}, os, { pending: true }), date, !only) &&
         os.capturedAt.toMillis() > s.capturedAt.toMillis();
-      var before = raw && !raw._del ? (decode(raw) || {}) : {}, next = merge(before, s, engine, newer), changes = patch(before, next);
+      var before = raw && !raw._del ? (decode(raw) || {}) : {}, next = merge(before, s, engine, newer, hasWorkout), changes = patch(before, next);
       var changed = Object.keys(changes).length > 0;
       if (changed) tx.set(dayRef, { f: changes, _u: stamp(), _del: deleteField() }, { merge: true });
       tx.update(inboxRef, { pending: false, outcome: changed ? 'applied' : 'unchanged', appliedAt: stamp() });
       return { date: date, changed: changed };
     });
   }
-  return { valid: valid, merge: merge, patch: patch, consume: consume, dayForInbox: dayForInbox };
+  return { valid: valid, merge: merge, patch: patch, consume: consume, dayForInbox: dayForInbox, workoutOn: workoutOn, androidRestDefaults: androidRestDefaults };
 });

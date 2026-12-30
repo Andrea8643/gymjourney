@@ -150,27 +150,68 @@ test('Firestore integration identity is write-only, owner-bound, current-date, n
   await assertSucceeds(peerDay.set({f:{weight:'70',note:'"keep"',steps:'42',riposo:'false'},_u:T.now()}));
   await sync.consume(other,peer,peerBox,M,decode,stamp,del);
   const peerSaved=decode((await peerDay.get()).data());
-  assert.equal(peerSaved.kcal,120);assert.equal(peerSaved.steps,42);assert.equal(peerSaved.weight,70);assert.equal(peerSaved.note,'keep');assert.equal(peerSaved.riposo,false);assert.equal(peerSaved.st.kcal,'parziale');
+  assert.equal(peerSaved.kcal,120);assert.equal(peerSaved.steps,42);assert.equal(peerSaved.weight,70);assert.equal(peerSaved.note,'keep');assert.equal(peerSaved.riposo,true);assert.equal(peerSaved.androidRestAuto,true);assert.equal(peerSaved.st.kcal,'parziale');
+  // Hevy imported either before a full re-sync or before a steps-only re-sync must win.
+  const newerAndroid={...android,kcal:140,capturedAt:T.fromMillis(android.capturedAt.toMillis()+1)};
+  await assertSucceeds(peerBox.set(newerAndroid));
+  await sync.consume(other,peer,peerBox,M,decode,stamp,del,true);
+  let trained=decode((await peerDay.get()).data());
+  assert.equal(trained.riposo,false);assert.equal(trained.androidRestAuto,true); assert.equal(trained.kcal,140);
+  const peerSteps=other.doc(peerBox.path+'-steps');
+  await assertSucceeds(peerSteps.set({date,source:'Health Connect',steps:2500,pending:true,capturedAt:T.fromMillis(android.capturedAt.toMillis()+2)}));
+  await sync.consume(other,peer,peerSteps,M,decode,stamp,del,true);
+  trained=decode((await peerDay.get()).data());
+  assert.equal(trained.riposo,false);assert.equal(trained.steps,2500);assert.equal(trained.kcal,140);
+
   await env.withSecurityRulesDisabled(async c => {await c.firestore().doc(grant).set({enabled:false,ownerUid:user});});
   await assertFails(tech.doc(boxPath).set({...p,capturedAt:T.now()}));
 });
 
-test('Android imports Cronometer nutrition independently and never invents missing steps or rest', () => {
+test('Android imports Cronometer nutrition independently, defaults to rest and preserves missing steps', () => {
   const snapshot = {date, source:'Health Connect', kcal:120, protein:4, carbs:15, pending:true, capturedAt:{toMillis:()=>Date.now()}};
   const before = {date, steps:800, fat:7, weight:70, note:'preserve', riposo:false};
   assert.equal(sync.valid(snapshot,date,false),true);
   const a = sync.merge(before,snapshot,M);
-  assert.equal(a.steps,800); assert.equal(a.fat,7); assert.equal(a.weight,70); assert.equal(a.riposo,false); assert.equal(a.st.kcal,'parziale');
+  assert.equal(a.steps,800); assert.equal(a.fat,7); assert.equal(a.weight,70); assert.equal(a.riposo,true); assert.equal(a.androidRestAuto,true); assert.equal(a.st.kcal,'parziale');
   assert.equal(a.kcal,120); assert.equal(a.protein,4); assert.equal(a.carbs,15);
   assert.deepEqual(sync.patch(a,sync.merge(a,snapshot,M)),{});
   assert.equal(sync.valid({...snapshot, fat:'bad'},date,false),false);
   assert.equal(sync.valid({...snapshot, steps:-1},date,false),false);
 });
-test('Android steps-only snapshot labels the true source and preserves nutrition and rest', () => {
+test('Android steps-only snapshot labels the true source, preserves nutrition and defaults to rest', () => {
   const snapshot = {date, source:'Health Connect', steps:2040,pending:true,capturedAt:{toMillis:()=>Date.now()}};
   assert.equal(sync.valid(snapshot,date,true),true);
   const before={date,kcal:1500,protein:100,st:{kcal:'completo'},riposo:false};
   const a=sync.merge(before,snapshot,M);
-  assert.equal(a.steps,2040); assert.equal(a.stepsSrc,'Health Connect'); assert.equal(a.riposo,false); assert.equal(a.st.kcal,'completo'); assert.equal(a.kcal,1500);
+  assert.equal(a.steps,2040); assert.equal(a.stepsSrc,'Health Connect'); assert.equal(a.riposo,true); assert.equal(a.androidRestAuto,true); assert.equal(a.st.kcal,'completo'); assert.equal(a.kcal,1500);
   assert.equal(sync.valid({...snapshot, steps:undefined},date,true),false);
+});
+
+test('Android snapshot never re-checks rest when a real workout exists', () => {
+  const box = {date, source:'Health Connect', steps:2040,pending:true,capturedAt:{toMillis:()=>Date.now()}};
+  const before = {date, riposo:true, androidRestAuto:true, weight:72, note:'keep', st:{kcal:'parziale'}};
+  const result = sync.merge(before,box,M,false,true);
+  assert.equal(result.riposo,false); assert.equal(result.weight,72); assert.equal(result.note,'keep');
+  assert.equal(result.st.kcal,'parziale');
+  assert.deepEqual(sync.patch(result,sync.merge(result,box,M,false,true)),{});
+  assert.equal(sync.merge(result,box,M,false,false).riposo,true);
+});
+test('Android default applies today and to synced days, respects workout import and ignores iPhone accounts', () => {
+  const today='2026-12-30', yesterday='2026-12-29', older='2026-12-27';
+  const iphone = new Map([['days/'+yesterday,{date:yesterday, stepsSrc:'Salute Apple', riposo:true}], ['workouts/hevy',{date:yesterday}]]);
+  assert.deepEqual(sync.androidRestDefaults(iphone,today,true),[]);
+  const records = new Map([['days/'+yesterday,{date:yesterday, stepsSrc:'Health Connect', riposo:true, weight:70, _k:yesterday, source:'app'}],['days/'+older,{date:older, riposo:false}],['workouts/hevy',{date:yesterday}]]);
+  assert.deepEqual(sync.androidRestDefaults(records,today,false),[]);
+  let result = sync.androidRestDefaults(records,today,true);
+  assert.deepEqual(result.find(x=>x.path==='days/'+yesterday).fields,{androidRestAuto:true,riposo:false});
+  assert.deepEqual(result.find(x=>x.path==='days/'+today).fields,{androidRestAuto:true,riposo:true,date:today,_k:today,source:'app'});
+  assert.ok(!result.some(x=>x.path==='days/'+older));
+  assert.equal(sync.workoutOn(records,yesterday),true); assert.equal(sync.workoutOn(records,today),false);
+  for(const item of result)records.set(item.path,{...records.get(item.path),...item.fields});
+  assert.deepEqual(sync.androidRestDefaults(records,today,true),[]);
+  records.set('workouts/new_hevy',{date:today});
+  result=sync.androidRestDefaults(records,today,true);
+  assert.deepEqual(result,[{path:'days/'+today,fields:{riposo:false}}]);
+  records.delete('workouts/new_hevy');records.set('days/'+today,{...records.get('days/'+today),riposo:false});
+  assert.deepEqual(sync.androidRestDefaults(records,today,true),[{path:'days/'+today,fields:{riposo:true}}]);
 });
