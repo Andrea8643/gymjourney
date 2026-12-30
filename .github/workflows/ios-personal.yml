@@ -1,0 +1,34 @@
+name: GymJourney iOS IPA
+on:
+  pull_request:
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/ios-personal.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/ios-personal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-personal-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: Compila IPA iPhone non firmata
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - run: ./ios-app/build.sh "${{ runner.temp }}/gymjourney-ios"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GymJourney-iOS
+          path: |
+            ${{ runner.temp }}/gymjourney-ios/GymJourney-iOS.ipa
+            ${{ runner.temp }}/gymjourney-ios/GymJourney-iOS.sha256
+          if-no-files-found: error
+          retention-days: 30

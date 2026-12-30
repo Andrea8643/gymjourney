@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>it</string>
+  <key>CFBundleDisplayName</key><string>GymJourney</string>
+  <key>CFBundleName</key><string>GymJourney</string>
+  <key>CFBundleExecutable</key><string>GymJourney</string>
+  <key>CFBundleIdentifier</key><string>it.gymjourney.personal.ios</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>MinimumOSVersion</key><string>16.0</string>
+  <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+  <key>UIDeviceFamily</key><array><integer>1</integer></array>
+  <key>LSRequiresIPhoneOS</key><true/>
+  <key>UILaunchScreen</key><dict/>
+  <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
+  <key>UIApplicationSceneManifest</key><dict>
+    <key>UIApplicationSupportsMultipleScenes</key><false/>
+    <key>UISceneConfigurations</key><dict><key>UIWindowSceneSessionRoleApplication</key><array><dict>
+      <key>UISceneConfigurationName</key><string>GymJourney</string>
+      <key>UISceneDelegateClassName</key><string>GymJourney.SceneDelegate</string>
+    </dict></array></dict>
+  </dict>
+  <key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict>
+    <key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array><key>UIPrerenderedIcon</key><false/>
+  </dict></dict>
+  <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>it.gymjourney.personal.callback</string>
+    <key>CFBundleURLSchemes</key><array><string>gymjourney-personal</string></array>
+  </dict></array>
+  <key>NSPhotoLibraryUsageDescription</key><string>Consente di scegliere una foto per il diario o una ricetta quando lo richiedi.</string>
+  <key>NSCameraUsageDescription</key><string>Consente di scattare una foto per il diario o una ricetta quando lo richiedi.</string>
+</dict></plist>
