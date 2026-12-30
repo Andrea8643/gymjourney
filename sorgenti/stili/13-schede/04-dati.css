@@ -374,10 +374,21 @@ html body #tab-amici .fz-goal>small:not(#a):not(#b):not(#c):not(#d):not(#e):not(
 html body #tab-amici .fz-goal>b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){font-size:1.05rem;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
 html body #tab-amici .fz-goal.is-me>b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){color:#FFD2BD}
 html body #tab-amici .fz-goal.is-pe>b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){color:#CFE5FF}
+html body .qa-grid:not(#a):not(#b):not(#c){grid-template-columns:repeat(2,minmax(0,1fr))}
+html body .qa-grid[hidden]:not(#a):not(#b):not(#c),html body .qa-all[hidden]:not(#a):not(#b):not(#c){display:none}
+@media (min-width:480px){html body .qa-grid:not(#a):not(#b):not(#c){grid-template-columns:repeat(4,minmax(0,1fr))}}
+.qa-panel{max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+.qa-head{gap:10px}.qa-head h2{flex:1 1 auto}
+.qa-backbtn[hidden]{display:none}
+html body #qa-hevy #hevy-panel:not(#a):not(#b):not(#c){background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;display:flex!important;flex-direction:column!important;gap:12px!important;width:100%!important;max-width:none!important}
+html body #qa-hevy #hevy-panel>.row:not(#a):not(#b):not(#c){display:flex;flex-wrap:wrap;gap:10px;width:100%}
+html body #qa-hevy #hevy-panel>h2:not(#a):not(#b):not(#c){display:none!important}
 .hevy-filter{margin:0;padding:10px 12px;border-radius:12px;font-size:.9rem;line-height:1.35}
 .hevy-filter.on{background:#30D1581A;color:#E8FFF0;border:1px solid #30D15840}
 .hevy-filter.off{background:#FFFFFF0A;color:var(--ink-2);border:1px solid #FFFFFF14}
 .hevy-filter[hidden]{display:none}
+html body .qa-item:not(#a):not(#b):not(#c){flex-direction:column;justify-content:flex-start;text-align:center;gap:10px;padding:18px 8px 16px;min-height:118px}
+html body .qa-item b:not(#a):not(#b):not(#c){font-size:.9rem}
 html body #dayform .df-rest:not(#a):not(#b):not(#c):not(#d){grid-column:1/-1;display:flex!important;align-items:center!important;gap:12px!important;margin:4px 0 0!important;padding:12px 14px!important;border-radius:16px!important;background:var(--surface-2)!important;border:1px solid var(--line-2)!important;cursor:pointer;color:#fff!important}
 html body #dayform .df-rest-ic:not(#a):not(#b):not(#c):not(#d){flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#5E5CE626;color:#A5A3FF}
 html body #dayform .df-rest-t:not(#a):not(#b):not(#c):not(#d){flex:1 1 auto;display:flex;flex-direction:column;gap:2px;min-width:0}

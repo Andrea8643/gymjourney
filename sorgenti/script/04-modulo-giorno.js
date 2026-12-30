@@ -114,9 +114,8 @@ function installWeightConditionPicker(form, box) {
     box.style.setProperty('--df-vh',(v?v.height:window.innerHeight)+'px');
     box.style.setProperty('--df-top',(v?v.offsetTop:0)+'px');
   }
-  /* v: valori già scritti nel foglietto rapido, da non perdere passando al modulo intero */
-  window.openDayForm = function (date, field, v) {
-    opener=document.activeElement;fill(date || todayStr());if(v)Object.keys(v).forEach(function(k){f[k].value=v[k];});box.hidden=false;
+  window.openDayForm = function (date, field) {
+    opener=document.activeElement;fill(date || todayStr());box.hidden=false;
     document.documentElement.classList.add('dayform-open');fitViewport();
     box.querySelector('.df-content').scrollTop=0;
     requestAnimationFrame(function(){if(box.hidden)return;var el=field&&f[field]&&f[field].focus?f[field]:null;if(el){el.focus({preventScroll:true});try{el.scrollIntoView({block:'center'});}catch(e){}if(el.select)el.select();}else box.querySelector('.df-close').focus({preventScroll:true});});
@@ -136,9 +135,9 @@ function installWeightConditionPicker(form, box) {
   window.addEventListener('resize',fitViewport);
   if(window.visualViewport){window.visualViewport.addEventListener('resize',fitViewport);window.visualViewport.addEventListener('scroll',fitViewport);}
   f.date.addEventListener('change', function () { if (f.date.value) fill(f.date.value); });
-  /* controlla e salva quello che c'è nei campi; dire(testo, attento) spiega che cosa non va. Vero se ha salvato */
-  function manda(dire) {
-    var date = f.date.value; if (!date) return false;
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var date = f.date.value; if (!date) return;
     var vals = {}, bad = [];
     FIELDS.concat(XF).forEach(function (x) { var v = parse(x.k, f[x.k].value); if (v === undefined) bad.push(x.l.replace(/ \(.*\)$/, '') + ' (' + HINT[x.k] + ')'); else vals[x.k] = v; });
     var ks = f.kcalState.value;
@@ -150,33 +149,27 @@ function installWeightConditionPicker(form, box) {
     /* campo vuoto con «Completa»: non cancello niente in silenzio, chiedo cosa si intende */
     if (vals.kcal == null && f.kcal.value.trim() === '' && ks === 'completo') bad.push('Calorie: il campo è vuoto ma la giornata è «Completa». Scrivi le calorie, 0 se hai digiunato, oppure scegli un altro stato per cancellarle');
     if (ks === 'completo' && date > todayStr()) bad.push('un giorno futuro non può essere completo');
-    if (bad.length) { dire('Controlla: ' + bad.join(', ') + '.', true); return false; }
+    if (bad.length) { msg.className = 'small'; msg.style.color = 'var(--bad)'; msg.textContent = 'Controlla: ' + bad.join(', ') + '.'; return; }
     /* calorie molto sopra il solito (o oltre 6.000): chiedo conferma una volta, con il valore in kJ se potrebbe esserlo */
     if (vals.kcal > 0 && f.dataset.kcalOk !== String(vals.kcal)) {
       var usual = []; state.days.forEach(function (x, d) { if (d < date && d >= G.addDays(date, -28) && M.intakeOf(x, false).usable && x.kcal > 0) usual.push(+x.kcal); });
       usual.sort(function (a, b) { return a - b; });
       var med = usual.length >= 5 ? usual[usual.length >> 1] : null;
       if (vals.kcal >= 6000 || (med && vals.kcal > 2.5 * med)) {
-        f.dataset.kcalOk = String(vals.kcal);
-        dire('Calorie molto alte: ' + G.fmt(vals.kcal, 0) + ' kcal' + (med ? ', di solito circa ' + G.fmt(med, 0) : '') + '. Se sono giuste premi di nuovo «Salva».' + (med && Math.abs(vals.kcal / 4.184 - med) < 0.35 * med ? ' Se invece le hai lette in kJ, sono circa ' + G.fmt(vals.kcal / 4.184, 0) + ' kcal.' : ''));
-        return false;
+        f.dataset.kcalOk = String(vals.kcal); msg.className = 'small'; msg.style.color = 'var(--warn, #f5b14c)';
+        msg.textContent = 'Calorie molto alte: ' + G.fmt(vals.kcal, 0) + ' kcal' + (med ? ', di solito circa ' + G.fmt(med, 0) : '') + '. Se sono giuste premi di nuovo «Salva».' + (med && Math.abs(vals.kcal / 4.184 - med) < 0.35 * med ? ' Se invece le hai lette in kJ, sono circa ' + G.fmt(vals.kcal / 4.184, 0) + ' kcal.' : '');
+        return;
       }
     }
     vals.kcalState = ks; vals.weightCond = f.weightCond.value || null;
     vals.riposo = f.riposo.checked;
     vals.note = f.note.value.trim() || null;
     G.saveDayForm(date, vals);
-    return true;
-  }
-  f.addEventListener('submit', function (e) {
-    e.preventDefault(); var date = f.date.value;
-    if (manda(function (t, attento) { msg.className = 'small'; msg.style.color = attento ? 'var(--bad)' : 'var(--warn, #f5b14c)'; msg.textContent = t; })) { close(); G.setSel(date); }
+    close();
+    G.setSel(date);
   });
-  window.GJ_modulo = {
-    apri: window.openDayForm, prepara: fill,
-    scrivi: function (date, v, dire) { var gia = f.dataset.kcalOk; fill(date); if (gia) f.dataset.kcalOk = gia; Object.keys(v).forEach(function (k) { f[k].value = v[k]; }); return manda(dire); }
-  };
   document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-addfield]'); if (a) { e.preventDefault(); openDayForm(a.dataset.adddate || todayStr(), a.dataset.addfield); return; }
     var b = e.target.closest('[data-adddata]'); if (!b) return;
     e.preventDefault();
     openDayForm(b.dataset.adddata === 'sel' ? state.sel : todayStr());

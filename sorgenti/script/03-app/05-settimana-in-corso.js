@@ -1,32 +1,71 @@
-/* ---------- la settimana in corso (in cima a Progressi › Settimane) ---------- */
+/* ---------- la settimana in corso (Progressi > Settimana in corso) ---------- */
+function weekCardEl() {
+  var c = $('#week-card'), host = $('.dsec[data-dsec="settimana"]');
+  if (!c) {
+    c = document.createElement('div'); c.className = 'panel p2-week'; c.id = 'week-card'; c.setAttribute('data-cat', 'energia');
+    c.innerHTML = '<div class="panel-head"><div class="ph-t"><h2 id="wk-title">La settimana in corso</h2><button type="button" class="rq" data-rule="settimana" aria-label="Come si calcola" title="Come si calcola">?</button></div><div class="wk-nav" role="group" aria-label="Navigazione delle settimane"><button type="button" class="ht-nav" data-wk-step="-1" aria-label="Settimana precedente">‹</button><span class="hint" id="wk-range" aria-live="polite"></span><button type="button" class="ht-nav" data-wk-step="1" aria-label="Settimana successiva">›</button></div></div><div id="wk-body"></div>';
+    c.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-wk-step]');
+      if (!button || button.disabled) return;
+      var current = weekStart(todayStr());
+      var next = addDays(state.weekCardFrom || current, 7 * Number(button.dataset.wkStep));
+      state.weekCardFrom = next < current ? next : null;
+      renderWeekCard();
+    });
+  }
+  if (host && c.parentNode !== host) host.appendChild(c);
+  return c;
+}
 /* si legge come una frase: «Finora hai mangiato / 447 kcal in più / di quelle che hai consumato» e poi dove porta il piano */
-function weeklyDeficitBanner(W) {
+function weeklyDeficitBanner(W, historical) {
   var e = W.energyBalance; if (!e) return '';
   var has = e.accumulated != null, v = has ? e.accumulated : 0, pari = Math.abs(v) < 25, T = e.target, verso = function (x) { return x > 0 ? ' in meno' : ' in più'; };
   var progress = has && T != null && Math.abs(T) > 0.5 && v * T > 0 ? Math.min(1, v / T) : 0;
-  var piano = T == null ? '' : Math.abs(T) <= 0.5 ? 'Per seguire il piano, domenica dovresti essere in pari.' : 'Per seguire il piano, domenica dovresti essere a <b>' + kc(Math.abs(T)) + verso(T) + '</b>' + (progress ? ': sei al ' + Math.round(progress * 100) + '%' : '') + '.';
-  return '<div class="wk-hero wk-deficit" role="group" aria-label="Calorie mangiate rispetto a quelle consumate"><div class="wk-hero-top"><div><small>Finora hai mangiato</small><b>' + (!has ? '—' : pari ? 'le stesse kcal' : kc(Math.abs(v)) + verso(v)) + '</b><small class="wk-poi">di quelle che hai consumato</small></div></div>'
+  var piano = T == null ? '' : Math.abs(T) <= 0.5 ? (historical ? 'Il piano prevedeva di finire in pari.' : 'Per seguire il piano, domenica dovresti essere in pari.') : historical ? 'Il piano prevedeva <b>' + kc(Math.abs(T)) + verso(T) + '</b>.' : 'Per seguire il piano, domenica dovresti essere a <b>' + kc(Math.abs(T)) + verso(T) + '</b>' + (progress ? ': sei al ' + Math.round(progress * 100) + '%' : '') + '.';
+  return '<div class="wk-hero wk-deficit" role="group" aria-label="Calorie mangiate rispetto a quelle consumate"><div class="wk-hero-top"><div><small>' + (historical ? 'In questa settimana hai mangiato' : 'Finora hai mangiato') + '</small><b>' + (!has ? '—' : pari ? 'le stesse kcal' : kc(Math.abs(v)) + verso(v)) + '</b><small class="wk-poi">di quelle che hai consumato</small></div></div>'
     + (progress ? '<div class="wk-prog"><i style="width:' + (progress * 100).toFixed(1) + '%"></i></div>' : '')
     + '<p class="wk-frase">' + (has ? piano : 'Comparirà con la prima giornata completa.') + '</p><small class="wk-conta">Conta ' + (e.n === 1 ? 'il solo giorno completo' : 'i ' + e.n + ' giorni completi') + ' su 7.</small></div>';
 }
 function renderWeekCard() {
-  var box = $('#wk-body'), E = state.E, from = weekStart(todayStr()); if (!box) return;
-  $('#wk-range').textContent = settTitolo(from);
-  if (!E || !E.week) { box.innerHTML = '<p class="p2-empty">Serve un piano attivo.</p>'; return; }
-  var W = E.week, k = W.counts, passati = k.completi + k.parziali + k.vuoti, oltre = W.residual < 0;
+  var c = weekCardEl(), box = $('#wk-body', c), E = state.E; if (!box) return;
+  var current = weekStart(todayStr()), from = state.weekCardFrom || current;
+  var historical = from < current;
+  $('#wk-title', c).textContent = historical ? 'Riepilogo della settimana' : 'La settimana in corso';
+  $('#wk-range', c).textContent = fmtShort(from) + ' – ' + fmtShort(addDays(from, 6));
+  $('[data-wk-step="1"]', c).disabled = !historical;
+  if (historical && E) E = needWeekContext(from).E;
+  if (!E || !E.week) { box.innerHTML = '<p class="p2-empty">Riepilogo non disponibile per questa settimana.</p>'; return; }
+  var W = E.week, k = W.counts;
+  if (historical) {
+    // Il motore storico si ferma a domenica, che nel suo risultato è ancora «oggi».
+    var sunday = W.days[6];
+    k = Object.assign({}, k);
+    k[sunday.usable ? 'completi' : sunday.intake != null ? 'parziali' : 'vuoti']++;
+  }
   var st = function (x) { return x.kind === 'futuro' ? 'previsto' : x.usable ? (x.state === 'zero_confermato' ? 'digiuno confermato' : 'completo') : x.kind === 'oggi' ? 'in corso' : x.intake != null ? lb('fstate', x.state).toLowerCase() : 'senza calorie'; };
-  var pct = W.target > 0 ? Math.max(0, Math.min(1, W.logged / W.target)) : 0, uguali = W.days.every(function (x) { return x.target != null && Math.abs(x.target - W.days[0].target) < 1; });
-  var righe = W.days.map(function (x) {
+  var top = 1; W.days.forEach(function (x) { top = Math.max(top, x.target || 0, x.kind !== 'futuro' && x.intake || 0); }); top *= 1.12;
+  var days = W.days.map(function (x) {
     var pd = parseD(x.d), eat = x.intake != null && x.kind !== 'futuro' ? x.intake : null;
-    return '<tr><td>' + DOWL[(pd.getDay() + 6) % 7] + ' ' + pd.getDate() + '<small>' + st(x) + '</small></td><td>' + (eat != null ? fmt(eat, 0) : '—') + '</td><td>' + (x.target != null ? fmt(x.target, 0) : '—') + '</td><td>' + (x.C != null ? fmt(x.C, 0) : '—') + '</td></tr>';
-  }).join(''), aperto = box.querySelector('.wk-tutti') ? box.querySelector('.wk-tutti').open : false;
-  box.innerHTML = '<div class="wk-hero wk-mangia"><div class="wk-hero-top"><div><small>' + (oltre ? 'Oltre l’obiettivo' : 'Puoi ancora mangiare') + '</small><b>' + (W.residual != null ? kc(Math.abs(W.residual)) : '—') + '</b>' + (W.residual == null ? '' : '<small class="wk-poi">' + (oltre ? 'di questa settimana' : 'da qui a domenica') + '</small>') + '</div><span class="wk-pct">' + Math.round(pct * 100) + '%</span></div>'
+    var tone = eat == null ? 'none' : x.target != null && eat > x.target + 50 ? 'over' : x.target != null && eat >= x.target - 50 ? 'ok' : 'under';
+    var kind = historical && x.kind === 'oggi' ? 'trascorso' : x.kind;
+    return '<div class="wk-day wk-' + kind + ' t-' + tone + '"><span class="wk-dn">' + DOWL[(pd.getDay() + 6) % 7].slice(0, 3) + '<b>' + pd.getDate() + '</b></span>'
+      + '<div class="wk-mid"><div class="wk-bar">' + (eat != null ? '<i style="width:' + (eat / top * 100).toFixed(1) + '%"></i>' : '') + (x.target != null ? '<em style="left:' + (x.target / top * 100).toFixed(1) + '%"></em>' : '') + '</div>'
+      + '<small><span class="wk-st">' + st(kind === x.kind ? x : Object.assign({}, x, { kind: kind })) + '</span>' + (x.C != null ? ' · consumo ' + fmt(x.C, 0) : '') + '</small></div>'
+      + '<span class="wk-num"><b>' + (eat != null ? fmt(eat, 0) : '—') + '</b><small>/ ' + (x.target != null ? fmt(x.target, 0) : '—') + '</small></span></div>';
+  }).join('');
+  var pct = W.target > 0 ? Math.max(0, Math.min(1, W.logged / W.target)) : 0, scritti = W.days.filter(function (x) { return x.kind !== 'futuro' && x.intake > 0; }).length;
+  var uguali = W.days.every(function (x) { return x.target != null && Math.abs(x.target - W.days[0].target) < 1; });
+  box.innerHTML = '<div class="wk-hero"><div class="wk-hero-top"><div><small>' + (W.residual < 0 ? 'Oltre l’obiettivo' : historical ? 'Rimaste' : 'Puoi ancora mangiare') + '</small><b>' + (W.residual != null ? kc(Math.abs(W.residual)) : '—') + '</b>' + (historical || W.residual == null ? '' : '<small class="wk-poi">' + (W.residual < 0 ? 'di questa settimana' : 'da qui a domenica') + '</small>') + '</div><span class="wk-pct">' + Math.round(pct * 100) + '%</span></div>'
     + '<div class="wk-prog"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></div><div class="wk-hero-foot"><span>Mangiate ' + kc(W.logged) + '</span><span>su ' + (W.target != null ? kc(W.target) : '—') + '</span></div></div>'
-    + settGiorni(from) + SETT_LEGENDA + weeklyDeficitBanner(W)
-    + '<details class="more wk-tutti"' + (aperto ? ' open' : '') + '><summary>Giorno per giorno</summary><div class="in"><div class="tw"><table class="wk-tab"><thead><tr><th>Giorno</th><th>Mangiate</th><th>Obiettivo</th><th>Consumo</th></tr></thead><tbody>' + righe + '</tbody></table></div>'
-    + '<p>In tutta la settimana consumi circa <b>' + (W.consumption != null ? kc(W.consumption) : '—') + '</b>' + (W.mean7 != null ? ', in media ' + kc(W.mean7) + ' al giorno' : '') + '. Diario completo: <b>' + k.completi + (passati === 1 ? ' giorno su 1' : ' giorni su ' + passati) + '</b>.</p><div class="stt-fine">' + settCopia(from) + '</div></div></details>'
-    + '<p class="muted small ib-note">Ogni colonna è quello che hai mangiato quel giorno; la linea è l\'obiettivo' + (uguali && W.days[0].target ? ': ' + kc(W.days[0].target) + ' al giorno, ' + kc(W.target) + ' in tutto' : '') + '. Se un giorno mangi di più, il piano non toglie calorie ai giorni dopo.</p>'
-    + '<p class="muted small ib-note">Per i giorni passati il consumo viene dai tuoi dati, per quelli che vengono è una previsione con le tue abitudini.' + (W.nReconstructed ? ' Nelle giornate complete hai consumato in media ' + kc(W.meanReconstructed) + '.' : '') + '</p>';
+    + '<div class="wk-tiles"><div class="wk-t t-goal"><small>Da mangiare in tutto</small><b>' + (W.target != null ? kc(W.target) : '—') + '</b><span>' + (W.target == null ? '' : uguali ? 'il tuo piano: ' + fmt(W.days[0].target, 0) + ' al giorno × 7' : 'la somma dei 7 obiettivi del piano') + '</span></div>'
+    + '<div class="wk-t t-eat"><small>' + (historical ? 'Mangiate' : 'Mangiate finora') + '</small><b>' + kc(W.logged) + '</b><span>in ' + scritti + (scritti === 1 ? ' giorno registrato' : ' giorni registrati') + '</span></div>'
+    + '<div class="wk-t t-need"><small>' + 'Consumo in 7 giorni' + '</small><b>' + (W.consumption != null ? kc(W.consumption) : '—') + '</b><span>media ' + (W.mean7 != null ? kc(W.mean7) : '—') + ' al giorno</span></div>'
+    + '<div class="wk-t t-days"><small>Diario completo</small><b>' + k.completi + ' su ' + (k.completi + k.parziali + k.vuoti) + (k.completi + k.parziali + k.vuoti === 1 ? ' giorno' : ' giorni') + '</b><span>' + wkRest(k) + '</span></div></div>'
+    + weeklyDeficitBanner(W, historical)
+    + '<div class="wk-days">' + days + '</div>'
+    + '<div class="wk-key"><span class="t-ok">nell\'obiettivo</span><span class="t-over">sopra</span><span class="t-under">sotto</span><span class="t-mark">obiettivo del giorno</span></div>'
+    + '<p class="muted small ib-note">Ogni barra è quello che hai mangiato quel giorno; il trattino è l\'obiettivo. Per i giorni passati uso i tuoi dati, per quelli che vengono faccio una previsione con le tue abitudini. Se un giorno mangi di più, il piano non toglie calorie ai giorni dopo.</p>'
+    + '<p class="muted small ib-note">' + (k.completi === 1 ? 'Una giornata completa' : k.completi + ' giornate complete') + (k.parziali ? ', ' + k.parziali + ' da completare' : '') + (k.vuoti ? ', ' + k.vuoti + ' senza calorie' : '') + (historical || !k.futuri ? '' : k.futuri === 1 ? ', un giorno ancora da venire' : ', ' + k.futuri + ' giorni ancora da venire') + '.' + (W.nReconstructed ? ' Nelle giornate complete hai consumato in media ' + kc(W.meanReconstructed) + '.' : '') + '</p>';
 }
 /* ---------- peso: tendenza del motore, senza sottrarre acqua ---------- */
 function renderHero() {
@@ -89,6 +128,13 @@ function phaseDayText() {
   var tot = Math.max(1, diffDays(s.startDate, s.endDate) + 1), n = diffDays(s.startDate, t) + 1;
   return n >= 1 && n <= tot ? 'giorno ' + n + ' di ' + tot : '';
 }
+/* settimana in corso: oggi non è né passato né futuro, lo dico esplicitamente (la settimana finisce sempre di domenica) */
+function wkRest(k) {
+  var today = k.completi + k.parziali + k.vuoti + k.futuri < 7, parts = [];
+  if (today) parts.push(dayClosed(todayStr(), state.days.get(todayStr())) ? 'oggi completo' : 'oggi in corso');
+  if (k.futuri === 1) parts.push('domenica da venire'); else if (k.futuri > 1) parts.push(k.futuri + ' giorni da venire');
+  return parts.length ? parts.join(' · ') : 'settimana conclusa';
+}
 /* ---------- il percorso in breve (Progressi > Settimane) ---------- */
 /* arrivo: la data esatta del calcolo; il margine (8 percorsi su 10) è a parte (sensText) */
 function arrText(a, short) {
@@ -123,6 +169,7 @@ function winText(a) { return a && a.central && a.sens && a.sens.from ? 'Margine:
 function winOf(a) { return a.sens.to ? 'fra ' + sensText(a) : alD('dal', a.sens.from) + ' in poi'; }
 /* margine oltre le 6 settimane: non basta dare le date, serve dire perché è largo e da quando si stringe */
 function isRough(p) { return !!(p && p.central && p.sens && p.sens.from && (!p.sens.to || GJM.date.diff(p.sens.from, p.sens.to) > GJM.PATHS.rough)); }
+function planWinText(f) { var p = f && f.plan; return isRough(p) ? (f.histDays < 42 ? 'Prima stima: può cadere ' : 'Può cadere ') + winOf(p) + ' (8 volte su 10).' : winText(p); }
 function planSubHTML(f) {
   var p = f && f.plan; if (!p || !p.central) return '';
   var h = p.closed ? 'Se segui il piano, da oggi <b>' + kc(p.I) + '</b> al giorno.' : 'Con le <b>' + kc(p.I) + '</b> al giorno che hai scelto. La calcolo da quello che mangi e da come cambia il tuo peso, e si aggiorna a ogni pesata.', n = f.histDays, w = p.hold && p.hold.was && p.hold.was !== p.hold.date ? p.hold.was : null;
@@ -136,6 +183,42 @@ function planSubHTML(f) {
   } else h += ' ' + winText(p);
   if (p.closed) h += w ? ' La data era ' + ilD(w) + ': per tenerla il ritmo sarebbe troppo lontano da quello che hai scelto.' : f.update === 'automatico' ? ' Ogni settimana l’app alza o abbassa le calorie, al massimo di ' + GJM.K.REV_MAX + ' kcal alla volta, in base alle tue pesate, per farti arrivare in questa data.' : ' Ogni settimana l’app ti propone di alzare o abbassare le calorie, al massimo di ' + GJM.K.REV_MAX + ' kcal alla volta, in base alle tue pesate, per farti arrivare in questa data: il margine vale se accetti.';
   return h;
+}
+function renderSummaryBox() {
+  var E = state.E, NW = weightNow(), al = state.alerts || [], f = E && E.forecast, s = S();
+  $('#sum-head').textContent = 'Il percorso in breve';
+  function tile(id, tone, title, value, caption) { return '<div class="summary-metric tone-' + tone + '"><div class="summary-metric-top"><span>' + title + '</span><button type="button" class="metric-explain" data-summary-help="' + id + '" aria-controls="sum-more" aria-label="Spiega ' + title + '">Spiega <svg class="disclosure-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button></div><b>' + value + '</b><small>' + caption + '</small></div>'; }
+  var arr = f && f.plan ? arrText(f.plan, true) : f && f.done ? 'Raggiunto' : '—';
+  $('#sum-kv').innerHTML = [
+    tile('trend', 'weight', 'Andamento del peso', NW ? fmt(NW.w, 1) + ' kg' : '—', NW ? 'Pesate dal ' + fmtShort(NW.from) + ' al ' + fmtShort(NW.to) : 'Nessuna pesata'),
+    tile('energy', 'energy', E && E.base && E.base.ok ? esc(E.base.label) : 'Consumo', E && E.base && E.base.ok ? kc(E.base.R) + ' al giorno' : '—', E ? lb('origine', E.states.origine) + ' · fiducia ' + confLabel(E).toLowerCase() : 'Nessun piano'),
+    tile('checks', 'check', 'Controlli dei dati', al.length + ' ' + (al.length === 1 ? 'segnalazione' : 'segnalazioni'), al.length ? 'Da guardare in Progressi > Giorno' : 'Nessuna segnalazione da questi controlli'),
+    tile('last', 'weight', 'Ultima pesata', NW ? fmt(NW.last.w, 1) + ' kg' : '—', NW ? 'Registrata ' + ilD(NW.last.d) : 'Nessuna pesata accettata'),
+    tile('goal', 'goal', 'Arrivo con il piano', arr, f && f.plan ? esc(planWinText(f) || f.plan.why || '') : f && f.none ? esc(f.none) : 'Nessun obiettivo di peso')
+  ].join('');
+  $('#sum-lines').innerHTML = summaryExplanationHTML();
+  $('#sum-sem').style.setProperty('--c', LVL_C.info); $('.sumbox').style.setProperty('--c', LVL_C.info); $('#sum-sem').setAttribute('aria-label', 'Informativo');
+}
+function summaryExplanationHTML() {
+  var E = state.E, n = weightNow(), f = E && E.forecast, al = state.alerts || [], cards = [];
+  cards.push(explainBlock('trend', 'weight', '1 · Andamento del peso', n ? fmt(n.w, 1) + ' kg' : 'Dati insufficienti', 'Il livello di peso indicato dalle pesate recenti. Serve a leggere la direzione quando la bilancia oscilla.', n ? [
+    n.ref === 'filtro' ? 'Unisco le pesate con quello che mangi e con quanto ti muovi: così una giornata molto abbondante conta come cibo e acqua di passaggio, non come grasso.' + (n.line && n.line.v != null ? ' Guardando solo le ' + n.n + ' pesate dal ' + fmtShort(n.from) + ' al ' + fmtShort(n.to) + ' sarebbe <b>' + fmt(n.line.v, 1) + ' kg</b>.' : '') : n.method === 'retta' ? 'Uso <b>' + n.n + ' pesate</b> dal ' + fmtShort(n.from) + ' al ' + fmtShort(n.to) + ' e tiro una linea che non si fa spostare da una pesata strana.' : 'Con meno di 4 pesate negli ultimi 14 giorni uso la mediana delle pesate degli ultimi 7 giorni, o l\'ultima pesata.',
+    'Le pesate segnalate come poco plausibili restano nel diario ma non entrano finché non le confermi. Nessuna quantità d\'acqua viene sottratta.',
+    'L\'ultima pesata è <b>' + fmt(n.last.w, 1) + ' kg</b> (' + fmtDay(n.last.d) + ').'
+  ] : ['Aggiungi le pesate al diario.'], 'È una stima del peso, non della composizione corporea. Senza pesate da più di 7 giorni la tendenza non viene prolungata e la fiducia è bassa.'));
+  cards.push(explainBlock('energy', 'energy', '2 · Quanto consumi al giorno', E && E.base && E.base.ok ? kc(E.base.R) + ' al giorno' : '—', 'Il consumo usato dal piano per calcolare deficit o surplus. Le abitudini dichiarate e i dati del diario lo descrivono; non è una misura.', E && E.base && E.base.ok ? [
+    'Origine: <b>' + lb('origine', E.states.origine) + '</b>' + (E.verifiedOn ? ', ultimo confronto col diario ' + ilD(E.verifiedOn.d) : '') + '.',
+    E.cfg.mode === 'manuale_fisso' ? 'È il valore che hai inserito: l\'app non lo cambia.' : 'Parte dalla stima iniziale e ogni 7 giorni si aggiorna con il tuo diario e le tue pesate delle ultime 4 settimane, se i dati sono completi.',
+    'Fiducia: <b>' + confLabel(E) + '</b>. ' + esc(E.confidence && E.confidence.why || '')
+  ] : ['Serve un piano attivo con un consumo definito.'], 'Il dettaglio dei componenti e delle revisioni è in Progressi > Calorie.'));
+  cards.push(explainBlock('checks', 'check', '3 · Controlli dei dati', al.length + ' ' + (al.length === 1 ? 'segnalazione' : 'segnalazioni'), 'Controlli del diario e delle tendenze che l\'app esegue davvero.', al.length ? al.map(function (a) { return '<b>' + esc(a.t) + '.</b> ' + esc(a.x); }) : ['Nessuna segnalazione.'], '«Nessun avviso» non significa salute certificata né consumo esatto.'));
+  cards.push(explainBlock('last', 'weight', '4 · Ultima pesata', n ? fmt(n.last.w, 1) + ' kg' : 'Nessuna pesata', 'L\'osservazione più recente accettata.', [esc(wCountsText())], 'Una pesata da sola non dice quanta parte sia acqua, contenuto intestinale o tessuto.'));
+  cards.push(explainBlock('goal', 'goal', '5 · Arrivo con le calorie del piano', f && f.plan ? arrText(f.plan, false) : '—', 'Simulazione giorno per giorno con le calorie del piano e il consumo stimato che cambia con il peso.', f && f.plan ? [
+    'Parto dal riferimento aggiornato con calorie e pesate di <b>' + fmt(f.w0, 1) + ' kg</b> ' + alD('al', f.from) + ', incerta di circa ±' + fmt(f.w0Se, 1) + ' kg (acqua, sale e orario spostano la bilancia).',
+    planWinText(f),
+    f.plan.closed ? 'Ogni settimana l\'app alza o abbassa le calorie, in base alle tue pesate, per farti arrivare in questa data.' : 'Le calorie le scegli tu e restano uguali: la data dipende da quanto consumi davvero, e ogni settimana di pesate la rende più precisa.'
+  ] : [f && f.none ? esc(f.none) : 'Serve un obiettivo di peso.'], 'Vale se segui il piano ogni giorno. I giorni diversi dal piano spostano la data: li vedi nel confronto con il piano.'));
+  return '<div class="explain-intro"><b>Come leggere questi numeri</b><p>Ogni scheda dice da dove arriva il numero e quanto fidarsi.</p></div><div class="explain-grid">' + cards.join('') + '</div>';
 }
 /* ---------- avvisi: solo controlli implementati ---------- */
 function computeAlerts() {

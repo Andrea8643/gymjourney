@@ -87,11 +87,11 @@ function renderTodayRings() {
   $('#ht-legend').innerHTML = R3.map(function (m) {
     var has = m.v > 0 || (fast && m.k !== 'steps'), st = htState(m), rg2 = m.k === 'kcal' && rg;
     /* prima il testo che si vede, poi il resto: chi usa la voce può dire quello che legge */
-    var lab = (has ? m.f(m.v || 0) : '–') + ' / ' + (rg2 ? kRange(day).label : m.g > 0 ? m.f(m.g) : '—') + (m.k === 'kcal' ? ' kcal' : m.k === 'protein' ? ' g proteine' : ' passi') + (has ? '' : ', nessun dato') + (st === 'ok' ? ', nell’obiettivo' : st === 'over' ? ', sopra l’obiettivo' : '') + '. Apri il giorno';
+    var lab = (has ? m.f(m.v || 0) : '–') + ' / ' + (rg2 ? kRange(day).label : m.g > 0 ? m.f(m.g) : '—') + (m.k === 'kcal' ? ' kcal' : m.k === 'protein' ? ' g proteine' : ' passi') + (has ? '' : ', nessun dato') + (st === 'ok' ? ', nell’obiettivo' : st === 'over' ? ', sopra l’obiettivo' : '') + '. Apri il giorno in Progressi';
     return '<button type="button" class="ht-row" data-htk="' + m.k + '" aria-label="' + esc(lab) + '"><i style="background:' + m.c + '"></i><span class="v">' + (has ? m.f(m.v || 0) : '–') + '</span><span class="n">/ ' + (rg2 ? kRange(day).label : m.g > 0 ? m.f(m.g) : '—') + (m.k === 'kcal' ? ' kcal' : m.k === 'protein' ? ' g proteine' : ' passi') + '</span>' + (st === 'ok' ? '<em aria-hidden="true">✓</em>' : st === 'over' ? '<em class="over" aria-hidden="true">▲</em>' : '') + '</button>';
   }).join('') + (d.weight > 0
     ? '<button type="button" class="ht-row" data-htk="weight" aria-label="' + fmt(d.weight, 1)
-      + ' kg peso registrato. Apri il giorno"><i style="background:' + HEX.accent + '"></i><span class="v">'
+      + ' kg peso registrato. Apri il giorno in Progressi"><i style="background:' + HEX.accent + '"></i><span class="v">'
       + fmt(d.weight, 1) + ' kg</span> <span class="n">peso</span></button>'
     : '');
   $('#ht-macros').innerHTML = [M[1], M[2], M[3]].map(function (m) {
@@ -103,7 +103,7 @@ function renderTodayRings() {
   $('#ht-quick').innerHTML = Q.map(function (q) { return '<button type="button" class="htq' + (have[q[0]] ? ' is-done' : '') + '" data-addfield="' + q[0] + '" data-adddate="' + day + '" style="--c:' + q[2] + '"><span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (have[q[0]] ? '<path d="m5 12 4 4 10-10"/>' : '<path d="M12 5v14M5 12h14"/>') + '</svg></span>' + q[1] + '</button>'; }).join('');
   var hasFood = M.some(function (m) { return m.k !== 'sleep' && m.v > 0; }), hasAny = hasFood || !!(d.weight > 0);
   $('#ht-foot').innerHTML = !isT ? '<button type="button" class="linkbtn small" data-htback>Torna a oggi</button>' : '';
-  $('#ht-add').textContent = (isT ? 'Tutti i dati di oggi' : (hasAny ? 'Tutti i dati di ' : 'Inserisci i dati di ') + dn) + ' ›'; $('#ht-add').dataset.vuoto = isT || hasAny ? '' : '1';
+  $('#ht-add').textContent = (isT ? 'Tutti i dati di oggi' : (hasAny ? 'Tutti i dati di ' : 'Inserisci i dati di ') + dn) + ' ›';
   state.renderedDay = t;
   box.querySelector('[data-htgo="1"]').disabled = isT;
   box.querySelector('[data-htgo="-1"]').disabled = day <= ringFirst();
@@ -134,7 +134,7 @@ function renderStreakCard() {
 function avatarKey() { var a = state.avatar || ''; return a.length + ':' + a.slice(-24) + '|' + (S().name || ''); }
 function renderLayoutB() {
   var av = $('#h-avatar'); if (av && av.dataset.k !== avatarKey()) { av.dataset.k = avatarKey(); av.innerHTML = avatarHTML(S().name); }
-  if (onScreen('hero-today')) renderTodayRings(); if (onScreen('need-card')) renderNeed(); if (onScreen('wk-body')) renderWeekCard(); if (!state.framing) decorateHelpControls();
+  if (onScreen('hero-today')) renderTodayRings(); if (onScreen('need-card')) renderNeed(); if (onScreen($('.dsec[data-dsec="settimana"]'))) renderWeekCard(); if (!state.framing) decorateHelpControls();
 }
 function setPhotoMsg(m) {
   state.photoMsg = m; renderAll();
@@ -159,13 +159,20 @@ function pickAvatar(file) {
   im.src = url;
 }
 (function layoutB() {
+  /* medie dei 7 giorni: in Progressi > Storico, in cima */
+  var st = document.querySelector('#tab-diario .dsec[data-dsec="storico"]'), tiles = document.getElementById('tiles');
+  if (st && tiles) {
+    var p = document.createElement('div'); p.className = 'panel week-tiles'; p.id = 'week-tiles'; p.setAttribute('data-cat', 'storico');
+    p.innerHTML = '<div class="panel-head"><div class="ph-t"><h2>Ultimi 7 giorni</h2></div><span class="hint">medie e sedute</span></div>';
+    p.appendChild(tiles);
+    var lead = st.querySelector(':scope > .area-lead'); if (lead) lead.after(p); else st.prepend(p);
+  }
   var hero = document.getElementById('hero-today'), x0 = null, y0 = null;
   hero.addEventListener('click', function (e) {
     var g = e.target.closest('[data-htgo]'); if (g) { if (!g.disabled) { ringGo(+g.dataset.htgo); renderLayoutB(); } return; }
     if (e.target.closest('[data-htback]')) { state.ringSel = todayStr(); renderRings(); renderLayoutB(); return; }
-    if (e.target.closest('#ht-data')) { apriGiorno(ringDay(), 'mese'); return; }
-    if (e.target.closest('#ht-add')) { if (state.renderedDay !== todayStr()) renderAll(); if ($('#ht-add').dataset.vuoto) window.openDayForm(ringDay()); else apriGiorno(ringDay()); return; }
-    if (e.target.closest('.ht-row')) apriGiorno(ringDay());
+    if (e.target.closest('#ht-add')) { if (state.renderedDay !== todayStr()) { renderAll(); } window.openDayForm(ringDay()); return; }
+    if (e.target.closest('.ht-row')) { state.sel = ringDay(); state.calMonth = state.sel.slice(0, 7); setDview('giorno', true); }
   });
   hero.addEventListener('touchstart', function (e) { var q = e.touches[0]; x0 = q.clientX; y0 = q.clientY; }, { passive: true });
   hero.addEventListener('touchend', function (e) {
@@ -215,6 +222,11 @@ function markWideTables() {
   document.addEventListener('toggle', function (e) { if (e.target.open) markWideTables(); }, true);
 })();
 /* ---------- coerenza ---------- */
+/* titolo di un giorno come in Progressi > Giorno: "Mer 14 ottobre" (l'anno solo se non è quello in corso) */
+function dayTitle(date) {
+  var p = parseD(date);
+  return cap(DOWL[(p.getDay() + 6) % 7]) + ' ' + p.getDate() + ' ' + MESI_L[p.getMonth()] + (p.getFullYear() !== new Date().getFullYear() ? ' ' + p.getFullYear() : '');
+}
 (function coerenza() {
   var f = document.getElementById('imp-file'), nm = document.getElementById('imp-name');
   if (f && nm) f.addEventListener('change', function () { nm.textContent = f.files && f.files[0] ? f.files[0].name : ''; });
@@ -235,8 +247,19 @@ try { document.fonts.ready.then(moveInd); } catch (e) {}
 /* ===== Ogni dato in un posto solo ===== */
 (function () {
   var hideOf = function (sel) { var el = document.querySelector(sel), p = el && (el.classList.contains('panel') ? el : el.closest('.panel')); if (p) p.classList.add('gj-dup'); };
-  /* Calorie: il mantenimento è già in cima */
-  ['#td-h'].forEach(hideOf);
+  /* Settimane: «Ultimi 7 giorni» = prima riga del Riepilogo; «Il percorso in breve» = Oggi e Peso. Giorno: la tabella degli ultimi 30 giorni = calendario. Calorie: il mantenimento è già in cima. */
+  ['#week-tiles', '#sum-head', '#d-recent', '#td-h'].forEach(hideOf);
+  /* Settimane: il resoconto diventa un pulsante dentro il Riepilogo */
+  var sum = document.getElementById('summary'), rp = document.getElementById('rep-text'), rpPanel = rp && rp.closest('.panel');
+  if (sum && rpPanel) {
+    var host = sum.closest('.panel'), box = document.createElement('div'); box.className = 'rep-inline';
+    box.innerHTML = '<div class="rep-inline-top"><div><b>Resoconto settimanale</b></div></div>';
+    var nav = rpPanel.querySelector('.weeknav'), copy = document.getElementById('rep-copy'), msg = document.getElementById('rep-msg');
+    var act = document.createElement('div'); act.className = 'rep-inline-act'; if (copy) { copy.textContent = 'Copia'; copy.setAttribute('aria-label', 'Copia il resoconto della settimana'); act.appendChild(copy); } box.firstChild.appendChild(act);
+    if (nav) box.appendChild(nav); if (msg) box.appendChild(msg);
+    var see = document.createElement('details'); see.className = 'g3-more rep-see'; see.innerHTML = '<summary>Vedi il testo</summary><div class="g3-more-body"></div>'; see.lastChild.appendChild(rp); box.appendChild(see);
+    var explanation = host.querySelector('#summary-legend').closest('details'); explanation.after(box); rpPanel.classList.add('gj-dup');
+  }
   var fv = document.getElementById('fc-v'), g2 = fv && fv.closest('.grid2'); if (g2) g2.classList.add('fc-first');
   /* Peso: il prospetto settimana per settimana dentro il riquadro dell'arrivo */
   var fc = document.getElementById('fc-rows'), pp = document.getElementById('proj-panel');
@@ -271,14 +294,14 @@ function renderOggiPeso() {
 /* Oggi: l'allenamento del giorno a colpo d'occhio */
 function renderHtWork() {
   var box = document.getElementById('ht-work'), mac = document.getElementById('ht-macros');
-  if (!box && mac) { box = document.createElement('button'); box.type = 'button'; box.id = 'ht-work'; box.className = 'ht-work'; box.dataset.apriGiorno = ''; box.dataset.che = 'allenamento'; mac.parentNode.insertBefore(box, mac.nextSibling); }
+  if (!box && mac) { box = document.createElement('button'); box.type = 'button'; box.id = 'ht-work'; box.className = 'ht-work'; box.dataset.goview = 'giorno'; mac.parentNode.insertBefore(box, mac.nextSibling); }
   if (!box) return;
   var d = ringDay(), t = todayStr(), day = state.days.get(d) || {}, ws = Array.from((state.workouts || new Map()).values()).filter(function (w) { return w.date === d; }).sort(function (a, b) { return (a.start || '') < (b.start || '') ? -1 : 1; });
   var who = d === t ? 'Oggi' : cap(fmtShort(d)), cls = 'is-none', val = 'nessun allenamento', sub = '';
   if (ws.length) { cls = 'is-done'; val = ws.map(function (w) { return w.title || 'Seduta'; }).join(' + '); var mins = ws.reduce(function (a, w) { return a + (w.durMin || 0); }, 0); sub = mins ? fmtDur(mins) : ''; }
   else if (day.riposo === true) { cls = 'is-rest'; val = 'riposo'; }
   box.className = 'ht-work ' + cls;
-  box.setAttribute('aria-label', who + ': ' + val + '. Apri il giorno');
+  box.setAttribute('aria-label', who + ': ' + val + '. Apri il giorno nei Progressi');
   box.innerHTML = '<span class="ht-wi" aria-hidden="true">' + (cls === 'is-rest' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>') + '</span><span class="ht-wt"><b>' + esc(who) + ':</b> ' + esc(val) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '<span class="ht-wc" aria-hidden="true">›</span>';
 }
 var renderTodayRingsBase = renderTodayRings;

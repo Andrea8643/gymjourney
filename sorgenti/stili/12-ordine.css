@@ -46,6 +46,12 @@ body #d-stats .ds.ds-txt .v:not(#z):not(#y){font-size:1.12rem!important;white-sp
 body #d-stats .ds .s:not(#z):not(#y){margin-top:auto;padding-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
 body #d-stats .ds .s.ib-note:not(#z):not(#y){display:none!important}
 .wd-empty:not(#z){padding:14px 16px!important;border-radius:14px;background:var(--surface-2);color:#fff!important;font-weight:600;text-align:left}
+/* ---------- Progressi › Settimana in corso: più colore ---------- */
+body #week-card.panel:not(#z):not(#y){background:radial-gradient(circle at 100% 0,color-mix(in srgb,#64D2FF 16%,transparent),transparent 45%),linear-gradient(165deg,color-mix(in srgb,#30D158 18%,var(--surface)),var(--surface) 72%)!important;border:1px solid color-mix(in srgb,#30D158 30%,transparent)!important}
+.wk-day{border-left:4px solid var(--bc);background:color-mix(in srgb,var(--bc) 8%,var(--surface))}
+.wk-day.t-none{border-left-color:var(--line-2)}
+.wk-day .wk-dn b{color:#fff}
+.wk-day.wk-oggi .wk-dn{color:#7EE8A0}
 /* ---------- Profilo: gruppi distanziati, righe con la «i», schede curate ---------- */
 body #plan-box .pf-group:not(#z):not(#y){margin-top:26px}
 body #plan-box .pf-group:first-child:not(#z):not(#y){margin-top:6px}
