@@ -35,6 +35,7 @@ Leggi prima `README.md` per la struttura. Qui ci sono le scelte già prese dal p
 - Funzioni pure, provate con Node (`module.exports = M`). Ingresso: `M.engine(dati, oggi)`.
 - Il consumo personale è un filtro di Kalman su peso, calorie e attività (`04-filtro-bilancio.js`); la data nasce da percorsi simulati (`05-ritmi-e-previsioni.js`).
 - I margini sono tarati: «8 volte su 10» deve restare vero. Se cambi incertezze, adattamento o revisioni, rimisura con utenti simulati prima di pubblicare.
+- **Il peso di domani** (`05b-peso-di-domani.js`, riquadro in Oggi `06d-peso-di-domani.js`) è solo una previsione della bilancia: grasso dalle calorie, acqua da carboidrati, sale e proteine, e giorno in cui la bilancia torna al peso vero. Il proprietario lo vuole con tutti i macro, mai con le sole calorie. Legge il livello del filtro e non lo cambia: consumo, piano e data restano fuori. Se tocchi `AQ`, guarda prima e dopo `node tests/persone-simulate.cjs 60`.
 
 ## Aspetto
 

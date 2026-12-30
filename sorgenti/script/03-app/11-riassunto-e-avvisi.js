@@ -338,7 +338,7 @@ var RULE_SYN = [
   ['media', 'medie', 'medio', 'medi'],
   ['muscolo', 'muscoli', 'muscolare', 'corpo', 'serie', 'volume', 'spinta', 'tirata'],
   ['forza', 'massimale', 'carico', 'carichi', 'progressione', 'progressi', 'epley'],
-  ['acqua', 'glicogeno', 'creatina', 'ritenzione', 'gonfiore'],
+  ['acqua', 'glicogeno', 'creatina', 'ritenzione', 'gonfiore', 'gonfio', 'liquidi', 'sale', 'sodio'],
   ['avviso', 'avvisi', 'allarme', 'allarmi', 'semaforo', 'critico', 'problema'],
   ['settimana', 'settimane', 'settimanale', 'lunedi', 'domenica'],
   ['documento', 'documenti', 'master', 'log', 'drive', 'google', 'fonte', 'fonti', 'aggiornare', 'aggiornamento'],

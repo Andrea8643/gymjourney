@@ -114,12 +114,7 @@ function hover(svg, vb, items, guide, yTop, yBot) {
 var RINGS = [{ k: 'kcal', c: HEX.kcal, r: 92 }, { k: 'protein', c: HEX.prot, r: 78 }, { k: 'carbs', c: HEX.carb, r: 64 }, { k: 'fat', c: HEX.fat, r: 50 }, { k: 'steps', c: HEX.steps, r: 36 }];
 function ringDay() { var t = todayStr(); if (state.ringBase !== t) { state.ringBase = t; state.ringSel = t; } if (!state.ringSel || state.ringSel > t) state.ringSel = t; return state.ringSel; }
 function ringFirst() { var l = dayList(), f = S().startDate || todayStr(); if (l.length && l[0] < f) f = l[0]; return f; }
-function ringGo(n) { var t = todayStr(), d = addDays(ringDay(), n); if (d > t) d = t; if (d < ringFirst()) d = ringFirst(); state.ringSel = d; state.ringAnim = n; renderRings(); tmRefresh(true); }
-/* ---------- domani sulla bilancia ---------- */
-/* il riquadro segue il giorno scelto con le freccette in «La tua giornata» (state.ringSel): oggi mostra il mattino dopo l'ultimo giorno
-   con le calorie, un giorno passato mostra la previsione per quella mattina, rifatta come la sera prima, e il confronto con la sua pesata */
-/* «Dove ci aspettavamo la bilancia» è stato tolto: niente da aggiornare */
-function tmRefresh() {}
+function ringGo(n) { var t = todayStr(), d = addDays(ringDay(), n); if (d > t) d = t; if (d < ringFirst()) d = ringFirst(); state.ringSel = d; state.ringAnim = n; renderRings(); }
 function renderRings() {
   var svg = $('#rings');
   if (!svg.dataset.init) {
@@ -140,7 +135,7 @@ function renderRings() {
       if (x0 == null) return; var p = e.changedTouches[0], dx = p.clientX - x0, dy = p.clientY - y0; x0 = null;
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) ringGo(dx < 0 ? 1 : -1);
     }, { passive: true });
-    $('#r-note').addEventListener('click', function (e) { var b = e.target.closest('[data-ringday]'); if (!b) return; state.ringSel = b.dataset.ringday; renderRings(); tmRefresh(true); });
+    $('#r-note').addEventListener('click', function (e) { var b = e.target.closest('[data-ringday]'); if (!b) return; state.ringSel = b.dataset.ringday; renderRings(); });
     var lg = $('#ring-legend');
     lg.addEventListener('click', function (e) {
       var m = e.target.closest('[data-rm]'); if (m) { rchMode(m.dataset.rm); return; }

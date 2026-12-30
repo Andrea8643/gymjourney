@@ -117,8 +117,6 @@ function levelHistory(ctx) {
   Object.keys(run.days).forEach(function (d) { if (d <= ctx.asOf && isFinite(run.days[d].L)) out[d] = run.days[d].L; });
   return out;
 }
-/* «bilancia di domani»: la tendenza spostata di un giorno e la dispersione tipica delle tue pesate attorno ad essa.
-   È un intervallo descrittivo, non una probabilità; sale, liquidi, intestino e orario non sono noti. */
 /* Peso di riferimento unico dell'app: con la stima adattiva calibrata è il livello del filtro del mantenimento (peso
    senza le oscillazioni di acqua e cibo, che riconosce le giornate abbondanti); altrimenti la retta delle pesate.
    Stessa forma di trendAt (data, numero di pesate, ultima pesata, età), con v, se e pendenza dal filtro e ref='filtro'. */
@@ -134,23 +132,7 @@ function refWeight(ctx, asOf) {
   var slope = back ? (kh.level.v - back.L) / dDiff(back.d, asOf) : tr.slope;
   return (ctx.memo[key] = Object.assign({}, tr, { v: kh.level.v, se: kh.level.se, slope: slope, ref: 'filtro', line: { v: tr.v, slope: tr.slope }, k: kh.k, run: run, cfg: cfg }));
 }
-M.refWeight = refWeight;
-function tomorrowScale(ctx, asOf) {
-  var t = refWeight(ctx, asOf);
-  if (t.none) return { none: true, why: 'nessuna pesata' };
-  if (t.method !== 'retta') return { none: true, why: 'servono almeno ' + K.TREND_MIN + ' pesate negli ultimi ' + K.TREND_DAYS + ' giorni' };
-  if (t.datato) return { none: true, why: 'ultima pesata di più di 7 giorni fa' };
-  /* riferimento per la pesata di domani: peso di oggi più l'effetto delle calorie di oggi (se la giornata è completa)
-     con il consumo stimato; altrimenti la pendenza recente */
-  var c = t.v + t.slope, by = 'pendenza';
-  if (t.ref === 'filtro') {
-    var it = intakeOf(ctx.days[asOf], false), A = shapeAt(ctx, asOf, t.cfg, 'osservato');
-    if (it.usable && A > 0) { c = t.v + ((1 - K.TEF) * it.kcal - t.k * A) / rhoAt(ctx, asOf); by = 'calorie'; }
-  }
-  var s = Math.max(0.3, 2 * (t.s || 0));
-  return { d: dAdd(asOf, 1), c: c, lo: c - s, hi: c + s, spread: s, n: t.n, ref: t.ref || 'retta', by: by, base: t.v, kcal: by === 'calorie' ? intakeOf(ctx.days[asOf], false).kcal : null };
-}
-M.weighIns = weighIns; M.trendAt = trendAt; M.tomorrowScale = tomorrowScale;
+M.refWeight = refWeight; M.weighIns = weighIns; M.trendAt = trendAt;
 
 /* ---------- calibrazione sul diario ----------
    Relazione locale (su una finestra di settimane, non su tutta la vita dell'account):

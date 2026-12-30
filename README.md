@@ -36,7 +36,7 @@ ricompone `index.html`, il tema chiaro e i promemoria dopo una modifica in `sorg
 node --test tests/reliability.test.cjs tests/yazio-sync.test.cjs
 ```
 
-prova il motore e i dati. Le regole di Firestore si provano con l'emulatore ufficiale: i comandi sono in `.github/workflows/prove.yml`.
+prova il motore e i dati; `node tests/persone-simulate.cjs 60` misura quanto sbaglia il peso di domani su sessanta persone inventate. Le regole di Firestore si provano con l'emulatore ufficiale: i comandi sono in `.github/workflows/prove.yml`.
 
 ```bash
 node tests/schermate/prova.mjs

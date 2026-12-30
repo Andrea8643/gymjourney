@@ -78,6 +78,8 @@ var SRC = {
   mifflin: 'Mifflin MD, St Jeor ST et al. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr 1990;51:241-247.',
   frankenfield: 'Frankenfield D, Roth-Yousey L, Compher C. Comparison of predictive equations for resting metabolic rate in healthy nonobese and obese adults: a systematic review. J Am Diet Assoc 2005;105:775-789.',
   hall: 'Hall KD et al. Quantification of the effect of energy imbalance on bodyweight. Lancet 2011;378:826-837.',
+  sagayama: 'Sagayama H et al. Measurement of body composition in response to a short period of overfeeding. J Physiol Anthropol 2014;33:29.',
+  fernandez: 'Fernández-Elías VE et al. Relationship between muscle water and glycogen recovery after prolonged exercise in the heat in humans. Eur J Appl Physiol 2015;115:1919-1926.',
   niddk: 'NIDDK Body Weight Planner: strumento per adulti, basato sul modello di Hall; non adatto a gravidanza, minori e condizioni mediche particolari.',
   lichtman: 'Lichtman SW et al. Discrepancy between self-reported and actual caloric intake and exercise in obese subjects. N Engl J Med 1992;327:1893-1898.',
   issn: 'Jäger R et al. International Society of Sports Nutrition Position Stand: protein and exercise. J Int Soc Sports Nutr 2017;14:20.',
@@ -135,7 +137,9 @@ var REG = [
   { id: 'passi_variabilita', nome: 'Variabilità dei passi', valore: [1000, 3000, 5000], unita: 'passi al giorno (±)', tipo: 'prodotto', fonte: 'scelta del prodotto', popolazione: 'tutti gli utenti', misura: 'nella settimana tipo, se registri i passi l\'intervallo va dal primo al terzo quartile degli ultimi 28 giorni; altrimenti ± la variabilità che dichiari (poco, abbastanza, molto)', ipotesi: 'la variabilità allarga l\'intervallo, non sposta il valore centrale' },
   { id: 'allenamento_tipo', nome: 'Tipo di allenamento abituale', tipo: 'convenzione', fonte: SRC.compendium, popolazione: 'adulti', unita: 'MET', misura: 'pesi: 3,5 MET (3,0–6,0); soprattutto cardio: cardio non specificato 6,0 MET (4,0–9,0); pesi e cardio: metà e metà', ipotesi: 'vale solo per gli allenamenti abituali dichiarati; le sedute di Hevy usano i loro esercizi' },
   { id: 'avviso_introito_basso', nome: 'Avviso «calorie registrate sotto il dispendio a riposo»', valore: 4, unita: 'giornate complete su 7', tipo: 'prodotto', fonte: SRC.ioc, popolazione: 'adulti; il documento IOC riguarda chi fa sport', misura: 'media delle giornate complete degli ultimi 7 giorni sotto il dispendio a riposo stimato, con almeno 4 giornate', ipotesi: 'il consenso IOC descrive la carenza energetica relativa nello sport: l\'app non la diagnostica dall\'introito o dal peso; superare il riposo non garantisce l\'adeguatezza' },
-  { id: 'integratori', nome: 'Integratori come eventi del percorso', tipo: 'convenzione', fonte: SRC.ods, popolazione: 'adulti che si allenano', misura: 'avvio, carico, cambio di dose, sospensione e ripresa registrati con la data; la creatina apre un periodo di transizione in cui il peso è meno leggibile', ipotesi: 'nessuna quantità d\'acqua viene sottratta; la scheda ODS descrive effetti medi su prestazione e peso, non l\'effetto sul singolo' }
+  { id: 'integratori', nome: 'Integratori come eventi del percorso', tipo: 'convenzione', fonte: SRC.ods, popolazione: 'adulti che si allenano', misura: 'avvio, carico, cambio di dose, sospensione e ripresa registrati con la data; la creatina apre un periodo di transizione in cui il peso è meno leggibile', ipotesi: 'nessuna quantità d\'acqua viene sottratta; la scheda ODS descrive effetti medi su prestazione e peso, non l\'effetto sul singolo' },
+  { id: 'acqua_cibo', nome: 'Acqua portata dal cibo di un giorno', valore: [2.7, 4000, 3000, 1.35], unita: 'g d\'acqua per g di zuccheri di scorta; mg di sodio al giorno; mg per litro al giorno; mg di sodio per kcal', tipo: 'scientifico', fonte: SRC.hall + ' ' + SRC.fernandez + ' ' + SRC.sagayama, misura: 'le scorte di zuccheri (circa mezzo chilo) si riempiono o si svuotano con i carboidrati e trattengono acqua; i carboidrati cambiano anche il sale trattenuto dai reni; il sale in più segue le calorie in più. Tutto è riferito a quello che si mangia di solito', ipotesi: 'il sale non è nel diario: vale una media; i grassi non trattengono acqua; di quello che il cibo non spiega una parte resta il giorno dopo' },
+  { id: 'risposta_cibo', nome: 'Quanto risponde la bilancia al cibo', valore: 0.55, unita: 'frazione dell\'effetto del modello (valore iniziale)', tipo: 'ingegneria', fonte: SRC.sagayama + ' Poi le tue pesate, con un\'ipotesi iniziale (scelta del prodotto).', popolazione: 'dieci uomini sani nello studio; poi ogni persona ha la sua', misura: 'tre giorni con circa 1.450 kcal in più hanno dato 0,7 kg, tutti d\'acqua: circa metà del modello. Da lì ogni pesata confrontata con la previsione della sera prima corregge la risposta personale, fra 0,1 e 1,6', ipotesi: 'verificata con persone simulate, non misurata su di te: per questo il riquadro dice quanto ha sbagliato' }
 ];
 /* per ogni voce: versione della fonte o della scelta, popolazione a cui si riferisce, unità (sezione 28) */
 var REG_META = {
@@ -181,7 +185,9 @@ var REG_META = {
   passi_variabilita: { versione: 'motore 2.0' },
   allenamento_tipo: { versione: 'Compendium 2024' },
   avviso_introito_basso: { versione: 'consenso IOC 2023' },
-  integratori: { versione: 'scheda ODS per professionisti' }
+  integratori: { versione: 'scheda ODS per professionisti' },
+  acqua_cibo: { versione: 'Hall 2011, equazioni di glicogeno e liquidi', popolazione: 'adulti sani' },
+  risposta_cibo: { versione: 'motore 2.8' }
 };
 REG.forEach(function (x) { var m = REG_META[x.id] || {}; for (var k in m) if (x[k] == null) x[k] = m[k]; });
 M.REG = REG; M.SRC = SRC;
