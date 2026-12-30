@@ -129,17 +129,18 @@ function fastMacros(x) { return isFast(x) ? Object.assign({}, x, { protein: x.pr
 function mmean(arr, k) { return mean(arr.filter(function (x) { return x[k] != null && !isNaN(x[k]); }).map(function (x) { return x[k]; })); }
 /* a quale settimana appartiene il fabbisogno usato per un giorno (per la scritta tra parentesi nel Giorno) */
 
+/* il calendario del foglio del giorno: la settimana del giorno scelto o, aperto, tutto il mese. Il numero sono le calorie, il puntino una seduta */
 function renderCalendar() {
-  var ym = state.calMonth, p = ym.split('-'), y = +p[0], mo = +p[1] - 1;
-  $('#c-title').textContent = MESI_L[mo] + ' ' + y;
-  var first = new Date(y, mo, 1), lead = (first.getDay() + 6) % 7, nd = new Date(y, mo + 1, 0).getDate(), t = todayStr();
+  var mese = !!state.gCal, t = todayStr(), sedute = {}, da, n, vuote = 0; state.workouts.forEach(function (w) { sedute[w.date] = 1; });
+  if (mese) { var p = state.gMese.split('-'), y = +p[0], mo = +p[1] - 1; da = state.gMese + '-01'; n = new Date(y, mo + 1, 0).getDate(); vuote = (new Date(y, mo, 1).getDay() + 6) % 7; $('#c-title').textContent = cap(MESI_L[mo]) + ' ' + y; $('#c-next').disabled = state.gMese >= t.slice(0, 7); }
+  else { da = weekStart(state.sel); n = 7; }
   var html = DOW.map(function (x) { return '<div class="dow">' + x + '</div>'; }).join('');
-  for (var i = 0; i < lead; i++) html += '<div class="blank cell"></div>';
-  for (var d = 1; d <= nd; d++) {
-    var ds = ym + '-' + pad(d), v = state.days.get(ds), k = v && v.kcal > 0 ? v.kcal : 0, fz = isFast(v), st = fz ? 'under' : kcalStatus(k, ds);
-    html += '<button class="cell ' + (st === 'none' ? (k ? 'reg' : '') : st) + (ds === state.sel ? ' sel' : '') + (ds === t ? ' today' : '') + '" data-day="' + ds + '" aria-label="' + fmtLong(ds) + (k ? ', ' + fmt(k, 0) + ' kcal' : fz ? ', digiuno confermato' : ', nessun dato') + '"><span class="d">' + d + '</span><span class="k">' + (k ? fmt(k, 0) : fz ? '0' : '') + '</span></button>';
+  for (var i = 0; i < vuote; i++) html += '<div class="blank cell"></div>';
+  for (var d = da, c = 0; c < n; c++, d = addDays(d, 1)) {
+    var v = state.days.get(d), k = v && v.kcal > 0 ? v.kcal : 0, fz = isFast(v), st = fz ? 'under' : kcalStatus(k, d);
+    html += '<button type="button" class="cell ' + (st === 'none' ? (k ? 'reg' : '') : st) + (d === state.sel ? ' sel' : '') + (d === t ? ' today' : '') + '" data-day="' + d + '"' + (d > t ? ' disabled' : '') + (d === state.sel ? ' aria-current="date"' : '') + ' aria-label="' + fmtLong(d) + (k ? ', ' + fmt(k, 0) + ' kcal' : fz ? ', digiuno confermato' : ', nessun dato') + (sedute[d] ? ', allenamento' : '') + '"><span class="d">' + +d.slice(8) + (sedute[d] ? '<i class="all"></i>' : '') + '</span><span class="k">' + (k ? fmt(k, 0) : fz ? '0' : '') + '</span></button>';
   }
-  $('#cal').innerHTML = html;
+  $('#cal').innerHTML = html; $('#g-mese').hidden = $('#cal-leg').hidden = !mese; $('#d-date').setAttribute('aria-expanded', String(mese));
   $('#cal-leg-reg').hidden = html.indexOf('"cell reg') < 0;
 }
 
@@ -415,11 +416,17 @@ function recipeCardSummary(r) {
   var macro = function (k, v, col) { return '<span style="--m:var(--' + col + ')">' + k + ' <b>' + fmt(v, 0) + '</b></span>'; };
   return recipeCover(r) + '<span class="rc-body"><span class="recipe-title" role="heading" aria-level="3">' + esc(r.name) + '</span><span class="rc-kcal"><b>' + fmt(one.kcal, 0) + '</b> kcal</span>' + bar + '<span class="rc-mac">' + macro('P', one.protein, 'prot') + macro('C', one.carbs, 'carb') + macro('G', one.fat, 'fat') + '</span></span>';
 }
+/* il giorno in cui aggiungere una ricetta: oggi, finché non se ne sceglie un altro in quella ricetta */
+function recipeGiorno(id) { var g = (RecipeUI.giorni || {})[id]; return g && g <= todayStr() ? g : todayStr(); }
+function recipeInDiaryHTML(id, date) {
+  var meals = recipeDiaryMeals(id, date), review = recipeDayNeedsReview(date);
+  return meals.length ? '<div class="recipe-in-diary"><span>' + (review ? meals.length + (meals.length === 1 ? ' voce da verificare' : ' voci da verificare') : (meals.length === 1 ? '1 voce nel diario ' : meals.length + ' voci nel diario ') + recipeDateLabel(date)) + '</span><button type="button" class="btn ghost sm" data-removerec="' + esc(id) + '">' + (review ? 'Controlla voci del diario' : 'Rimuovi dal diario ' + recipeDateLabel(date)) + '</button></div>' : '';
+}
 function renderRecipes() {
   RecipeUI.mealView = null;
   /* se il telefono ci scrive da solo la mail dell'account, non è una ricerca: si toglie */
   var campo = $('#r-search'), mail = window.GJ_backup ? GJ_backup.email() : ''; if (mail && campo.value.trim().toLowerCase() === mail.toLowerCase()) campo.value = '';
-  var q = $('#r-search').value.trim().toLowerCase(), sort = $('#r-sort').value, date = state.sel || todayStr();
+  var q = $('#r-search').value.trim().toLowerCase(), sort = $('#r-sort').value;
   var expanded = RecipeUI.expanded || (RecipeUI.expanded = {}), prepOpen = RecipeUI.prepOpen || (RecipeUI.prepOpen = {});
   $('#r-grid').querySelectorAll('[data-recipe-card]').forEach(function (card) { var id = card.dataset.recipeCard, d = card.querySelector('.recipe-expand'), p = card.querySelector('.recipe-prep-details'); if (d) expanded[id] = d.open; if (p) prepOpen[id] = p.open; });
   var all = Array.from(state.recipes.entries()).map(function (e) { return Object.assign({}, e[1], { id: e[0] }); });
@@ -441,14 +448,14 @@ function renderRecipes() {
     return;
   }
   $('#r-grid').innerHTML = list.map(function (r) {
-    var meals = recipeDiaryMeals(r.id, date), review = recipeDayNeedsReview(date), total = recipeNutrition(r, true), shown = total || recipeNutrition(r, false), preparation = recipePreparationHTML(r);
+    var date = recipeGiorno(r.id), total = recipeNutrition(r, true), shown = total || recipeNutrition(r, false), preparation = recipePreparationHTML(r);
     return '<article class="panel rcard recipe-compact" data-recipe-card="' + esc(r.id) + '"><details class="recipe-expand"' + (expanded[r.id] ? ' open' : '') + '><summary class="recipe-summary rc2">' + recipeCardSummary(r) + '</summary><div class="recipe-full">'
       + ((r.tags || []).length || r.example ? '<div class="tags">' + (r.tags || []).map(function (t) { return '<span class="chip">' + esc(cap(t)) + '</span>'; }).join('') + (r.example ? '<span class="chip warn">Valori indicativi</span>' : '') + '</div>' : '')
       + recipeNutritionPanels(r, false)
       + (preparation ? '<details class="recipe-prep-details"' + (prepOpen[r.id] ? ' open' : '') + '><summary>Ingredienti e procedimento</summary>' + preparation + '</details>' : '')
-      + '<div class="rc-add"><label class="f">Porzioni da aggiungere<input data-por type="number" step="0.25" min="0.25" value="1" inputmode="decimal"></label><label class="f">Pasto<select data-slot>' + ['Colazione', 'Pranzo', 'Cena', 'Spuntino'].map(function (s) { return '<option' + (s === 'Pranzo' ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label>'
+      + '<div class="rc-add"><label class="f">Porzioni da aggiungere<input data-por type="number" step="0.25" min="0.25" value="1" inputmode="decimal"></label><label class="f">Pasto<select data-slot>' + ['Colazione', 'Pranzo', 'Cena', 'Spuntino'].map(function (s) { return '<option' + (s === 'Pranzo' ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label><label class="f rc-giorno">Giorno<input type="date" data-rgiorno value="' + date + '" max="' + todayStr() + '"></label>'
       + '<button type="button" class="btn sm" data-addrec="' + esc(r.id) + '">Aggiungi al diario ' + recipeDateLabel(date) + '</button></div>'
-      + (meals.length ? '<div class="recipe-in-diary"><span>' + (review ? meals.length + (meals.length === 1 ? ' voce da verificare' : ' voci da verificare') : (meals.length === 1 ? '1 voce nel diario ' : meals.length + ' voci nel diario ') + recipeDateLabel(date)) + '</span><button type="button" class="btn ghost sm" data-removerec="' + esc(r.id) + '">' + (review ? 'Controlla voci del diario' : 'Rimuovi dal diario ' + recipeDateLabel(date)) + '</button></div>' : '')
+      + recipeInDiaryHTML(r.id, date)
       + '<div class="recipe-card-actions"><button type="button" class="btn ghost sm" data-editrec="' + esc(r.id) + '">Modifica ricetta</button><button type="button" class="btn danger sm" data-delrec="' + esc(r.id) + '">' + (state.delArm === r.id ? 'Conferma eliminazione' : 'Elimina ricetta') + '</button></div></div></details></article>';
   }).join('');
 }
@@ -484,7 +491,7 @@ function recipeCloseDialog() {
 }
 function recipeOpenDialog(mode, id, trigger, date) {
   var r = state.recipes.get(id); if (!r) return;
-  var el = recipeDialog(); RecipeUI.mode = mode; RecipeUI.recipeId = id; RecipeUI.date = date || state.sel || todayStr(); RecipeUI.origin = trigger; RecipeUI.serial++;
+  var el = recipeDialog(); RecipeUI.mode = mode; RecipeUI.recipeId = id; RecipeUI.date = date || recipeGiorno(id); RecipeUI.origin = trigger; RecipeUI.serial++;
   var body = mode === 'edit' ? '<p class="recipe-editor-note">Le modifiche valgono per le prossime aggiunte al diario. I pasti già registrati mantengono i loro valori.</p>' + recipeEditorFields() : recipeRemovalHTML(id, RecipeUI.date);
   el.innerHTML = '<form class="recipe-dialog-layout"><header><div><span class="recipe-dialog-kicker">' + (mode === 'edit' ? 'IL TUO RICETTARIO' : 'DIARIO · ' + esc(fmtDay(RecipeUI.date))) + '</span><h2 id="recipe-dialog-title">' + (mode === 'edit' ? 'Modifica ricetta' : 'Rimuovi dal diario') + '</h2></div><button type="button" class="recipe-dialog-close" data-recipe-close aria-label="Chiudi">×</button></header><div class="recipe-dialog-content">' + (mode === 'remove' ? '<h3>' + esc(r.name) + '</h3>' : '') + body + '</div><footer><p class="recipe-save-status" role="status" aria-live="polite"></p><button type="button" class="btn ghost" data-recipe-close>' + (mode === 'edit' ? 'Annulla' : 'Chiudi') + '</button>' + (mode === 'edit' ? '<button type="submit" class="btn" data-recipe-save>Salva modifiche</button>' : '') + '</footer></form>';
   if (mode === 'edit') {
@@ -588,12 +595,18 @@ function bindRecipes() {
   $('#r-form').addEventListener('change', function () { recipeRefreshNutritionForm('rf-'); });
   $('#r-search').addEventListener('input', renderRecipes); $('#r-search').addEventListener('change', renderRecipes); $('#r-sort').addEventListener('change', renderRecipes);
   $('#r-tags').addEventListener('click', function (e) { var b = e.target.closest('[data-tag]'); if (!b) return; state.rTag = state.rTag === b.dataset.tag ? '' : b.dataset.tag; renderRecipes(); });
+  /* si aggiorna solo quello che dipende dal giorno: il calendario del telefono è ancora aperto e la casella deve restare quella */
+  $('#r-grid').addEventListener('change', function (e) {
+    var g = e.target.closest('[data-rgiorno]'); if (!g) return; var card = g.closest('.rcard'), id = card.dataset.recipeCard, vecchio = $('.recipe-in-diary', card);
+    (RecipeUI.giorni || (RecipeUI.giorni = {}))[id] = g.value; $('[data-addrec]', card).textContent = 'Aggiungi al diario ' + recipeDateLabel(recipeGiorno(id));
+    if (vecchio) vecchio.remove(); $('.rc-add', card).insertAdjacentHTML('afterend', recipeInDiaryHTML(id, recipeGiorno(id)));
+  });
   $('#r-grid').addEventListener('click', function (e) {
     var b = e.target.closest('[data-addrec],[data-editrec],[data-removerec],[data-delrec]'); if (!b) return;
     if (b.hasAttribute('data-editrec')) { recipeOpenDialog('edit', b.dataset.editrec, b); return; }
-    if (b.hasAttribute('data-removerec')) { if (recipeDiaryMeals(b.dataset.removerec, state.sel || todayStr()).length) recipeOpenDialog('remove', b.dataset.removerec, b); return; }
+    if (b.hasAttribute('data-removerec')) { if (recipeDiaryMeals(b.dataset.removerec, recipeGiorno(b.dataset.removerec)).length) recipeOpenDialog('remove', b.dataset.removerec, b); return; }
     if (b.hasAttribute('data-addrec')) {
-      var r = state.recipes.get(b.dataset.addrec), card = b.closest('.rcard'), raw = $('[data-por]', card).value, portions = Number(raw.replace(',', '.')), date = state.sel || todayStr();
+      var r = state.recipes.get(b.dataset.addrec), card = b.closest('.rcard'), raw = $('[data-por]', card).value, portions = Number(raw.replace(',', '.')), date = recipeGiorno(b.dataset.addrec);
       if (!r) return;
       if (!isFinite(portions) || portions < 0.25 || Math.abs(portions * 4 - Math.round(portions * 4)) > 0.000001) { recipeMessage('Inserisci una porzione valida: 0,25, 0,5, 0,75, 1…'); $('[data-por]', card).focus(); return; }
       RecipeUI.undo = null; var result = addMeal(date, mealFromRecipe(r, portions, $('[data-slot]', card).value, b.dataset.addrec)); recipeMessage('Ricetta aggiunta al diario ' + recipeDateLabel(date) + '.'); renderRecipes();

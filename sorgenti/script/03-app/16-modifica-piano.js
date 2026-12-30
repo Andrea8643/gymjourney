@@ -594,7 +594,7 @@ function energyWeeksHTML(view) {
     var st=x.reference.manual?'Scritto da te':x.reference.calibrated?'Dai tuoi dati':'Prima stima',dc=delta==null?'is-none':Math.abs(delta)<15?'is-flat':delta>0?'is-up':'is-down';
     return '<li class="eh-row"><div class="eh-week"><b>'+esc(enRange(x.from,x.to))+'</b><span class="eh-tags"><span class="eh-tag'+(x.reference.calibrated?' is-cal':'')+'">'+st+'</span><span class="eh-tag">Diario '+x.complete+'/7</span></span></div><div class="eh-track"><i style="--w:'+(x.reference.R/hx).toFixed(4)+'"></i></div><div class="eh-val"><b>'+fmt(x.reference.R,0)+'</b><span>kcal/giorno</span></div><div class="eh-delta '+dc+'"'+(delta!=null?' title="rispetto alla settimana prima"':'')+'>'+(delta!=null?sgn(delta,0):'—')+'</div><p class="eh-why">'+esc(why)+'</p></li>';}).join('');
   var history='<section class="ew-card eh-card" aria-label="Le settimane precedenti"><header class="ew-head"><div><h3>Settimane precedenti</h3><p>Quanto consumavi in media, e la differenza con la settimana prima</p></div></header>'+(H.length?'<ol class="eh-list">'+rows+'</ol>':'<p class="ew-note">Ancora nessuna settimana precedente disponibile.</p>')+'</section>';
-  /* la settimana in corso giorno per giorno è già in Progressi › Settimana in corso */
+  /* la settimana in corso giorno per giorno è già in Progressi › Settimane */
   return history;
 }
 function energyTotalsHTML(view){
@@ -614,36 +614,24 @@ renderCurrentEnergy=function(){
 
 bind();
 bindFriends();
-bindDatePicker();
 bindCurio();
-$$('.rc-tog').forEach(function (b) {
-  b.addEventListener('click', function () {
-    var box = document.getElementById(b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') !== 'true', lbl = b.querySelector('span'), what = b.dataset.lbl || 'gli ultimi 30 giorni';
-    b.setAttribute('aria-expanded', open ? 'true' : 'false'); if (box) box.classList.toggle('open', open);
-    if (lbl) lbl.textContent = (open ? 'Nascondi ' : 'Mostra ') + what;
-  });
-});
 bindModel();
 bindRules();
 bindDiary();
-document.addEventListener('click',function(e){var b=e.target.closest('[data-summary-help]');if(!b)return;var d=$('#sum-more');setDisclosure(d,true).then(function(done){if(!done)return;var x=$('#explain-'+b.dataset.summaryHelp);if(x){x.focus({preventScroll:true});x.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'});}});});
-document.addEventListener('toggle',function(e){if(e.target.id==='sum-more'){$$('.sumbox .rq').forEach(function(b){b.setAttribute('aria-expanded',String(e.target.open));});}},true);
 var h = (location.hash || '').replace('#', '');
 if (['oggi', 'diario', 'allenamenti', 'corpo', 'correzioni', 'ricette', 'amici', 'regole', 'dati'].indexOf(h) >= 0) show(h);
 renderAll();
 
 /* usati dal codice di account, importazione e modulo del giorno */
-window.GJ = { tingi: tingi, DEF: DEF, readNum: readNum, saveDayForm: saveDayForm, welcome: function () { if (!document.getElementById('gj-welcome')) obOpen(); }, syncMaster: syncMaster, goHevy: function () { show('dati'); setTimeout(function () { var h = document.getElementById('hevy-panel'); if (h) { profileReveal(h); h.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 300); }, state: state, saveDay: saveDay, addMeal: addMeal, setSel: setSel, todayStr: todayStr, addDays: addDays, fmt: fmt, show: show, openNotices: openNotices, renderNotices: renderNotices, syncDoc: syncDoc, setMcp: function (m) { mcp = m; syncTried = false; } };
+window.GJ = { tingi: tingi, DEF: DEF, readNum: readNum, saveDayForm: saveDayForm, welcome: function () { if (!document.getElementById('gj-welcome')) obOpen(); }, syncMaster: syncMaster, goHevy: function () { show('dati'); setTimeout(function () { var h = document.getElementById('hevy-panel'); if (h) { profileReveal(h); h.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 300); }, state: state, saveDay: saveDay, addMeal: addMeal, setSel: function (d) { if (giornoAperto()) { state.sel = d; state.gMese = d.slice(0, 7); } renderAll(); }, todayStr: todayStr, addDays: addDays, fmt: fmt, show: show, openNotices: openNotices, renderNotices: renderNotices, syncDoc: syncDoc, setMcp: function (m) { mcp = m; syncTried = false; } };
 /* Oggi tiene solo l'essenziale: gli altri riquadri passano nelle sezioni di Progressi */
 (function slimToday() {
   var oggi = document.getElementById('tab-oggi');
   function dsec(n) { return document.querySelector('#tab-diario .dsec[data-dsec="' + n + '"]'); }
   function afterLead(sec, el) { var lead = sec.querySelector(':scope > .area-lead'); if (lead) lead.after(el); else sec.prepend(el); }
   var grid = oggi.querySelector(':scope > .grid2'), split = document.getElementById('split-oggi').closest('.panel');
-  split.classList.add('split-today'); oggi.insertBefore(split, grid);
-  dsec('giorno').appendChild(grid.querySelector('[data-cat="avvisi"]')); grid.remove();
+  split.classList.add('split-today'); oggi.insertBefore(split, grid); grid.remove();
   afterLead(dsec('calorie'), document.getElementById('energy-now'));
-  afterLead(dsec('storico'), oggi.querySelector(':scope > .sumbox'));
   var pz = dsec('peso'), chartP = document.getElementById('w-chart').closest('.panel');
   pz.appendChild(chartP);
   /* «Come leggere numeri, stime e previsioni» va dietro la «i» del grafico */

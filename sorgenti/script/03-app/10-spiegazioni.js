@@ -5,7 +5,7 @@
 var IB = { busy: false, moved: [], btn: null, timer: 0 };
 var IB_NOTE = ['p.muted.small', 'p.caption', 'div.caption', '.estimate-note', '.weigh-explain', '.hero-sub', '.p2-note:not(.p2-act)',
   '.context-chip.context-note', '.context-chip.context-neutral', '.split-intro > span', '#fc-conflict', 'details[data-ibfold]',
-  'details.model-note', 'details.day-energy-help', '#sum-more', '.panel > p.muted', '.in > p.muted', '.ds .s', '.k > small', '.p2-three'].join(',');
+  'details.model-note', 'details.day-energy-help', '.panel > p.muted', '.in > p.muted', '.ds .s', '.k > small', '.p2-three'].join(',');
 var IB_SKIP = '#ib-sheet, #tab-dati, #tab-regole, #pf-modifica, #pf-tu, #unsaved-panel, #dati-count, #body-period, .dsec[data-dsec="curiosita"], form, dialog, .modal, .dp-pop, #intro, [data-ib-keep], .pf-who, .pf-fresh, .empty, .p2-empty, .cu';
 var IB_SCOPE = '[data-ibs], .panel, .hero-main, .tile';
 /* nelle righe del Profilo la «i» sta nella riga stessa, accanto al valore */
@@ -18,7 +18,7 @@ function ibTitle(scope) {
 }
 /* etichetta di una nota che sta dentro un riquadrino (per esempio «Fiducia»), così nel foglio si sa a cosa si riferisce */
 function ibLabel(n) {
-  var box = n.parentElement && n.parentElement.closest('.k, .fc-line, .summary-metric, .hs, .weigh-value, .ds');
+  var box = n.parentElement && n.parentElement.closest('.k, .fc-line, .hs, .weigh-value, .ds');
   if (!box) return '';
   var l = box.querySelector('strong, b, .l, h3, span'); if (!l || l.contains(n) || n.contains(l)) return '';
   return l.textContent.trim().slice(0, 60);
@@ -32,19 +32,18 @@ function ibNotes(scope) {
 }
 function ibScan() {
   if (IB.busy) return;
-  /* «Spiega» delle schede (.rq) e «Spiega» dei riquadrini del riepilogo diventano la stessa «i» */
+  /* «Spiega» delle schede (.rq) diventa la stessa «i» */
   $$('.rq').forEach(function (b) {
     if (b.closest('#tab-regole')) return;
     if (b.textContent !== 'i') { b.textContent = 'i'; b.classList.add('ib'); b.setAttribute('aria-label', 'Spiegazione'); b.setAttribute('title', 'Spiegazione'); }
     var lk = b.getAttribute('aria-controls'), el = lk ? document.getElementById(lk) : null;
     if (el && /-why$/.test(lk) && !el.classList.contains('ib-note')) { el.classList.add('ib-note'); el.hidden = false; }
   });
-  $$('.metric-explain').forEach(function (b) { if (b.textContent !== 'i') { b.textContent = 'i'; b.classList.add('ib'); } });
   /* solo le parti che si vedono: una scheda nascosta si sistema quando si apre (il cambio di scheda ridisegna e ripassa di qui) */
-  var roots = $$('main > section:not([hidden])'); if (!roots.length) roots = [document];
+  var roots = $$('main > section:not([hidden]),.fog:not([hidden])'); if (!roots.length) roots = [document];
   roots.forEach(function (root) { $$(IB_NOTE, root).forEach(function (n) {
     if (n.closest('.dsec[hidden]')) return;
-    if (n.classList.contains('ib-note') || n.closest(IB_SKIP) || !n.closest('main') || (n.parentElement && n.parentElement.closest('.ib-note'))) return;
+    if (n.classList.contains('ib-note') || n.closest(IB_SKIP) || !n.closest('main,.fog') || (n.parentElement && n.parentElement.closest('.ib-note'))) return;
     if (!ibScope(n)) return; /* fuori da un riquadro non avrebbe una «i» dove aprirsi: resta com'è */
     var tx = n.textContent.trim();
     if (n.tagName !== 'DETAILS' && !tx) return;
@@ -88,7 +87,7 @@ function ibOpen(scope, btn) {
   });
   /* la regola completa del riquadro, come prima sotto «Spiega» */
   var rule = btn && btn.dataset && btn.dataset.rule;
-  if (rule && rule !== 'semaforo' && !(btn.getAttribute('aria-controls') || '').match(/-why$/) && typeof inlineExplanationHTML === 'function') {
+  if (rule && !(btn.getAttribute('aria-controls') || '').match(/-why$/) && typeof inlineExplanationHTML === 'function') {
     var x = document.createElement('div'); x.className = 'ib-sec ib-rule'; try { x.innerHTML = inlineExplanationHTML(rule); } catch (e) { x.innerHTML = ''; }
     if (x.textContent.trim()) body.appendChild(x);
   }
@@ -114,12 +113,11 @@ function ibClose(now) {
 }
 /* prima dei gestori di prima: la «i» apre il foglio invece della spiegazione dentro la scheda */
 document.addEventListener('click', function (e) {
-  var b = e.target.closest('.ib, .rq, .metric-explain, .context-link[data-rule]');
+  var b = e.target.closest('.ib, .rq, .context-link[data-rule]');
   if (b && !b.closest('#tab-regole') && !b.closest('#ib-sheet')) {
     e.preventDefault(); e.stopImmediatePropagation();
     if (b.getAttribute('aria-expanded') === 'true' && IB.btn === b) { ibClose(); return; }
-    ibScan(); var body = ibOpen(ibScope(b), b);
-    var sh = b.dataset.summaryHelp; if (sh && body) { var t = body.querySelector('#explain-' + sh); if (t) setTimeout(function () { t.scrollIntoView({ block: 'start' }); }, 30); }
+    ibScan(); ibOpen(ibScope(b), b);
     return;
   }
   if (e.target.closest('[data-ib-close]')) { ibClose(); return; }

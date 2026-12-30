@@ -106,7 +106,7 @@
     <!-- OGGI -->
     <section id="tab-oggi" class="view">
       <div class="panel hero-today" id="hero-today" data-cat="giorno">
-        <div class="ht-head"><button type="button" class="ht-nav" data-htgo="-1" aria-label="Giorno precedente">‹</button><span class="ht-lbl" id="ht-lbl">Calorie di oggi</span><button type="button" class="ht-nav" data-htgo="1" aria-label="Giorno successivo">›</button><span class="ht-pct" id="ht-pct"></span></div>
+        <div class="ht-head"><button type="button" class="ht-nav" data-htgo="-1" aria-label="Giorno precedente">‹</button><button type="button" class="ht-data" id="ht-data" aria-haspopup="dialog" aria-label="Scegli il giorno dal calendario"><span class="ht-lbl" id="ht-lbl">Oggi</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button><button type="button" class="ht-nav" data-htgo="1" aria-label="Giorno successivo">›</button><span class="ht-pct" id="ht-pct"></span></div>
         <div class="ht-body"><svg id="ht-rings" viewBox="0 0 200 200" role="img" aria-label="Cerchi di calorie, proteine e passi"></svg><div class="ht-main"><div class="ht-left" id="ht-left"></div><div class="ht-legend" id="ht-legend"></div></div></div>
         <div class="ht-macros" id="ht-macros"></div>
         <div class="ht-quick" id="ht-quick"></div>
@@ -148,7 +148,6 @@
             <button type="button" class="linkbtn small" data-gorule="peso-adesso">Tutti i dettagli in Come funziona ›</button>
           </div>
         </div>
-        <div class="tiles" id="tiles"></div>
       </div>
       <details class="model-note"><summary>Come leggere questi numeri</summary><div class="model-note-body">Consumi, bilancio e date sono stime: nascono dalle pesate, dalle giornate complete e dal tuo piano. Nei passi scrivi solo quelli di tutti i giorni: cammino e corsa in palestra arrivano da Hevy.</div></details>
 
@@ -156,19 +155,12 @@
         <div class="panel-head"><div><span class="estimate-tag">Stima</span><h2>Consumo stimato di oggi</h2></div><button type="button" class="rq" data-rule="consumo" aria-label="Come si calcola" title="Come si calcola">?</button></div>
         <div id="energy-now-body"></div>
       </div>
-      <div class="panel sumbox">
-        <div class="sem" id="sum-sem" role="img"></div>
-        <div style="min-width:0"><div class="ph-t"><h2 id="sum-head">Come stai andando</h2><button type="button" class="rq" data-rule="semaforo" aria-label="Come si calcola" title="Come si calcola">?</button></div><div class="kvl" id="sum-kv"></div><details class="more" id="sum-more"><summary><span class="disclosure-copy"><b>I 5 numeri, spiegati uno per uno</b><small>Significato · dati utilizzati · come leggere il risultato</small></span></summary><div class="sumlines in" id="sum-lines"></div></details></div>
-      </div>
-
       <div class="grid2">
-        <div class="panel" data-cat="avvisi"><details class="day-alerts"><summary><h2>Da tenere d'occhio</h2><span class="hint" id="al-count"></span></summary><div class="day-alerts-body"><div id="alerts"></div><div class="day-alerts-help"><button type="button" class="context-link" data-rule="av-dati">Che cosa controllo</button></div></div></details></div>
         <div class="panel" data-cat="allen"><div class="panel-head"><div class="ph-t"><h2>Settimana di allenamento</h2><button type="button" class="rq" data-rule="split" aria-label="Come si calcola" title="Come si calcola">?</button></div><span class="hint">Da Hevy</span></div><div id="split-oggi"></div></div>
       </div>
       <div class="panel golinks">
         <div class="panel-head"><div class="ph-t"><h2>Tutti i dettagli in Progressi</h2></div></div>
         <div class="golist">
-          <button type="button" class="gol" data-goview="giorno" style="--c:var(--prot)"><b>Giorno per giorno</b><span>calorie, macro, peso e seduta di ogni giorno, calendario, cose da tenere d'occhio</span></button>
           <button type="button" class="gol" data-goview="peso" style="--c:var(--accent)"><b>Peso e previsione</b><span>grafico del peso, data di arrivo, prospetto dei prossimi mesi</span></button>
           <button type="button" class="gol" data-goview="calorie" style="--c:var(--kcal)"><b>Calorie e consumo</b><span>mantenimento della settimana, consumo stimato, bilancio dall'inizio, grafico delle calorie</span></button>
           <button type="button" class="gol" data-goview="storico" style="--c:var(--carb)"><b>Settimane</b><span>riepilogo per settimana e mese, resoconto da copiare</span></button>
@@ -179,60 +171,13 @@
 
     <!-- DIARIO -->
     <section id="tab-diario" class="view" hidden>
-      <div class="dviews" role="tablist" aria-label="Sezioni del diario">
-        <button type="button" role="tab" data-dview="giorno" style="--c:var(--prot)">Giorno</button>
+      <div class="dviews" role="tablist" aria-label="Sezioni dei progressi">
         <button type="button" role="tab" data-dview="peso" style="--c:var(--accent)">Peso</button>
         <button type="button" role="tab" data-dview="calorie" style="--c:var(--kcal)">Calorie</button>
-        <button type="button" role="tab" data-dview="settimana" style="--c:#30D158">Settimana in corso</button>
         <button type="button" role="tab" data-dview="storico" style="--c:var(--carb)">Settimane</button>
         <button type="button" role="tab" data-dview="curiosita" style="--c:var(--good)">Curiosità</button>
       </div>
-      <div class="dsec" data-dsec="giorno">
-      <div class="area-lead" style="--area:#ffbd82;--area2:#ed83a3"><span class="area-kicker">PROGRESSI / DIARIO</span><strong>Un giorno alla volta.</strong><p>Apri una data per leggere insieme bilancia, cibo, passi e allenamento.</p><span class="area-mark" aria-hidden="true">◌</span></div>
-      <div class="panel">
-        <div class="daybar">
-          <button class="btn ghost icon fit" id="d-prev" aria-label="Giorno precedente">‹</button>
-          <div class="f dp-wrap"><span class="dp-l">Giorno</span>
-            <button type="button" class="dp-btn" id="d-date" aria-haspopup="dialog" aria-expanded="false"><span id="d-date-txt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/></svg></button>
-            <div class="dp-pop" id="dp-pop" role="dialog" aria-label="Scegli il giorno" hidden></div>
-          </div>
-          <button class="btn ghost icon fit" id="d-next" aria-label="Giorno successivo">›</button>
-          <button class="btn ghost fit" id="d-today">Oggi</button>
-        </div>
-      </div>
-      <div class="day-sections stack">
-          <div class="panel stack">
-            <div class="dayhead"><h2 id="d-title">Giorno</h2><span class="src" id="d-src" hidden>Dal diario</span><button type="button" class="btn ghost fit small add-data" data-adddata="sel">Modifica i dati</button></div>
-            <div class="daystats" id="d-stats"></div><div id="d-energy-guide"></div>
-            <div class="daynote" id="d-note" hidden></div>
-            <div class="bars" id="d-bars"></div>
-          </div>
-          <div class="panel">
-            <div class="cal-head">
-              <button class="btn ghost icon fit" id="c-prev" aria-label="Mese precedente">‹</button>
-              <h2 id="c-title">Mese</h2>
-              <button class="btn ghost icon fit" id="c-next" aria-label="Mese successivo">›</button>
-            </div>
-            <div class="cal" id="cal"></div>
-            <div class="legend">
-              <span><i class="ok"></i>Nell’obiettivo</span>
-              <span><i class="over"></i>Sopra</span>
-              <span><i class="under"></i>Sotto</span>
-              <span id="cal-leg-reg" hidden><i class="reg"></i>Senza obiettivo</span>
-            </div>
-          </div>
-          <div class="panel stack" data-cat="allen">
-            <div class="panel-head" style="margin:0"><h2>Allenamento del giorno</h2><span class="hint">Le tue sedute</span></div>
-            <div id="d-work"></div>
-          </div>
-      </div>
-      <div class="panel" data-cat="storico">
-        <div class="panel-head" style="margin-bottom:6px"><h2>Ultimi giorni</h2><span class="hint" id="d-recent-n"></span></div>
-        <button type="button" class="rc-tog" id="d-recent-tog" aria-expanded="false" aria-controls="d-recent-box"><span id="d-recent-lbl">Mostra gli ultimi 30 giorni</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-        <div class="rc-box" id="d-recent-box"><div class="rc-in"><p class="recent-scroll-hint">Scorri per confrontare tutti i dati <span aria-hidden="true">↔</span></p><div class="tw" id="d-recent" tabindex="0" role="region" aria-label="Ultimi giorni, tabella a scorrimento orizzontale"></div></div></div>
-      </div>
-          </div>
-      <div class="dsec" data-dsec="peso" hidden>
+      <div class="dsec" data-dsec="peso">
       <div class="area-lead" style="--area:#b8abff;--area2:#8a9df8"><span class="area-kicker">PROGRESSI / PESO</span><strong>La tendenza oltre la singola pesata.</strong><p>Metti a confronto bilancia, andamento stimato e scenari per l’obiettivo.</p><span class="area-mark" aria-hidden="true">↗</span></div>
       <div class="panel" data-cat="peso">
         <div class="panel-head">
@@ -329,34 +274,18 @@
       </div>
 
       </div>
-      <div class="dsec" data-dsec="settimana" hidden></div>
       <div class="dsec" data-dsec="storico" hidden>
-      <div class="area-lead" style="--area:#7de2e7;--area2:#5199dd"><span class="area-kicker">PROGRESSI / STORICO</span><strong>Ogni settimana lascia una traccia.</strong><p>Confronta i periodi e scopri quali dati hanno davvero contribuito alle medie.</p><span class="area-mark" aria-hidden="true">▥</span></div>
-      <div class="panel" data-cat="storico">
-        <div class="panel-head">
-          <div class="ph-t"><h2>Riepilogo</h2><button type="button" class="rq" data-rule="riepilogo" aria-label="Come si calcola" title="Come si calcola">?</button></div>
-          <div class="seg" role="group" aria-label="Periodo">
-            <button type="button" data-range="sett" aria-pressed="true">Settimane</button>
-            <button type="button" data-range="mese" aria-pressed="false">Mesi</button>
-          </div>
+        <div class="panel p2-week" id="week-card" data-cat="energia">
+          <div class="panel-head"><div class="ph-t"><h2>Questa settimana</h2><button type="button" class="rq" data-rule="settimana" aria-label="Come si calcola" title="Come si calcola">?</button></div><span class="hint" id="wk-range"></span></div>
+          <div id="wk-body"></div>
         </div>
-        <div id="summary" role="region" aria-label="Riepilogo settimane e mesi"></div>
-        <details class="more" data-ibfold><summary>Come leggere i dati del riepilogo</summary><div class="sum-legend in" id="summary-legend"></div></details>
-      </div>
-
-      <div class="panel" data-cat="storico">
-        <div class="panel-head">
-          <div class="ph-t"><h2>Resoconto della settimana</h2><button type="button" class="rq" data-rule="resoconto" aria-label="Come si calcola" title="Come si calcola">?</button></div>
-          <div class="weeknav"><button class="btn ghost icon" id="rep-prev" aria-label="Settimana precedente">‹</button><span id="rep-title"></span><button class="btn ghost icon" id="rep-next" aria-label="Settimana successiva">›</button></div>
+        <div class="panel stt" id="settimane" data-cat="storico">
+          <div class="panel-head"><div class="ph-t"><h2>Le settimane passate</h2><button type="button" class="rq" data-rule="riepilogo" aria-label="Come si calcola" title="Come si calcola">?</button></div></div>
+          <div id="summary"></div>
+          <button type="button" class="btn ghost fit stt-prima" id="stt-prima" hidden>Mostra i mesi prima</button>
+          <details class="more" data-ibfold><summary>Come leggere questi numeri</summary><div class="sum-legend in" id="summary-legend"></div></details>
         </div>
-        <button type="button" class="rc-tog" id="rep-tog" aria-expanded="false" aria-controls="rep-box" data-lbl="il resoconto"><span>Mostra il resoconto</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-        <div class="rc-box" id="rep-box"><div class="rc-in">
-        <p class="muted small" style="margin-bottom:12px">Pronto da incollare nel diario, nello stesso formato che usi tu. Il bilancio usa il consumo stimato dal motore e solo le giornate complete.</p>
-        <pre class="report" id="rep-text"></pre>
-        <div class="row" style="margin-top:14px; align-items:center"><button class="btn fit" id="rep-copy">Copia il resoconto</button><span class="muted small" id="rep-msg" style="flex:1 1 200px"></span></div>
-        </div></div>
       </div>
-          </div>
       <div class="dsec" data-dsec="curiosita" hidden>
         <div id="month-banner-cu"></div>
         <div class="cu-views" role="group" aria-label="Quali curiosità vuoi vedere"><button type="button" data-curio-view="highlights" aria-pressed="true">In evidenza</button><button type="button" data-curio-view="archive" aria-pressed="false">Tutte</button><button type="button" data-curio-view="learn" aria-pressed="false">Da sapere</button></div>
@@ -593,6 +522,36 @@
     </section>
   <p class="solo-semplice" id="solo-semplice">Stai usando la vista semplice. <button type="button" class="linkbtn" data-vista="completa">Mostra tutto</button></p>
   </main><footer class="product-footer"><span>GYMJOURNEY · Il tuo percorso in palestra.</span></footer>
+</div>
+
+<!-- il giorno: si apre sopra la pagina in cui sei, da ogni data che si tocca -->
+<div class="fog" id="giorno" hidden>
+  <div class="fog-dietro" data-fog-x></div>
+  <section class="fog-c" role="dialog" aria-modal="true" aria-labelledby="d-title">
+    <div class="fog-presa" aria-hidden="true"></div>
+    <header class="fog-testa">
+      <button type="button" class="g-data" id="d-date" aria-expanded="false" aria-controls="cal"><span class="g-quale"><small id="d-quando"></small><b id="d-title">Giorno</b></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></button>
+      <button type="button" class="ht-nav" id="d-prev" aria-label="Giorno precedente">‹</button><button type="button" class="ht-nav" id="d-next" aria-label="Giorno successivo">›</button>
+      <button type="button" class="fog-x" data-fog-x aria-label="Chiudi">×</button>
+    </header>
+    <div class="fog-corpo" id="g-corpo">
+      <div class="g-cal" id="g-cal">
+        <div class="cal-head" id="g-mese" hidden><button type="button" class="ht-nav" id="c-prev" aria-label="Mese precedente">‹</button><h3 id="c-title">Mese</h3><button type="button" class="ht-nav" id="c-next" aria-label="Mese successivo">›</button></div>
+        <div class="cal" id="cal"></div>
+        <div class="legend" id="cal-leg" hidden><span><i class="ok"></i>Nell’obiettivo</span><span><i class="over"></i>Sopra</span><span><i class="under"></i>Sotto</span><span id="cal-leg-reg" hidden><i class="reg"></i>Senza obiettivo</span><span><i class="all"></i>Allenamento</span></div>
+      </div>
+      <div class="g-pagina" id="g-pagina">
+        <div class="panel g-dati">
+          <div class="dayhead"><h3>I dati del giorno</h3><span class="src" id="d-src" hidden>Dal diario</span><button type="button" class="btn ghost small add-data" data-adddata="sel" id="d-modifica">Modifica i dati</button></div>
+          <div class="daystats" id="d-stats"></div>
+          <div class="daynote" id="d-note" hidden></div>
+          <div class="bars" id="d-bars"></div>
+          <div id="d-energy-guide"></div>
+        </div>
+        <div class="panel g-sedute" data-cat="allen" id="g-sedute"><h3>Allenamento</h3><div id="d-work"></div></div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <script>@@script/02-motore/@@</script>

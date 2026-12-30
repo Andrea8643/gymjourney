@@ -164,6 +164,42 @@ async function esplora({ tab, visti, ms }) {
       }
     }
   }
+  /* il giorno è un foglio sopra la pagina: si apre dalla data di Oggi, mostra il giorno che si tocca, si trascina via, e sotto la pagina non si è mossa */
+  const foglio = document.getElementById('giorno'), tocca = (e, tipo, x, y) => { const t = new Touch({ identifier: 1, target: e, clientX: x, clientY: y }); e.dispatchEvent(new TouchEvent(tipo, { bubbles: true, cancelable: true, touches: tipo === 'touchend' ? [] : [t], changedTouches: [t] })); };
+  if (tab === 'oggi' && !visti.giorno) {
+    visti.giorno = 1; ora = 'foglio del giorno'; window.scrollTo({ top: 240, behavior: 'instant' }); await attesa(80); const y = window.scrollY, giorni = () => Array.from(foglio.querySelectorAll('#cal [data-day]')), scelto = () => (foglio.querySelector('#cal .sel') || { dataset: {} }).dataset.day;
+    document.getElementById('ht-data').click(); await attesa(520);
+    if (!foglio.classList.contains('on') || !vis(foglio)) segna('non si apre dalla data di Oggi');
+    else {
+      if (giorni().length < 28) segna('il mese ha ' + giorni().length + ' giorni'); const liberi = giorni().filter((e) => !e.disabled), g = liberi[Math.max(0, liberi.length - 3)], quale = g.dataset.day; g.click(); await attesa(350);
+      if (scelto() !== quale || !txt(foglio.querySelector('#d-title')).startsWith(String(+quale.slice(8)))) segna('ho toccato ' + quale + ', mostra ' + scelto() + ' e scrive ' + txt(foglio.querySelector('#d-title')));
+      foglio.querySelector('#d-date').click(); await attesa(350); if (giorni().length !== 7) segna('chiuso il mese restano ' + giorni().length + ' giorni');
+      const c = foglio.querySelector('.fog-c'), r = c.getBoundingClientRect(); if (r.left < -1 || r.right > innerWidth + 1 || r.top < 0 || r.bottom > innerHeight + 1) segna('fuori dallo schermo'); leggibile(foglio); await comodo(foglio);
+      /* un dito che scorre di lato cambia giorno; uno che trascina giù la testata chiude */
+      const corpo = foglio.querySelector('#d-stats'), prima = scelto(); tocca(corpo, 'touchstart', 100, 500); tocca(corpo, 'touchmove', 220, 505); tocca(corpo, 'touchend', 240, 505); await attesa(320); if (!(scelto() < prima)) segna('scorrendo di lato il giorno non cambia');
+      const testa = foglio.querySelector('.fog-testa'); for (const [t, d] of [['touchstart', 0], ['touchmove', 40], ['touchmove', 160], ['touchmove', 260], ['touchend', 260]]) { tocca(testa, t, 120, 90 + d); await attesa(30); } await attesa(450);
+      if (vis(foglio)) { segna('trascinandolo giù non si chiude'); foglio.querySelector('.fog-x').click(); await attesa(450); if (vis(foglio)) segna('la × non lo chiude'); }
+      if (Math.abs(window.scrollY - y) > 2) segna('la pagina sotto si è mossa da ' + Math.round(y) + ' a ' + Math.round(window.scrollY));
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  /* Progressi: le voci stanno su una riga; le settimane sono righe che si aprono, restano aperte quando la pagina si ridisegna, e un giorno toccato apre il foglio */
+  if (tab === 'diario' && !visti.settimane) {
+    visti.settimane = 1; ora = 'settimane'; const voci = Array.from(document.querySelectorAll('#tab-diario .dviews [data-dview]')).filter(vis), cima = voci.map((e) => Math.round(e.getBoundingClientRect().top));
+    if (new Set(cima).size !== 1) segna('le voci di Progressi vanno a capo'); voci.forEach((e) => { if (e.scrollWidth > e.clientWidth + 1) segna('la voce non ci sta: ' + txt(e)); });
+    document.querySelector('[data-dview="storico"]').click(); await attesa(350); const righe = () => Array.from(document.querySelectorAll('#summary .stt-riga')), dentro = () => document.querySelector('#summary .stt-dentro');
+    if (giorniScritti.length > 20 && !righe().length) segna('non ci sono settimane');
+    if (righe().length) {
+      const alta = document.documentElement.scrollHeight / innerHeight; if (alta > 4) segna('la pagina è lunga ' + alta.toFixed(1) + ' schermate'); righe()[0].click(); await attesa(350);
+      if (!dentro() || dentro().querySelectorAll('.stt-g').length !== 7) segna('la settimana non si apre con i suoi sette giorni');
+      else {
+        window.dispatchEvent(new Event('resize')); await attesa(450); if (!dentro()) segna('quando la pagina si ridisegna la settimana si chiude'); leggibile(document.getElementById('tab-diario')); await comodo(document.body);
+        const g = dentro().querySelector('.stt-g:not(:disabled)'); g.click(); await attesa(520); if (!vis(foglio) || foglio.querySelector('#cal .sel').dataset.day !== g.dataset.day) segna('un giorno toccato non apre il suo foglio'); else foglio.querySelector('.fog-x').click(); await attesa(420);
+        righe()[0].click(); await attesa(350); if (dentro()) segna('la settimana non si chiude');
+      }
+    }
+    document.querySelector('[data-dview="peso"]').click(); await attesa(200);
+  }
   let finita = false, calma = 0;
   while (performance.now() < fine) {
     const f = finestra();

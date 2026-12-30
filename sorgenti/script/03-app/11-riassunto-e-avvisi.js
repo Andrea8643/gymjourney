@@ -1,4 +1,4 @@
-/* ===== riassunto con semaforo, avvisi dalle regole del profilo, settimana A-B-C-D ===== */
+/* ===== avvisi dalle regole del profilo, settimana A-B-C-D ===== */
 /* esercizi principali: i 4 fatti più spesso nelle sedute del periodo */
 var LVL_C = { bad: HEX.bad || '#FF7A85', warn: '#F6B25A', good: '#5FD49E', info: '#8EA8FF' };
 function lastWorkoutDate() {
@@ -29,7 +29,6 @@ function autoTarget() {
   for (var k = 1; k <= 4; k++) { var w0 = addDays(ws, -7 * k); if (w0 <= weekStart(first)) break; tot += splitWeek(w0).n; nW++; }
   return nW ? Math.max(1, Math.round(tot / nW)) : Math.max(1, splitTypes().length);
 }
-function weeklyTarget() { return splitOrder().list.length || autoTarget(); }
 /* tutti i titoli arrivati da Hevy, i più recenti prima */
 function allTitles() {
   var n = {}, last = {};
@@ -217,10 +216,6 @@ function renderAlerts() {
   var al = state.alerts = wCheckAlerts().concat(computeAlerts());
   renderWCheckToday(al);
   try { renderNotices(false); } catch (e) { console.error(e); }
-  $('#al-count').textContent = al.length ? al.length + (al.length === 1 ? ' avviso' : ' avvisi') : 'Nessun avviso';
-  $('#alerts').innerHTML = al.length ? al.map(function (a) {
-    return alertHTML(a);
-  }).join('') + '<button type="button" class="linkbtn small notice-link" data-open-notices>Tutti gli avvisi in Profilo › Avvisi</button>' : '<div class="alert" style="--c:' + LVL_C.info + '"><i></i><div><div class="at">Nessuna anomalia dei dati rilevata</div><div class="ax">Questo controllo non valuta salute, composizione corporea o precisione del consumo stimato.</div></div></div>';
 }
 function renderSplitBox(id) {
   var box = $('#' + id); if (!box) return;
@@ -310,7 +305,6 @@ function decorateHelpControls(){
   $$('.context-help[data-context-rule]').forEach(function(p){p.querySelector('.context-help-body').innerHTML=inlineExplanationHTML(p.dataset.contextRule);});
 }
 function openLocalExplanation(b){
-  if(b.dataset.rule==='semaforo'){var d=$('#sum-more');var opening=!motionTarget(d,d.open);setDisclosure(d,opening);b.setAttribute('aria-expanded',String(opening));return;}
   var linked=b.getAttribute('aria-controls'), old=linked?document.getElementById(linked):null;
   if(old){var opening=!motionTarget(old,!old.hidden);animatePanel(old,opening,false);b.setAttribute('aria-expanded',String(opening));return;}
   var pane=document.createElement('div');pane.className='context-help';pane.id='context-help-'+(++helpSeq);pane.dataset.contextRule=b.dataset.rule;
@@ -340,7 +334,7 @@ var RULE_SYN = [
   ['muscolo', 'muscoli', 'muscolare', 'corpo', 'serie', 'volume', 'spinta', 'tirata'],
   ['forza', 'massimale', 'carico', 'carichi', 'progressione', 'progressi', 'epley'],
   ['acqua', 'glicogeno', 'creatina', 'ritenzione', 'gonfiore', 'gonfio', 'liquidi', 'sale', 'sodio'],
-  ['avviso', 'avvisi', 'allarme', 'allarmi', 'semaforo', 'critico', 'problema'],
+  ['avviso', 'avvisi', 'allarme', 'allarmi', 'critico', 'problema'],
   ['settimana', 'settimane', 'settimanale', 'lunedi', 'domenica'],
   ['documento', 'documenti', 'master', 'log', 'drive', 'google', 'fonte', 'fonti', 'aggiornare', 'aggiornamento'],
   ['margine', 'errore', 'incertezza', 'precisione', 'preciso', 'affidabile', 'affidabilita', 'controllo'],
