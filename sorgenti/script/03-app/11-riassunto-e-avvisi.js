@@ -136,6 +136,7 @@ function noticeItems() {
     else if (a.t === 'Giornate da confermare') items.push({ key: 'conferma', kind: 'fare', a: a, confirm: true });
     else items.push({ key: 'avviso:' + (a.id || a.t), kind: a.lvl === 'warn' || a.lvl === 'bad' ? 'controllare' : 'sapere', a: a });
   });
+  if (pianoManca()) items.unshift({ key: 'piano', kind: 'fare', piano: true, a: { t: 'Imposta un piano', x: '', short: 'non hai un piano attivo' } });
   var lv = lavoroAvviso(); if (lv) items.push({ key: 'avviso:' + lv.id, kind: 'controllare', a: lv });
   var r = E && E.revision;
   if (r && r.kind === 'proposta' && r.candidate && !proposalDismissed(E)) items.push({ key: 'proposta:' + r.candidate.previous + ':' + ((r.candidate.resolved || {}).kcal || ''), kind: 'fare', proposal: r });
@@ -143,15 +144,26 @@ function noticeItems() {
 }
 /* calorie uguali e solo i grammi dei macro da ritoccare: succede quando il peso cambia e i macro li calcola l'app */
 function soloMacro(r) { return !r.goalReached && r.dk != null && Math.abs(r.dk) < 1; }
-function noticeProposalHTML(r) {
-  var z = r.candidate.resolved || {};
-  return '<div class="alert notice-prop" style="--c:' + LVL_C.warn + '"><i></i><div><div class="at">' + (r.goalReached ? 'Obiettivo raggiunto: proposta di mantenimento' : soloMacro(r) ? 'Macro da aggiornare al tuo peso' : 'Proposta: nuove calorie') + '</div><div class="ax">Dal ' + esc(fmtDay(r.date)) + ': ' + (soloMacro(r) ? 'le calorie restano ' + kc(z.kcal) + ', cambiano solo i grammi: ' + macroLine(z, null) + '.' : kc(z.kcal) + ' al giorno. ' + esc(cap(r.why || '')) + '.') + '</div>'
-    + '<div class="row al-act"><button type="button" class="btn fit small" data-rev-apply>Applica</button><button type="button" class="btn ghost fit small" data-rev-skip>Non ora</button></div></div></div>';
-}
-function noticeItemHTML(x) {
-  if (x.proposal) return noticeProposalHTML(x.proposal);
-  if (x.confirm) return '<div class="alert" style="--c:' + LVL_C.warn + '"><i></i><div><div class="at">' + esc(x.a.t) + '</div><div class="ax">' + esc(x.a.x) + '</div><div class="row al-act"><button type="button" class="btn fit small" data-goto-confirm>Conferma le giornate</button></div></div></div>';
-  return alertHTML(x.a);
+/* ogni avviso ha l'icona e il colore del suo argomento, una frase o due e i suoi pulsanti; il resto si apre */
+function avvisoHTML(x) {
+  var a = x.a || {}, ic, titolo = a.t, testo = '', dentro = '', az = '';
+  if (x.piano) { ic = ['obiettivo', '#E80E48']; titolo = 'Ehi, imposta un piano'; testo = 'Senza, l’app non sa quante calorie darti e non può dirti quando arrivi.'; az = '<button type="button" class="btn" data-profile-edit="0">Imposta il piano</button>'; }
+  else if (x.proposal) {
+    var r = x.proposal, z = r.candidate.resolved || {}, o = state.E && state.E.plan && state.E.plan.active || {}, solo = soloMacro(r); ic = r.goalReached ? ['coppa', '#D69A00'] : solo ? ['macro', '#1FA55A'] : ['calorie', '#E80E48'];
+    titolo = r.goalReached ? 'Obiettivo raggiunto: passo al mantenimento?' : solo ? 'Aggiorno i macro al tuo peso?' : 'Aggiorno le calorie?';
+    testo = solo ? 'Le calorie restano ' + fmt(z.kcal, 0) + ': cambiano solo i grammi, ' + alD('dal', r.date) + '.' : 'Vale ' + alD('dal', r.date) + '.' + (r.why ? ' ' + esc(cap(r.why)) + '.' : '');
+    var riga = function (n, c, p, d, u) { return d == null ? '' : '<li style="--c:' + c + '"><i aria-hidden="true"></i><span>' + n + '</span><b>' + (p != null && Math.round(p) !== Math.round(d) ? '<s>' + fmt(p, 0) + '</s><u aria-hidden="true">→</u>' : '') + fmt(d, 0) + '<small> ' + u + '</small></b></li>'; };
+    dentro = '<ul class="av-c">' + (solo ? '' : riga('Calorie', HEX.kcal, o.kcal, z.kcal, 'kcal')) + riga('Proteine', HEX.prot, o.p, z.p, 'g') + riga('Carboidrati', HEX.carb, o.c, z.c, 'g') + riga('Grassi', HEX.fat, o.f, z.f, 'g') + '</ul>';
+    az = '<button type="button" class="btn" data-rev-apply>Sì, aggiorna</button><button type="button" class="btn ghost" data-rev-skip>Lascia così</button>';
+  }
+  else if (a.wchk) { var w = a.wchk, d = w.w - w.med; ic = ['peso', '#2F86F5']; titolo = 'Questo peso è giusto?'; testo = 'Il ' + fmtDay(w.d) + ' hai scritto <b>' + fmt(w.w, 1) + ' kg</b>: ' + fmt(Math.abs(d), 1) + ' kg in ' + (d > 0 ? 'più' : 'meno') + (w.start ? ' del peso di partenza.' : ' dei giorni vicini.') + ' Finché non lo dici, non lo conto.'; az = '<button type="button" class="btn" data-wok="' + esc(w.d) + '" data-w="' + w.w + '">È giusto</button><button type="button" class="btn ghost" data-wfix="' + esc(w.d) + '">Correggi</button>'; }
+  else if (x.confirm) { ic = ['diario', '#D69A00']; titolo = 'Queste giornate sono complete?'; testo = esc(a.x); az = '<button type="button" class="btn" data-goto-confirm>Guardale</button>'; }
+  else {
+    ic = a.lavoro ? ['lavoro', '#F08A12'] : x.weigh ? ['peso', '#2F86F5'] : x.kind === 'controllare' ? ['avviso', '#F08A12'] : ['info', '#6664E8'];
+    var f = String(a.x || '').match(/[^.!?]+(?:[.!?](?!\s|$)[^.!?]*)*[.!?]*\s*/g) || [String(a.x || '')]; testo = esc(f.slice(0, 2).join('').trim()); if (f.length > 2) dentro = moreHTML('Leggi il resto', '<p>' + esc(f.slice(2).join('').trim()) + '</p>');
+    if (a.lavoro) az = '<button type="button" class="btn ghost" data-profile-open="lavoro">Apri il lavoro</button>';
+  }
+  return '<article class="panel pr-c av' + (x.kind === 'fare' ? ' is-fare' : '') + '">' + prIc(ic[0], ic[1]) + '<div><h3>' + esc(titolo) + '</h3>' + (testo ? '<p>' + testo + '</p>' : '') + dentro + (az ? '<div class="av-az">' + az + '</div>' : '') + '</div></article>';
 }
 function noticeToast(n, line) {
   var t = document.getElementById('gj-toast');
@@ -173,7 +185,7 @@ function openNotices() {
   setTimeout(function () { try { buildProfile(); profileSetView('notices'); var p = $('#profile-notices-panel'); if (p) p.scrollIntoView({ block: 'start', behavior: 'auto' }); window.scrollTo(0, 0); } catch (e) {} }, 60);
 }
 function renderNotices(markSeen) {
-  if (!state.E && !(state.alerts || []).length) return;
+  if (!state.E && !(state.alerts || []).length && !pianoManca()) return;
   var it = noticeItems(), keys = it.map(function (x) { return x.key; }), today = todayStr();
   var seen = noticePrune(noticeStore(NOTICE_SEEN), keys, today), told = noticePrune(noticeStore(NOTICE_TOLD), keys, today);
   var panel = $('#profile-notices-panel'), viewing = !!(panel && !panel.hidden && onScreen(panel));
@@ -193,19 +205,16 @@ function renderNotices(markSeen) {
   /* elenco in Profilo › Avvisi */
   var body = $('#notices-body');
   if (body) {
-    var sect = function (title, sub, list) { return list.length ? '<section class="notice-group"><h3>' + title + '</h3><p class="muted small">' + sub + '</p><div class="notice-list">' + list.map(noticeItemHTML).join('') + '</div></section>' : ''; };
-    var html = '<div class="notices-head"><h2>Avvisi</h2><p class="muted">' + (count ? (count === 1 ? 'C\'è 1 cosa da controllare.' : 'Ci sono ' + count + ' cose da controllare.') : it.length ? 'Niente da fare per ora: qui sotto le informazioni sul tuo percorso.' : 'Nessun avviso. Quando c\'è qualcosa da controllare compare qui, con il numero sull\'icona Profilo.') + '</p></div>'
-      + sect('Da fare', 'Pesate e giornate da confermare, proposte del piano: restano qui finché non le sistemi.', todo)
-      + sect('Da controllare', 'Segnali sui tuoi dati da leggere con attenzione.', check)
-      + sect('Da sapere', 'Informazioni sul calcolo e sul percorso.', know)
-      + (it.length ? '' : '<div class="notice-empty"><span aria-hidden="true">✓</span><b>Tutto a posto</b></div>');
+    var sect = function (titolo, list) { return list.length ? '<section class="av-g"><h2>' + titolo + '</h2>' + list.map(avvisoHTML).join('') + '</section>' : ''; };
+    var html = it.length ? sect(todo.length === 1 ? 'Una cosa da fare' : todo.length + ' cose da fare', todo) + sect('Da guardare', check) + sect('Da sapere', know)
+      : '<section class="panel pr-c pr-manca av-ok">' + prIc('spunta', '#1FA55A') + '<h2>Tutto a posto</h2><p>Quando c’è qualcosa da fare lo trovi qui, con il numero sull’icona Profilo.</p></section>';
     if (body._html !== html) { body.innerHTML = html; body._html = html; }
   }
   /* avviso a comparsa, una volta per ogni cosa nuova da fare o da controllare (non mentre stai già guardando gli avvisi) */
-  var fresh = todo.concat(check).filter(function (x) { return !told[x.key] && !seen[x.key]; });
+  var fresh = todo.concat(check).filter(function (x) { return !x.piano && !told[x.key] && !seen[x.key]; });
   if (fresh.length) {
     fresh.forEach(function (x) { told[x.key] = today; });
-    if (!viewing && !document.getElementById('gj-welcome') && count) noticeToast(count, fresh[0].proposal ? (soloMacro(fresh[0].proposal) ? 'macro da aggiornare, le calorie restano uguali' : 'proposta: nuove calorie') : fresh[0].a.short || fresh[0].a.t);
+    if (!viewing && !document.getElementById('gj-welcome') && count) noticeToast(count, fresh[0].proposal ? (soloMacro(fresh[0].proposal) ? 'macro da aggiornare al tuo peso' : 'nuove calorie da vedere') : fresh[0].a.short || fresh[0].a.t);
   }
   noticeStore(NOTICE_TOLD, told);
 }
@@ -215,7 +224,7 @@ document.addEventListener('click', function (e) {
 });
 function renderAlerts() {
   var al = state.alerts = wCheckAlerts().concat(computeAlerts());
-  renderWCheckToday(al);
+  renderWCheckToday(al); pianoPopupPresto();
   try { renderNotices(false); } catch (e) { console.error(e); }
   $('#al-count').textContent = al.length ? al.length + (al.length === 1 ? ' avviso' : ' avvisi') : 'Nessun avviso';
   $('#alerts').innerHTML = al.length ? al.map(function (a) {

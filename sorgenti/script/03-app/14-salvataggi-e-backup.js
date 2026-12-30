@@ -144,7 +144,7 @@ function bindDatePicker() {
 function setSel(d) { state.sel = d; var ym = d.slice(0, 7); state.calMonth = ym; renderAll(); }
 
 function bind() {
-  $$('.tab').forEach(function (b) { b.addEventListener('click', function () { var g = (b.dataset.group || '').split(' '); show(g.indexOf(state.tab) >= 0 ? state.tab : (b.dataset.last || b.dataset.tab)); }); });
+  $$('.tab').forEach(function (b) { b.addEventListener('click', function () { var g = (b.dataset.group || '').split(' '); show(b.dataset.tab === 'dati' ? 'dati' : g.indexOf(state.tab) >= 0 ? state.tab : (b.dataset.last || b.dataset.tab)); }); });
   $$('.segbar button[data-sub]').forEach(function (b) { b.addEventListener('click', function () { var tb = $('.tab[data-group~="' + b.dataset.sub + '"]'); if (tb) tb.dataset.last = b.dataset.sub; show(b.dataset.sub); }); });
   $('#go-diary').addEventListener('click', function () { setSel(ringDay()); setDview('giorno', true); });
   $$('[data-range]').forEach(function (b) { b.addEventListener('click', function () { state.range = b.dataset.range; $$('[data-range]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); renderSummary(); }); });

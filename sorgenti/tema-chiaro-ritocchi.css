@@ -48,7 +48,10 @@ select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Cs
 .spc:not(.done):not(.next) b{color:color-mix(in oklab,var(--c) 72%,#000)!important}
 .sess .sx-pr{background:#FFF0C2!important;color:#7A5200!important}
 .rc-cover:not(.has-photo){background:radial-gradient(58% 78% at 50% 48%,rgba(255,174,82,.34),transparent 74%),linear-gradient(165deg,#E7EAF8,#D3D9EF)!important}
-.fz-ic,.am-r .cz-ic{color:#fff!important}
+/* icone e foto del Profilo e degli Amici: bianche sul loro colore anche qui */
+.fz-ic,.pr-ic,.im-tessere i,.pr-foto>span,.pr-foto>i{color:#fff!important}
+.pr-foto>i{background:#6C76B8!important}
+.sf-g>i{color:#04260F!important}
 input[type="checkbox"][role="switch"]{background:#C6CBDD!important}
 input[type="checkbox"][role="switch"]:checked{background:#28B24B!important}
 input[type="checkbox"][role="switch"]::after{background:#fff!important}

@@ -8,8 +8,8 @@ function renderPeso() {
   if (!window.GJ_peso) { box.innerHTML = '<p class="sd-nota">Entra con il tuo account per collegare il telefono.</p>'; return; }
   var st = GJ_peso.stato(), iphone = /iPhone|iPad|Macintosh/.test(navigator.userAgent), h = '';
   if (!st.chiave) {
-    h = '<p class="sd-nota">Se la tua bilancia manda il peso all’app Salute, l’iPhone può passarlo qui da solo ogni mattina, anche con GymJourney chiuso. Si prepara una volta, in pochi minuti.</p>'
-      + (iphone ? '' : '<p class="sd-nota">Per ora funziona solo con l’iPhone.</p>') + '<div class="row"><button type="button" class="btn fit small" data-peso="attiva">Prepara il collegamento</button><span class="sd-nota" id="peso-msg" role="status"></span></div>';
+    h = '<p class="sd-nota">Se la tua bilancia manda il peso all’app Salute, l’iPhone lo passa qui ogni mattina. Si prepara una volta sola.</p>'
+      + (iphone ? '' : '<p class="sd-nota">Funziona solo con l’iPhone.</p>') + '<div class="row"><button type="button" class="btn fit small" data-peso="attiva">Prepara il collegamento</button><span class="sd-nota" id="peso-msg" role="status"></span></div>';
   } else {
     var passo = function (t) { return '<li>' + t + '</li>'; };
     h = '<p class="sd-nota">' + (st.ultimo ? 'Ultimo peso arrivato: <b>' + fmt(st.ultimo.w, 1) + ' kg</b>, ' + fmtDay(st.ultimo.d) + '.' : 'Collegamento pronto: ora prepara il comando sull’iPhone.') + '</p>'

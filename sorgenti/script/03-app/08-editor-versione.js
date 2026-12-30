@@ -1,94 +1,4 @@
-/* ---------- editor della versione ---------- */
-function profilePedSourceHTML() {
-  var P = state.ped, v = P.v, g = v.goal || {}, td = v.tdee, kc = v.kcal, mc = v.macros, hb = v.habits, dm = v.days || {};
-  var h = '';
-  if (P.base) h += '<p class="p2-note">Stai ripristinando le impostazioni di una versione precedente: controlla l\'anteprima e salva per farle valere di nuovo da una data che scegli. Niente viene cancellato.</p>';
-  if (P.msgs.length) h += P.msgs.map(function (m) { return '<p class="p2-note">' + esc(m) + '</p>'; }).join('');
-  /* 1. percorso */
-  h += '<fieldset class="ped-sec"><legend>Percorso</legend><div class="ped-paths">' + Object.keys(PATHS).map(function (k) { return '<button type="button" class="ped-path' + (v.path === k ? ' on' : '') + '" data-path="' + k + '" aria-pressed="' + (v.path === k) + '"><b>' + esc(PATHS[k].t) + '</b><span>' + esc(PATHS[k].s) + '</span></button>'; }).join('') + '</div><p class="muted small">Il percorso imposta le tre scelte qui sotto; puoi cambiarle una per una. Calcolo e controlli sono gli stessi per tutti i percorsi.</p></fieldset>';
-  /* 2. obiettivo */
-  h += '<fieldset class="ped-sec"><legend>Obiettivo</legend><div class="settings-fields">'
-    + fld('Fase', psel('v.goal.phase', LBL.fase, g.phase || 'mantenimento', true))
-    + fld('Peso obiettivo (kg)', pinp('v.goal.goalWeight', g.goalWeight, 'num', ' type="number" step="0.1" inputmode="decimal"'), 'facoltativo in mantenimento')
-    + fld('Fascia attorno all\'obiettivo (± kg)', pinp('v.goal.band', g.band, 'num', ' type="number" step="0.1" min="0.2" max="5" inputmode="decimal"'), 'vale dopo l\'obiettivo, in mantenimento: dentro la fascia le oscillazioni del peso sono normali')
-    + (g.phase !== 'mantenimento' ? fld('Ritmo', psel('v.goal.paceMode', LBL.pace, g.paceMode || 'standard', true), g.paceMode === 'data' ? 'calorie calcolate per arrivare alla data' : g.paceMode === 'kcal' ? 'scrivi quante kcal al giorno ' + (g.phase === 'cut' ? 'sotto' : 'sopra') + ' il consumo di riferimento' : ritmoHint(g.phase, g.paceMode)) : '')
-    + (g.phase !== 'mantenimento' && g.paceMode === 'kcal' ? fld((g.phase === 'cut' ? 'Deficit' : 'Surplus') + ' (kcal al giorno)', pinp('v.goal.kcalDelta', g.kcalDelta, 'num', ' type="number" step="10" min="1" max="3000" inputmode="numeric"'), 'bilancio energetico desiderato: il calcolo delle calorie considera anche la variazione della digestione, entro gli stessi limiti del piano automatico') : '')
-    + fld(g.paceMode === 'data' && g.phase !== 'mantenimento' ? 'Data obiettivo' : 'Data obiettivo (facoltativa)', pinp('v.goal.endDate', g.endDate, 'date', ' type="date"'), g.paceMode === 'data' ? '' : 'serve per la riga «per arrivare entro…» delle previsioni')
-    + '</div></fieldset>';
-  /* 3. consumo */
-  var tdm = { manuale_fisso: LBL.tdee.manuale_fisso, manuale_da_calibrare: LBL.tdee.manuale_da_calibrare, profilo_adattivo: LBL.tdee.profilo_adattivo };
-  h += '<fieldset class="ped-sec"><legend>Quanto consumi al giorno</legend><div class="settings-fields">'
-    + fld('Da dove viene', psel('v.tdee.mode', tdm, td.mode, true), MODE_TXT[td.mode]);
-  if (td.mode !== 'profilo_adattivo') {
-    var en = td.manual && td.manual.entered ? td.manual.entered : { v: td.manual && td.manual.v, unit: 'kcal' };
-    h += fld('Valore', pinp('v.tdee.manual.entered.v', en.v, 'num', ' type="number" step="10" inputmode="numeric"'))
-      + fld('Unità', psel('v.tdee.manual.entered.unit', { kcal: 'kcal al giorno', kJ: 'kJ al giorno' }, en.unit || 'kcal'))
-      + fld('Provenienza', psel('v.tdee.manual.origin', { utente: 'Stima mia', professionista: 'Professionista', misura: 'Misura (calorimetria)', app: 'Altra app o dispositivo' }, td.manual && td.manual.origin || 'utente'))
-      + fld('Riferito al', pinp('v.tdee.manual.date', td.manual && td.manual.date, 'date', ' type="date"'));
-    if (td.mode === 'manuale_fisso') h += '<label class="f ped-chk"><input type="checkbox" data-pk="v.tdee.compare" data-t="bool"' + (td.compare ? ' checked' : '') + '> Mostrami anche la stima adattiva come confronto (non cambia i calcoli)</label>';
-  }
-  h += '</div></fieldset>';
-  /* 4. calorie */
-  var km = td.mode === 'manuale_fisso' ? { manuale: LBL.kcal.manuale, da_consumo_manuale: LBL.kcal.da_consumo_manuale } : { manuale: LBL.kcal.manuale, da_stima_adattiva: LBL.kcal.da_stima_adattiva };
-  h += '<fieldset class="ped-sec"><legend>Calorie da mangiare</legend><div class="settings-fields">' + fld('Come si ottengono', psel('v.kcal.mode', km, kc.mode, true), MODE_TXT[kc.mode]);
-  if (kc.mode === 'manuale') {
-    var rg = kc.manual && kc.manual.range || [];
-    h += fld('Calorie al giorno', pinp('v.kcal.manual.v', kc.manual && kc.manual.v, 'num', ' type="number" step="10" inputmode="numeric"'))
-      + fld('Intervallo: minimo (facoltativo)', pinp('v.kcal.manual.range.0', rg[0], 'num', ' type="number" step="10" inputmode="numeric"'))
-      + fld('Intervallo: massimo (facoltativo)', pinp('v.kcal.manual.range.1', rg[1], 'num', ' type="number" step="10" inputmode="numeric"'))
-      + fld('Provenienza', psel('v.kcal.manual.origin', { utente: 'Scelte da me', professionista: 'Indicate da un professionista' }, kc.manual && kc.manual.origin || 'utente'));
-  } else h += fld('Quando il motore trova un valore diverso', psel('v.kcal.update', { proposta: LBL.update.proposta, automatico: LBL.update.automatico }, kc.update || 'proposta'), kc.update === 'automatico' ? 'applica da solo la revisione (al massimo ogni 7 giorni) e la registra con il motivo; i campi bloccati non cambiano' : 'ti mostra la proposta in Oggi; la applichi tu');
-  h += '</div></fieldset>';
-  /* 5. macro */
-  h += '<fieldset class="ped-sec"><legend>Macro</legend><div class="settings-fields">' + fld('Modalità', psel('v.macros.mode', LBL.macros, mc.mode, true), MACRO_TXT[mc.mode]);
-  if (mc.mode !== 'manuale') {
-    h += fld('Intervalli usati', psel('v.macros.policy', { allenamento_v1: GJM.POL.allenamento_v1.nome, generale_amdr_v1: GJM.POL.generale_amdr_v1.nome, personalizzata: 'Personalizzati da me' }, mc.policy || 'allenamento_v1', true))
-      + fld('Preferenza', psel('v.macros.pref', LBL.pref, mc.pref || 'bilanciata'), 'una preferenza, non un valore fisso');
-  }
-  h += fld('Peso di riferimento per i g/kg', psel('v.macros.weightRef.mode', LBL.wref, (mc.weightRef || {}).mode || 'tendenza', true), 'mai l\'ultima pesata da sola');
-  if ((mc.weightRef || {}).mode === 'manuale') h += fld('Peso di riferimento (kg)', pinp('v.macros.weightRef.v', mc.weightRef.v, 'num', ' type="number" step="0.1" inputmode="decimal"'));
-  h += '</div>';
-  if (mc.mode !== 'automatico') {
-    h += '<div class="ped-macro"><span></span><span class="muted small">Valore</span><span class="muted small">Unità</span><span class="muted small">' + (mc.mode === 'ibrido' ? 'Fisso' : '') + '</span>' + MK3.map(function (m) {
-      var f = mc[m[0]] || {};
-      return '<b>' + m[1] + '</b>' + pinp('v.macros.' + m[0] + '.v', f.v, 'num', ' type="number" step="1" inputmode="decimal" aria-label="' + m[1] + '"') + psel('v.macros.' + m[0] + '.unit', { g: 'g fissi', 'g/kg': 'g per kg', '%': '% delle calorie' }, f.unit || 'g')
-        + (mc.mode === 'ibrido' ? '<input type="checkbox" data-pk="v.macros.' + m[0] + '.locked" data-t="bool"' + (f.locked ? ' checked' : '') + ' aria-label="' + m[1] + ' fisso">' : '<span></span>');
-    }).join('') + '</div><p class="muted small">«g fissi» non cambiano con il peso; «g per kg» sono grammi ricavati dal peso di riferimento' + (mc.mode === 'ibrido' ? '; i macro non fissati vengono calcolati' : '') + '.</p>';
-  }
-  if (mc.mode !== 'manuale' && mc.policy === 'personalizzata') {
-    var cu = mc.custom || {};
-    h += '<div class="ped-macro ped-pol"><span></span><span class="muted small">Minimo</span><span class="muted small">Massimo</span><span class="muted small">Unità</span>' + MK3.map(function (m) { var b = cu[m[0]] || {}; return '<b>' + m[1] + '</b>' + pinp('v.macros.custom.' + m[0] + '.lo', b.lo, 'num', ' type="number" step="1"') + pinp('v.macros.custom.' + m[0] + '.hi', b.hi, 'num', ' type="number" step="1"') + psel('v.macros.custom.' + m[0] + '.unit', { g: 'g', 'g/kg': 'g/kg', '%': '%' }, b.unit || (m[0] === 'p' ? 'g/kg' : '%')); }).join('') + '</div>';
-  }
-  h += '</fieldset>';
-  /* 6. giorni */
-  h += '<fieldset class="ped-sec"><legend>Giorni della settimana</legend><div class="settings-fields">' + fld('Calorie per giorno', psel('v.days.mode', { uguale: 'Uguali tutti i giorni', allenamento_riposo: 'Più nei giorni di allenamento' }, dm.mode || 'uguale', true), 'la somma della settimana resta la stessa');
-  if (dm.mode === 'allenamento_riposo') h += fld('kcal in più nei giorni di allenamento', pinp('v.days.delta', dm.delta, 'num', ' type="number" step="10" min="0"'), (hb.trainDays || []).length ? '' : 'scegli i giorni di allenamento abituali qui sotto');
-  h += '</div><details class="more"><summary>Giorni con calorie fissate (facoltativo)</summary><div class="in"><div class="ped-week">' + WD.map(function (d, i) { return '<label class="f">' + d + pinp('v.days.locked.' + i, dm.locked && dm.locked[i] > 0 ? dm.locked[i] : '', 'num', ' type="number" step="10"') + '</label>'; }).join('') + '</div><p class="muted small">Un giorno fissato tiene le sue calorie; gli altri si dividono il resto della settimana, spostandosi al massimo del ' + Math.round(GJM.K.DAY_SHIFT * 100) + '% dal loro obiettivo normale. Se non basta, il piano non si salva e vedi il conflitto con le alternative.</p></div></details></fieldset>';
-  /* 7. abitudini */
-  h += '<fieldset class="ped-sec"><legend>Abitudini</legend><div class="settings-fields">'
-    + fld('Passi quotidiani, palestra esclusa', pinp('v.habits.steps', hb.steps, 'num', ' type="number" step="500" min="0" inputmode="numeric"'), 'circa, in una giornata tipica; vuoto se non lo sai')
-    + fld('Passi nel fine settimana (se diversi)', pinp('v.habits.stepsWeekend', hb.stepsWeekend, 'num', ' type="number" step="500" min="0" inputmode="numeric"'), 'vuoto se sono come negli altri giorni')
-    + fld('Quanto cambiano i passi', psel('v.habits.stepsVar', LBL.stepsVar, hb.stepsVar || ''), 'allarga l\'intervallo del consumo; se registri i passi uso la loro dispersione')
-    + fld('Allenamenti a settimana', pinp('v.habits.trainPerWeek', hb.trainPerWeek, 'num', ' type="number" step="1" min="0" max="14"'))
-    + fld('Tipo di allenamento', psel('v.habits.trainType', LBL.trainType, hb.trainType || ''))
-    + fld('Durata tipica (minuti)', pinp('v.habits.trainMin', hb.trainMin, 'num', ' type="number" step="5" min="0" max="300"'), 'senza durata uso la tua seduta tipica registrata in Hevy (ultime 8 settimane); senza nemmeno quella non stimo l\'energia degli allenamenti abituali')
-    + fld('Pausa minima tra le serie (minuti)', pinp('v.habits.trainRestMin', hb.trainRestMin, 'num', ' type="number" step="0.5" min="0.5" max="30"'), 'Facoltativo. La stima della palestra distingue serie e recupero.')
-    + fld('Passi: obiettivo minimo', pinp('v.steps.min', v.steps && v.steps.min, 'num', ' type="number" step="500" min="0"'))
-    + fld('Passi: obiettivo massimo', pinp('v.steps.max', v.steps && v.steps.max, 'num', ' type="number" step="500" min="0"'))
-
-    + '</div><div class="ped-days"><span class="muted small">Giorni di allenamento abituali (facoltativo):</span>' + WD.map(function (d, i) { return '<label class="ped-chk"><input type="checkbox" data-wd="' + i + '"' + ((hb.trainDays || []).indexOf(i) >= 0 ? ' checked' : '') + '> ' + d + '</label>'; }).join('') + '</div>'
-    + '<div class="ped-acts"><span class="muted small">Attività abituali non contate nei passi (bici, sport, carichi, lavoro fisico…):</span>' + (hb.acts || []).map(function (a, i) {
-      return '<div class="ped-act">' + psel('v.habits.acts.' + i + '.type', actTypes(), a.type || 'altro') + '<label class="f">min' + pinp('v.habits.acts.' + i + '.min', a.min, 'num', ' type="number" step="5" min="0"') + '</label><label class="f">volte a sett.' + pinp('v.habits.acts.' + i + '.perWeek', a.perWeek, 'num', ' type="number" step="1" min="0" max="14"') + '</label><button type="button" class="linkbtn small" data-pa="act-del" data-i="' + i + '">Togli</button></div>';
-    }).join('') + '<button type="button" class="btn ghost fit small" data-pa="act-add">Aggiungi un\'attività</button></div></fieldset>';
-  /* 8. da quando */
-  h += '<fieldset class="ped-sec"><legend>Da quando vale</legend><div class="settings-fields">' + fld('Entra in vigore il', pinp('v.from', v.from, 'date', ' type="date"'), 'i giorni prima restano con il piano precedente; il diario non viene toccato')
-    + fld('Nota (facoltativa)', pinp('v.note', v.note || '', 'str', ' type="text" maxlength="120"')) + '</div></fieldset>';
-  var pv0 = pedPreview(), why0 = pedBlocked(pv0);
-  h += '<div class="ped-prev" id="ped-prev" aria-live="polite">' + pedPrevHTML(pv0) + '</div>';
-  h += '<div class="row"><button type="button" class="btn fit" data-pa="ped-save"' + (why0 ? ' disabled' : '') + '>Salva come nuova versione</button><button type="button" class="btn ghost fit" data-pa="ped-cancel">Annulla</button><span class="muted small" id="ped-msg">' + esc(why0 ? 'Non salvabile: ' + why0 + '.' : state.pedMsg || '') + '</span></div>';
-  return h;
-}
-function ritmoHint(ph, m) { var p = (GJM.PACE[ph] || {})[m || 'standard']; return p != null ? 'circa ' + fmt(p, 2) + '% del peso a settimana' : ''; }
+/* ---------- editor della versione: anteprima, salvataggio, righe del Profilo (la guida a passi è in 16) ---------- */
 function actTypes() { var o = {}; Object.keys(GJM.ACT_T).forEach(function (k) { o[k] = GJM.ACT_T[k].nome || k; }); return o; }
 function pedPrevHTML(pv) {
   if (!pv) return '';
@@ -122,7 +32,7 @@ function pedSchedule() {
     var pv = pedPreview(), why = pedBlocked(pv), sb = $('[data-pa=ped-save]'), m = $('#ped-msg');
     pedRefresh(pv);
     if (sb) sb.disabled = !!why;
-    if (m) m.textContent = why ? 'Non salvabile: ' + why + '.' : '';
+    if (m) m.textContent = why ? 'Manca ancora qualcosa. ' + why + '.' : '';
   }, 250);
 }
 function profileSourcePedRender() { var b = $('#ped-body'); if (!b) return; b.innerHTML = state.ped ? pedHTML() : pedClosedHTML(); }

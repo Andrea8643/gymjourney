@@ -7,8 +7,9 @@ function pedPathOf(v) {
   if (km === 'manuale') return mm === 'manuale' ? 'piano_mio' : 'so_calorie';
   return tm === 'profilo_adattivo' ? 'aiutami' : 'so_mantenimento';
 }
-function pedChoice(set, val, on, title, sub, extra) {
-  return '<button type="button" class="ped-path ped-choice' + (on ? ' on' : '') + '" data-pset="' + set + '" data-v="' + esc(val) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + title + '</b><span>' + sub + '</span>' + (extra ? '<em class="ped-choice-x">' + extra + '</em>' : '') + '</button>';
+/* una scelta: icona, nome, una riga. Sempre la stessa forma in tutto il piano */
+function pedChoice(set, val, on, title, sub, ic) {
+  return '<button type="button" class="ped-path ped-choice pd-s' + (on ? ' on' : '') + '" data-pset="' + set + '" data-v="' + esc(val) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (ic ? '<i aria-hidden="true">' + prSvg(ic) + '</i>' : '') + '<b>' + title + '</b><span>' + sub + '</span></button>';
 }
 /* una scelta a schede: aggiorna la bozza e ridisegna (i valori scritti nei campi restano nella bozza) */
 function pedSet(kind, val) {
@@ -50,46 +51,36 @@ function pedFacts(pv) {
   o.f = pv.E && pv.E.forecast; o.week = pv.E && pv.E.week;
   o.errors = r.errors || []; o.warnings = (r.warnings || []).slice();
   /* solo una nota: il conto usa sempre le calorie scelte o quelle che servono per la data */
-  if (o.dir < 0 && o.T != null && r.floor > 0 && o.T < r.floor) o.warnings.push({ code: 'sotto_riposo', msg: 'sono meno del tuo consumo a riposo stimato (' + kc(Math.round(r.floor / 10) * 10) + '). Il calcolo usa comunque queste calorie' });
+  if (o.dir < 0 && o.T != null && r.floor > 0 && o.T < r.floor) o.warnings.push({ code: 'sotto_riposo', msg: 'sono meno di quelle che consumi stando a riposo (' + fmt(Math.round(r.floor / 10) * 10, 0) + '). Il conto le usa lo stesso' });
   return o;
-}
-function pedTdeeText(v, R) {
-  var m = v.tdee && v.tdee.mode;
-  return m === 'manuale_fisso' ? 'il tuo valore, sempre fisso' : m === 'manuale_da_calibrare' ? 'il tuo valore, corretto dal diario' : 'stimato dall’app con diario e bilancia';
 }
 function pedArrival(o) {
   var f = o.f, g = o.g;
   if (!o.dir || !(g.goalWeight > 0)) return null;
-  if (!f || f.none) return { t: 'non disponibile', s: f && f.none ? f.none : 'servono pesate recenti' };
-  if (f.done) return { t: 'già raggiunto', s: 'la tendenza è già oltre l’obiettivo' };
-  var a = f.plan; if (!a || !a.central) return { t: 'non raggiungibile', s: a && a.why ? a.why : 'con queste calorie il peso non va verso l’obiettivo' };
+  if (!f || f.none) return { t: 'ancora non si sa', s: 'servono pesate recenti' };
+  if (f.done) return { t: 'ci sei già', s: 'obiettivo raggiunto', a: f.plan || {} };
+  var a = f.plan; if (!a || !a.central) return { t: 'così non ci arrivi', s: 'con queste calorie' };
   var late = g.endDate && a.central > g.endDate;
-  return { t: fmtDay(a.central), s: g.endDate ? (late ? 'dopo la data che hai scelto (' + fmtDay(g.endDate) + ')' : 'in tempo per ' + ilD(g.endDate)) : 'previsione con queste calorie', late: late, a: a };
+  return { t: fmtDay(a.central), s: g.endDate ? (late ? 'dopo ' + ilD(g.endDate) : 'in tempo per ' + ilD(g.endDate)) : 'se segui il piano', late: late, a: a };
 }
 /* riquadro con l'effetto delle scelte, sempre visibile mentre modifichi */
 function pedLiveHTML(o) {
   if (!o.ok) return '<p class="p2-warn">' + esc(o.err) + '</p>';
-  var cell = function (k, v, s, cls) { return '<div class="ped-live-c' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + v + '</b><small>' + s + '</small></div>'; };
-  var h = cell('Calorie del giorno', o.T != null ? kc(o.T) : 'da completare', o.T == null ? 'vedi sotto cosa manca' : o.manual ? 'le scegli tu' : 'calcolate dall’app');
-  h += cell('Consumi in media', o.R != null ? kc(o.R) : '—', pedTdeeText(o.v, o.R));
-  if (o.T != null && o.R != null) {
-    var b = o.bal, lab = Math.abs(b) < 1 ? 'Bilancio' : b > 0 ? 'Deficit al giorno' : 'Surplus al giorno', wrong = o.dir && b != null && ((o.dir < 0 && b <= 0) || (o.dir > 0 && b >= 0));
-    h += cell(lab, Math.abs(b) < 1 ? 'in pari' : kc(Math.abs(b)), wrong ? (o.dir < 0 ? 'con queste calorie non dimagrisci' : 'con queste calorie non aumenti') : o.kgW != null ? 'all’inizio circa ' + fmt(o.kgW, 2) + ' kg a settimana' : 'il peso resta stabile', wrong ? 'is-warn' : '');
-  }
-  var ar = pedArrival(o);
-  if (ar) h += cell('Arrivo a ' + fmt(o.g.goalWeight, 1) + ' kg', esc(ar.t), esc(ar.s), ar.late ? 'is-warn' : '');
-  return '<p class="ped-live-t">Con le scelte di adesso</p><div class="ped-live-g">' + h + '</div>';
+  var cell = function (c, k, v, s2, cls) { return '<div class="pd-l' + (cls ? ' ' + cls : '') + '" style="--c:' + c + '"><small>' + k + '</small><b>' + v + '</b><span>' + s2 + '</span></div>'; };
+  var h = cell('#FF2F68', 'Calorie', o.T != null ? fmt(o.T, 0) : '—', o.T == null ? 'da completare' : o.manual ? 'scelte da te' : 'calcolate dall’app');
+  if (o.T != null && o.R != null) { var b = o.bal, storto = o.dir && b != null && ((o.dir < 0 && b <= 0) || (o.dir > 0 && b >= 0)); h += cell('#2F96FF', 'Il peso', Math.abs(b) < 50 || o.kgW == null ? 'resta uguale' : (b > 0 ? '−' : '+') + fmt(o.kgW, 2) + ' kg', Math.abs(b) < 50 || o.kgW == null ? 'più o meno' : 'a settimana', storto ? 'is-warn' : ''); }
+  var ar = pedArrival(o); if (ar) h += cell('#8C8AFF', 'Arrivi a ' + fmt(o.g.goalWeight, 1), esc(ar.t), esc(ar.s), ar.late || !ar.a ? 'is-warn' : '');
+  return '<p class="ped-live-t">Con queste scelte</p><div class="pd-live">' + h + '</div>';
 }
 /* riga sotto le calorie scelte da te */
 function pedKcalLine(o) {
   var lim = o.ok && o.warnings.filter(function (w) { return w.code === 'sotto_riposo'; })[0];
-  return pedKcalLine0(o) + (lim ? '<br><span class="ped-warn-t">Nota: ' + esc(lim.msg) + '.</span>' : '');
+  return pedKcalLine0(o) + (lim ? '<br><span class="ped-warn-t">' + esc(cap(lim.msg)) + '.</span>' : '');
 }
 function pedKcalLine0(o) {
-  if (!o.ok || o.T == null) return o.ok ? 'Scrivi le calorie: subito qui sotto vedi che cosa significano rispetto al tuo mantenimento.' : '';
-  if (o.R == null) return 'Il mantenimento non è ancora stimabile: le calorie restano le tue, deficit e previsioni compaiono con i primi dati.';
-  var b = o.bal;
-  return 'Il tuo mantenimento è circa <b>' + kc(o.R) + '</b>: con <b>' + kc(o.T) + '</b> mangi ' + kc(Math.abs(o.R - o.T)) + (o.T < o.R ? ' in meno' : ' in più') + ' del mantenimento, ' + (Math.abs(b) < 1 ? 'cioè sei in pari.' : 'cioè ' + (b > 0 ? 'un deficit' : 'un surplus') + ' vero di circa <b>' + kc(Math.abs(b)) + '</b> al giorno: anche la digestione cambia con quello che mangi.');
+  if (!o.ok || o.T == null) return o.ok ? 'Scrivi le calorie: qui sotto vedi subito che cosa cambia.' : '';
+  if (o.R == null) return 'Con i primi giorni di diario ti dico anche quante ne consumi.';
+  var d = o.R - o.T; return 'Consumi circa <b>' + fmt(o.R, 0) + '</b> kcal al giorno: ' + (Math.abs(d) < 50 ? 'ne mangi altrettante.' : 'ne mangi <b>' + fmt(Math.abs(d), 0) + (d > 0 ? ' in meno' : ' in più') + '</b>.');
 }
 function pedPaceText(o) {
   var p = o.r && o.r.pace; if (!p) return '';
@@ -98,51 +89,54 @@ function pedPaceText(o) {
 /* riga sotto il ritmo, quando le calorie le calcola l'app */
 function pedAutoLine(o) {
   if (!o.ok) return '';
-  if (o.T == null) { var alt = o.errors.filter(function (e) { return e.alternatives && e.alternatives.length; })[0]; return o.errors.length ? '<span class="ped-bad">Calorie non calcolabili: ' + esc(o.errors.map(function (e) { return pedMsg(e.msg); }).join('; ')) + '.</span>' + (alt ? ' Puoi ' + esc(alt.alternatives.map(function (a) { return altText(a, o.g.endDate); }).join(', oppure ')) + '.' : '') : 'Completa le scelte qui sopra.'; }
-  if (!o.dir || o.r.reached) return 'Calorie calcolate: <b>' + kc(o.T) + '</b>, uguali al mantenimento' + (o.r.reached ? ' (hai già raggiunto l’obiettivo)' : '') + '.';
-  return 'Calorie calcolate: <b>' + kc(o.T) + '</b>, cioè ' + kc(Math.abs(o.R - o.T)) + (o.dir < 0 ? ' in meno' : ' in più') + ' del mantenimento (' + kc(o.R) + ') per ' + pedPaceText(o) + '. Il ' + (o.dir < 0 ? 'deficit' : 'surplus') + ' vero è circa <b>' + kc(Math.abs(o.bal)) + '</b> al giorno: anche la digestione cambia con quello che mangi.';
+  if (o.T == null) { var alt = o.errors.filter(function (e) { return e.alternatives && e.alternatives.length; })[0]; return o.errors.length ? '<span class="ped-bad">Calorie non calcolabili: ' + esc(o.errors.map(function (e) { return pedMsg(e.msg, e.code); }).join('; ')) + '.</span>' + (alt ? ' Puoi ' + esc(alt.alternatives.map(function (a) { return altText(a, o.g.endDate); }).join(', oppure ')) + '.' : '') : 'Completa le scelte qui sopra.'; }
+  if (!o.dir || o.r.reached) return 'Calorie calcolate: <b>' + kc(o.T) + '</b>, quante ne consumi' + (o.r.reached ? ': hai già raggiunto l’obiettivo' : '') + '.';
+  return 'Calorie calcolate: <b>' + kc(o.T) + '</b>. Ne consumi circa ' + fmt(o.R, 0) + ': ' + fmt(Math.abs(o.R - o.T), 0) + (o.dir < 0 ? ' in meno' : ' in più') + ' per ' + pedPaceText(o) + '.';
 }
 /* controllo dei macro: quante calorie fanno i grammi rispetto alle calorie del giorno */
 function pedMacroLine(o) {
   if (!o.ok || !o.z || o.z.p == null || o.z.c == null || o.z.f == null) return '';
-  var sum = 4 * o.z.p + 4 * o.z.c + 9 * o.z.f, d = Math.round(sum - o.T);
-  var s = gr(o.z.p) + ' di proteine × 4 + ' + gr(o.z.c) + ' di carboidrati × 4 + ' + gr(o.z.f) + ' di grassi × 9 = <b>' + kc(sum) + '</b>';
-  return Math.abs(d) <= 25 ? s + ': uguale alle calorie del giorno.' : '<span class="ped-bad">' + s + ': ' + fmt(Math.abs(d), 0) + ' kcal ' + (d > 0 ? 'in più' : 'in meno') + ' delle calorie del giorno (' + kc(o.T) + ').</span> Il diario confronta i macro con questi grammi e le calorie con ' + kc(o.T) + '.';
+  var sum = 4 * o.z.p + 4 * o.z.c + 9 * o.z.f, d = Math.round(sum - o.T), t = function (n, c, v) { return '<div style="--c:' + c + '"><small>' + n + '</small><b>' + fmt(v, 0) + '<i> g</i></b></div>'; };
+  return '<div class="pd-m3">' + t('Proteine', HEX.prot, o.z.p) + t('Carboidrati', HEX.carb, o.z.c) + t('Grassi', HEX.fat, o.z.f) + '</div>' + (Math.abs(d) <= 25 ? 'Insieme fanno ' + kc(sum) + ', come le calorie del giorno.' : '<span class="ped-bad">Insieme fanno ' + kc(sum) + ': ' + fmt(Math.abs(d), 0) + (d > 0 ? ' in più' : ' in meno') + ' delle calorie del giorno.</span>');
 }
 /* il riepilogo in frasi: che cosa succede salvando */
 function pedStoryHTML(o, pv) {
   if (!o.ok) return '<p class="p2-warn">' + esc(o.err) + '</p>';
-  var v = o.v, g = o.g, li = [], from = v.from, cur = activeVersion(addDays(from, -1));
-  if (o.T != null) {
-    if (o.manual) li.push('<b>Calorie: ' + kc(o.T) + ' al giorno</b>, ' + (v.kcal.manual && v.kcal.manual.origin === 'professionista' ? 'indicate da un professionista' : 'scelte da te') + '. L’app le usa così come sono e non le cambia mai: se il mantenimento stimato cambia, cambiano solo deficit e previsioni.');
-    else li.push('<b>Calorie: ' + kc(o.T) + ' al giorno</b>, calcolate dall’app' + (o.dir && !o.r.reached ? ' (mantenimento ' + kc(o.R) + (o.dir < 0 ? ' meno ' : ' più ') + kc(Math.abs(o.R - o.T)) + ' per ' + pedPaceText(o) + ')' : ', uguali al mantenimento') + '. ' + (v.kcal.update === 'automatico' ? 'Quando il mantenimento stimato cambia, le aggiorna da sola (al massimo una volta a settimana) e te lo segnala.' : 'Quando il mantenimento stimato cambia, te lo propone in Oggi e decidi tu se applicarlo.'));
-  }
-  if (o.z && o.z.p != null) { var sum = 4 * o.z.p + 4 * o.z.c + 9 * o.z.f; li.push('<b>Macro: ' + gr(o.z.p) + ' di proteine, ' + gr(o.z.c) + ' di carboidrati, ' + gr(o.z.f) + ' di grassi</b> (' + kc(sum) + '), ' + (v.macros.mode === 'manuale' ? 'scelti da te.' : v.macros.mode === 'ibrido' ? 'in parte fissati da te, il resto calcolato dall’app.' : 'calcolati dall’app.')); }
-  if (o.R != null) li.push('<b>Mantenimento: ' + kc(o.R) + '</b>, ' + (v.tdee.mode === 'manuale_fisso' ? 'il valore che hai scritto: resta sempre questo.' : v.tdee.mode === 'manuale_da_calibrare' ? 'parte dal valore che hai scritto e si corregge ogni giorno con diario e bilancia.' : 'stimato dall’app: si aggiorna da solo ogni giorno con diario e bilancia. Non dipende dal piano, ma da quello che mangi e da come cambia il peso.'));
-  if (o.T != null && o.R != null && o.dir) { var b = o.bal; li.push(Math.abs(b) < 1 ? '<b>Bilancio in pari</b>: con queste calorie il peso resta stabile.' : '<b>' + (b > 0 ? 'Deficit' : 'Surplus') + ' di circa ' + kc(Math.abs(b)) + ' al giorno</b>' + (o.kgW != null ? ', all’inizio circa ' + fmt(o.kgW, 2) + ' kg a settimana' : '') + '.'); }
-  var ar = pedArrival(o);
-  if (ar) {
-    var s = '<b>Obiettivo ' + fmt(g.goalWeight, 1) + ' kg</b>: ' + (ar.a ? 'con queste calorie l’arrivo previsto è ' + ilD(ar.a.central).replace(/^(il |l’)/, '$1<b>') + '</b>' + (ar.a.sens && ar.a.sens.from ? ' (8 volte su 10 ' + winOf(ar.a) + ')' : '') : ar.t === 'già raggiunto' ? 'già raggiunto' : 'la data di arrivo ' + (ar.t === 'non raggiungibile' ? 'non si può calcolare: ' : 'ancora non si può prevedere: ') + esc(ar.s)) + '.';
-    var rq = o.f && o.f.required;
-    if (g.endDate && rq) {
-      var alts = rq.alternatives.filter(function (a) { return a.tipo !== 'modalita' && !(a.tipo === 'data' && ar.a && ar.a.central <= a.date); });
-      s += rq.conflict ? ' Entro ' + ilD(g.endDate) + ' non ci arrivi: ' + esc(rq.why) + '.' + (o.manual ? '' : alts.length ? ' Puoi ' + esc(alts.map(function (a) { return altText(a, g.endDate); }).join(', oppure ')) + '.' : '') : ar.late ? ' Per arrivare entro ' + ilD(g.endDate) + ' servirebbero circa ' + kc(Math.round(rq.kcal / 10) * 10) + ' al giorno.' : ' Arrivi in tempo per ' + ilD(g.endDate) + '.';
-    }
-    li.push(s);
-  } else if (!o.dir) li.push('<b>Obiettivo: mantenere il peso</b>' + (g.goalWeight > 0 ? ' attorno a ' + fmt(g.goalWeight, 1) + ' kg' : '') + '.');
-  if (o.week && o.week.target > 0) li.push('<b>Budget della settimana: ' + kc(o.week.target) + '</b>, la somma delle calorie dei 7 giorni' + (v.days && v.days.mode === 'allenamento_riposo' ? ', con più calorie nei giorni di allenamento' : '') + '.');
-  var prevT = cur && cur.kcal && cur.kcal.mode === 'manuale' && cur.kcal.manual ? cur.kcal.manual.v : cur && cur.resolved ? cur.resolved.kcal : null;
-  var h = '<ul class="ped-story-l">' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
-  h += '<p class="ped-story-n">Dal ' + fmtDay(from) + ' cambiano l’obiettivo di Oggi, il budget della settimana, i colori del calendario, la previsione del peso e l’obiettivo che vedono i tuoi amici. ' + (cur ? 'I giorni prima restano con il piano di allora' + (prevT > 0 ? ' (' + kc(prevT) + ')' : '') + ': grafici e bilanci del passato non cambiano. ' : '') + 'Il diario non viene toccato.</p>';
-  return h;
+  var v = o.v, g = o.g, cur = activeVersion(), cz = state.E && state.E.plan && state.E.plan.active || cur && cur.resolved || null, z = o.z || {}, m = v.macros || {}, ps = pianoPassi(v), mm = m.mode === 'manuale' ? 'tu' : m.mode === 'ibrido' ? 'due' : 'app';
+  var chi = function (k) { return '<em class="pr-chi-d is-' + (k === 'app' ? 'app' : 'tu') + '">' + prSvg(k === 'app' ? 'app' : 'tu') + (k === 'app' ? 'l’app' : k === 'due' ? 'tu e l’app' : 'tu') + '</em>'; };
+  var riga = function (ic, c, k, val, chi2, prima) { return '<li>' + prIc(ic, c) + '<span><small>' + k + '</small><b>' + val + '</b>' + (prima ? '<i>prima ' + prima + '</i>' : '') + '</span>' + chi(chi2) + '</li>'; };
+  var grammi = function (x) { return [x.p, x.c, x.f].map(function (y) { return y == null ? '—' : fmt(y, 0); }).join(' · ') + ' g'; }, cambia = function (a, b) { return cz && a != null && b != null && Math.round(a) !== Math.round(b); };
+  var h = riga('obiettivo', '#E0567C', 'Obiettivo', esc(pianoObiettivo(g)) + (g.endDate ? ', entro ' + ilD(g.endDate) : ''), 'tu', cur && pianoObiettivo(cur.goal || {}) !== pianoObiettivo(g) ? esc(pianoObiettivo(cur.goal || {}).toLowerCase()) : '');
+  h += riga('calorie', '#E80E48', 'Calorie', o.T != null ? kc(o.T) + ' al giorno' : 'Da completare', o.manual ? 'tu' : 'app', cambia(cz && cz.kcal, o.T) ? fmt(cz.kcal, 0) : '');
+  if (z.p != null) h += riga('macro', '#1FA55A', 'Proteine, carboidrati, grassi', grammi(z), mm, cambia(cz && cz.p, z.p) || cambia(cz && cz.c, z.c) || cambia(cz && cz.f, z.f) ? grammi(cz) : '');
+  h += riga('passi', '#0FA3C2', 'Passi', ps.v, 'tu', cur && pianoPassi(cur).v !== ps.v ? pianoPassi(cur).v.toLowerCase() : '');
+  if (o.R != null) h += riga('consumo', '#D69A00', 'Quante calorie consumi', kc(o.R) + ' al giorno', v.tdee.mode === 'manuale_fisso' ? 'tu' : 'app', '');
+  var ar = pedArrival(o); if (ar) h += riga('arrivo', '#6664E8', 'Quando arrivi a ' + fmt(g.goalWeight, 1) + ' kg', esc(cap(ar.t)) + (ar.late ? ', ' + esc(ar.s) : ''), 'app', '');
+  var rq = o.f && o.f.required, nota = ''; if (g.endDate && ar && ar.late && rq) nota = '<p class="pr-nota">' + (rq.conflict ? 'Entro ' + ilD(g.endDate) + ' non ci arrivi: ' + esc(rq.why) + '.' : 'Per arrivarci entro ' + ilD(g.endDate) + ' servirebbero circa ' + kc(Math.round(rq.kcal / 10) * 10) + ' al giorno.') + '</p>';
+  return '<ul class="pd-r">' + h + '</ul>' + nota;
 }
 /* un'alternativa del motore detta in una frase che regge da sola */
 function altText(a, endDate) { return a.tipo === 'data' ? 'spostare la data ' + alD('al', a.date) + ' o dopo' : a.tipo === 'obiettivo' && a.w > 0 ? (endDate ? 'per ' + ilD(endDate) + ' ' : '') + 'puntare a circa ' + fmt(a.w, 1) + ' kg' : pedMsg(a.msg).replace(/^oppure /, ''); }
-function pedMsg(m) { return String(m || '').replace(/servirebbe (\d+(?:,\d+)?)% del peso/g, function (x, n) { return 'servirebbe un ritmo ' + (/^(1|8|11)(,|$)/.test(n) ? 'dell’' : 'del ') + n + '% del peso'; }).replace(/consumo di riferimento/g, 'mantenimento').replace(/\bdel 1%/g, 'dell’1%').replace(/\bdel 11%/g, 'dell’11%').replace(/(oppure )?inserire un piano manuale o professionale/g, '$1scegliere tu le calorie (passo «Calorie», «Le scelgo io»)').replace(/serve un piano manuale o professionale/g, 'scegli tu le calorie (passo «Calorie», «Le scelgo io»)'); }
+/* gli avvisi del motore detti in parole semplici; quelli che non hanno una frase loro passano come sono */
+var PED_DICE = {
+  piano_non_deficit: 'Con queste calorie non dimagrisci: ne mangi quante ne consumi, o di più', piano_non_surplus: 'Con queste calorie non aumenti: ne mangi quante ne consumi, o di meno',
+  data_passata: 'La data che ti eri dato è passata: il piano continua, e se vuoi ne scegli un’altra', al_minimo: 'L’app non calcola meno calorie di così: arrivi un po’ più tardi',
+  ritmo_sotto_margine: 'Mangi quasi quanto consumi: all’inizio il peso può restare fermo', scarto_4_4_9: 'I grammi che hai scelto non fanno le calorie del giorno',
+  modalita_incompatibile: 'Le scelte sulle calorie non vanno d’accordo: riguarda il passo «Calorie»', kcal_non_valide: 'Scrivi le calorie al giorno, fra 500 e 10.000',
+  dati_obiettivo: 'Manca qualcosa: scrivi il peso obiettivo, la data o quante calorie cambiare', non_e_deficit: 'Con queste scelte non dimagriresti: prova un altro ritmo'
+};
+function pedMsg(m, code) {
+  m = String(m || ''); if (PED_DICE[code]) return PED_DICE[code]; var x;
+  if (code === 'fase_direzione' && (x = /attuale \(([^)]*)\)/.exec(m))) return /^in cut/.test(m) ? 'Per dimagrire serve un peso obiettivo più basso di quello di adesso (' + x[1] + ')' : 'Per aumentare serve un peso obiettivo più alto di quello di adesso (' + x[1] + ')';
+  if (code === 'fuori_ambito') return (x = /non disponibile: ([^.]*)\./.exec(m)) ? 'Qui le calorie non le calcolo io (' + x[1] + '): scegli «Lo scelgo io»' : 'Qui i macro non li calcolo io: scrivi i grammi';
+  if (code === 'consumo_non_disponibile') return 'Non so ancora quante calorie consumi: ' + m;
+  if (code === 'sotto_riposo') return cap(m);
+  return m.replace(/consumo di riferimento/g, 'consumo').replace(/\bdel 1%/g, 'dell’1%').replace(/\bdel 11%/g, 'dell’11%').replace(/(oppure )?inserire un piano manuale o professionale/g, '$1scegliere tu le calorie').replace(/serve un piano manuale o professionale/g, 'scegli tu le calorie');
+}
 function pedIssuesHTML(o) {
   if (!o.ok) return '';
-  var h = o.errors.map(function (e) { return '<p class="p2-warn"><b>Da sistemare:</b> ' + esc(pedMsg(e.msg)) + (e.alternatives && e.alternatives.length ? '. Puoi ' + esc(e.alternatives.map(function (a) { return altText(a, o.g.endDate); }).join(', oppure ')) : '') + '.</p>'; }).join('');
-  h += o.warnings.filter(function (w) { return w.code !== 'obiettivo_raggiunto'; }).map(function (w) { return '<p class="p2-note">Nota: ' + esc(pedMsg(w.msg)) + '.</p>'; }).join('');
+  var h = o.errors.map(function (e) { return '<p class="p2-warn"><b>Da sistemare:</b> ' + esc(pedMsg(e.msg, e.code)) + (e.alternatives && e.alternatives.length ? '. Puoi ' + esc(e.alternatives.map(function (a) { return altText(a, o.g.endDate); }).join(', oppure ')) : '') + '.</p>'; }).join('');
+  h += o.warnings.filter(function (w) { return w.code !== 'obiettivo_raggiunto'; }).map(function (w) { return '<p class="p2-note">' + esc(pedMsg(w.msg, w.code)) + '.</p>'; }).join('');
   return h;
 }
 function pedRefresh(pv) {
@@ -160,65 +154,66 @@ function pedHTML() {
   var prefix = (P.base ? '<p class="p2-note">Stai ripristinando le impostazioni di una versione precedente: controlla e salva per farle valere di nuovo da una data che scegli. Niente viene cancellato.</p>' : '') + P.msgs.map(function (m) { return '<p class="p2-note">' + esc(m) + '</p>'; }).join('');
 
   /* 1 · obiettivo */
-  var s1 = '<section class="ped-sec2">' + q('Cosa vuoi fare?', '') + '<div class="ped-paths ped-choices ped-3">'
-    + pedChoice('phase', 'cut', g.phase === 'cut', 'Dimagrire', 'Perdere peso mangiando meno di quanto consumi.')
-    + pedChoice('phase', 'mantenimento', g.phase === 'mantenimento' || !g.phase, 'Mantenere il peso', 'Restare stabile: mangi quanto consumi.')
-    + pedChoice('phase', 'surplus', g.phase === 'surplus', 'Aumentare di peso', 'Mettere su peso mangiando più di quanto consumi.') + '</div>';
-  s1 += '<div class="settings-fields">' + pfField(dir ? 'Peso da raggiungere (kg)' : 'Peso attorno a cui restare (kg, facoltativo)', pinp('v.goal.goalWeight', g.goalWeight, 'num', ' type="number" step="0.1" inputmode="decimal"'), trendW ? 'La tendenza del tuo peso oggi è ' + fmt(trendW, 1) + ' kg.' : '');
-  if (dir) s1 += pfField('Entro quando? (facoltativo)', pinp('v.goal.endDate', g.endDate, 'date', ' type="date"'), man ? 'Non cambia le calorie, che scegli tu: l’app ti dice se con quelle ci arrivi per questa data.' : 'Al passo dopo puoi far calcolare le calorie per arrivarci proprio entro questa data.');
+  var s1 = '<section class="ped-sec2">' + q('Che cosa vuoi fare?', '') + '<div class="ped-paths ped-choices pd-3">'
+    + pedChoice('phase', 'cut', g.phase === 'cut', 'Dimagrire', 'mangi meno di quanto consumi', 'giu')
+    + pedChoice('phase', 'mantenimento', g.phase === 'mantenimento' || !g.phase, 'Mantenere', 'mangi quanto consumi', 'pari')
+    + pedChoice('phase', 'surplus', g.phase === 'surplus', 'Aumentare', 'mangi più di quanto consumi', 'su') + '</div>';
+  s1 += '<div class="im-griglia">' + pfField(dir ? 'Peso obiettivo (kg)' : 'Peso da tenere (kg)', pinp('v.goal.goalWeight', g.goalWeight, 'num', ' type="number" step="0.1" inputmode="decimal"'), trendW ? 'Adesso sei a ' + fmt(trendW, 1) + ' kg.' : dir ? '' : 'Facoltativo.');
+  if (dir) s1 += pfField('Entro quando', pinp('v.goal.endDate', g.endDate, 'date', ' type="date"'), 'Facoltativo.');
   s1 += '</div>';
-  if (dir) s1 += more('band', 'Margine attorno all’obiettivo', pfField('Margine (± kg)', pinp('v.goal.band', g.band, 'num', ' type="number" step="0.1" min="0.2" max="5" inputmode="decimal"'), 'Vale dopo l’obiettivo: in mantenimento il peso può oscillare di tanto senza che serva cambiare. L’obiettivo conta come raggiunto solo quando la tendenza del peso lo tocca, così la data di arrivo resta quella vera.'));
+  s1 += '%%VIVO%%';
+  if (dir) s1 += more('band', 'Margine intorno all’obiettivo', pfField('Margine (± kg)', pinp('v.goal.band', g.band, 'num', ' type="number" step="0.1" min="0.2" max="5" inputmode="decimal"'), 'Serve dopo, in mantenimento: dentro il margine gli sbalzi del peso sono normali.'));
   s1 += '</section>';
 
-  /* 2 · calorie e mantenimento */
-  var s2 = '<section class="ped-sec2">' + q('Chi decide le calorie di ogni giorno?', 'È la scelta più importante: obiettivo di Oggi, budget della settimana e previsioni partono da questo numero.') + '<div class="ped-paths ped-choices">'
-    + pedChoice('kcal', 'manuale', man, 'Le scelgo io', 'Scrivi tu il numero, per esempio quello della tua dieta o del nutrizionista. L’app lo usa così com’è e non lo cambia mai.')
-    + pedChoice('kcal', 'auto', !man, 'Le calcola l’app', 'L’app parte dal tuo mantenimento e toglie o aggiunge calorie in base al ritmo che scegli. Quando il mantenimento cambia, ricalcola.') + '</div>';
+  /* 2 · calorie, e dietro un tocco quante se ne consumano */
+  var s2 = '<section class="ped-sec2">' + q('Chi decide quanto mangi?', '') + '<div class="ped-paths ped-choices pd-2">'
+    + pedChoice('kcal', 'manuale', man, 'Lo scelgo io', 'scrivi il numero: l’app non lo cambia mai', 'tu')
+    + pedChoice('kcal', 'auto', !man, 'Lo calcola l’app', 'parte da quanto consumi e dal tuo obiettivo', 'app') + '</div>';
   if (man) {
     var rg = kc0.manual && kc0.manual.range || [];
-    s2 += '<div class="settings-fields">' + pfField('Calorie al giorno', pinp('v.kcal.manual.v', kc0.manual && kc0.manual.v, 'num', ' type="number" step="10" inputmode="numeric"')) + '</div><p class="ped-line" id="ped-kline" aria-live="polite">' + pedKcalLine(o) + '</p>';
-    s2 += more('kmore', 'Un intervallo invece di un numero, o calorie di un professionista', '<div class="settings-fields">' + pfField('Minimo (facoltativo)', pinp('v.kcal.manual.range.0', rg[0], 'num', ' type="number" step="10" inputmode="numeric"')) + pfField('Massimo (facoltativo)', pinp('v.kcal.manual.range.1', rg[1], 'num', ' type="number" step="10" inputmode="numeric"')) + pfField('Chi le ha decise', psel('v.kcal.manual.origin', { utente: 'Io', professionista: 'Un professionista (nutrizionista, medico)' }, kc0.manual && kc0.manual.origin || 'utente')) + '</div><p class="ped-qc">Con un intervallo, nel diario conta come «nell’obiettivo» tutto quello che sta fra minimo e massimo; il numero sopra resta quello usato per budget e previsioni.</p>');
+    s2 += '<div class="settings-fields pd-grande">' + pfField('Calorie al giorno', pinp('v.kcal.manual.v', kc0.manual && kc0.manual.v, 'num', ' type="number" step="10" inputmode="numeric"')) + '</div><p class="ped-line" id="ped-kline" aria-live="polite">' + pedKcalLine(o) + '</p>';
+    s2 += '%%VIVO%%' + more('kmore', 'Un intervallo, o calorie di un professionista', '<div class="settings-fields">' + pfField('Minimo (facoltativo)', pinp('v.kcal.manual.range.0', rg[0], 'num', ' type="number" step="10" inputmode="numeric"')) + pfField('Massimo (facoltativo)', pinp('v.kcal.manual.range.1', rg[1], 'num', ' type="number" step="10" inputmode="numeric"')) + pfField('Chi le ha decise', psel('v.kcal.manual.origin', { utente: 'Io', professionista: 'Un professionista (nutrizionista, medico)' }, kc0.manual && kc0.manual.origin || 'utente')) + '</div><p class="ped-qc">Con un intervallo va bene tutto quello che sta fra minimo e massimo. Per le previsioni conta il numero sopra.</p>');
   } else {
     if (dir) {
       var pct = function (m) { var p = (GJM.PACE[g.phase] || {})[m]; return p != null ? 'circa ' + (W ? fmt(p / 100 * W, 2) + ' kg' : fmt(p, 2) + '% del peso') + ' a settimana' : ''; };
-      s2 += q('A che ritmo?', 'Più è veloce, più calorie l’app toglie (o aggiunge) rispetto al mantenimento.') + '<div class="ped-paths ped-choices ped-2c">'
+      s2 += q('A che ritmo?', '') + '<div class="ped-paths ped-choices pd-2 pd-basse">'
         + pedChoice('pace', 'graduale', g.paceMode === 'graduale', 'Graduale', pct('graduale'))
         + pedChoice('pace', 'standard', (g.paceMode || 'standard') === 'standard', 'Standard', pct('standard'))
         + pedChoice('pace', 'rapido', g.paceMode === 'rapido', 'Più rapido', pct('rapido'))
-        + pedChoice('pace', 'data', g.paceMode === 'data', 'Entro la mia data', g.endDate ? 'arrivare a ' + (g.goalWeight > 0 ? fmt(g.goalWeight, 1) + ' kg' : 'l’obiettivo') + ' entro ' + ilD(g.endDate) : 'scegli prima la data al passo «Obiettivo»')
-        + pedChoice('pace', 'kcal', g.paceMode === 'kcal', dir < 0 ? 'Con un deficit che scelgo' : 'Con un surplus che scelgo', 'scrivi tu quante calorie al giorno ' + (dir < 0 ? 'sotto' : 'sopra') + ' il mantenimento') + '</div>';
-      if (g.paceMode === 'kcal') s2 += '<div class="settings-fields">' + pfField((dir < 0 ? 'Deficit' : 'Surplus') + ' al giorno (kcal)', pinp('v.goal.kcalDelta', g.kcalDelta, 'num', ' type="number" step="10" min="1" max="3000" inputmode="numeric"'), 'Il bilancio che vuoi ottenere, digestione già considerata.') + '</div>';
+        + pedChoice('pace', 'data', g.paceMode === 'data', 'Entro la mia data', g.endDate ? 'arrivare a ' + (g.goalWeight > 0 ? fmt(g.goalWeight, 1) + ' kg' : 'l’obiettivo') + ' entro ' + ilD(g.endDate) : 'prima scegli la data, al passo 1')
+        + pedChoice('pace', 'kcal', g.paceMode === 'kcal', dir < 0 ? 'Con un taglio mio' : 'Con un’aggiunta mia', 'scrivi tu quante calorie ' + (dir < 0 ? 'togliere' : 'aggiungere')) + '</div>';
+      if (g.paceMode === 'kcal') s2 += '<div class="settings-fields">' + pfField('Calorie da ' + (dir < 0 ? 'togliere' : 'aggiungere') + ' ogni giorno', pinp('v.goal.kcalDelta', g.kcalDelta, 'num', ' type="number" step="10" min="1" max="3000" inputmode="numeric"'), 'Rispetto a quelle che consumi.') + '</div>';
     }
     s2 += '<p class="ped-line" id="ped-aline" aria-live="polite">' + pedAutoLine(o) + '</p>';
-    s2 += '<div class="settings-fields">' + pfField('Quando il mantenimento stimato cambia', psel('v.kcal.update', { proposta: 'Te lo propongo e decidi tu', automatico: 'Aggiorno le calorie da solo' }, kc0.update || 'proposta'), kc0.update === 'automatico' ? 'Al massimo una volta a settimana; ogni cambio resta nella cronologia del piano con il motivo.' : 'La proposta compare in Oggi: le calorie cambiano solo se la accetti.') + '</div>';
+    s2 += '<div class="settings-fields">' + pfField('Quando il conto cambia', psel('v.kcal.update', { proposta: 'Chiedimelo prima', automatico: 'Aggiornale da solo' }, kc0.update || 'proposta'), kc0.update === 'automatico' ? 'Al massimo una volta a settimana.' : 'Trovi la proposta negli avvisi.') + '</div>%%VIVO%%';
   }
-  /* mantenimento */
-  s2 += '<div class="ped-split"></div>' + q('Il tuo mantenimento', 'Il mantenimento è quante calorie consumi in media al giorno: mangiandole, il peso resta uguale. Serve all’app per calcolare deficit e previsioni' + (man ? '' : ' e le tue calorie') + '.') + '<div class="ped-paths ped-choices ped-3">'
-    + pedChoice('tdee', 'profilo_adattivo', td.mode === 'profilo_adattivo', 'Lo stima l’app (consigliato)', 'Parte da sesso, età, altezza, peso e abitudini, poi si corregge ogni giorno con il diario e la bilancia.', td.mode === 'profilo_adattivo' && o.ok && o.R != null ? 'oggi ' + kc(o.R) : '')
-    + pedChoice('tdee', 'manuale_da_calibrare', td.mode === 'manuale_da_calibrare', 'Ne ho uno mio, poi correggilo', 'Per esempio da un nutrizionista: l’app parte dal tuo numero e lo aggiusta con il diario.')
-    + pedChoice('tdee', 'manuale_fisso', td.mode === 'manuale_fisso', 'Ne ho uno mio, tienilo fisso', 'L’app usa sempre il tuo numero, anche se diario e bilancia dicono altro.') + '</div>';
+  /* quante se ne consumano: quasi nessuno lo cambia, quindi sta chiuso con il numero in vista */
+  var s2c = '<p class="ped-qc">È il numero da cui l’app calcola quando arrivi.</p><div class="ped-paths ped-choices pd-1">'
+    + pedChoice('tdee', 'profilo_adattivo', td.mode === 'profilo_adattivo', 'Lo stima l’app', 'dai tuoi dati, poi si corregge da sola con diario e bilancia', 'app')
+    + pedChoice('tdee', 'manuale_da_calibrare', td.mode === 'manuale_da_calibrare', 'Parti dal mio numero', 'poi correggilo con diario e bilancia', 'meta')
+    + pedChoice('tdee', 'manuale_fisso', td.mode === 'manuale_fisso', 'Usa sempre il mio numero', 'anche se diario e bilancia dicono altro', 'tu') + '</div>';
   if (td.mode !== 'profilo_adattivo') {
     var en = td.manual && td.manual.entered ? td.manual.entered : { v: td.manual && td.manual.v, unit: 'kcal' };
-    s2 += '<div class="settings-fields">' + pfField('Il tuo mantenimento', '<div class="pf-unit-pair">' + pinp('v.tdee.manual.entered.v', en.v, 'num', ' type="number" step="10" inputmode="numeric" aria-label="Il tuo mantenimento"') + psel('v.tdee.manual.entered.unit', { kcal: 'kcal al giorno', kJ: 'kJ al giorno' }, en.unit || 'kcal') + '</div>')
+    s2c += '<div class="settings-fields">' + pfField('Quante calorie consumi', '<div class="pf-unit-pair">' + pinp('v.tdee.manual.entered.v', en.v, 'num', ' type="number" step="10" inputmode="numeric" aria-label="Quante calorie consumi"') + psel('v.tdee.manual.entered.unit', { kcal: 'kcal al giorno', kJ: 'kJ al giorno' }, en.unit || 'kcal') + '</div>')
       + pfField('Da dove viene', psel('v.tdee.manual.origin', { utente: 'Una mia stima', professionista: 'Un professionista', misura: 'Una misura (calorimetria)', app: 'Un’altra app o un dispositivo' }, td.manual && td.manual.origin || 'utente'))
       + pfField('Valido dal', pinp('v.tdee.manual.date', td.manual && td.manual.date, 'date', ' type="date"')) + '</div>';
-    if (td.mode === 'manuale_fisso') s2 += '<label class="f ped-chk"><input type="checkbox" data-pk="v.tdee.compare" data-t="bool"' + (td.compare ? ' checked' : '') + '> Mostrami anche la stima dell’app come confronto (non cambia i calcoli)</label>';
+    if (td.mode === 'manuale_fisso') s2c += '<label class="f ped-chk"><input type="checkbox" data-pk="v.tdee.compare" data-t="bool"' + (td.compare ? ' checked' : '') + '> Mostrami anche la stima dell’app come confronto (non cambia i calcoli)</label>';
   }
-  s2 += '</section>';
+  s2 += more('tdee', 'Quante calorie consumi: ' + (o.ok && o.R != null ? fmt(o.R, 0) : '—') + (td.mode === 'manuale_fisso' ? ', numero tuo' : ', stima dell’app'), s2c) + '</section>';
 
-  /* 3 · macro, settimana e abitudini */
-  var s3 = '<section class="ped-sec2">' + q('Proteine, carboidrati e grassi: chi li decide?', '') + '<div class="ped-paths ped-choices ped-3">'
-    + pedChoice('macros', 'manuale', mc.mode === 'manuale', 'Li scelgo io', 'Scrivi i grammi di ognuno: restano così.')
-    + pedChoice('macros', 'automatico', mc.mode === 'automatico', 'Li calcola l’app', 'Li divide dentro le calorie del giorno, adatti a chi si allena.')
-    + pedChoice('macros', 'ibrido', mc.mode === 'ibrido', 'Ne scelgo alcuni', 'Fissi quelli che vuoi (per esempio le proteine); gli altri li calcola l’app.') + '</div>';
+  /* 3 · macro, passi, settimana e abitudini */
+  var s3 = '<section class="ped-sec2">' + q('Chi divide proteine, carboidrati e grassi?', '') + '<div class="ped-paths ped-choices pd-3">'
+    + pedChoice('macros', 'manuale', mc.mode === 'manuale', 'Io', 'scrivo i grammi di ognuno', 'tu')
+    + pedChoice('macros', 'automatico', mc.mode === 'automatico', 'L’app', 'li divide dentro le calorie', 'app')
+    + pedChoice('macros', 'ibrido', mc.mode === 'ibrido', 'Tutti e due', 'ne fisso qualcuno, il resto l’app', 'meta') + '</div>';
   if (mc.mode !== 'automatico') {
-    s3 += '<div class="pf-macro-editor">' + MK3.map(function (m) {
-      var f = mc[m[0]] || {};
-      return '<div class="pf-macro-card"><h4>' + m[1] + '</h4><div class="settings-fields">' + pfField('Quantità', pinp('v.macros.' + m[0] + '.v', f.v, 'num', ' type="number" step="1" inputmode="decimal" aria-label="' + m[1] + '"')) + pfField('Unità', psel('v.macros.' + m[0] + '.unit', { g: 'grammi al giorno', 'g/kg': 'grammi per kg di peso', '%': '% delle calorie' }, f.unit || 'g', true)) + '</div>'
-        + (mc.mode === 'ibrido' ? '<label class="ped-chk"><input type="checkbox" data-pk="v.macros.' + m[0] + '.locked" data-t="bool" data-re="1"' + (f.locked ? ' checked' : '') + '> Lo scelgo io</label>' : '') + '</div>';
+    var col = { p: HEX.prot, c: HEX.carb, f: HEX.fat };
+    s3 += '<div class="pd-mac">' + MK3.map(function (m) {
+      var f = mc[m[0]] || {}, mio = mc.mode === 'manuale' || f.locked;
+      return '<div style="--c:' + col[m[0]] + '"' + (mio ? '' : ' class="is-app"') + '><b><i aria-hidden="true"></i>' + m[1] + '</b>' + (mc.mode === 'ibrido' ? '<label class="pd-mio"><span>Lo scelgo io</span><input type="checkbox" role="switch" data-pk="v.macros.' + m[0] + '.locked" data-t="bool" data-re="1"' + (f.locked ? ' checked' : '') + '></label>' : '') + (mio ? '<div class="pf-unit-pair">' + pinp('v.macros.' + m[0] + '.v', f.v, 'num', ' type="number" step="1" inputmode="decimal" aria-label="' + m[1] + '"') + psel('v.macros.' + m[0] + '.unit', { g: 'grammi', 'g/kg': 'g per kg', '%': '% kcal' }, f.unit || 'g', true).replace('<select', '<select aria-label="Unità: ' + m[1] + '"') + '</div>' : '') + '</div>';
     }).join('') + '</div>';
   }
-  s3 += '<p class="ped-line" id="ped-mline" aria-live="polite">' + pedMacroLine(o) + '</p>';
+  s3 += '<div class="ped-line" id="ped-mline" aria-live="polite">' + pedMacroLine(o) + '</div>';
   var usesKg = mc.mode === 'automatico' || MK3.some(function (m) { return (mc[m[0]] || {}).unit === 'g/kg'; });
   var mopt = '';
   if (mc.mode !== 'manuale') mopt += pfField('Preferenza', psel('v.macros.pref', LBL.pref, mc.pref || 'bilanciata'), 'Una tendenza, non un valore fisso.') + pfField('Intervalli usati', psel('v.macros.policy', { allenamento_v1: 'Per chi si allena', generale_amdr_v1: 'Intervalli generali', personalizzata: 'Personalizzati da me' }, mc.policy || 'allenamento_v1', true));
@@ -228,10 +223,11 @@ function pedHTML() {
     var cu = mc.custom || {};
     s3 += '<div class="pf-macro-editor">' + MK3.map(function (m) { var b = cu[m[0]] || {}; return '<div class="pf-macro-card"><h4>' + m[1] + '</h4><div class="settings-fields">' + pfField('Minimo', pinp('v.macros.custom.' + m[0] + '.lo', b.lo, 'num', ' type="number" step="1"')) + pfField('Massimo', pinp('v.macros.custom.' + m[0] + '.hi', b.hi, 'num', ' type="number" step="1"')) + pfField('Unità', psel('v.macros.custom.' + m[0] + '.unit', { g: 'g', 'g/kg': 'g/kg', '%': '%' }, b.unit || 'g')) + '</div></div>'; }).join('') + '</div>';
   }
-  s3 += '<div class="ped-split"></div>' + q('La settimana', '') + '<div class="settings-fields">' + pfField('Calorie nei giorni della settimana', psel('v.days.mode', { uguale: 'Uguali tutti i giorni', allenamento_riposo: 'Più calorie nei giorni di allenamento' }, dm.mode || 'uguale', true), dm.mode === 'allenamento_riposo' ? 'Il totale della settimana resta lo stesso: i giorni di riposo ne hanno un po’ meno.' : 'Lo stesso obiettivo ogni giorno.');
-  if (dm.mode === 'allenamento_riposo') s3 += pfField('Calorie in più nei giorni di allenamento', pinp('v.days.delta', dm.delta, 'num', ' type="number" step="10" min="0"'), (hb.trainDays || []).length ? '' : 'Scegli qui sotto i giorni in cui ti alleni di solito.');
-  s3 += '</div>' + more('locked', 'Giorni con calorie fissate (facoltativo)', '<div class="ped-week">' + WD.map(function (d, i) { return '<label class="f">' + d + pinp('v.days.locked.' + i, dm.locked && dm.locked[i] > 0 ? dm.locked[i] : '', 'num', ' type="number" step="10"') + '</label>'; }).join('') + '</div><p class="ped-qc">Un giorno fissato tiene le sue calorie; gli altri si dividono il resto della settimana.</p>');
-  s3 += more('habits', 'Le tue abitudini (facoltative)', '<p class="ped-qc">Servono a stimare il mantenimento finché il diario non basta e a prevedere i giorni che devono ancora arrivare. Se non sai un valore, lascialo vuoto.</p><div class="settings-fields">'
+  s3 += q('Quanti passi vuoi fare al giorno?', '') + '<div class="im-griglia">' + pfField('Almeno', pinp('v.steps.min', v.steps && v.steps.min, 'num', ' type="number" step="500" min="0" inputmode="numeric"' + (hb.steps > 0 ? ' placeholder="' + hb.steps + '"' : ''))) + pfField('Al massimo', pinp('v.steps.max', v.steps && v.steps.max, 'num', ' type="number" step="500" min="0" inputmode="numeric"'), 'Facoltativo.') + '</div>';
+  s3 += '%%VIVO%%';
+  s3 += more('settimana', 'Calorie diverse in certi giorni', '<div class="settings-fields">' + pfField('Nei giorni della settimana', psel('v.days.mode', { uguale: 'Uguali tutti i giorni', allenamento_riposo: 'Di più quando mi alleno' }, dm.mode || 'uguale', true), dm.mode === 'allenamento_riposo' ? 'Il totale della settimana non cambia: a riposo ne hai un po’ meno.' : '')
+    + (dm.mode === 'allenamento_riposo' ? pfField('Quante in più quando ti alleni', pinp('v.days.delta', dm.delta, 'num', ' type="number" step="10" min="0" inputmode="numeric"'), (hb.trainDays || []).length ? '' : 'Scegli i giorni in «Le tue abitudini».') : '') + '</div><p class="ped-qc">Oppure fissa un giorno: gli altri si dividono il resto.</p><div class="ped-week">' + WD.map(function (d, i) { return '<label class="f">' + cap(d) + pinp('v.days.locked.' + i, dm.locked && dm.locked[i] > 0 ? dm.locked[i] : '', 'num', ' type="number" step="10" inputmode="numeric"') + '</label>'; }).join('') + '</div>');
+  s3 += more('habits', 'Le tue abitudini', '<p class="ped-qc">Aiutano la stima finché il diario è corto. Quello che non sai lascialo vuoto.</p><div class="settings-fields">'
     + pfField('Passi in un giorno normale, palestra esclusa', pinp('v.habits.steps', hb.steps, 'num', ' type="number" step="500" min="0" inputmode="numeric"'), 'Circa: se registri i passi nel diario uso quelli.')
     + pfField('Passi nel fine settimana (se diversi)', pinp('v.habits.stepsWeekend', hb.stepsWeekend, 'num', ' type="number" step="500" min="0" inputmode="numeric"'))
     + pfField('Quanto cambiano i passi da un giorno all’altro', psel('v.habits.stepsVar', LBL.stepsVar, hb.stepsVar || ''))
@@ -239,60 +235,72 @@ function pedHTML() {
     + pfField('Tipo di allenamento', psel('v.habits.trainType', LBL.trainType, hb.trainType || ''))
     + pfField('Minuti per allenamento', pinp('v.habits.trainMin', hb.trainMin, 'num', ' type="number" step="5" min="0" max="300"'), 'Vuoto: uso la durata tipica delle tue sedute in Hevy.')
     + pfField('Pausa minima tra le serie (minuti)', pinp('v.habits.trainRestMin', hb.trainRestMin, 'num', ' type="number" step="0.5" min="0.5" max="30" inputmode="decimal"'), 'Facoltativo. L’app stima separatamente lo sforzo delle serie e il recupero.')
-    + pfField('Obiettivo di passi: minimo', pinp('v.steps.min', v.steps && v.steps.min, 'num', ' type="number" step="500" min="0"'))
-    + pfField('Obiettivo di passi: massimo', pinp('v.steps.max', v.steps && v.steps.max, 'num', ' type="number" step="500" min="0"')) + '</div>'
+    + '</div>'
     + '<div class="ped-days"><span class="muted small">Giorni in cui ti alleni di solito (facoltativo):</span>' + WD.map(function (d, i) { return '<label class="ped-chk"><input type="checkbox" data-wd="' + i + '"' + ((hb.trainDays || []).indexOf(i) >= 0 ? ' checked' : '') + '> ' + d + '</label>'; }).join('') + '</div>'
     + '<div class="ped-acts"><span class="muted small">Altre attività abituali non contate nei passi (bici, sport, lavoro fisico…):</span>' + (hb.acts || []).map(function (a, i) {
       return '<div class="ped-act">' + psel('v.habits.acts.' + i + '.type', actTypes(), a.type || 'altro') + '<label class="f">minuti' + pinp('v.habits.acts.' + i + '.min', a.min, 'num', ' type="number" step="5" min="0"') + '</label><label class="f">volte a settimana' + pinp('v.habits.acts.' + i + '.perWeek', a.perWeek, 'num', ' type="number" step="1" min="0" max="14"') + '</label><button type="button" class="linkbtn small" data-pa="act-del" data-i="' + i + '">Togli</button></div>';
     }).join('') + '<button type="button" class="btn ghost fit small" data-pa="act-add">Aggiungi un’attività</button></div>') + '</section>';
 
-  /* 4 · riepilogo */
-  var s4 = '<section class="ped-sec2"><div class="settings-fields">' + pfField('Da quando vale', pinp('v.from', v.from, 'date', ' type="date"'), 'I giorni prima restano con il piano di allora.') + '</div>'
-    + q('Che cosa succede salvando', '') + '<div class="ped-story" id="ped-story" aria-live="polite">' + pedStoryHTML(o, pv) + '</div><div id="ped-issues">' + pedIssuesHTML(o) + '</div>'
-    + more('calc', 'Dettagli del calcolo', '<div class="ped-prev" id="ped-prev" aria-live="polite">' + pedPrevHTML(pv) + '</div>')
-    + '<div class="settings-fields">' + pfField('Nota per ricordarti il perché (facoltativa)', pinp('v.note', v.note || '', 'str', ' type="text" maxlength="120"')) + '</div></section>'
-    + '<div class="row"><button type="button" class="btn fit" data-pa="ped-save"' + (why ? ' disabled' : '') + '>Salva il piano</button><button type="button" class="btn ghost fit" data-pa="ped-cancel">Annulla</button><span class="muted small" id="ped-msg">' + esc(why ? 'Non salvabile: ' + why + '.' : state.pedMsg || '') + '</span></div>';
+  /* 4 · riepilogo: ogni numero, chi l'ha deciso, com'era prima */
+  var s4 = '<section class="ped-sec2"><div class="ped-story" id="ped-story" aria-live="polite">' + pedStoryHTML(o, pv) + '</div><div id="ped-issues">' + pedIssuesHTML(o) + '</div>'
+    + '<div class="settings-fields">' + pfField('Vale da', pinp('v.from', v.from, 'date', ' type="date"'), activeVersion() ? 'I giorni prima restano con il piano di allora.' : '') + '</div>'
+    + more('calc', 'I conti, uno per uno', '<div class="ped-prev" id="ped-prev" aria-live="polite">' + pedPrevHTML(pv) + '</div>' + pfField('Una nota per ricordarti il perché', pinp('v.note', v.note || '', 'str', ' type="text" maxlength="120"'))) + '</section>'
+    + '<div class="row"><button type="button" class="btn fit" data-pa="ped-save"' + (why ? ' disabled' : '') + '>Salva il piano</button><button type="button" class="btn ghost fit" data-pa="ped-cancel">Annulla</button><span class="muted small" id="ped-msg">' + esc(why ? 'Manca ancora qualcosa. ' + why + '.' : state.pedMsg || '') + '</span></div>';
 
-  var steps = [{ name: 'Obiettivo', copy: 'Che cosa vuoi ottenere. Le calorie arrivano al passo dopo.', html: s1 }, { name: 'Calorie', copy: 'Chi decide le calorie e da quale mantenimento si parte.', html: s2 }, { name: 'Macro', copy: 'Macro, settimana e abitudini.', html: s3 }, { name: 'Riepilogo', copy: 'Controlla che cosa cambia e scegli da quando vale.', html: s4 }];
-  return '<div class="profile-wizard ped-v2"><div class="profile-wizard-head"><div><span class="profile-eyebrow">MODIFICA IL PIANO</span><h3>Un passaggio alla volta</h3><p>I cambiamenti restano in bozza fino al salvataggio.</p></div><button type="button" class="linkbtn small" data-pa="ped-cancel">Annulla</button></div>'
-    + '<nav class="profile-steps" aria-label="Passaggi del piano">' + steps.map(function (x, i) { return '<button type="button" data-profile-step="' + i + '"' + (at === i ? ' aria-current="step"' : '') + '><span>' + (i + 1) + '</span>' + x.name + '</button>'; }).join('') + '</nav>' + prefix
-    + '<div class="ped-live" id="ped-live" aria-live="polite"' + (at === 3 ? ' hidden' : '') + '>' + pedLiveHTML(o) + '</div>'
-    + steps.map(function (x, i) { return '<section class="profile-step" data-profile-stage="' + i + '"' + (i !== at ? ' hidden' : '') + '><p class="profile-step-copy">' + x.copy + '</p>' + x.html + '</section>'; }).join('')
-    + (at < 3 ? '<div class="profile-step-actions">' + (at ? '<button type="button" class="btn ghost fit" data-profile-step="' + (at - 1) + '">Indietro</button>' : '') + '<button type="button" class="btn fit" data-profile-step="' + (at + 1) + '">Continua</button></div>' : '<button type="button" class="linkbtn small" data-profile-step="2">Torna ai macro</button>') + '</div>';
+  var steps = [['Obiettivo', s1], ['Calorie', s2], ['Macro e passi', s3], ['Riepilogo', s4]];
+  return '<div class="profile-wizard ped-v2"><nav class="profile-steps" aria-label="Passi del piano">' + steps.map(function (x, i) { return '<button type="button" data-profile-step="' + i + '"' + (at === i ? ' aria-current="step"' : '') + (i < at ? ' class="is-fatto"' : '') + '><span>' + (i < at ? prSvg('spunta') : i + 1) + '</span>' + x[0] + '</button>'; }).join('') + '</nav>' + prefix
+    + steps.map(function (x, i) { return '<section class="profile-step" data-profile-stage="' + i + '"' + (i !== at ? ' hidden' : '') + '>' + x[1].replace('%%VIVO%%', function () { return i === at ? '<div class="ped-live" id="ped-live" aria-live="polite">' + pedLiveHTML(o) + '</div>' : ''; }) + '</section>'; }).join('') + '</div>';
 }
 
+/* la foto del profilo dentro «Dati personali»: la stessa in cima al Profilo e, per chi ne ha, agli amici */
+function fotoFormHTML(){return fotoHTML(profileDoc().name||S().name||'')+'<div><b>La tua foto</b><small>La vedono solo gli amici che accetti.</small><p><button type="button" class="btn ghost fit small" data-photo>'+(state.avatar?'Cambia':'Aggiungi')+'</button>'+(state.avatar?'<button type="button" class="btn ghost fit small" data-photo-del>Togli</button>':'')+'</p></div>';}
 function profHTML(){
-  var p=profileDoc(),sc=p.scope||{},rm=p.rmrMeasured||{},wU=p.entered&&p.entered.weightUnit||'kg',hU=p.entered&&p.entered.heightUnit||'cm';
-  var basics='<div class="settings-fields">'+pfField('Nome','<input name="name" type="text" autocomplete="given-name" value="'+esc(p.name||S().name||'')+'">')+pfField('Età','<input name="age" type="number" min="10" max="110" step="1" inputmode="numeric" value="'+esc(p.age==null?'':p.age)+'">')+pfField('Sesso usato dalla formula','<select name="sex">'+opts({'':'Non indicato',M:'Maschile',F:'Femminile'},p.sex||'')+'</select>','Serve a stimare il consumo a riposo.')+pfField('Altezza','<div class="pf-unit-pair"><input aria-label="Altezza" name="h" type="number" step="0.5" inputmode="decimal" value="'+esc(p.heightCm==null?'':hU==='in'?rnd(p.heightCm/2.54,1):p.heightCm)+'"><select aria-label="Unità dell’altezza" name="hU">'+opts({cm:'cm',in:'pollici'},hU)+'</select></div>')+pfField('Peso iniziale del profilo','<div class="pf-unit-pair"><input aria-label="Peso iniziale" name="w" type="number" step="0.1" inputmode="decimal" value="'+esc(p.weight==null?'':wU==='lb'?rnd(p.weight/GJM.units.KG_PER_LB,1):p.weight)+'"><select aria-label="Unità del peso" name="wU">'+opts({kg:'kg',lb:'libbre'},wU)+'</select></div>','Usato finché non registri le pesate nel diario.')+'</div>';
-  var scope=[['gravidanza','Gravidanza'],['allattamento','Allattamento'],['disturbi','Disturbi alimentari dichiarati'],['condizioni','Condizioni o terapie che cambiano liquidi, appetito o metabolismo']].map(function(x){return '<label class="ped-chk pf-check-card"><input type="checkbox" name="sc_'+x[0]+'"'+(sc[x[0]]?' checked':'')+'><span>'+x[1]+'</span></label>';}).join('');
-  var measured='<div class="settings-fields">'+pfField('Consumo a riposo (kcal)','<input name="rmr" type="number" step="10" inputmode="numeric" value="'+esc(rm.v||'')+'">')+pfField('Peso all’esame (kg)','<input name="rmrW" type="number" step="0.1" value="'+esc(rm.w||'')+'">')+pfField('Data dell’esame','<input name="rmrD" type="date" value="'+esc(rm.date||'')+'">')+'</div><p class="pf-section-copy">Sostituisce la formula del solo riposo, non il consumo totale.</p>';
-  return '<form id="prof-form" class="stack">'+pfSection('I dati di base','Questi dati servono alla stima iniziale del consumo.',basics)+pfSection('Condizioni da considerare','Seleziona solo le voci che ti riguardano. Determinano se il piano automatico è applicabile.','<div class="pf-check-grid">'+scope+'</div>'+pfMore('Come vengono usate queste informazioni','<p>In queste situazioni, sotto i 18 anni o con BMI sotto 18,5, restano disponibili diario, grafici e un piano manuale o indicato da un professionista.</p>'))+pfMore('Hai una misura del consumo a riposo?',measured,rm.v>0)+pfMore('Formato delle etichette alimentari',pfField('Convenzione delle etichette','<select name="labelConv">'+opts({ue:'Unione Europea',usa:'Stati Uniti'},p.labelConv==='usa'?'usa':'ue')+'</select>','Serve al confronto tra calorie e macro quando registri fibre o polioli.'))+'<div class="pf-save-row"><button type="submit" class="btn fit">Salva i dati personali</button><span class="muted small" id="prof-msg" role="status">'+esc(state.profMsg||'')+'</span></div></form>';
+  var p=profileDoc(),sc=p.scope||{},rm=p.rmrMeasured||{},wU=p.entered&&p.entered.weightUnit||'kg',hU=p.entered&&p.entered.heightUnit||'cm',nSc=['gravidanza','allattamento','disturbi','condizioni'].filter(function(k){return sc[k];}).length;
+  var base='<div class="im-griglia"><div class="im-intera">'+pfField('Nome','<input name="name" type="text" autocomplete="given-name" value="'+esc(p.name||S().name||'')+'">')+'</div>'+pfField('Età','<input name="age" type="number" min="10" max="110" step="1" inputmode="numeric" value="'+esc(p.age==null?'':p.age)+'">')+pfField('Sesso','<select name="sex">'+opts({'':'Non indicato',M:'Maschile',F:'Femminile'},p.sex||'')+'</select>')
+    +pfField('Altezza','<div class="pf-unit-pair"><input aria-label="Altezza" name="h" type="number" step="0.5" inputmode="decimal" value="'+esc(p.heightCm==null?'':hU==='in'?rnd(p.heightCm/2.54,1):p.heightCm)+'"><select aria-label="Unità dell’altezza" name="hU">'+opts({cm:'cm',in:'in'},hU)+'</select></div>')+pfField('Peso di partenza','<div class="pf-unit-pair"><input aria-label="Peso di partenza" name="w" type="number" step="0.1" inputmode="decimal" value="'+esc(p.weight==null?'':wU==='lb'?rnd(p.weight/GJM.units.KG_PER_LB,1):p.weight)+'"><select aria-label="Unità del peso" name="wU">'+opts({kg:'kg',lb:'lb'},wU)+'</select></div>')+'</div><p class="ped-qc">Età, sesso, altezza e peso servono solo alla prima stima di quanto consumi. Poi contano le tue pesate.</p>';
+  var scope=[['gravidanza','Gravidanza'],['allattamento','Allattamento'],['disturbi','Un disturbo alimentare'],['condizioni','Una terapia o una malattia che cambia peso o appetito']].map(function(x){return '<label class="ped-chk pf-check-card"><input type="checkbox" name="sc_'+x[0]+'"'+(sc[x[0]]?' checked':'')+'><span>'+x[1]+'</span></label>';}).join('');
+  var misura='<p class="ped-qc">Se hai fatto un esame del consumo a riposo (calorimetria), qui vale più della stima.</p><div class="im-griglia">'+pfField('Consumo a riposo (kcal)','<input name="rmr" type="number" step="10" inputmode="numeric" value="'+esc(rm.v||'')+'">')+pfField('Peso quel giorno (kg)','<input name="rmrW" type="number" step="0.1" inputmode="decimal" value="'+esc(rm.w||'')+'">')+pfField('Data dell’esame','<input name="rmrD" type="date" value="'+esc(rm.date||'')+'">')+'</div>';
+  return '<form id="prof-form" class="stack"><div id="im-foto" class="im-foto">'+fotoFormHTML()+'</div>'+base+pfMore('Gravidanza, terapie e altro'+(nSc?' · '+nSc:''),'<p class="ped-qc">Se una riguarda te, l’app non calcola le calorie: le scegli tu, o chi ti segue.</p><div class="pf-check-grid">'+scope+'</div>',nSc>0)+pfMore('Esame del consumo a riposo'+(rm.v>0?' · '+fmt(rm.v,0)+' kcal':''),misura)+pfMore('Etichette degli alimenti',pfField('Come sono scritte','<select name="labelConv">'+opts({ue:'Europee',usa:'Americane'},p.labelConv==='usa'?'usa':'ue')+'</select>','Le fibre si contano in modo diverso.'))+'<div class="pf-save-row"><button type="submit" class="btn fit">Salva</button><span class="muted small" id="prof-msg" role="status">'+esc(state.profMsg||'')+'</span></div></form>';
 }
 
+/* tipo di evento: icona, nome corto, colore, che cosa cambia nei conti */
+var EV_VISTA={ferie:['sole','Ferie','#F0A012'],viaggio:['aereo','Viaggio','#0FA3C2'],malattia:['termometro','Malattia','#E0567C'],infortunio:['cerotto','Infortunio','#E8705C'],lavoro:['lavoro','Lavoro','#F08A12'],turni:['orologio','Turni','#6D7AA8'],attivita:['consumo','Attività','#8E55EA'],ripresa:['riparti','Ripresa','#1FA55A'],dieta:['posate','Dieta','#E80E48'],metodo_diario:['matita','Diario','#2F86F5'],ciclo:['goccia','Ciclo','#D43D74'],nota:['info','Altro','#6664E8']};
+function eventoEffetto(k){return k==='ciclo'?'Segna il primo giorno: in quei giorni il corpo trattiene acqua e la bilancia conta meno.':GJM.EVENT_KINDS.EXCEPT[k]?'Quei giorni contano meno: il percorso non si azzera.':k==='nota'?'Resta come promemoria: non cambia i conti.':'Da quel giorno l’app ricomincia a imparare quanto consumi.';}
 function eventsHTML(){
-  var es=((planDoc()||{}).events||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;});
-  var h=es.length?'<div class="pl-list">'+es.map(function(e){return plItem({t:esc(cap(EV_KIND[e.kind]||e.kind)),v:fmtDay(e.from)+(e.to?' – '+fmtDay(e.to):''),s:e.label?esc(e.label):'',act:'<button type="button" class="linkbtn small" data-pa="ev-del" data-id="'+esc(e.id||e.from+e.kind)+'">Rimuovi evento</button>'});}).join('')+'</div>':'<p class="pl-empty">Non hai registrato eventi.</p>';
-  var scelte=Object.assign({},EV_KIND);if(profileDoc().sex==='M')delete scelte.ciclo;
-  var select='<select name="kind">'+opts(scelte,'lavoro')+'</select>';
-  return h+pfSection('Registra un cambiamento','Segna ciò che può cambiare la tua routine o rendere meno leggibile il peso.','<div class="settings-fields" id="ev-new">'+pfField('Che cosa è cambiato?',select)+pfField('Data di inizio','<input name="from" type="date" value="'+todayStr()+'">')+pfField('Data di fine (facoltativa)','<input name="to" type="date">','Per ferie, viaggi e malattia.')+pfField('Una nota per ricordarlo','<input name="label" type="text" maxlength="60" placeholder="Facoltativa">')+'</div><div class="pf-save-row"><button type="button" class="btn fit" data-pa="ev-add">Salva l’evento</button><span class="muted small" id="ev-msg" role="status"></span></div>')+pfMore('Quale effetto ha sul percorso?','<p>Ciclo mestruale: segna il primo giorno. Nei giorni attorno il corpo trattiene acqua, quindi la bilancia conta un po’ meno e la data non salta.</p><p>I cambiamenti duraturi fanno ripartire la calibrazione dai dati successivi all’evento. Ferie, viaggio e malattia sono eccezioni brevi: quei giorni pesano meno, senza azzerare il percorso.</p>');
+  var es=((planDoc()||{}).events||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;}),t=todayStr(),vista=function(k){return EV_VISTA[k]||EV_VISTA.nota;},scelti=Object.keys(EV_VISTA).filter(function(k){return EV_KIND[k]&&(k!=='ciclo'||profileDoc().sex!=='M');}),k0=scelti[0];
+  var lista=es.length?'<ul class="im-lista">'+es.map(function(e){var x=vista(e.kind);return '<li>'+prIc(x[0],x[2])+'<span><b>'+esc(e.kind==='nota'?e.label||x[1]:cap(EV_KIND[e.kind]||e.kind))+'</b><small>'+(e.to&&e.to!==e.from?fmtDay(e.from)+' – '+fmtDay(e.to):cap(fmtDay(e.from)))+(e.from>t?' · in arrivo':'')+(e.label&&e.kind!=='nota'?'<br>'+esc(e.label):'')+'</small></span><button type="button" class="linkbtn small" data-pa="ev-del" data-id="'+esc(e.id||e.from+e.kind)+'" aria-label="Togli: '+esc(cap(EV_KIND[e.kind]||e.kind))+', '+esc(fmtDay(e.from))+'">Togli</button></li>';}).join('')+'</ul>':'';
+  return '<section class="im-nuovo"><h3>Che cosa è successo?</h3><div class="im-tessere" role="group" aria-label="Che cosa è successo?">'+scelti.map(function(k,i){var x=EV_VISTA[k];return '<button type="button" data-ev-k="'+k+'" aria-pressed="'+!i+'" style="--icona:'+x[2]+'"><i aria-hidden="true">'+prSvg(x[0])+'</i>'+x[1]+'</button>';}).join('')+'</div><div class="im-griglia" id="ev-new"><select name="kind" hidden>'+opts(scelti.reduce(function(a,k){a[k]=k;return a;},{}),k0)+'</select>'+pfField('Dal','<input name="from" type="date" value="'+t+'">')+'<div data-ev-fine'+(GJM.EVENT_KINDS.EXCEPT[k0]?'':' hidden')+'>'+pfField('Al','<input name="to" type="date">','Vuoto se non lo sai.')+'</div><div class="im-intera">'+pfField('Una nota','<input name="label" type="text" maxlength="60" placeholder="Facoltativa">')+'</div></div><p class="im-effetto" id="ev-effetto">'+eventoEffetto(k0)+'</p><div class="pf-save-row"><button type="button" class="btn fit" data-pa="ev-add">Aggiungi</button><span class="muted small" id="ev-msg" role="status"></span></div></section>'
+    +(lista?'<section class="im-gia"><h3>Quello che hai già segnato</h3>'+lista+'</section>':'');
 }
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-ev-k]');if(!b)return;var F=b.closest('.im-nuovo'),k=b.dataset.evK;
+  F.querySelectorAll('[data-ev-k]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});F.querySelector('[name=kind]').value=k;F.querySelector('[data-ev-fine]').hidden=!GJM.EVENT_KINDS.EXCEPT[k]&&k!=='infortunio';if(F.querySelector('[data-ev-fine]').hidden)F.querySelector('[name=to]').value='';F.querySelector('#ev-effetto').textContent=eventoEffetto(k);profileChanged(F.querySelector('[name=kind]'));
+});
 
-function profileSupLabel(s){var l=s&&s.label||{};return '<div class="settings-fields">'+pfField('Quantità di una porzione','<input name="lq" type="number" step="0.1" min="0" value="'+esc(l.qty!=null?l.qty:'')+'" placeholder="es. 30">')+pfField('Unità della porzione','<select name="lu">'+opts({g:'g',ml:'ml',capsule:'capsule',mg:'mg'},l.unit||'g')+'</select>')+pfField('Calorie per porzione','<input name="lk" type="number" step="1" min="0" value="'+esc(l.kcal!=null?l.kcal:'')+'">')+pfField('Proteine per porzione (g)','<input name="lp" type="number" step="0.1" min="0" value="'+esc(l.p!=null?l.p:'')+'">')+pfField('Carboidrati per porzione (g)','<input name="lc" type="number" step="0.1" min="0" value="'+esc(l.c!=null?l.c:'')+'">')+pfField('Grassi per porzione (g)','<input name="lf" type="number" step="0.1" min="0" value="'+esc(l.f!=null?l.f:'')+'">')+'</div>';}
+function profileSupLabel(s){var l=s&&s.label||{};return '<div class="im-griglia">'+pfField('Una porzione è','<input name="lq" type="number" step="0.1" min="0" value="'+esc(l.qty!=null?l.qty:'')+'" placeholder="es. 30">')+pfField('Unità','<select name="lu">'+opts({g:'g',ml:'ml',capsule:'capsule',mg:'mg'},l.unit||'g')+'</select>')+pfField('Calorie','<input name="lk" type="number" step="1" min="0" value="'+esc(l.kcal!=null?l.kcal:'')+'">')+pfField('Proteine (g)','<input name="lp" type="number" step="0.1" min="0" value="'+esc(l.p!=null?l.p:'')+'">')+pfField('Carboidrati (g)','<input name="lc" type="number" step="0.1" min="0" value="'+esc(l.c!=null?l.c:'')+'">')+pfField('Grassi (g)','<input name="lf" type="number" step="0.1" min="0" value="'+esc(l.f!=null?l.f:'')+'">')+'</div>';}
+/* i più comuni: un tocco scrive nome, ingrediente e unità */
+var SUP_DICE={creatina:'All’inizio trattiene un po’ di acqua: la bilancia sale, ma non è grasso.',calorico:'Conta quando lo metti nel diario.'};
+var SUP_PRONTI=[['Creatina','creatina','g',5],['Proteine in polvere','proteine del siero','g',30],['Caffeina','caffeina','mg',200],['Omega 3','omega 3','capsule',2],['Vitamina D','vitamina D','capsule',1],['Multivitaminico','vitamine','capsule',1]];
 function suppHTML(){
-  var ss=(planDoc()||{}).supplements||[];
-  var h=ss.length?ss.map(function(s,i){var evs=(s.events||[]).slice().sort(function(a,b){return a.date<b.date?-1:1;}),last=evs[evs.length-1],inf=GJM.supp.info(s),nut=inf.nutrients;
-    var inDiary=nut&&nut.kcal>0&&(state.days.get(todayStr())||{}).meals&&state.days.get(todayStr()).meals.some(function(m){return m.srcKey==='sup:'+s.id+':'+todayStr();});
-    var detail='<dl class="p2-sup-dl"><dt>Energia e nutrienti</dt><dd>'+esc(inf.energia)+'</dd><dt>Effetti considerati</dt><dd>'+esc(inf.effetto)+'</dd><dt>Stima personale</dt><dd>'+esc(inf.nonNoto)+'</dd><dt>Nel calcolo</dt><dd>'+esc(inf.calcolo)+'</dd></dl>';
-    var change='<div class="ped-act pf-sup-event"><div class="settings-fields">'+pfField('Che cosa vuoi registrare?','<select name="t">'+opts(SUP_EV,'variazione')+'</select>')+pfField('Data','<input name="d" type="date" value="'+todayStr()+'">')+pfField('Dose ('+esc(s.unit||'g')+')','<input name="q" type="number" step="0.1" placeholder="Facoltativa">')+'</div><button type="button" class="btn fit small" data-pa="sup-ev" data-i="'+i+'">Registra il cambiamento</button></div>';
-    var edit='<div data-supedit="'+i+'"><div class="settings-fields">'+pfField('Nome del prodotto','<input name="name" type="text" maxlength="40" value="'+esc(s.name||'')+'">')+pfField('Ingrediente principale','<input name="ing" type="text" maxlength="40" value="'+esc(s.ingredient||'')+'">')+pfField('Unità della dose','<select name="unit">'+opts({g:'g',mg:'mg',capsule:'capsule',ml:'ml'},s.unit||'g')+'</select>')+'</div>'+profileSupLabel(s)+'</div><div class="pf-save-row"><button type="button" class="btn fit small" data-pa="sup-edit" data-i="'+i+'">Salva prodotto</button><span class="muted small" data-supmsg="'+i+'"></span></div>';
-    return '<div class="p2-sup" data-sup="'+i+'"><div class="pf-sup-heading"><div><h3>'+esc(s.name||'Integratore')+'</h3><span>'+esc(s.ingredient||inf.catNome)+'</span></div><span class="pf-active-badge">'+(!last?'Da completare':inf.attivo?'In uso':'Sospeso')+'</span></div><div class="pf-sup-dose">'+(last&&last.dose?fmt(last.dose,1)+' '+esc(s.unit||'g'):'Dose non indicata')+(last&&last.freq?' <small>'+esc(last.freq)+'</small>':'')+'</div><p class="pf-section-copy">'+esc(inf.registrato)+'</p>'+(nut&&nut.kcal>0?(inDiary?'<p class="p2-note">Già aggiunto al diario di oggi.</p>':'<button type="button" class="btn ghost fit small" data-pa="sup-diary" data-i="'+i+'">Aggiungi una dose al diario di oggi</button>'):'')+pfMore('Registra un cambiamento',change)+pfMore('Assunzioni e cambiamenti registrati','<ul class="p2-evl">'+evs.map(function(e){return '<li><b>'+esc(SUP_EV[e.type]||e.type)+'</b> · '+fmtShort(e.date)+(e.dose?' · '+fmt(e.dose,1)+' '+esc(s.unit||'g'):'')+'</li>';}).join('')+'</ul>')+pfMore('Come viene considerato nel calcolo',detail)+pfMore('Modifica prodotto ed etichetta',edit)+'<button type="button" class="linkbtn small pf-remove" data-pa="sup-del" data-i="'+i+'">Rimuovi integratore</button></div>';
-  }).join(''):'<p class="pl-empty">Nessun integratore registrato.</p>';
-  var form='<div id="sup-new"><div class="settings-fields">'+pfField('Nome del prodotto','<input name="name" type="text" maxlength="40" placeholder="es. Creatina">')+pfField('Ingrediente principale (facoltativo)','<input name="ing" type="text" maxlength="40">')+pfField('Dose assunta','<input name="dose" type="number" step="0.1">')+pfField('Unità della dose','<select name="unit">'+opts({g:'g',mg:'mg',capsule:'capsule',ml:'ml'},'g')+'</select>')+pfField('Frequenza (facoltativa)','<input name="freq" type="text" maxlength="30" placeholder="es. al giorno">')+pfField('Data di inizio','<input name="from" type="date" value="'+todayStr()+'">')+'</div><label class="ped-chk pf-check-card"><input type="checkbox" name="load"><span>Ho iniziato con una fase di carico</span></label>'+pfMore('Valori nutrizionali dell’etichetta (facoltativi)','<p class="pf-section-copy">Inserisci i valori per una porzione dell’etichetta, che può essere diversa dalla dose assunta.</p>'+profileSupLabel(null))+'</div><div class="pf-save-row"><button type="button" class="btn fit" data-pa="sup-add">Salva integratore</button><span class="muted small" id="sup-msg" role="status"></span></div>';
-  return h+pfSection('Aggiungi un integratore','Registra ciò che assumi e quando hai iniziato.',form)+pfMore('Come vengono usati questi dati','<p>Avvio, carico, variazioni di dose, sospensione e ripresa restano nel percorso. La creatina segnala una transizione del peso senza sottrarre acqua inventata. Caffeina, termogenici e vitamine non aumentano il consumo stimato. I prodotti con calorie contano quando li aggiungi al diario, secondo etichetta e dose, senza duplicarli.</p>');
+  var ss=(planDoc()||{}).supplements||[],t=todayStr();
+  var h=ss.map(function(s,i){
+    var evs=(s.events||[]).slice().sort(function(a,b){return a.date<b.date?-1:1;}),last=evs[evs.length-1],inf=GJM.supp.info(s),nut=inf.nutrients,u=esc(s.unit||'g'),stato=!last?'Da completare':inf.attivo?'In uso':'Sospeso';
+    var inDiary=nut&&nut.kcal>0&&((state.days.get(t)||{}).meals||[]).some(function(m){return m.srcKey==='sup:'+s.id+':'+t;});
+    var cambia='<div class="ped-act pf-sup-event"><div class="im-griglia"><div class="im-intera">'+pfField('Che cosa cambia','<select name="t">'+opts(SUP_EV,inf.attivo?'variazione':last?'ripresa':'avvio')+'</select>')+'</div>'+pfField('Dal','<input name="d" type="date" value="'+t+'">')+pfField('Dose ('+u+')','<input name="q" type="number" step="0.1" inputmode="decimal" placeholder="Facoltativa">')+'</div><button type="button" class="btn fit small" data-pa="sup-ev" data-i="'+i+'">Segna</button></div>'+(evs.length?'<ul class="p2-evl">'+evs.slice().reverse().map(function(e){return '<li><b>'+esc(SUP_EV[e.type]||e.type)+'</b> · '+fmtShort(e.date)+(e.dose?' · '+fmt(e.dose,1)+' '+u:'')+'</li>';}).join('')+'</ul>':'');
+    var edit='<div data-supedit="'+i+'"><div class="im-griglia"><div class="im-intera">'+pfField('Nome','<input name="name" type="text" maxlength="40" value="'+esc(s.name||'')+'">')+'</div>'+pfField('Ingrediente','<input name="ing" type="text" maxlength="40" value="'+esc(s.ingredient||'')+'">')+pfField('Unità','<select name="unit">'+opts({g:'g',mg:'mg',capsule:'capsule',ml:'ml'},s.unit||'g')+'</select>')+'</div>'+pfMore('Calorie e macro dell’etichetta',profileSupLabel(s))+'</div><div class="pf-save-row"><button type="button" class="btn fit small" data-pa="sup-edit" data-i="'+i+'">Salva</button><span class="muted small" data-supmsg="'+i+'"></span></div><button type="button" class="linkbtn small pf-remove" data-pa="sup-del" data-i="'+i+'">Togli questo integratore</button>';
+    return '<article class="im-sup" data-sup="'+i+'"><header>'+prIc('integratori','#1FA55A')+'<span><b>'+esc(s.name||'Integratore')+'</b><small>'+(last&&last.dose?fmt(last.dose,1)+' '+u+(last.freq?' '+esc(last.freq):''):'Dose non scritta')+(evs[0]?' · '+alD('dal',evs[0].date):'')+'</small></span><em class="im-stato is-'+(!last?'boh':inf.attivo?'si':'no')+'">'+stato+'</em></header>'
+      +(nut&&nut.kcal>0?inDiary?'<p class="im-effetto">Già nel diario di oggi.</p>':'<button type="button" class="btn ghost" data-pa="sup-diary" data-i="'+i+'">Metti una dose nel diario di oggi</button>':'')+'<p class="im-effetto">'+(SUP_DICE[inf.cat]||'Non cambia i conti.')+'</p>'+pfMore(last?'Cambia dose, sospendi o riprendi':'Scrivi quando hai iniziato',cambia)+pfMore('Modifica o togli',edit)+'</article>';
+  }).join('');
+  var form='<div id="sup-new"><div class="im-pronti" role="group" aria-label="I più comuni">'+SUP_PRONTI.map(function(x,i){return '<button type="button" data-sup-p="'+i+'">'+x[0]+'</button>';}).join('')+'</div><div class="im-griglia"><div class="im-intera">'+pfField('Nome','<input name="name" type="text" maxlength="40" placeholder="Per esempio creatina">')+'</div>'+pfField('Dose','<input name="dose" type="number" step="0.1" inputmode="decimal">')+pfField('Unità','<select name="unit">'+opts({g:'g',mg:'mg',capsule:'capsule',ml:'ml'},'g')+'</select>')+pfField('Ogni quanto','<input name="freq" type="text" maxlength="30" placeholder="al giorno">')+pfField('Da quando','<input name="from" type="date" value="'+t+'">')+'</div><label class="ped-chk pf-check-card"><input type="checkbox" name="load"><span>Ho iniziato con una fase di carico</span></label>'+pfMore('Ingrediente, calorie e macro','<div class="settings-fields">'+pfField('Ingrediente','<input name="ing" type="text" maxlength="40">')+'</div>'+profileSupLabel(null))+'</div><div class="pf-save-row"><button type="button" class="btn fit" data-pa="sup-add">Aggiungi</button><span class="muted small" id="sup-msg" role="status"></span></div>';
+  return h+pfSection('Aggiungi un integratore','',form);
 }
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-sup-p]');if(!b)return;var F=b.closest('#sup-new'),x=SUP_PRONTI[+b.dataset.supP],q=function(n){return F.querySelector('[name='+n+']');};
+  q('name').value=x[0];q('ing').value=x[1];q('unit').value=x[2];q('dose').value=x[3];if(!q('freq').value)q('freq').value='al giorno';F.querySelectorAll('[data-sup-p]').forEach(function(y){y.setAttribute('aria-pressed',String(y===b));});profileChanged(q('name'));
+});
 
-var PROFILE_ROWS={piano:{g:'Il tuo piano',t:'Il piano che stai seguendo',s:'Calorie, macro e data di attivazione'},modifica:{g:'Il tuo piano',t:'Modifica obiettivi e piano',s:'Una guida con anteprima prima di salvare'},tu:{g:'Profilo e routine',t:'Dati personali',s:'Nome, misure e condizioni da considerare'},lavoro:{g:'Profilo e routine',t:'Lavoro',s:'Che cosa fai, quante ore, da quando a quando'},eventi:{g:'Profilo e routine',t:'Eventi del percorso',s:'Cambiamenti di routine, ferie o altri eventi'},integratori:{g:'Profilo e routine',t:'Integratori',s:'Prodotti, dosi e cambiamenti nel tempo'},storia:{g:'Archivio',t:'Piani precedenti e programmati',s:'Consulta o ripristina una configurazione'},passi:{g:'Archivio',t:'Dati dei passi',s:'Controlla il significato dei dati importati'},hevy:{g:'Archivio',t:'Copertura degli allenamenti',s:'Periodi compresi nei file Hevy'},conferma:{g:'Archivio',t:'Giornate da confermare',s:'Controlla le calorie importate'},migrazione:{g:'Archivio',t:'Dati del vecchio sito',s:'Importazione e recupero delle impostazioni'}};
-PF_ROWS.forEach(function(r){var x=PROFILE_ROWS[r.id];if(x){r.g=x.g;r.t=x.t;r.sub=x.s;}});
+var PROFILE_ROWS={piano:{t:'Il mio piano'},modifica:{t:'Il mio piano',s:'',ic:'obiettivo',c:'#E80E48',dove:'riserva'},storia:{t:'Piani di prima e programmati',s:'Li puoi rivedere e rimettere in uso',ic:'storia',c:'#E0567C',dove:'piano'},tu:{t:'Dati personali',s:'Servono a stimare quante calorie consumi',ic:'tu',c:'#2F86F5',dove:'tu'},lavoro:{t:'Lavoro',s:'Quanto ti fa consumare in più',ic:'lavoro',c:'#F08A12',dove:'tu'},eventi:{t:'Eventi del percorso',s:'Ferie, malattia e cambiamenti: i conti ne tengono conto',ic:'eventi',c:'#9B5BE8',dove:'tu'},integratori:{t:'Integratori',s:'Che cosa prendi, quanto e da quando',ic:'integratori',c:'#1FA55A',dove:'tu'},passi:{t:'Che cosa contano i passi',s:'Per i giorni importati da un’altra app',ic:'passi',c:'#0FA3C2',dove:'archivio'},hevy:{t:'Periodi coperti da Hevy',s:'In questi giorni l’app sa di avere tutte le sedute',ic:'seduta',c:'#8E55EA',dove:'archivio'},conferma:{t:'Giornate da confermare',s:'Le calorie di questi giorni sono complete?',ic:'diario',c:'#D69A00',dove:'dati'},migrazione:{t:'Dati del vecchio sito',s:'Che cosa è stato portato qui',ic:'archivio',c:'#6D7AA8',dove:'archivio'}};
+PF_ROWS.forEach(function(r){var x=PROFILE_ROWS[r.id];if(x){r.t=x.t;r.sub=x.s;r.dove=x.dove;if(x.ic){r.ic=x.ic;r.c=x.c;}}});
 PF_ROWS[1].v=function(){return state.ped?'In modifica':'';};
 PF_ROWS.filter(function(r){return r.id==='storia';})[0].show=function(){return planVersions().length>1;};
 PF_ROWS.filter(function(r){return r.id==='lavoro';})[0].v=function(){return profileSummary('lavoro');};
@@ -300,7 +308,7 @@ PF_ROWS.filter(function(r){return r.id==='eventi'||r.id==='integratori';}).forEa
 
 
 /* Profile navigation, one-topic editor and confirmation-aware save feedback. */
-var ProfileUX={view:'journey',active:null,records:{},seq:0,closing:0,observer:null};
+var PR_VISTE=['plan','journey','notices','settings'],ProfileUX={view:'plan',active:null,records:{},seq:0,closing:0,observer:null};
 function profileRecord(id){return ProfileUX.records[id]||(ProfileUX.records[id]={state:'clean',dirty:false,rev:0,submitted:false,pending:0,serial:0,paths:{},seq:0,scroll:0});}
 function profileText(el,text){if(el&&el.textContent!==text)el.textContent=text;}
 function profileRow(id){return PF_ROWS.filter(function(r){return r.id===id;})[0];}
@@ -308,43 +316,50 @@ function profileCompactNumber(n){return fmt(n,Math.abs(n-Math.round(n))>.001?1:0
 function profileWorkDays(days){var list=(days||[]).slice().sort(function(a,b){return a-b;});if(!list.length)return '';if(list.length===7)return 'tutti i giorni';var ranges=[],run=[list[0]];for(var i=1;i<list.length;i++){if(list[i]===list[i-1]+1)run.push(list[i]);else{ranges.push(run);run=[list[i]];}}ranges.push(run);if(ranges.length>1&&list[0]===0&&list[list.length-1]===6){var first=ranges.shift(),last=ranges.pop();ranges.unshift(last.concat(first));}return ranges.map(function(x){return x.length>2?WD[x[0]]+'–'+WD[x[x.length-1]]:x.map(function(d){return WD[d];}).join(', ');}).join(', ');}
 function profileSummary(id){
   var p=profileDoc(),v=activeVersion();
-  if(id==='tu')return [p.age?p.age+' anni':null,p.heightCm?profileCompactNumber(p.heightCm)+' cm':null].filter(Boolean).join(' · ')||'Completa i dati di base';
+  if(id==='tu')return [p.age?p.age+' anni':null,p.heightCm?profileCompactNumber(p.heightCm)+' cm':null].filter(Boolean).join(' · ')||'Da completare';
   if(id==='modifica'){var z=state.E&&state.E.plan&&state.E.plan.active;return v?(z&&z.kcal?fmt(z.kcal,0)+' kcal al giorno · ':'')+profilePhase(v.goal&&v.goal.phase):'Crea il tuo primo piano';}
-  if(id==='lavoro'){var j=profileCurrentJob();if(!j)return 'Nessun lavoro impostato';return (j.from>todayStr()?cap(alD('dal',j.from))+' · ':'')+profileCompactNumber(lavoroOre(j))+' ore a settimana'+(j.days&&j.days.length?' · '+profileWorkDays(j.days):'');}
-  if(id==='integratori'){var ss=(planDoc()||{}).supplements||[],names=ss.filter(function(s){return GJM.supp.info(s).attivo;}).map(function(s){return s.name||'Integratore';});return names.length?names.slice(0,2).join(' · ')+(names.length>2?' e altri '+(names.length-2):''):ss.length?'Nessun prodotto attualmente in uso':'Nessun integratore registrato';}
-  if(id==='eventi'){var es=((planDoc()||{}).events||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;});return es.length?cap(EV_KIND[es[0].kind]||es[0].kind)+' · '+fmtDay(es[0].from):'Nessun evento registrato';}
+  if(id==='lavoro'){var j=profileCurrentJob();if(!j)return 'Nessuno: non conto niente';return (j.from>todayStr()?cap(alD('dal',j.from))+' · ':'')+profileCompactNumber(lavoroOre(j))+' ore a settimana'+(j.days&&j.days.length?' · '+profileWorkDays(j.days):'');}
+  if(id==='integratori'){var ss=(planDoc()||{}).supplements||[],names=ss.filter(function(s){return GJM.supp.info(s).attivo;}).map(function(s){return s.name||'Integratore';});return names.length?names.slice(0,2).join(' · ')+(names.length>2?' e altri '+(names.length-2):''):ss.length?'Niente in uso adesso':'Nessuno';}
+  if(id==='eventi'){var es=((planDoc()||{}).events||[]).slice().sort(function(a,b){return a.from<b.from?1:-1;});return es.length?cap(EV_KIND[es[0].kind]||es[0].kind)+' · '+fmtDay(es[0].from):'Nessuno';}
   var r=profileRow(id);return r&&r.v?r.v():'';
 }
 
 function buildProfile(){
-  var sec=$('#tab-dati'),box=$('#plan-box');if(!sec||!box||sec.dataset.pf)return;sec.dataset.pf='seven';sec.setAttribute('data-ib-keep','');
+  var sec=$('#tab-dati'),box=$('#plan-box');if(!sec||!box||sec.dataset.pf)return;sec.dataset.pf='otto';sec.setAttribute('data-ib-keep','');
   var setPanel=box.closest('.panel'),acct=$('#acct-out').closest('.panel'),hevy=$('#hevy-panel'),legacy=$('#sync-btn')&&$('#sync-btn').closest('.panel'),backup=Array.prototype.filter.call(sec.querySelectorAll('.panel'),function(p){return !!p.querySelector('#bk-down');})[0];
   var lead=sec.querySelector('.area-lead');if(lead)lead.remove();
-  var nav=document.createElement('div');nav.className='profile-navigation';nav.innerHTML='<div class="segbar profile-switch" role="tablist" aria-label="Sezioni del profilo"><button type="button" role="tab" id="profile-tab-journey" data-profile-view="journey" aria-controls="profile-journey-panel" aria-selected="true" tabindex="0">Il mio percorso</button><button type="button" role="tab" id="profile-tab-notices" data-profile-view="notices" aria-controls="profile-notices-panel" aria-selected="false" tabindex="-1">Avvisi <span class="notice-count" hidden></span></button><button type="button" role="tab" id="profile-tab-settings" data-profile-view="settings" aria-controls="profile-settings-panel" aria-selected="false" tabindex="-1">Impostazioni</button></div><button type="button" class="profile-help" data-profile-help><span aria-hidden="true">?</span> Come funziona</button>';
-  var old=sec.querySelector(':scope > .segbar');if(old)old.replaceWith(nav);else sec.insertBefore(nav,setPanel);
+  var testa=document.createElement('div');testa.className='pr-testa';testa.innerHTML='<div id="pr-chi"></div><div class="segbar profile-switch" role="tablist" aria-label="Sezioni del profilo">'+[['plan','Piano'],['journey','Percorso'],['notices','Avvisi <span class="notice-count" hidden></span>'],['settings','Impostazioni']].map(function(x,i){return '<button type="button" role="tab" id="profile-tab-'+x[0]+'" data-profile-view="'+x[0]+'" aria-controls="profile-'+x[0]+'-panel" aria-selected="'+!i+'" tabindex="'+(i?-1:0)+'">'+x[1]+'</button>';}).join('')+'</div>';
+  var old=sec.querySelector(':scope > .segbar');if(old)old.replaceWith(testa);else sec.insertBefore(testa,setPanel);
   var notice=document.createElement('div');notice.id='profile-notice';notice.className='profile-notice';notice.hidden=true;notice.innerHTML='<span role="status" aria-live="polite"></span><button type="button" class="linkbtn small" data-profile-resume>Apri</button>';sec.insertBefore(notice,setPanel);
-  setPanel.classList.add('pf-settings');box.innerHTML='<section id="profile-journey-panel" class="profile-view" role="tabpanel" aria-labelledby="profile-tab-journey"><div class="panel pf-card" id="pf-card"></div><div id="profile-current-plan"></div></section><section id="profile-notices-panel" class="profile-view" role="tabpanel" aria-labelledby="profile-tab-notices" hidden><div id="notices-body"></div></section><section id="profile-settings-panel" class="profile-view" role="tabpanel" aria-labelledby="profile-tab-settings" hidden><div class="profile-settings-intro"><h2>Le tue impostazioni</h2><p>Apri una voce per vedere e modificare i tuoi dati.</p></div><div id="profile-settings-menu"></div></section>';
-  var groups={},menu=$('#profile-settings-menu'),advanced=document.createElement('details');advanced.className='profile-archive';advanced.id='profile-advanced';advanced.innerHTML='<summary><span><b>Archivio e dettagli dei dati</b><small>Piani precedenti, dati importati e controlli</small></span></summary><div class="profile-archive-body"></div>';
+  setPanel.classList.add('pf-settings');var vista=function(k,h){return '<section id="profile-'+k+'-panel" class="profile-view" role="tabpanel" aria-labelledby="profile-tab-'+k+'" hidden>'+h+'</section>';};
+  box.innerHTML=vista('plan','<div id="profile-current-plan"></div>')+vista('journey','<div id="pr-percorso"></div>')+vista('notices','<div id="notices-body"></div>')+vista('settings','<div id="profile-settings-menu"></div>')+'<div id="pr-riserva" hidden></div>';
+  /* le voci, per argomento: prima quelle che si cambiano più spesso */
+  var menu=$('#profile-settings-menu'),G={};[['piano','Il mio piano'],['tu','Su di te'],['app','L’app'],['dati','I tuoi dati'],['aiuto','Account e aiuto']].forEach(function(x){var g=document.createElement('div');g.className='pr-gr';g.innerHTML='<h3>'+x[1]+'</h3><div class="pr-lista"></div>';menu.appendChild(g);G[x[0]]=g.lastElementChild;});
+  G.piano.innerHTML='<div id="pr-menu-piano"></div>';
+  var advanced=document.createElement('details');advanced.className='profile-archive';advanced.id='profile-advanced';advanced.innerHTML='<summary class="pr-m">'+prIc('archivio','#6D7AA8')+'<span><b>Dettagli dei dati</b><small>Passi, periodi coperti, vecchio sito</small></span></summary><div class="profile-archive-body"></div>';
+  var testo=function(ic,c,t,id){return prIc(ic,c)+'<span><b>'+t+'</b><small'+(id?' id="'+id+'"':'')+'></small></span><em class="profile-draft-badge" hidden>Bozza</em><u aria-hidden="true">›</u>';};
   PF_ROWS.forEach(function(r){
-    var d=document.createElement(r.id==='piano'?'section':'details');d.className='pf-row'+(r.id==='piano'?' pf-plan-card':' profile-menu-row');d.id='pf-'+r.id;d.dataset.ibt=r.t;
-    if(r.id==='piano'){d.open=true;d.innerHTML='<header class="profile-plan-heading">'+pfIcon(r.ic,r.c)+'<div><h2>Il tuo piano attivo</h2><span>Calorie, macro e obiettivo della fase</span></div><span id="pfv-piano" hidden></span></header><div class="pf-body"></div>';$('#profile-current-plan').appendChild(d);return;}
-    d.dataset.profileEditor=r.id;d.innerHTML='<summary>'+pfIcon(r.ic,r.c)+'<span class="pf-summary-copy"><span class="pf-t">'+esc(r.id==='modifica'?'Obiettivi e piano':r.t)+'</span><span class="pf-v" id="pfv-'+r.id+'"></span><small class="pf-sub">'+esc(r.sub||'')+'</small></span><span class="profile-draft-badge" hidden>Bozza</span><span class="pf-chev" aria-hidden="true">›</span></summary><div class="pf-body"></div>';
+    var d=document.createElement(r.id==='piano'?'section':'details');d.id='pf-'+r.id;d.dataset.ibt=r.t;
+    if(r.id==='piano'){d.className='pr-viva';d.open=true;d.innerHTML='<span id="pfv-piano" hidden></span><div class="pf-body"></div>';$('#profile-current-plan').appendChild(d);return;}
+    d.className='profile-menu-row';d.dataset.profileEditor=r.id;d.innerHTML='<summary class="pr-m">'+testo(r.ic,r.c,esc(r.t),'pfv-'+r.id)+'</summary><div class="pf-body"></div>';
     d.addEventListener('toggle',function(){if(d.open&&(!ProfileUX.active||ProfileUX.active.node!==d))profileOpen(r.id);});
-    if(r.g==='Archivio')advanced.lastElementChild.appendChild(d);else{var group=r.id==='modifica'?'Piano e obiettivi':'Profilo e routine';if(!groups[group]){var g=document.createElement('div');g.className='profile-menu-group';g.innerHTML='<h3>'+group+'</h3><div class="pf-list"></div>';menu.appendChild(g);groups[group]=g.lastElementChild;}groups[group].appendChild(d);}
+    (r.dove==='archivio'?advanced.lastElementChild:r.dove==='riserva'?$('#pr-riserva'):G[r.dove]).appendChild(d);
   });
-  menu.appendChild(advanced);var dc=$('#dati-count');if(dc)advanced.lastElementChild.appendChild(dc);var unsaved=$('#unsaved-panel');if(unsaved)menu.insertBefore(unsaved,menu.firstChild);
-  var tools=document.createElement('div');tools.className='profile-menu-group';tools.innerHTML='<h3>Dati e account</h3><div class="pf-list"></div>';menu.appendChild(tools);
-  function tool(panel,id,title,copy,ic,color,archive){if(!panel)return;var d=document.createElement('details');d.id='profile-tool-'+id;d.className='profile-tool profile-menu-row';d.dataset.profileTool=id;d.dataset.ibt=title;d.dataset.desc=copy+'.';d.innerHTML='<summary>'+pfIcon(ic,color)+'<span class="pf-summary-copy"><span class="pf-t">'+title+'</span><small class="pf-sub">'+copy+'</small></span><span class="pf-chev" aria-hidden="true">›</span></summary><div class="profile-tool-body"></div>';panel.classList.add('pf-panel');d.lastElementChild.appendChild(panel);(archive?advanced.lastElementChild:tools.lastElementChild).appendChild(d);d.addEventListener('toggle',function(){if(d.open&&(!ProfileUX.active||ProfileUX.active.node!==d))profileOpen('tool:'+id);});}
-  tool($('#peso-panel'),'peso','Peso e promemoria','Un avviso per pesarti e il peso che arriva da solo','bell','#0A84FF');tool($('#aspetto-panel'),'aspetto','Aspetto','Tema chiaro o scuro, vista semplice','look','#BF8AFF');tool(hevy,'import','Importa gli allenamenti','Carica o aggiorna i dati da Hevy','up','#BF8AFF');tool(backup,'backup','Backup ed esportazioni','Conserva o ripristina il tuo percorso','shield','#75CBE6');tool(acct,'account','Account','Accesso e indirizzo email','user','#98A9AF');tool(legacy,'legacy','Importa dal vecchio sito','Recupera i dati della versione precedente','up','#98A9AF',true);
-  var dialog=document.createElement('dialog');dialog.id='profile-dialog';dialog.className='profile-modal';dialog.setAttribute('aria-labelledby','profile-dialog-title');dialog.setAttribute('aria-describedby','profile-dialog-description');dialog.innerHTML='<div class="profile-modal-inner"><header class="profile-modal-head"><div><span class="profile-eyebrow">LE TUE IMPOSTAZIONI</span><h2 id="profile-dialog-title" tabindex="-1"></h2><p id="profile-dialog-description"></p></div><button type="button" class="profile-modal-close" data-profile-close aria-label="Chiudi la modifica">×</button></header><div class="profile-modal-body"></div><footer class="profile-modal-foot"><div id="profile-save-status" role="status" aria-live="polite" aria-atomic="true"></div><div class="profile-modal-actions"><button type="button" class="btn ghost fit" data-profile-discard>Annulla</button><button type="button" class="btn ghost fit" data-profile-prev hidden>Indietro</button><button type="button" class="btn fit" data-profile-commit>Salva</button></div></footer></div>';
+  function tool(panel,id,title,copy,ic,color,dove){if(!panel)return;var d=document.createElement('details');d.id='profile-tool-'+id;d.className='profile-tool profile-menu-row';d.dataset.profileTool=id;d.dataset.ibt=title;d.dataset.desc=copy;d.dataset.ic=ic;d.dataset.c=color;d.innerHTML='<summary class="pr-m">'+testo(ic,color,title,'ptv-'+id)+'</summary><div class="profile-tool-body"></div>';d.querySelector('small').textContent=copy;panel.classList.add('pf-panel');d.lastElementChild.appendChild(panel);(dove==='archivio'?advanced.lastElementChild:G[dove]).appendChild(d);d.addEventListener('toggle',function(){if(d.open&&(!ProfileUX.active||ProfileUX.active.node!==d))profileOpen('tool:'+id);});}
+  tool($('#aspetto-panel'),'aspetto','Aspetto','Tema e vista semplice','aspetto','#6664E8','app');tool($('#peso-panel'),'peso','Promemoria e bilancia','Un avviso ogni mattina, o il peso che arriva da solo','campana','#2F86F5','app');
+  tool(hevy,'import','Importa gli allenamenti','Dal file di Hevy','carica','#8E55EA','dati');tool(backup,'backup','Copia di sicurezza','Scarica, ripristina o ricomincia','copia','#1FA55A','dati');G.dati.appendChild(advanced);
+  tool(acct,'account','Account','Accesso, uscita, cancellazione','account','#6D7AA8','aiuto');tool(legacy,'legacy','Importa dal vecchio sito','Recupera i dati della versione precedente','carica','#6D7AA8','archivio');
+  var aiuto=document.createElement('div');aiuto.innerHTML='<button type="button" class="pr-m" data-profile-help>'+prIc('aiuto','#D69A00')+'<span><b>Come funziona</b><small>Ogni numero dell’app, spiegato</small></span><u aria-hidden="true">›</u></button>';G.aiuto.appendChild(aiuto.firstChild);
+  var dc=$('#dati-count');if(dc)advanced.lastElementChild.appendChild(dc);var unsaved=$('#unsaved-panel');if(unsaved)menu.insertBefore(unsaved,menu.firstChild);
+  var dialog=document.createElement('dialog');dialog.id='profile-dialog';dialog.className='profile-modal';dialog.setAttribute('aria-labelledby','profile-dialog-title');dialog.setAttribute('aria-describedby','profile-dialog-description');dialog.innerHTML='<div class="profile-modal-inner"><header class="profile-modal-head"><span id="profile-dialog-ic"></span><div><h2 id="profile-dialog-title" tabindex="-1"></h2><p id="profile-dialog-description"></p></div><button type="button" class="profile-modal-close" data-profile-close aria-label="Chiudi">×</button></header><div class="profile-modal-body"></div><footer class="profile-modal-foot"><div id="profile-save-status" role="status" aria-live="polite" aria-atomic="true"></div><div class="profile-modal-actions"><button type="button" class="btn ghost fit" data-profile-discard>Annulla</button><button type="button" class="btn ghost fit" data-profile-prev hidden>Indietro</button><button type="button" class="btn fit" data-profile-commit>Salva</button></div></footer></div>';
   box.appendChild(dialog);dialog.addEventListener('cancel',function(e){e.preventDefault();profileClose();});dialog.addEventListener('click',function(e){if(e.target===dialog){var r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)profileClose();}});
   dialog.addEventListener('keydown',function(e){if(e.key!=='Tab')return;var list=Array.prototype.filter.call(dialog.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]'),function(x){return !x.disabled&&x.getClientRects().length;});if(!list.length)return;var first=list[0],last=list[list.length-1];if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('#profile-dialog-title'))){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
-  bindPlan(box);profileSetView('journey');try{renderNotices(false);}catch(e){}
+  bindPlan(box);profileSetView('plan');try{renderNotices(false);}catch(e){}
   if(window.visualViewport){var fit=function(){dialog.style.setProperty('--profile-vh',window.visualViewport.height+'px');dialog.style.setProperty('--profile-vtop',window.visualViewport.offsetTop+'px');};window.visualViewport.addEventListener('resize',fit);window.visualViewport.addEventListener('scroll',fit);fit();}
 }
 
 function profileSetView(view,focus){
-  ProfileUX.view=view==='settings'||view==='notices'?view:'journey';['journey','notices','settings'].forEach(function(k){var b=$('#profile-tab-'+k),p=$('#profile-'+k+'-panel'),on=k===ProfileUX.view;if(p)p.hidden=!on;if(b){b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1;if(focus&&on)b.focus();}});var nav=$('#tab-dati .profile-switch');if(nav)nav.dataset.view=ProfileUX.view;
+  ProfileUX.view=PR_VISTE.indexOf(view)>=0?view:'plan';PR_VISTE.forEach(function(k){var b=$('#profile-tab-'+k),p=$('#profile-'+k+'-panel'),on=k===ProfileUX.view;if(p)p.hidden=!on;if(b){b.setAttribute('aria-selected',on?'true':'false');b.tabIndex=on?0:-1;if(focus&&on)b.focus();}});if(ProfileUX.view==='journey')renderPercorso();pianoPopupPresto(80);
   /* aprire gli avvisi li segna come visti: il numero sull'icona resta solo per le cose da fare */
   if(ProfileUX.view==='notices'){try{renderNotices(true);}catch(e){}}
 }
@@ -357,7 +372,7 @@ function profileOpen(id,trigger){
   if(r&&(node.dataset.fresh!=='1'||id==='modifica'))pfBody(r);
   var ph=document.createComment('profile editor');node.parentNode.insertBefore(ph,node);ProfileUX.active={id:id,node:node,record:rec,placeholder:ph,trigger:trigger||document.activeElement};
   node.classList.add('profile-modal-row');node.hidden=false;node.open=true;$('#profile-dialog .profile-modal-body').appendChild(node);
-  profileText($('#profile-dialog-title'),id==='modifica'?'Modifica il piano':node.dataset.ibt||'Impostazioni');profileText($('#profile-dialog-description'),id==='modifica'?'Una guida con anteprima prima del salvataggio.':r&&r.sub||node.dataset.desc||'Gestisci i dati del tuo account.');
+  profileText($('#profile-dialog-title'),id==='modifica'?(activeVersion()?'Modifica il piano':'Imposta il piano'):node.dataset.ibt||'Impostazioni');profileText($('#profile-dialog-description'),id==='modifica'?'':r?r.sub||'':node.dataset.desc||'');$('#profile-dialog-ic').innerHTML=prIc(r?r.ic:node.dataset.ic||'tu',r?r.c:node.dataset.c);dialog.dataset.k=id.replace('tool:','t-');
   document.documentElement.classList.add('profile-modal-open');if(!dialog.open){if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');}$('#profile-dialog .profile-modal-body').scrollTop=rec.scroll||0;
   profileObserve();profilePaint();try{$('#profile-dialog-title').focus({preventScroll:true});}catch(e){}
 }
@@ -372,16 +387,21 @@ function pfBody(r){profileSourceBody(r);var node=$('#pf-'+r.id);if(!node)return;
   if(ProfileUX.active&&ProfileUX.active.node===node){profileObserve();profilePaint();}
 }
 function pedRender(){profileSourcePedRender();if(ProfileUX.active&&ProfileUX.active.id==='modifica'){profileObserve();profileSyncFooter();}}
-function renderSettings(){profileSourceSettings();PF_ROWS.forEach(function(r){if(r.id==='piano')return;var node=$('#pf-'+r.id),value=$('#pfv-'+r.id);if(!node)return;var text='';try{text=profileSummary(r.id);}catch(e){}profileText(value,text);var sub=node.querySelector(':scope > summary .pf-sub');if(sub)sub.hidden=!!text;var badge=node.querySelector('.profile-draft-badge');if(badge)badge.hidden=!profileRecord(r.id).dirty;});profilePaint();}
+function renderSettings(){
+  profileSourceSettings();if(!onScreen('tab-dati'))return;
+  PF_ROWS.forEach(function(r){if(r.id==='piano')return;var node=$('#pf-'+r.id),value=$('#pfv-'+r.id);if(!node)return;var text='';try{text=profileSummary(r.id);}catch(e){}profileText(value,text||r.sub||'');var badge=node.querySelector('.profile-draft-badge');if(badge)badge.hidden=!profileRecord(r.id).dirty;});
+  ['aspetto','peso','import','account'].forEach(function(k){var e=$('#ptv-'+k),t=null;try{t=strumentoValore(k);}catch(x){}if(e&&t!=null)profileText(e,t);});
+  var m=$('#pr-menu-piano'),h=pianoMenuHTML();if(m&&m._h!==h){m._h=h;m.innerHTML=h;}profilePaint();
+}
 
 function profileStatusText(rec){
   if(rec.state==='error')return rec.error||'Salvataggio non riuscito. Rivedi i dati e riprova.';
   if(rec.state==='queued'||rec.state==='waiting')return rec.persisted===false?'Non ancora sincronizzato: tieni aperta questa pagina.':'In attesa di sincronizzazione. L’app riprova automaticamente.';
   if(rec.state==='saving')return 'Salvataggio in corso…';
   if(rec.state==='preview')return 'Anteprima: queste modifiche non vengono salvate.';
-  if(rec.dirty)return 'Bozza · modifiche non ancora salvate';
-  if(rec.state==='saved')return 'Salvato e sincronizzato';
-  return 'Dati attuali';
+  if(rec.dirty)return 'Non ancora salvato';
+  if(rec.state==='saved')return 'Salvato';
+  return '';
 }
 function profilePaint(){
   var a=ProfileUX.active;if(a){var rec=a.record,st=$('#profile-save-status');profileText(st,profileStatusText(rec));st.dataset.state=rec.state==='clean'&&rec.dirty?'draft':rec.state;
@@ -391,14 +411,15 @@ function profilePaint(){
   }
   var chosen=null;Object.keys(ProfileUX.records).forEach(function(k){var r=ProfileUX.records[k];if((r.dirty||r.state!=='clean')&&(!chosen||r.seq>chosen.rec.seq))chosen={id:k,rec:r};});var notice=$('#profile-notice');if(notice){notice.hidden=!chosen;if(chosen){notice.dataset.state=chosen.rec.state;profileText(notice.querySelector('[role=status]'),profileStatusText(chosen.rec));notice.querySelector('button').dataset.profileResume=chosen.id;profileText(notice.querySelector('button'),chosen.rec.dirty?'Riprendi':'Dettagli');}}
 }
-function profileSourceButton(){var a=ProfileUX.active;if(!a)return null;var n=a.node;if(a.id==='tu')return n.querySelector('button[type=submit]');if(a.id==='modifica')return state.ped?n.querySelector('[data-pa=ped-save]'):null;var keys={lavoro:'job-add',eventi:'ev-add',passi:'sem-add'};if(keys[a.id])return n.querySelector('[data-pa="'+keys[a.id]+'"]');if(a.id==='integratori'&&a.record.suppKey){var k=a.record.suppKey,b=n.querySelector('[data-pa="'+k.pa+'"]'+(k.i!=null?'[data-i="'+k.i+'"]':''));for(var p=b&&b.parentElement;p&&p!==n;p=p.parentElement)if(p.tagName==='DETAILS'&&!p.open)return null;return b;}return null;}
+function profileSourceButton(){var a=ProfileUX.active;if(!a)return null;var n=a.node;if(a.id==='tu')return n.querySelector('button[type=submit]');if(a.id==='modifica')return state.ped?n.querySelector('[data-pa=ped-save]'):null;var keys={lavoro:'job-add',eventi:'ev-add',passi:'sem-add'};if(keys[a.id]){var bk=n.querySelector('[data-pa="'+keys[a.id]+'"]');for(var pk=bk&&bk.parentElement;pk&&pk!==n;pk=pk.parentElement)if(pk.tagName==='DETAILS'&&!pk.open)return null;return bk;}if(a.id==='integratori'&&a.record.suppKey){var k=a.record.suppKey,b=n.querySelector('[data-pa="'+k.pa+'"]'+(k.i!=null?'[data-i="'+k.i+'"]':''));for(var p=b&&b.parentElement;p&&p!==n;p=p.parentElement)if(p.tagName==='DETAILS'&&!p.open)return null;return b;}return null;}
 function profileSyncFooter(){
   var a=ProfileUX.active;if(!a)return;var rec=a.record,commit=$('[data-profile-commit]'),prev=$('[data-profile-prev]'),cancel=$('[data-profile-discard]'),source=profileSourceButton(),wizard=a.id==='modifica'&&state.ped,stage=wizard?state.ped.uiStep||0:3;
   prev.hidden=!wizard||stage===0;cancel.hidden=a.id==='modifica'&&!state.ped&&rec.submitted&&!(rec.state==='error'&&rec.planDraft);cancel.disabled=rec.pending>0;profileText(cancel,rec.dirty||wizard?'Annulla':'Chiudi');
   a.node.querySelectorAll('.profile-managed-save').forEach(function(x){if(x!==source)x.classList.remove('profile-managed-save');});if(source)source.classList.add('profile-managed-save');
-  var text=wizard&&stage<3?'Continua':source?source.textContent.trim():a.id==='integratori'?'Aggiungi integratore':a.id==='modifica'&&rec.state==='error'&&rec.planDraft?'Rivedi la bozza':'Chiudi';profileText(commit,text);
+  var text=wizard&&stage<3?'Continua':source?source.textContent.trim():a.id==='integratori'?'Aggiungi':a.id==='modifica'&&rec.state==='error'&&rec.planDraft?'Rivedi la bozza':'Chiudi';profileText(commit,text);
   commit.disabled=wizard&&stage<3?false:!!source&&(!!source.disabled||rec.pending>0||rec.submitted&&!rec.dirty&&(rec.state==='saved'||rec.state==='queued'||rec.state==='waiting'));
   if(a.id.indexOf('tool:')===0||!source&&!wizard&&a.id!=='integratori'&&a.id!=='modifica'){commit.hidden=true;}else commit.hidden=false;
+  var piede=$('#profile-dialog .profile-modal-foot');if(piede)piede.hidden=commit.hidden&&prev.hidden&&!profileStatusText(rec);
   if(wizard&&stage===3&&source&&source.disabled){var m=a.node.querySelector('#ped-msg');if(m&&m.textContent.trim()){profileText($('#profile-save-status'),m.textContent.trim());$('#profile-save-status').dataset.state='error';}}
 }
 function profileChanged(target){var a=ProfileUX.active;if(!a||!a.node.contains(target))return;var r=a.record;r.rev++;r.dirty=true;r.seq=++ProfileUX.seq;if(!r.pending)r.state='draft';a.node.querySelectorAll('[aria-invalid=true]').forEach(function(el){el.removeAttribute('aria-invalid');el.removeAttribute('aria-errormessage');if(el.dataset.profileDescription!=null){if(el.dataset.profileDescription)el.setAttribute('aria-describedby',el.dataset.profileDescription);else el.removeAttribute('aria-describedby');delete el.dataset.profileDescription;}});a.node.querySelectorAll('.profile-field-error').forEach(function(el){el.remove();});profileChooseSupplement(target);profilePaint();}
@@ -433,7 +454,7 @@ document.addEventListener('click',function(e){
   if(e.target.closest('[data-profile-help]')){show('regole');return;}
   var resume=e.target.closest('[data-profile-resume]');if(resume){profileOpen(resume.dataset.profileResume,resume);return;}
   var step=e.target.closest('[data-profile-step]');if(step&&state.ped){state.ped.uiStep=Math.max(0,Math.min(3,+step.dataset.profileStep||0));pedRender();if(ProfileUX.active)$('#profile-dialog .profile-modal-body').scrollTop=0;return;}
-  var edit=e.target.closest('[data-profile-edit]'),open=e.target.closest('[data-profile-open]');if(edit||open){profileOpen(edit?'modifica':open.dataset.profileOpen,edit||open);return;}
+  var edit=e.target.closest('[data-profile-edit]'),open=e.target.closest('[data-profile-open]');if(edit||open){profileOpen(edit?'modifica':open.dataset.profileOpen,edit||open);if(edit&&state.ped&&/^[0-3]$/.test(edit.dataset.profileEdit||'')&&(state.ped.uiStep||0)!==+edit.dataset.profileEdit){state.ped.uiStep=+edit.dataset.profileEdit;pedRender();$('#profile-dialog .profile-modal-body').scrollTop=0;}return;}
   if(e.target.closest('[data-profile-close]')){profileClose();return;}
   if(e.target.closest('[data-profile-discard]')){profileClose(ProfileUX.active&&ProfileUX.active.record.dirty);return;}
   if(e.target.closest('[data-profile-prev]')&&state.ped){state.ped.uiStep=Math.max(0,(state.ped.uiStep||0)-1);pedRender();$('#profile-dialog .profile-modal-body').scrollTop=0;return;}
@@ -450,7 +471,7 @@ document.addEventListener('focusin',function(e){if(ProfileUX.active&&ProfileUX.a
 document.addEventListener('toggle',function(e){if(ProfileUX.active&&ProfileUX.active.node.contains(e.target)){profileChooseSupplement(e.target);profileSyncFooter();}},true);
 document.addEventListener('submit',function(e){if(ProfileUX.active&&e.target.id==='prof-form'){profileValidation();profilePaint();}});
 document.addEventListener('invalid',function(e){var a=ProfileUX.active;if(!a||!a.node.contains(e.target))return;a.record.state='error';a.record.error='Controlla i campi evidenziati prima di salvare.';profileFieldError(e.target,e.target.validationMessage||'Controlla il valore inserito.');profilePaint();},true);
-document.addEventListener('keydown',function(e){var b=e.target.closest('[data-profile-view]');if(!b||['ArrowLeft','ArrowRight','Home','End'].indexOf(e.key)<0)return;e.preventDefault();var V=['journey','notices','settings'],i=V.indexOf(b.dataset.profileView);profileSetView(e.key==='Home'?V[0]:e.key==='End'?V[2]:V[(i+(e.key==='ArrowRight'?1:V.length-1))%V.length],true);});
+document.addEventListener('keydown',function(e){var b=e.target.closest('.profile-switch [data-profile-view]');if(!b||['ArrowLeft','ArrowRight','Home','End'].indexOf(e.key)<0)return;e.preventDefault();var V=PR_VISTE,i=V.indexOf(b.dataset.profileView);profileSetView(e.key==='Home'?V[0]:e.key==='End'?V[3]:V[(i+(e.key==='ArrowRight'?1:V.length-1))%V.length],true);});
 
 var energyViewCache = { E: null, value: null };
 function energyView() {
