@@ -136,12 +136,10 @@ function renderWorkouts() {
     listEl.innerHTML = list.slice(0, state.wShown).map(function (w) {
       var vol = 0, c = GROUP[wGroup(w)].c;
       (w.exercises || []).forEach(function (ex) { setsOf(ex, w.date).forEach(function (s) { vol += (s.kg || 0) * (s.reps || 0); }); });
-      var meta = [w.durMin ? fmtDur(w.durMin) : '', (w.exercises || []).length + ((w.exercises || []).length === 1 ? ' esercizio' : ' esercizi'), vol > 0 ? fmt(vol, 0) + ' kg sollevati' : ''].filter(Boolean);
       var nSets = 0; (w.exercises || []).forEach(function (ex) { nSets += setsOf(ex, w.date).length; });
-      var pd0 = parseD(w.date), pr = sessPRs(w), ex0 = (w.exercises || [])[0], ss0 = ex0 ? setsOf(ex0, w.date) : [], top0 = ss0.reduce(function (a, st) { return setScore(st) > setScore(a) ? st : a; }, ss0[0] || {});
-      var exLine = ex0 ? esc(ex0.name) + ' ' + ss0.length + '×' + (top0.reps || '') + (top0.kg > 0 ? ' · ' + fmt(top0.kg, top0.kg % 1 ? 1 : 0) + ' kg' : '') + ((w.exercises || []).length > 1 ? ' · +' + ((w.exercises || []).length - 1) + ((w.exercises || []).length === 2 ? ' esercizio' : ' esercizi') : '') : 'Nessun esercizio';
-      return '<details class="sess sx" data-id="' + esc(w.id) + '" style="--c:' + c + '"' + (openSess.has(w.id) ? ' open' : '') + '><summary><span class="ico">' + esc(initials(w.title)) + '</span><span class="sx-t"><span class="tt">' + esc(w.title) + (pr ? '<em class="sx-pr"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="15" r="5"/><path d="M8 3h8l-2 7h-4z"/></svg>' + pr + (pr === 1 ? ' record' : ' record') + '</em>' : '') + '</span><span class="dt">' + cap(DOW[(pd0.getDay() + 6) % 7]) + ' ' + pd0.getDate() + ' ' + MESI[pd0.getMonth()] + (pd0.getFullYear() !== new Date().getFullYear() ? ' ' + pd0.getFullYear() : '') + (w.start ? ' · ' + esc(w.start) : '') + '</span></span><span class="sx-chev" aria-hidden="true">›</span>'
-        + '<span class="sx-stats"><span><small>Durata</small><b>' + (w.durMin ? fmtDur(w.durMin) : '—') + '</b></span><span><small>Volume</small><b>' + (vol > 0 ? fmt(vol, 0) + ' kg' : '—') + '</b></span><span><small>Serie</small><b>' + nSets + '</b></span></span><span class="sx-ex">' + exLine + '</span></summary>'
+      var pd0 = parseD(w.date), pr = sessPRs(w);
+      var riga = [w.durMin ? fmtDur(w.durMin) : '', nSets + ' serie', vol > 0 ? fmt(vol, 0) + ' kg' : ''].filter(Boolean).join(' · ');
+      return '<details class="sess sx" data-id="' + esc(w.id) + '" style="--c:' + c + '"' + (openSess.has(w.id) ? ' open' : '') + '><summary><span class="ico" aria-hidden="true">' + esc(initials(w.title)) + '</span><span class="sx-t"><span class="tt">' + esc(w.title) + (pr ? '<em class="sx-pr">' + pr + ' record</em>' : '') + '</span><span class="sx-r">' + riga + '</span></span><span class="dt">' + DOW[(pd0.getDay() + 6) % 7].toLowerCase() + ' ' + pd0.getDate() + ' ' + MESI[pd0.getMonth()] + (pd0.getFullYear() !== new Date().getFullYear() ? ' ' + pd0.getFullYear() : '') + '</span></summary>'
         + '<div class="body">' + (w.exercises || []).map(function (ex) {
           return '<div class="ex"><b>' + esc(ex.name) + '</b><div class="sets">' + (ex.sets || []).map(function (s) { return '<span>' + esc(fmtSet(s)) + '</span>'; }).join('') + '</div></div>';
         }).join('')
@@ -190,16 +188,16 @@ function renderWorkouts() {
   list.forEach(function (w) { (byDate[w.date] = byDate[w.date] || []).push(w); if (w.date >= from && w.date <= to) inWin.push(w); });
   var cells = DOW.map(function (x) { return '<div class="dow">' + x + '</div>'; }).join('');
   for (var d = weekStart(from), gEnd = addDays(weekStart(monthEnd), 6); d <= gEnd; d = addDays(d, 1)) {
-    if (d > to && d <= monthEnd) { var pf = parseD(d); cells += '<div class="c fut" aria-hidden="true"><span class="n"><span class="cal-number">' + pf.getDate() + '</span><span class="cal-month">' + MESI[pf.getMonth()] + '</span></span></div>'; continue; }
+    if (d > to && d <= monthEnd) { var pf = parseD(d); cells += '<div class="c fut" aria-hidden="true"><span class="n"><span class="cal-number">' + pf.getDate() + '</span></span></div>'; continue; }
     if (d < from || d > to) { cells += '<div class="c out" aria-hidden="true"></div>'; continue; }
     var dw = (byDate[d] || []).slice().sort(function (x, y) { return (x.start || '') < (y.start || '') ? -1 : 1; });
-    var pd = parseD(d), num = pd.getDate(), ml = ' ' + MESI[pd.getMonth()], nome = num + ' ' + MESI_L[pd.getMonth()] + ' ' + pd.getFullYear() + ', ' + DOWL[(pd.getDay() + 6) % 7], sel = d === state.calSel ? ' sel' : '';
+    var pd = parseD(d), num = pd.getDate(), ml = d === from || num === 1 ? '<span class="cal-month">' + MESI[pd.getMonth()] + '</span>' : '', nome = num + ' ' + MESI_L[pd.getMonth()] + ' ' + pd.getFullYear() + ', ' + DOWL[(pd.getDay() + 6) % 7], sel = d === state.calSel ? ' sel' : '';
     if (dw.length) {
       var G = GROUP[wGroup(dw[0])];
       dw.forEach(function (w) { var gg = wGroup(w); counts[gg] = (counts[gg] || 0) + 1; });
-      cells += '<button type="button" class="c on' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" style="--c:' + G.c + '" aria-label="' + esc(nome + ': ' + dw.map(function (x) { return x.title; }).join(' e ')) + '"><span class="n"><span class="cal-number">' + num + '</span> <span class="cal-month">' + ml.trim() + '</span></span><span class="t" data-t="' + esc(dw.map(function (x) { return GROUP[wGroup(x)].s; }).join('+')) + '"></span></button>';
+      cells += '<button type="button" class="c on' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" style="--c:' + G.c + '" aria-label="' + esc(nome + ': ' + dw.map(function (x) { return x.title; }).join(' e ')) + '"><span class="n"><span class="cal-number">' + num + '</span>' + ml + '</span><span class="t" data-t="' + esc(dw.map(function (x) { return GROUP[wGroup(x)].s; }).join('+')) + '"></span></button>';
     } else {
-      cells += '<button type="button" class="c' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" aria-label="' + nome + ': riposo"><span class="n"><span class="cal-number">' + num + '</span> <span class="cal-month">' + ml.trim() + '</span></span></button>';
+      cells += '<button type="button" class="c' + (d === t ? ' today' : '') + sel + '" data-cal="' + d + '" aria-label="' + nome + ': riposo"><span class="n"><span class="cal-number">' + num + '</span>' + ml + '</span></button>';
     }
   }
   $('#heat').innerHTML = cells;

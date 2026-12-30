@@ -71,6 +71,9 @@ try {
   await a.premi('.friends-cheer-send summary'); await a.premi('[data-friend-action="cheer"][data-key="forza"]'); await b.pg.waitForSelector('.friends-cheers'); assert.match(await b.testo('.friends-cheers'), /Forza, ci sei quasi! \/ anna/);
   await b.premi('[data-friend-action="cheer-ok"]'); await b.pg.waitForSelector('.friends-cheers', { state: 'detached' }); await a.pg.waitForFunction(() => /inviato/.test(document.querySelector('#friends-status').textContent)); passo('l’incoraggiamento arriva e si toglie');
 
+  /* la mail dell'account non deve finire nella ricerca delle ricette: nessun campo password in pagina, e se arriva lo stesso si toglie */
+  await a.premi('.tab[data-tab="ricette"]'); assert.deepEqual(await a.pg.evaluate(() => { const c = document.querySelector('#r-search'); c.value = window.GJ_user.email; c.dispatchEvent(new Event('change', { bubbles: true })); return [document.querySelectorAll('input[type="password"]').length, c.value]; }), [0, '']); await a.premi('.tab[data-tab="amici"]'); passo('la mail non resta nella ricerca delle ricette');
+
   for (const P of [a, b]) { await P.premi('[data-friends-view="settings"]'); await P.pg.waitForSelector('#tab-amici [data-game-consent]'); await P.pg.evaluate(() => { const c = document.querySelector('#tab-amici [data-game-consent]'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); await P.premi('#tab-amici [data-game-action="enable"]'); await attesa(1500); }
   await a.premi('[data-friends-view="games"]'); await a.premi('[data-game-action="invite"]'); await attesa(1500); assert(!(await a.testo('#friend-game-content')).includes('Operazione non')); assert((await archivio()).some((d) => d.p.startsWith('/sparkGameRounds/'))); passo('parte una sfida');
 

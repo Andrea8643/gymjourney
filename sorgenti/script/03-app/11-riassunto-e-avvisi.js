@@ -301,7 +301,7 @@ function explainBlock(id, tone, title, value, lead, steps, note) {
 var helpSeq=0;
 /* la pastiglia «Apri / Chiudi» su ogni riquadro apribile, anche su quelli disegnati dopo (amici, finestre) */
 function apriChiudi(){
-  $$('details > summary').forEach(function(s){if(s.querySelector('.disclosure-cue'))return;var c=document.createElement('span');c.className='disclosure-cue';c.setAttribute('aria-hidden','true');c.innerHTML='<span class="cue-open">Apri</span><span class="cue-close">Chiudi</span><svg class="disclosure-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';s.appendChild(c);});
+  $$('details:not(.cz) > summary').forEach(function(s){if(s.querySelector('.disclosure-cue'))return;var c=document.createElement('span');c.className='disclosure-cue';c.setAttribute('aria-hidden','true');c.innerHTML='<span class="cue-open">Apri</span><span class="cue-close">Chiudi</span><svg class="disclosure-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';s.appendChild(c);});
 }
 function decorateHelpControls(){
   apriChiudi();

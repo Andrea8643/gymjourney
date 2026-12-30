@@ -15,12 +15,12 @@
 </script>
 <style>
 :root{color-scheme:dark;--f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Figtree","Segoe UI",system-ui,sans-serif;--fd:-apple-system,BlinkMacSystemFont,"SF Pro Display","Figtree","Segoe UI",system-ui,sans-serif;
---tinta:#B07CFF;--bg:#000;--fondo:#121217;--s1:var(--fondo);--ink:#fff;--ink2:#CDC9DA;--ink3:#A9A3B8;--good:#30D158;--bad:#FF453A;--scap:#FFD60A;--area:#D9C2FF;
-/* le stesse superfici dell'app: tutto nasce dal viola della Palestra */
---s2:color-mix(in srgb,var(--tinta) 10%,rgba(255,255,255,.035));--s3:color-mix(in srgb,var(--tinta) 22%,rgba(255,255,255,.055));--s4:color-mix(in srgb,var(--tinta) 36%,rgba(255,255,255,.07));--field:color-mix(in srgb,var(--tinta) 7%,rgba(6,6,11,.46));
+--tinta:#93A0E0;--acc:#A578FF;--bg:#000;--fondo:#121217;--s1:var(--fondo);--ink:#fff;--ink2:#CDC9DA;--ink3:#A9A3B8;--good:#30D158;--bad:#FF453A;--scap:#FFD60A;--area:#D9C2FF;
+/* le stesse superfici neutre dell'app; il viola della Palestra resta su ciò che si tocca */
+--s2:color-mix(in srgb,var(--tinta) 8%,rgba(255,255,255,.035));--s3:color-mix(in srgb,var(--tinta) 16%,rgba(255,255,255,.055));--s4:color-mix(in srgb,var(--tinta) 27%,rgba(255,255,255,.07));--field:color-mix(in srgb,var(--tinta) 7%,rgba(6,6,11,.46));
 --line:color-mix(in srgb,var(--tinta) 22%,rgba(255,255,255,.06));--line2:color-mix(in srgb,var(--tinta) 42%,rgba(255,255,255,.09));--pan-b:color-mix(in srgb,var(--tinta) 30%,rgba(255,255,255,.07));
---scheda:radial-gradient(120% 130% at 0 0,color-mix(in srgb,var(--tinta) 27%,transparent),transparent 62%),linear-gradient(165deg,color-mix(in srgb,var(--tinta) 12%,transparent),color-mix(in srgb,var(--tinta) 5%,transparent) 78%),var(--fondo);
---acceso:linear-gradient(135deg,color-mix(in oklab,var(--tinta) 58%,#fff),color-mix(in oklab,var(--tinta) 88%,#fff));--alone:color-mix(in srgb,var(--tinta) 26%,transparent);--disegno:#17141F}
+--scheda:radial-gradient(120% 130% at 0 0,color-mix(in srgb,var(--tinta) 17%,transparent),transparent 62%),linear-gradient(165deg,color-mix(in srgb,var(--tinta) 8%,transparent),color-mix(in srgb,var(--tinta) 4%,transparent) 78%),var(--fondo);
+--acceso:linear-gradient(135deg,color-mix(in oklab,var(--acc) 58%,#fff),color-mix(in oklab,var(--acc) 88%,#fff));--alone:color-mix(in srgb,var(--acc) 26%,transparent);--disegno:#14161F}
 /* tema chiaro: schede chiare, i disegni restano su fondo scuro come fotografie */
 :root[data-tema="chiaro"]{color-scheme:light;--bg:#F2F2F6;--fondo:#FFFFFF;--ink:#17171F;--ink2:#40404C;--ink3:#5E5C6C;--good:#157F37;--bad:#C4261C;--scap:#8A6A00;--area:#6B3FC4;--s2:color-mix(in srgb,var(--tinta) 9%,rgba(38,38,64,.03));--s3:color-mix(in srgb,var(--tinta) 20%,rgba(38,38,64,.05));--s4:color-mix(in srgb,var(--tinta) 32%,rgba(38,38,64,.06));--field:rgba(255,255,255,.7);
 --scheda:radial-gradient(120% 130% at 0 0,color-mix(in srgb,var(--tinta) 17%,transparent),transparent 62%),linear-gradient(165deg,color-mix(in srgb,var(--tinta) 8%,transparent),color-mix(in srgb,var(--tinta) 3%,transparent) 78%),var(--fondo)}
@@ -72,7 +72,7 @@ body.embed .top{display:none}
 /* nella miniatura le scritte sarebbero illeggibili e una sull'altra */
 .row .th svg text{display:none}
 .row h3{font-size:17px;font-weight:700}
-.row p{margin:3px 0 0;color:var(--good);font-weight:600;font-size:13px;line-height:1.35}
+.row p{margin:3px 0 0;color:var(--ink2);font-weight:500;font-size:13.5px;line-height:1.4}
 .row small{display:block;margin-top:4px;color:var(--ink3);font-size:11.5px}
 .row .go{color:var(--area);font-size:22px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--ink3);font-size:12px;margin-top:14px}

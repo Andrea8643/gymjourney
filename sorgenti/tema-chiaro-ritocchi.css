@@ -11,7 +11,8 @@ html body :is(.btn.ghost,.btn.icon):not(#zz):not(#zy):not(#zx){color:#1c1c22!imp
 html body #tab-diario .wk-t small:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs),html body .disclosure-cue .cue-open:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs){color:#33333d!important}
 /* quantità di colore nelle superfici: su fondo chiaro ne basta meno */
 :root{--g-a:13%;--g-b:6%;--g-c:2%;--g-2:8%;--g-3:17%;--g-4:28%}
-#tab-diario,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#domani-card,#streak-card,#need-card,.pe-num{--g-a:17%;--g-b:8%;--g-c:3%;--g-2:9%;--g-3:20%;--g-4:32%}
+#tab-diario,#tab-regole,#oggi-peso,#domani-card,#streak-card,#need-card,.pe-num{--g-a:17%;--g-b:8%;--g-c:3%;--g-2:9%;--g-3:20%;--g-4:32%}
+#tab-allenamenti,#tab-corpo{--muscolo:#C9CFE6}
 @layer rifiniture{
 /* numeri grandi: la tinta della sezione, un po' più scura */
 #tab-diario :is(#fc-v,#td-v,#tot-v){color:color-mix(in oklab,var(--tinta) 78%,#12121C)!important}
@@ -24,7 +25,6 @@ svg.wchart .w-future{fill:var(--tinta)!important}
 #week-card .wk-bar em{background:#17171F!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.85)!important}
 .wk-key .t-mark::before{background:#17171F!important}
 #tab-corpo polygon.m{stroke:#A79FBD!important}
-#tab-corpo polygon:not(.m){fill:color-mix(in srgb,var(--tinta) 24%,#C6C4D2)!important}
 .rc-time{background:rgba(12,12,18,.66)!important;color:#fff!important}
 .qa-fab{color:#fff!important}.qa-fab svg{color:#fff!important;stroke:#fff!important}
 .ms-story{background:#07070B!important;color:#fff!important}
@@ -34,7 +34,7 @@ svg.wchart .w-future{fill:var(--tinta)!important}
 .ms-story .ms-k{color:var(--c)!important}
 select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2358535F' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important}
 /* riquadri fuori dalle schede: il fondo è della pagina, qui serve pieno */
-#tab-amici :is(#friends-status:not(:empty),.friends-empty,.friends-cheers,.gg-message),#tab-amici .fz-manage{background:var(--surface)!important}
+#tab-amici :is(.friends-empty,.friends-cheers),#tab-amici .fz-manage{background:var(--surface)!important}
 /* domande da toccare: qui le risposte sono bianche, in rilievo; le icone restano bianche sul loro colore */
 .dm-chiedi{background:linear-gradient(165deg,#FFE0AE,#FFF0D8)!important;border-color:#F0A02E!important}
 .dm-chips button{border-color:#E9B469!important;background:linear-gradient(180deg,#FFFFFF,#FFF9EF)!important;box-shadow:0 3px 0 #EBBE80!important}
@@ -44,4 +44,18 @@ select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Cs
 .dm-chips em{border-color:#C98A2B!important}
 .dm-chips [aria-pressed="true"] em{border-color:transparent!important;background:#fff!important;color:#8A4B00!important}
 .dm-pop-c{border-color:#E8961A!important;box-shadow:0 16px 40px rgba(120,66,0,.34)!important}
+/* palestra: sulla lettera, sul giorno e sulla spunta il bianco resta bianco */
+.spc:is(.done,.next) b,.sess .ico,:is(#cal-detail,#d-work) .ico,.cal30 .c.on :is(.n,.cal-number),.cal30 .c.on .t,.cz-ic{color:#fff!important}
+.spc:not(.done):not(.next) b{color:color-mix(in oklab,var(--c) 72%,#000)!important}
+.sess .sx-pr{background:#FFF0C2!important;color:#7A5200!important}
+.month-banner,.month-banner :is(b,small){color:#fff!important}.month-banner{background:linear-gradient(118deg,#5B35D9,#8D43EC 58%,#B455F0)!important}
+.mb-seg i{background:rgba(255,255,255,.4)!important}.mb-seg i:first-child{background:#fff!important}
+.rc-cover:not(.has-photo){background:radial-gradient(58% 78% at 50% 48%,rgba(255,174,82,.34),transparent 74%),linear-gradient(165deg,#E7EAF8,#D3D9EF)!important}
+.fz-ic,.am-r .cz-ic{color:#fff!important}
+input[type="checkbox"][role="switch"]{background:#C6CBDD!important}
+input[type="checkbox"][role="switch"]:checked{background:#28B24B!important}
+input[type="checkbox"][role="switch"]::after{background:#fff!important}
+/* figura: i muscoli a riposo sono chiari, testa e articolazioni ancora di più */
+.wkm-figs polygon.m:not(.on){fill:#C9CFE6!important}
+#tab-corpo polygon:not(.m),.wkm-figs polygon:not(.m){fill:#DFE3F2!important}
 }

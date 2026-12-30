@@ -181,7 +181,7 @@ function renderProgress(list) {
   var vs = pts.map(function (p) { return p.v; }), pad1 = (Math.max.apply(null, vs) - Math.min.apply(null, vs)) * 0.15 + (weighted ? 2 : 1);
   var dec = weighted ? 1 : timed ? 0 : 0;
   lineChart(svg, {
-    h: 240, hex: '#5DD6C3', x0: x0, x1: x1, ymin: Math.max(0, Math.min.apply(null, vs) - pad1), ymax: Math.max.apply(null, vs) + pad1, dec: 0,
+    h: 240, hex: '#A578FF', x0: x0, x1: x1, ymin: Math.max(0, Math.min.apply(null, vs) - pad1), ymax: Math.max.apply(null, vs) + pad1, dec: 0,
     path: pts.map(function (p) { return { d: p.d, v: Math.round(p.v * 10) / 10 }; }), dots: pts.map(function (p) { return { d: p.d, v: Math.round(p.v * 10) / 10 }; }),
     hoverItems: function (xs, ys) {
       return pts.map(function (p) {
@@ -381,7 +381,7 @@ function recipeMessage(text) {
   el.hidden = !RecipeUI.notice;
   el.innerHTML = '<span>' + esc(RecipeUI.notice) + '</span>' + (RecipeUI.undo ? '<button type="button" class="btn ghost sm" data-recipe-undo>Annulla rimozione</button>' : '');
 }
-/* D · copertina della ricetta: la foto se c'è, altrimenti un colore e un'icona scelti dal nome */
+/* D · copertina della ricetta: la foto se c'è, altrimenti il disegno scelto dal nome, su un fondo uguale per tutte */
 function recipePhotoField(p) { return '<div class="f rf-photo" data-photo-field="' + p + '"><span>Foto della copertina (facoltativa)</span><div class="rf-photo-row"><span class="rf-photo-prev" aria-hidden="true"></span><label class="btn ghost sm rf-photo-pick">Scegli foto<input type="file" accept="image/*" data-recipe-photo="' + p + '" hidden></label><button type="button" class="linkbtn small" data-recipe-photo-del="' + p + '" hidden>Rimuovi</button></div><input type="hidden" id="' + p + 'photo"></div>'; }
 function recipePhotoPreview(p) {
   var inp = document.getElementById(p + 'photo'); if (!inp) return; var wrap = inp.closest('.rf-photo'); if (!wrap) return;
@@ -402,22 +402,23 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('click', function (e) { var b = e.target.closest('[data-recipe-photo-del]'); if (!b) return; e.preventDefault(); var inp = document.getElementById(b.dataset.recipePhotoDel + 'photo'); if (inp) { inp.value = ''; recipePhotoPreview(b.dataset.recipePhotoDel); } });
 var RC_ICONS = [[/muffin|cupcake/, '🧁'], [/torta|cheesecake|crostat|dolce|tiramis/, '🍰'], [/biscott|cookie/, '🍪'], [/pancake|crêpe|crepe/, '🥞'], [/pollo|tacchin/, '🍗'], [/curry|riso|risott/, '🍛'], [/pasta|spaghett|penne|lasagn|gnocch/, '🍝'], [/pizza|focacc/, '🍕'], [/insalat|bowl|poke/, '🥗'], [/oats|avena|porridge|granola|yogurt/, '🥣'], [/uov|frittat|omelet/, '🍳'], [/salmon|tonno|pesce|merluzz|gamber/, '🐟'], [/manzo|carne|bistecc|burger|hamburger/, '🥩'], [/frullat|smoothie|shake|frappè/, '🥤'], [/zuppa|minestr|vellutat/, '🍲'], [/pane|toast|panin|wrap|piadin/, '🥪'], [/cioccolat|cacao|nutella/, '🍫'], [/frutt|banan|mela|fragol|mirtill/, '🍓']];
-var RC_TONES = [['#5a2d1c', '#2a1510'], ['#5a4313', '#2a1d08'], ['#4d1d3a', '#22101b'], ['#1d4a2a', '#0f2214'], ['#1d3550', '#0d1a28'], ['#4a2350', '#1f1022'], ['#50381d', '#22180c'], ['#1f4848', '#0e2222']];
 function recipeCover(r) {
   var n = (r.name || '').toLowerCase() + ' ' + (r.tags || []).join(' ').toLowerCase(), ic = '🍽️';
   for (var i = 0; i < RC_ICONS.length; i++) if (RC_ICONS[i][0].test(n)) { ic = RC_ICONS[i][1]; break; }
-  var h = 0; for (var k = 0; k < (r.name || '').length; k++) h = (h * 31 + r.name.charCodeAt(k)) >>> 0; var t = RC_TONES[h % RC_TONES.length];
   var time = r.time ? '<em class="rc-time"><span aria-hidden="true">◷</span> ' + esc(recipeDurationLabel(r.time)) + '</em>' : '';
   /* solo immagini: una ricetta ripristinata da un backup non può portare altro nella pagina */
-  return /^(data:image\/|https:\/\/)[^\s"'()<>\\]+$/.test(r.photo || '') ? '<span class="rc-cover has-photo" style="background-image:url(&quot;' + esc(r.photo) + '&quot;)">' + time + '</span>' : '<span class="rc-cover" style="background:linear-gradient(135deg,' + t[0] + ',' + t[1] + ')"><span class="rc-ic" aria-hidden="true">' + ic + '</span>' + time + '</span>';
+  return /^(data:image\/|https:\/\/)[^\s"'()<>\\]+$/.test(r.photo || '') ? '<span class="rc-cover has-photo" style="background-image:url(&quot;' + esc(r.photo) + '&quot;)">' + time + '</span>' : '<span class="rc-cover"><span class="rc-ic" aria-hidden="true">' + ic + '</span>' + time + '</span>';
 }
 function recipeCardSummary(r) {
-  var one = recipeNutrition(r, false), n = recipeServings(r), kp = one.protein * 4, kc = one.carbs * 4, kf = one.fat * 9, tot = kp + kc + kf;
+  var one = recipeNutrition(r, false), kp = one.protein * 4, kc = one.carbs * 4, kf = one.fat * 9, tot = kp + kc + kf;
   var bar = tot > 0 && [one.protein, one.carbs, one.fat].every(function (v) { return v != null; }) ? '<span class="rc-mbar" aria-hidden="true"><i style="flex:' + kp + ';background:var(--prot)"></i><i style="flex:' + kc + ';background:var(--carb)"></i><i style="flex:' + kf + ';background:var(--fat)"></i></span>' : '';
-  return recipeCover(r) + '<span class="rc-body"><span class="recipe-title" role="heading" aria-level="3">' + esc(r.name) + '</span><span class="rc-kcal"><b>' + fmt(one.kcal, 0) + ' kcal</b> a porzione</span>' + bar + '<span class="rc-mac"><span>P ' + fmt(one.protein, 0) + ' · C ' + fmt(one.carbs, 0) + ' · G ' + fmt(one.fat, 0) + '</span>' + (n ? '<span class="rc-porz">' + n + (n === 1 ? ' porzione' : ' porzioni') + '</span>' : '') + '</span></span>';
+  var macro = function (k, v, col) { return '<span style="--m:var(--' + col + ')">' + k + ' <b>' + fmt(v, 0) + '</b></span>'; };
+  return recipeCover(r) + '<span class="rc-body"><span class="recipe-title" role="heading" aria-level="3">' + esc(r.name) + '</span><span class="rc-kcal"><b>' + fmt(one.kcal, 0) + '</b> kcal</span>' + bar + '<span class="rc-mac">' + macro('P', one.protein, 'prot') + macro('C', one.carbs, 'carb') + macro('G', one.fat, 'fat') + '</span></span>';
 }
 function renderRecipes() {
   RecipeUI.mealView = null;
+  /* se il telefono ci scrive da solo la mail dell'account, non è una ricerca: si toglie */
+  var campo = $('#r-search'), mail = window.GJ_backup ? GJ_backup.email() : ''; if (mail && campo.value.trim().toLowerCase() === mail.toLowerCase()) campo.value = '';
   var q = $('#r-search').value.trim().toLowerCase(), sort = $('#r-sort').value, date = state.sel || todayStr();
   var expanded = RecipeUI.expanded || (RecipeUI.expanded = {}), prepOpen = RecipeUI.prepOpen || (RecipeUI.prepOpen = {});
   $('#r-grid').querySelectorAll('[data-recipe-card]').forEach(function (card) { var id = card.dataset.recipeCard, d = card.querySelector('.recipe-expand'), p = card.querySelector('.recipe-prep-details'); if (d) expanded[id] = d.open; if (p) prepOpen[id] = p.open; });
@@ -585,7 +586,7 @@ function bindRecipes() {
   bindRecipeSortMenu();
   $('#r-form').addEventListener('input', function () { recipeRefreshNutritionForm('rf-'); });
   $('#r-form').addEventListener('change', function () { recipeRefreshNutritionForm('rf-'); });
-  $('#r-search').addEventListener('input', renderRecipes); $('#r-sort').addEventListener('change', renderRecipes);
+  $('#r-search').addEventListener('input', renderRecipes); $('#r-search').addEventListener('change', renderRecipes); $('#r-sort').addEventListener('change', renderRecipes);
   $('#r-tags').addEventListener('click', function (e) { var b = e.target.closest('[data-tag]'); if (!b) return; state.rTag = state.rTag === b.dataset.tag ? '' : b.dataset.tag; renderRecipes(); });
   $('#r-grid').addEventListener('click', function (e) {
     var b = e.target.closest('[data-addrec],[data-editrec],[data-removerec],[data-delrec]'); if (!b) return;
