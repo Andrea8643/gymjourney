@@ -11,7 +11,7 @@ html body :is(.btn.ghost,.btn.icon):not(#zz):not(#zy):not(#zx){color:#1c1c22!imp
 html body #tab-diario .wk-t small:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs),html body .disclosure-cue .cue-open:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs){color:#33333d!important}
 /* quantità di colore nelle superfici: su fondo chiaro ne basta meno */
 :root{--g-a:13%;--g-b:6%;--g-c:2%;--g-2:8%;--g-3:17%;--g-4:28%}
-#tab-diario,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#streak-card,#need-card,.pe-num{--g-a:17%;--g-b:8%;--g-c:3%;--g-2:9%;--g-3:20%;--g-4:32%}
+#tab-diario,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#domani-card,#streak-card,#need-card,.pe-num{--g-a:17%;--g-b:8%;--g-c:3%;--g-2:9%;--g-3:20%;--g-4:32%}
 @layer rifiniture{
 /* numeri grandi: la tinta della sezione, un po' più scura */
 #tab-diario :is(#fc-v,#td-v,#tot-v){color:color-mix(in oklab,var(--tinta) 78%,#12121C)!important}
@@ -20,11 +20,13 @@ html body #tab-diario .wk-t small:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):n
 svg.wchart .w-tag rect{fill:#0B74E5!important}
 svg.wchart .w-tag text{fill:#fff!important}
 svg.wchart .w-future{fill:var(--tinta)!important}
+.dm-graf .dm-area{fill:color-mix(in srgb,var(--tinta) 24%,transparent)!important}
 #week-card .wk-bar em{background:#17171F!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.85)!important}
 .wk-key .t-mark::before{background:#17171F!important}
 #tab-corpo polygon.m{stroke:#A79FBD!important}
 #tab-corpo polygon:not(.m){fill:color-mix(in srgb,var(--tinta) 24%,#C6C4D2)!important}
 .rc-time{background:rgba(12,12,18,.66)!important;color:#fff!important}
+.qa-fab{color:#fff!important}.qa-fab svg{color:#fff!important;stroke:#fff!important}
 .ms-story{background:#07070B!important;color:#fff!important}
 /* racconto del mese: resta scuro in tutti e due i temi */
 .ms-story{--ink:#fff;--ink-2:#D8D2DC;--ink-3:#B3AABA;--tinta-l:#FF8FA9;--line:rgba(255,255,255,.2);--surface-3:rgba(255,255,255,.14);--surface-4:rgba(255,255,255,.24)}

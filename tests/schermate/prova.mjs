@@ -116,6 +116,15 @@ async function esplora({ tab, visti, ms }) {
   if (tab === 'dati' && !visti.pagine) { visti.pagine = 1; for (const p of ['oggi', 'diario', 'allenamenti', 'corpo', 'correzioni', 'ricette', 'amici', 'dati', 'regole']) { ora = 'pagina ' + p; const b = document.querySelector('.tab[data-tab="' + p + '"]') || document.querySelector('.segbar button[data-sub="' + p + '"]') || (p === 'regole' ? document.querySelector('[data-profile-help]') : null); if (b) b.click(); await attesa(260); const s = document.getElementById('tab-' + p); if (!s || !vis(s)) segna('non si apre'); controlla(); } }
   await torna(); controlla(); if ((pagina().innerText || '').trim().length < 40) segna('sezione vuota');
   await attesa(500); leggibile(document.body); await comodo(document.body); visti.lette = visti.lette || {};
+  /* il peso di domani c'è, e i conti tornano: le righe di «Come lo calcolo» fanno il numero dell'acqua; acqua e grasso fanno la differenza scritta sotto il peso */
+  if (tab === 'oggi' && !visti.domani) {
+    visti.domani = 1; ora = 'peso di domani'; const c = document.getElementById('domani-card'), giorni = Array.from(window.__archivio.keys()).filter((k) => k.startsWith('days/')).length;
+    const g = (e) => { const t = txt(e).replace('−', '-').replace(',', '.'); return /come/.test(t) ? 0 : parseFloat(t) * (/kg/.test(t) ? 1000 : 1); };
+    if (!c || c.hidden) { if (giorni > 40) segna('non si vede'); } else if (c.querySelector('.dm-num')) {
+      const righe = Array.from(c.querySelectorAll('.dm-righe em')).reduce((s, e) => s + g(e), 0), acqua = g(c.querySelector('.dm-a b')), grasso = g(c.querySelector('.dm-g b')), tutto = g(c.querySelector('.dm-num span'));
+      if (c.querySelectorAll('.dm-righe li').length < 4) segna('mancano righe'); if (Math.abs(righe - acqua) > 60) segna('le righe fanno ' + righe + ' g, il riquadro dice ' + acqua); if (Math.abs(acqua + grasso - tutto) > 60) segna('acqua e grasso fanno ' + (acqua + grasso) + ' g, sotto il peso c\'è ' + tutto);
+    }
+  }
   let finita = false, calma = 0;
   while (performance.now() < fine) {
     const f = finestra();

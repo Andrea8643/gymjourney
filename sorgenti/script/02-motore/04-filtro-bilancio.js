@@ -169,7 +169,7 @@ function kalmanRun(ctx, cfg, rho, water) {
     if (x) histB.push(x[1] * prevA);
     if (x) {
       var weightReady = nW >= K.MIN_W && dDiff(firstW, d) >= K.MIN_SPAN;
-      var r = { d: d, k: x[1], LkCov: P[0][1], kSD: Math.sqrt(Math.max(0, P[1][1])), L: x[0], LSD: Math.sqrt(Math.max(0, P[0][0])), u: x[2], z: z, weight: used, imputed: inp.I == null, transition: lvl[d] ? lvl[d].labels.join(', ') : null, excessKcal: excess, weightReady: weightReady, diaryReady: diaryReady, ready: weightReady && diaryReady };
+      var r = { d: d, k: x[1], LkCov: P[0][1], kSD: Math.sqrt(Math.max(0, P[1][1])), L: x[0], LSD: Math.sqrt(Math.max(0, P[0][0])), Lp: xp ? xp[0] : x[0], u: x[2], z: z, weight: used, imputed: inp.I == null, transition: lvl[d] ? lvl[d].labels.join(', ') : null, excessKcal: excess, weightReady: weightReady, diaryReady: diaryReady, ready: weightReady && diaryReady };
       res.days[d] = r; if (z != null) res.list.push(r);
       if (!probe) seq.push({ r: r, x: x.slice(), P: P.map(function (q) { return q.slice(); }), F: F, xp: xp, Pp: Pp });
     }

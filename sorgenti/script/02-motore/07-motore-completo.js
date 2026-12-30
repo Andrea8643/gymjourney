@@ -94,11 +94,12 @@ function engine(D, asOf, opts) {
   };
   /* oggi */
   var tdy = week[dWd(asOf)];
-  var trLine = trendAt(ctx, asOf), tr = refWeight(ctx, asOf), tm = tomorrowScale(ctx, asOf), wi = weighIns(ctx, asOf);
+  var trLine = trendAt(ctx, asOf), tr = refWeight(ctx, asOf), wi = weighIns(ctx, asOf), todayMacros = dailyMacroTarget(v, z, tdy.target) || {};
+  /* peso di domani mattina: grasso vero, acqua e cibo di passaggio, giorno in cui la bilancia torna affidabile */
+  var tm = scaleTomorrow(ctx, function (d) { return dayInfo(ctx, cfg, d, kAt, targetOf, cfgAt); }, z ? { kcal: tdy.target != null ? tdy.target : z.kcal, p: todayMacros.p, c: todayMacros.c, f: todayMacros.f } : null);
   out.weight = { trend: stripRef(tr), trendLine: trLine, tomorrow: tm, flagged: wi.flagged, confirmed: wi.conf, other: wi.other, n: wi.all.length };
   var kSD = base.ok ? base.kSD : null;
   var daySD = kSD && tdy.B != null ? Math.sqrt(Math.pow(kSD / (base.k || 1) * tdy.B, 2) + Math.pow(tdy.A && tdy.A.ok ? kAt(asOf) * (tdy.A.hi - tdy.A.lo) / 4 : 0, 2)) : null;
-  var todayMacros = dailyMacroTarget(v, z, tdy.target) || {};
   out.today = {
     target: z ? { v: tdy.target != null ? tdy.target : z.kcal, origin: res.Torigin || (v.kcal && v.kcal.mode === 'manuale' ? 'manuale' : 'automatico'), mode: v.kcal && v.kcal.mode, update: v.kcal && v.kcal.update, from: v.from } : null,
     macros: z ? { p: todayMacros.p, c: todayMacros.c, f: todayMacros.f, locked: lockedOf(v), pref: v.macros && v.macros.pref, policy: v.macros && policyOf(v.macros).nome, mode: v.macros && v.macros.mode, weightRef: z.weightRef } : null,
@@ -482,7 +483,7 @@ function glycogenShift(ctx, v, base, asOf, W, Tz) {
 }
 M.glycogenShift = glycogenShift;
 function forecastOf(ctx, v, z, base, tr, asOf, out) {
-  var g = v.goal || {}, f = { tomorrow: out.weight.tomorrow };
+  var g = v.goal || {}, f = {};
   if (!base.ok) { f.none = base.why; return f; }
   var trajectory=out.trajectory;
   if(!trajectory||trajectory.none){f.none=trajectory&&trajectory.why||'traiettoria non disponibile';return f;}

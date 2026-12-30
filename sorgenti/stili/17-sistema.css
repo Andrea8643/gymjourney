@@ -12,7 +12,7 @@
   /* fascia in alto: sull'iPhone la sfocatura di sistema sotto l'orologio copre anche quello che gli sta vicino. Altrove è zero */
   --fascia:calc(env(safe-area-inset-top,0px)*1.64)}
 /* le sezioni con un colore proprio ne usano di più */
-#tab-diario,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#streak-card,#need-card,.pe-num{--g-a:27%;--g-b:12%;--g-c:5%;--g-2:10%;--g-3:22%;--g-4:36%}
+#tab-diario,#tab-allenamenti,#tab-corpo,#tab-correzioni,#tab-ricette,#tab-amici,#tab-regole,#oggi-peso,#domani-card,#streak-card,#need-card,.pe-num{--g-a:27%;--g-b:12%;--g-c:5%;--g-2:10%;--g-3:22%;--g-4:36%}
 #tab-diario{--tinta:#64D2FF;--su-tinta:#04222E;--btn:var(--tinta)}
 #tab-diario .dsec[data-dsec="giorno"]{--tinta:#FF9F0A;--su-tinta:#2B1700;--btn:#FFA71F}
 #tab-diario .dsec[data-dsec="peso"]{--tinta:#2F96FF;--su-tinta:#fff;--btn:#0B74E5}
@@ -24,7 +24,8 @@
 #tab-ricette{--tinta:#FFAE52;--su-tinta:#2B1700;--btn:var(--tinta)}
 #tab-amici{--tinta:#FF7059;--su-tinta:#2C0A05;--btn:#FF8570}
 #tab-regole{--tinta:#8C8AFF;--su-tinta:#fff;--btn:#6664E8}
-#oggi-peso{--tinta:#2F96FF}
+#oggi-peso,#domani-card{--tinta:#2F96FF}
+.dm-g{--tinta:#8C8AFF}.dm-a{--tinta:#40C4FF}
 #need-card{--tinta:#FF2F68}
 #streak-card{--tinta:#FF9F0A}
 .cu-story,.sess,#d-stats .ds,.bstats .ds,.bratios .ds{--tinta:var(--c)}
@@ -257,7 +258,68 @@ i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i
   #need-body .need-sum>*>*{margin:0!important;flex:none!important}
   html body #hero-today .ht-body{grid-template-columns:216px minmax(0,1fr)!important;gap:30px!important;margin:22px 0 26px!important}
   #hero-today #ht-rings{width:216px!important;height:216px!important}
+  /* con il peso di domani: a destra peso e domani, sotto le calorie e la settimana, a due a due della stessa altezza */
+  #tab-oggi:has(#domani-card:not([hidden])){grid-template-rows:none!important;align-items:stretch!important}
+  #tab-oggi:has(#domani-card:not([hidden]))>#hero-today{grid-row:2!important}
+  #tab-oggi:has(#domani-card:not([hidden]))>.hero-row{grid-row:2!important;display:flex!important;flex-direction:column!important;gap:16px!important}
+  #tab-oggi:has(#domani-card:not([hidden]))>#need-card{grid-column:1!important;grid-row:3!important}
+  #tab-oggi:has(#domani-card:not([hidden]))>#streak-card{grid-row:3!important}
+  html.semplice #tab-oggi:has(#domani-card:not([hidden]))>#hero-today{grid-row:2/span 2!important}
 }
+
+/* ---------- Oggi: il peso di domani ---------- */
+#domani-card{display:grid!important;align-content:start!important;gap:14px!important;margin:12px 0 0!important}
+@media (min-width:1024px){#domani-card{flex:1 1 auto!important;align-content:space-between!important;margin:0!important}}
+.dm-testa{display:flex!important;align-items:center!important;gap:12px!important}
+.dm-testa h2{flex:1 1 auto!important;min-width:0!important;margin:0!important;font-size:1.16rem!important;line-height:1.25!important}
+.dm-testa .ib{flex:none!important;margin:0!important}
+.dm-ic{flex:none!important;display:grid!important;place-items:center!important;width:34px!important;height:34px!important;border-radius:10px!important;background:#0A84FF!important;color:#fff!important}
+.dm-ic svg{width:21px!important;height:21px!important}
+.dm-num{display:flex!important;align-items:flex-end!important;justify-content:space-between!important;gap:12px!important}
+.dm-num>div{display:grid!important;gap:5px!important;min-width:0!important}
+.dm-num b{font:800 2.7rem/1 var(--f-body)!important;letter-spacing:-.035em!important;color:var(--ink)!important;white-space:nowrap!important}
+.dm-num b i{font-size:1.05rem!important;font-style:normal!important;font-weight:600!important;letter-spacing:0!important;color:var(--ink-2)!important}
+.dm-num span{font-size:.92rem!important;line-height:1.3!important;font-weight:600!important;color:var(--tinta-l)!important}
+.dm-num .dm-fascia{flex:none!important;gap:3px!important;text-align:right!important}
+.dm-num .dm-fascia span{color:var(--ink)!important;white-space:nowrap!important}
+.dm-num .dm-fascia small{font-size:.8rem!important;line-height:1.3!important;color:var(--ink-2)!important}
+.dm-con,.dm-manca{margin:0!important;font-size:.9rem!important;line-height:1.45!important;color:var(--ink-2)!important}
+.dm-due{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.dm-due>div{display:grid!important;gap:3px!important;align-content:start!important;padding:12px 14px 13px!important;border:1px solid color-mix(in srgb,var(--tinta) 36%,transparent)!important;border-radius:16px!important;background:var(--tessera)!important}
+.dm-due small{font-size:.82rem!important;line-height:1.3!important;font-weight:600!important;color:var(--ink-2)!important}
+.dm-due b{font-size:1.36rem!important;line-height:1.2!important;font-weight:750!important;letter-spacing:-.02em!important;color:color-mix(in oklab,var(--tinta) 50%,#FFFFFF)!important}
+.dm-due span{font-size:.82rem!important;line-height:1.35!important;color:var(--ink-2)!important}
+.dm-dopo{display:grid!important;gap:8px!important;margin:2px 0 0!important}
+@media (max-width:1023px){.dm-dopo.dm-calma{display:none!important}}
+.dm-graf{position:relative!important;height:92px!important}
+.dm-graf svg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;overflow:visible!important}
+.dm-graf path{fill:none!important;vector-effect:non-scaling-stroke}
+.dm-graf .dm-area{fill:color-mix(in srgb,#40C4FF 22%,transparent)!important}
+.dm-graf .dm-linea{stroke:var(--tinta)!important;stroke-width:2.5px!important;stroke-linecap:round;stroke-linejoin:round}
+.dm-graf .dm-vero{stroke:var(--ink-2)!important;stroke-width:1.5px!important;stroke-dasharray:6 4}
+.dm-graf>i{position:absolute!important;box-sizing:border-box!important;width:12px!important;height:12px!important;margin:-6px 0 0 -6px!important;border:2px solid var(--surface)!important;border-radius:50%!important;background:var(--tinta)!important}
+.dm-graf>i.dm-qui{width:16px!important;height:16px!important;margin:-8px 0 0 -8px!important;border:4px solid var(--tinta)!important;background:#fff!important}
+.dm-nome{position:absolute!important;right:0!important;font-size:.78rem!important;line-height:1.2!important;font-weight:600!important;color:var(--ink-2)!important}
+.dm-giorni{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;margin:0!important;padding:0!important;list-style:none!important;text-align:center!important}
+.dm-giorni li{display:grid!important;gap:2px!important;margin:0!important;padding:6px 0 7px!important;border-radius:11px!important}
+.dm-giorni small{font-size:.78rem!important;line-height:1.3!important;color:var(--ink-2)!important}
+.dm-giorni b{font-size:.92rem!important;line-height:1.25!important;font-weight:650!important;font-variant-numeric:tabular-nums!important;color:var(--ink-2)!important}
+.dm-giorni .dm-dom b,.dm-giorni .dm-ok b{color:var(--ink)!important}
+.dm-giorni .dm-ok{background:var(--surface-3)!important}
+.dm-giorni .dm-ok small{color:var(--tinta-l)!important}
+.dm-torna{display:flex!important;align-items:flex-start!important;gap:11px!important;margin:0!important;padding:13px 15px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--surface-2)!important;font-size:.92rem!important;line-height:1.5!important;color:var(--ink-2)!important}
+.dm-torna b{font-weight:650!important;color:var(--ink)!important}
+.dm-torna svg{flex:none!important;width:20px!important;height:20px!important;margin:1px 0 0!important;color:var(--tinta-l)!important}
+.dm-perche{margin:0!important}
+.dm-perche p{margin:12px 0 0!important;font-size:.9rem!important;line-height:1.5!important;color:var(--ink-2)!important}
+.dm-perche p:first-child{margin:0!important}
+.dm-righe{display:grid!important;margin:10px 0 0!important;padding:0!important;list-style:none!important}
+.dm-righe li{display:grid!important;grid-template-columns:10px minmax(0,1fr) auto!important;gap:0 11px!important;align-items:start!important;margin:0!important;padding:11px 0!important;border-bottom:1px solid var(--line)!important}
+.dm-righe li>i{width:10px!important;height:10px!important;margin:5px 0 0!important;border-radius:50%!important;background:var(--c)!important}
+.dm-righe span{display:grid!important;gap:2px!important;min-width:0!important}
+.dm-righe b{font-size:.94rem!important;line-height:1.35!important;font-weight:600!important;color:var(--ink)!important}
+.dm-righe small{font-size:.84rem!important;line-height:1.4!important;color:var(--ink-2)!important}
+.dm-righe em{font-size:.94rem!important;line-height:1.35!important;font-style:normal!important;font-weight:650!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important;color:var(--ink)!important}
 
 /* ---------- Progressi › Giorno ---------- */
 #d-stats .ds:last-child:nth-child(odd){grid-column:1/-1!important}
@@ -991,6 +1053,12 @@ input::-webkit-date-and-time-value{min-width:0!important;margin:0!important;text
   #hero-today .ht-quick{margin-top:10px!important}
   .htq{min-height:74px!important;padding-block:9px!important}
   html body #hero-today .ht-all:not(#a):not(#b):not(#c):not(#d):not(#e){min-height:42px!important;margin:2px auto 0!important;padding:0 16px!important}
+}
+/* telefoni da 360: cerchi un po' più piccoli, così «3100 / 1800 kcal ▲» ci sta */
+@media (max-width:374px){
+  html body #hero-today .ht-body:not(#a):not(#b):not(#c):not(#d){gap:14px!important;grid-template-columns:minmax(0,130px) minmax(0,1fr)!important}
+  #hero-today #ht-rings#ht-rings{width:130px!important;height:130px!important}
+  html body #hero-today .ht-row:not(#a):not(#b):not(#c):not(#d):not(#zz):not(#zy){gap:6px!important}
 }
 
 /* numero e unità: stessa altezza, stessa riga */

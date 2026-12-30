@@ -128,10 +128,6 @@ function phaseDayText() {
   var tot = Math.max(1, diffDays(s.startDate, s.endDate) + 1), n = diffDays(s.startDate, t) + 1;
   return n >= 1 && n <= tot ? 'giorno ' + n + ' di ' + tot : '';
 }
-/* ---------- «bilancia di domani»: intervallo descrittivo, separato dalle previsioni d'arrivo ---------- */
-/* Riferimento descrittivo dalla tendenza; non è una previsione alimentare o un giudizio sulla pesata. */
-document.addEventListener('toggle', function (e) { if (e.target.classList && e.target.classList.contains('tmw-fold')) state.tmwOpen = e.target.open; }, true);
-
 /* settimana in corso: oggi non è né passato né futuro, lo dico esplicitamente (la settimana finisce sempre di domenica) */
 function wkRest(k) {
   var today = k.completi + k.parziali + k.vuoti + k.futuri < 7, parts = [];

@@ -262,7 +262,7 @@ function confidenceExplanationHTML(E) {
 
 function confLabel(E) { var c = E && E.confidence; return c ? lb('conf', c.level) : '—'; }
 
-/* ===================== Oggi: piano del giorno (7 voci), settimana in corso, peso, bilancia di domani ===================== */
+/* ===================== Oggi: piano del giorno (7 voci), settimana in corso, peso ===================== */
 function kc(v) { return v == null || isNaN(v) ? '—' : fmt(v, 0) + ' kcal'; }
 function gr(v) { return v == null || isNaN(v) ? '—' : fmt(v, 0) + ' g'; }
 /* un riquadro con un solo numero in vista; la spiegazione è dietro la «i» (ib-note resta nella pagina, nascosta) */

@@ -170,7 +170,7 @@ function pickAvatar(file) {
   var hero = document.getElementById('hero-today'), x0 = null, y0 = null;
   hero.addEventListener('click', function (e) {
     var g = e.target.closest('[data-htgo]'); if (g) { if (!g.disabled) { ringGo(+g.dataset.htgo); renderLayoutB(); } return; }
-    if (e.target.closest('[data-htback]')) { state.ringSel = todayStr(); renderRings(); tmRefresh(true); renderLayoutB(); return; }
+    if (e.target.closest('[data-htback]')) { state.ringSel = todayStr(); renderRings(); renderLayoutB(); return; }
     if (e.target.closest('#ht-add')) { if (state.renderedDay !== todayStr()) { renderAll(); } window.openDayForm(ringDay()); return; }
     if (e.target.closest('.ht-row')) { state.sel = ringDay(); state.calMonth = state.sel.slice(0, 7); setDview('giorno', true); }
   });
@@ -308,8 +308,8 @@ var renderTodayRingsBase = renderTodayRings;
 renderTodayRings = function () { renderTodayRingsBase.apply(this, arguments); try { renderHtWork(); } catch (e) {} };
 try { renderHtWork(); } catch (e) {}
 var renderHeroBase = renderHero;
-renderHero = function () { renderHeroBase.apply(this, arguments); try { renderOggiPeso(); } catch (e) {} };
-try { renderOggiPeso(); } catch (e) {}
+renderHero = function () { renderHeroBase.apply(this, arguments); safeR(renderOggiPeso); safeR(renderDomani); };
+try { renderOggiPeso(); renderDomani(); } catch (e) {}
 /* ===== F2 · immagini da condividere (formato storia 1080×1920) ===== */
 var GJShare = (function () {
   var W = 1080, H = 1920, FONT = 'system-ui,-apple-system,"SF Pro Display","Segoe UI",Roboto,sans-serif';
