@@ -974,6 +974,8 @@ test('on simulated people it beats calories alone, stays inside its range 8 time
   assert(all.grasso < 0.035, `fat ${all.grasso}`);
   const dry = esito(prova(M, 6, { da: 300, passo: 6, risposta: 0.15 }));
   assert(dry.risposta < 0.42 && dry.errore < 1.08 * dry.soloCalorie, JSON.stringify(dry));
+  /* the first weeks of a diet: weight falls much faster than calories say, and the forecast must follow instead of staying high */
+  const start = esito(prova(M, 14, { avvio: true, passo: 2 })); assert(start.n > 120 && start.errore < 0.36 && Math.abs(start.scarto) < 0.12, JSON.stringify(start));
   /* after big meals learning from each person beats the averages, and what it says of each food is closer to the truth */
   const learn = imparando(M, 16); assert(learn.persone >= 14 && learn.errore < 0.9 * learn.senza, JSON.stringify(learn)); assert(learn.cibi > 25 && learn.detto < 0.7 * learn.medio, JSON.stringify(learn));
 });
@@ -1195,7 +1197,7 @@ test('it learns from its mistakes: a food that always weighs more on you raises 
   const same = last(0, 'pizza'), more = last(0.6, 'pizza'), sweet0 = last(0, 'dolci'), sweet = last(0.6, 'dolci'), of = (t, k) => t.mille.tipi.find((x) => x.k === k);
   assert(more.c - same.c > 0.2, `pizza ${same.c} then ${more.c}`); assert(more.c - same.c > 1.8 * (sweet.c - sweet0.c), `sweets ${sweet0.c} then ${sweet.c}`);
   assert(of(more, 'pizza').kg > of(more, 'pizza').media + 0.1); assert(of(more, 'pizza').kg - of(more, 'pizza').media > of(more, 'dolci').kg - of(more, 'dolci').media + 0.1); assert.equal(of(more, 'pizza').volte, 8); assert.equal(of(more, 'verdura').volte, 0);
-  assert(more.prova.grandi.e < 0.8 * more.prova.grandi.senza, JSON.stringify(more.prova.grandi));
+  assert(more.prova.grandi.n >= 10 && more.prova.grandi.e < 0.8 * more.prova.grandi.senza, JSON.stringify(more.prova.grandi));
   assert(more.prova.tappe.length >= 2 && more.prova.tappe.every((x) => x.n >= 5 && x.e > 0) && more.prova.errore === more.prova.tappe.at(-1).e);
   /* il peso vero, il piano e la data non c'entrano */
   const E = M.engine(make(0.6), day(82)); assert.equal(E.weight.tomorrow.veroOggi, E.weight.trend.v);
@@ -1204,7 +1206,9 @@ test('it learns from its mistakes: a food that always weighs more on you raises 
 test('a jump after a feast teaches, a mistyped weight does not', () => {
   const feast = { 1: { kcal: 5200, protein: 160, carbs: 640, fat: 220, cibo: { k: ['pizza'], s: 'molto' } } }, usual = steady({}, feast).weight.tomorrow;
   const jump = steady({ weight: 73.5 }, feast).weight; assert(jump.flagged.some((x) => x.d === day(42)), 'the app asks to check it'); assert.equal(jump.tomorrow.oggi.w, 73.5); assert.equal(jump.tomorrow.prova.ultima.pesata, 73.5); assert(jump.tomorrow.c > usual.c + 0.2);
-  const typo = steady({ weight: 96 }, feast).weight.tomorrow; assert.equal(typo.oggi, null); assert.equal(typo.ultima.d, day(41)); assert(typo.prova.ultima === null); assert(Math.abs(typo.c - usual.c) < 1.2);
+  const typo = steady({ weight: 96 }, feast).weight.tomorrow; assert.equal(typo.oggi, null); assert.equal(typo.ultima.d, day(41)); assert(typo.prova.ultima === null); const none = steady({ weight: undefined }, feast).weight.tomorrow; assert(Math.abs(typo.c - none.c) < 0.02, `a mistyped weight counts as no weigh-in: ${typo.c}, ${none.c}`);
+  /* what a feast leaves goes away over a few days, not in one night */
+  const g = jump.tomorrow.giorni, su = (i) => g[i].c - g[i].vero; assert(su(0) > 1 && su(0) < 2.6 && su(1) > 0.4 * su(0) && su(3) < 0.4 * su(0), g.slice(0, 5).map((x, i) => su(i).toFixed(2)).join(' '));
 });
 
 test('answers about the food come back when the calories change after them', () => {
