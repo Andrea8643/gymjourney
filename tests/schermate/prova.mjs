@@ -20,7 +20,7 @@ import { RACCONTI, provaCapodanno, provaRacconto } from './racconto.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = process.env.RADICE || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SEZIONI = ['oggi', 'diario', 'allenamenti', 'ricette', 'amici', 'dati'];
-const PROVE = [['pieno', SEZIONI], ['ostile', SEZIONI], ['vuoto', ['oggi', 'diario', 'dati']], ['pocheSettimane', ['diario', 'dati']], ['conData', ['diario', 'dati']], ['massa', ['diario']], ['raggiunto', ['diario', 'oggi']], ['senzaPiano', ['oggi', 'diario', 'dati']], ['abbuffata', ['oggi', 'diario']], ['aggiunto', ['oggi'], { largo: 360 }]];
+const PROVE = [['pieno', SEZIONI], ['ostile', SEZIONI], ['vuoto', ['oggi', 'diario', 'dati']], ['pocheSettimane', ['diario', 'dati']], ['conData', ['diario', 'dati']], ['massa', ['diario']], ['raggiunto', ['diario', 'oggi']], ['senzaPiano', ['oggi', 'diario', 'dati']], ['pieno', ['oggi'], { largo: 360 }]];
 /* un giro in più con il tema chiaro e la vista semplice */
 if (!process.argv[2]) PROVE.push(['pieno', SEZIONI, { tema: 'chiaro' }], ['pieno', ['oggi', 'diario', 'allenamenti', 'dati'], { tema: 'chiaro', vista: 'semplice' }]);
 const SECONDI = +(process.env.SECONDI || 9), INSIEME = +(process.env.INSIEME || 4);
@@ -121,21 +121,6 @@ async function esplora({ tab, visti, ms }) {
   if (tab === 'dati' && !visti.pagine) { visti.pagine = 1; for (const p of ['oggi', 'diario', 'allenamenti', 'corpo', 'correzioni', 'ricette', 'amici', 'dati', 'regole']) { ora = 'pagina ' + p; const b = document.querySelector('.tab[data-tab="' + p + '"]') || document.querySelector('.segbar button[data-sub="' + p + '"]') || (p === 'regole' ? document.querySelector('[data-profile-help]') : null); if (b) b.click(); await attesa(260); const s = document.getElementById('tab-' + p); if (!s || !vis(s)) segna('non si apre'); controlla(); } }
   await torna(); controlla(); if ((pagina().innerText || '').trim().length < 40) segna('sezione vuota');
   await attesa(500); leggibile(document.body); await comodo(document.body); visti.lette = visti.lette || {};
-  /* dopo una giornata molto sopra il solito il pop-up compare da solo: da Oggi porta alle domande, altrove si chiude e non torna */
-  const giorniScritti = Array.from(window.__archivio.keys()).filter((k) => k.startsWith('days/')).sort(), diIeri = window.__archivio.get(giorniScritti.slice(-2)[0]), abbuffata = !!(diIeri && diIeri.kcal > 3500);
-  if (!visti.popup) {
-    visti.popup = 1; ora = 'pop-up delle domande'; const pop = () => { const e = document.querySelector('#dm-pop.on'); return e && vis(e) ? e : null; };
-    for (let i = 0; i < 70 && abbuffata && !pop(); i++) await attesa(100); if (abbuffata) await attesa(500);
-    if (!!pop() !== abbuffata) segna(abbuffata ? 'non compare' : 'compare senza motivo');
-    else if (abbuffata) {
-      const giaDetto = !!(diIeri.cibo && diIeri.cibo.i); if (/altro cibo/.test(txt(pop())) !== giaDetto) segna('dice ' + txt(pop()).slice(0, 60));
-      const p = pop().getBoundingClientRect(), barra = document.querySelector('.tabs').getBoundingClientRect(); if (p.left < 0 || p.right > innerWidth || p.bottom > barra.top || p.top < innerHeight * 0.4) segna('fuori posto'); leggibile(pop()); await comodo(document.body);
-      if (tab === 'oggi') {
-        pop().querySelector('button[data-dm-vai]').click(); await attesa(1700); const d = document.querySelector('.dm-chiedi'), q = d && d.getBoundingClientRect(); if (pop()) segna('resta sopra le domande');
-        if (!q || q.top < 0 || q.bottom > document.querySelector('.tabs').getBoundingClientRect().top) segna('non porta le domande in vista' + (q ? ': da ' + Math.round(q.top) + ' a ' + Math.round(q.bottom) : ''));
-      } else { pop().querySelector('[data-dm-popx]').click(); await attesa(400); if (pop()) segna('la × non lo chiude'); await torna(); await attesa(1300); if (pop()) segna('torna dopo la ×'); }
-    }
-  }
   /* il calendario delle sedute è una griglia: ogni giorno ha la sua casella con il bordo, staccata dalle altre, e nessuna è grigia */
   if (tab === 'allenamenti' && !visti.griglia) {
     visti.griglia = 1; ora = 'calendario delle sedute'; const C = Array.from(document.querySelectorAll('#heat .c:not(.out)')).filter(vis), G = document.querySelector('#heat');
@@ -144,7 +129,6 @@ async function esplora({ tab, visti, ms }) {
       const grigie = C.filter((e) => { const b = col(getComputedStyle(e).borderTopColor)[0]; return b && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) < 24; }); if (grigie.length) segna(grigie.length + ' caselle grigie');
     }
   }
-  /* il peso di domani c'è, e i conti tornano: le righe di «Come lo calcolo» fanno il numero dell'acqua; acqua e grasso fanno la differenza scritta sotto il peso */
   /* Profilo: chi ha deciso ogni numero e, se il piano manca, che lo si dica; ogni riga apre il suo passo e le finestre salvano quello che mostrano */
   const inUso = ((window.__archivio.get('settings/piano') || {}).versions || []).filter((v) => v.status === 'attiva' && v.from <= new Date().toLocaleDateString('sv-SE')).sort((x, y) => (x.from < y.from ? -1 : 1)).pop(), fino = async (c, m = 5000) => { const t = performance.now(); while (performance.now() - t < m) { if (c()) return true; await attesa(50); } return false; };
   if (tab === 'oggi' && !inUso && !visti.manca) {
@@ -177,42 +161,8 @@ async function esplora({ tab, visti, ms }) {
     if (P0) await db.doc('settings/piano').set(P0); await attesa(500); await vai('plan');
   }
   /* fine Profilo */
-  if (tab === 'oggi' && !visti.domani) {
-    visti.domani = 1; ora = 'peso di domani'; const c = document.getElementById('domani-card'), giorni = giorniScritti.length;
-    const g = (e) => { const t = txt(e).replace('−', '-').replace(',', '.'); return /come/.test(t) ? 0 : parseFloat(t) * (/kg/.test(t) ? 1000 : 1); };
-    if (!c || c.hidden) { if (giorni > 40) segna('non si vede'); } else if (c.querySelector('.dm-num')) {
-      const righe = Array.from(c.querySelectorAll('.dm-righe em')).reduce((s, e) => s + g(e), 0), acqua = g(c.querySelector('.dm-a b')), grasso = g(c.querySelector('.dm-g b')), tutto = g(c.querySelector('.dm-num span'));
-      if (c.querySelectorAll('.dm-righe li').length < 4) segna('mancano righe'); if (Math.abs(righe - acqua) > 60) segna('le righe fanno ' + righe + ' g, il riquadro dice ' + acqua); if (Math.abs(acqua + grasso - tutto) > 60) segna('acqua e grasso fanno ' + (acqua + grasso) + ' g, sotto il peso c\'è ' + tutto);
-      const chiede = c.querySelector('[data-dmq="k:verdura"]'), dentro = () => { const q = c.querySelector('.dm-chiedi'); if (!q) return; const R = q.getBoundingClientRect(); q.querySelectorAll('button,p,b').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && r.right > R.right - 6) segna('sporge dal riquadro delle domande: ' + txt(e).slice(0, 24)); }); }; dentro();
-      if (!!chiede !== abbuffata) segna(chiede ? 'chiede senza motivo' : 'non chiede che cosa si è mangiato'); else if (chiede) {
-        const T = (x) => { const e = c.querySelector(x); return e ? txt(e) : ''; }, legge = () => T('.dm-num') + T('.dm-a b') + T('.dm-fine b'), prima = legge(); chiede.click(); await attesa(400);
-        if (!c.querySelector('[data-dmq="k:verdura"][aria-pressed="true"]')) segna('la risposta non resta accesa'); /* se la bilancia ha già visto quel giorno le risposte servono a imparare, e lo dice; se no cambiano il numero */
-        if (!T('.dm-fine b')) { if (!/Imparo quanto ti pesa/.test(T('.dm-fine p'))) segna('non dice a che cosa servono le risposte: ' + T('.dm-fine p')); } else if (legge() === prima) segna('la risposta non cambia il numero'); c.querySelector('[data-dmq="k:verdura"]').click(); await attesa(300);
-        /* finite le risposte arriva altro cibo da fuori (Yazio, un altro dispositivo): il numero si rifà e lo dice, e le risposte tornano già accese */
-        const G = giorniScritti.slice(-2)[0], db = await window.claude.use('db'), cambia = async (x) => { await db.doc(G).set(Object.assign({}, window.__archivio.get(G), x)); await attesa(700); }, fatto = async () => { c.querySelector('[data-dm-fatto]').click(); await attesa(450); }, kcal = window.__archivio.get(G).kcal;
-        if (!c.querySelector('[data-dmq="k:pizza"][aria-pressed="true"]')) { c.querySelector('[data-dmq="k:pizza"]').click(); await attesa(300); } await fatto();
-        if (c.querySelector('.dm-chiedi') || !c.querySelector('[data-dm-apri]')) segna('dopo «Fatto» le domande restano aperte, o non si possono più cambiare'); if ((window.__archivio.get(G).cibo || {}).i !== kcal) segna('non ricorda con quante calorie si è risposto'); const allora = txt(c.querySelector('.dm-num b'));
-        await cambia({ kcal: kcal + 900, carbs: 560, fat: 190 }); if (txt(c.querySelector('.dm-num b')) === allora) segna('altro cibo non cambia il peso di domani'); if (!/Ricalcolato/.test(txt(c.querySelector('.dm-agg')))) segna('non dice che ha ricalcolato'); if (!c.querySelector('.dm-chiedi') || !c.querySelector('[data-dmq="k:pizza"][aria-pressed="true"]')) segna('le risposte non tornano già accese'); else { dentro(); await fatto(); if (c.querySelector('.dm-chiedi')) segna('«Vanno bene» non chiude le domande'); }
-        await cambia({ kcal }); await attesa(200);
-      }
-    }
-  }
-  /* la bilancia guarda una mattina alla volta e scrive sempre quale: senza il peso di oggi è oggi, e il numero di domani non si vede; scritto il peso
-     dice com'è andata e passa a domani */
-  if (tab === 'oggi' && !visti.bilancia) {
-    visti.bilancia = 1; ora = 'bilancia'; const c = document.getElementById('domani-card'), G = giorniScritti.slice(-1)[0], D0 = window.__archivio.get(G), q = (x) => c.querySelector(x), testa = () => txt(q('.dm-testa')).toLowerCase(), quando = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-    if (c && !c.hidden && q('.dm-num') && D0 && D0.weight > 0) {
-      const db = await window.claude.use('db'), metti = async (x) => { await db.doc(G).set(x); await attesa(700); }, dice = (parola, n) => { if (!testa().includes(parola + ' sulla bilancia') || !testa().includes(quando(n))) segna('invece di «' + parola + ', ' + quando(n) + '» dice ' + testa()); }, senza = Object.assign({}, D0); delete senza.weight; dice('domani', 1); if (q('.dm-esito') && !/Avrei detto/.test(txt(q('.dm-esito')))) segna('dice di aver detto un numero che nessuno ha letto');
-      await metti(senza); dice('oggi', 0); if (q('.dm-giorni,.dm-esito') || /domani peserai/i.test(txt(c))) segna('prima della pesata si vede già domani'); if (!q('.dm-pesati [data-addfield="weight"]')) segna('manca il comando per scrivere il peso'); leggibile(c); await comodo(document.body);
-      /* prima della pesata le risposte su ieri cambiano il numero di oggi */
-      if (abbuffata && !q('.dm-chiedi') && q('[data-dm-apri]')) { q('[data-dm-apri]').click(); await attesa(350); } if (abbuffata) { const legge = () => txt(q('.dm-num b')) + txt(q('.dm-a b')), v0 = legge(); if (!q('.dm-fine b')) segna('le risposte non mostrano il numero'); q('[data-dmq="k:verdura"]').click(); await attesa(400); if (legge() === v0) segna('la risposta su ieri non cambia il numero di oggi'); q('[data-dmq="k:verdura"]').click(); await attesa(400); }
-      const detto = parseFloat(txt(q('.dm-num b')).replace(',', '.')), v = (x) => x.toFixed(1).replace('.', ',') + ' kg';
-      await metti(Object.assign({}, D0, { weight: Math.round(detto * 10 + 1) / 10 })); dice('domani', 1); if (!/quasi giusto/.test(txt(q('.dm-esito'))) || !txt(q('.dm-esito')).includes('Avevo detto ' + v(detto))) segna('dopo la pesata non dice com\'è andata: ' + txt(q('.dm-esito')));
-      await metti(Object.assign({}, D0, { weight: Math.round(detto * 10 + 12) / 10 })); if (!/sbagliato di 1,2 kg/.test(txt(q('.dm-esito')).replace(/\u00a0/g, ' '))) segna('non dice di quanto ha sbagliato: ' + txt(q('.dm-esito'))); leggibile(c);
-      if (q('.dm-impara')) { q('.dm-impara').open = true; await attesa(200); if (c.querySelectorAll('.dm-mille li').length !== 6) segna('mancano i sei tipi di cibo'); leggibile(c); await comodo(document.body); q('.dm-impara').open = false; } else segna('manca che cosa ha imparato');
-      await metti(D0);
-    }
-  }
+  /* la previsione della bilancia è stata tolta per scelta: non deve tornare */
+  if (tab === 'oggi' && /(oggi|domani) sulla bilancia/i.test(txt(document.body))) segna('è tornata la previsione della bilancia');
   let finita = false, calma = 0;
   while (performance.now() < fine) {
     const f = finestra();

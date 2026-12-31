@@ -298,8 +298,8 @@ var renderTodayRingsBase = renderTodayRings;
 renderTodayRings = function () { renderTodayRingsBase.apply(this, arguments); try { renderHtWork(); } catch (e) {} };
 try { renderHtWork(); } catch (e) {}
 var renderHeroBase = renderHero;
-renderHero = function () { renderHeroBase.apply(this, arguments); safeR(renderOggiPeso); safeR(renderDomani); };
-try { renderOggiPeso(); renderDomani(); } catch (e) {}
+renderHero = function () { renderHeroBase.apply(this, arguments); safeR(renderOggiPeso); };
+try { renderOggiPeso(); } catch (e) {}
 /* ===== F2 · immagini da condividere (formato storia 1080×1920) ===== */
 var GJShare = (function () {
   var W = 1080, H = 1920, FONT = 'system-ui,-apple-system,"SF Pro Display","Segoe UI",Roboto,sans-serif';

@@ -46,7 +46,6 @@ function renderAll() {
     try { renderCurio(); } catch (e) {}
     try { renderExtras(); } catch (e) { console.error(e); }
     try { renderLayoutB(); } catch (e) { console.error(e); }
-    try { dmPopupPresto(); } catch (e) { console.error(e); }
     try { lavoroPresto(); } catch (e) { console.error(e); }
     state.framing = false; state.renderedDay = todayStr();
     decorateHelpControls();
