@@ -167,10 +167,11 @@ function dmNumero(t) {
 var DM_CAUSE = { carbo: 'i carboidrati pesano', sale: 'il sale pesa', pancia: 'il cibo in pancia pesa', tardi: 'mangiare tardi pesa', tanto: 'le grandi mangiate pesano', palestra: 'la palestra pesa', dolci: 'dolci e creme pesano', pizza: 'pizza e panini pesano', snack: 'fritti e snack pesano', piatti: 'primi e secondi pesano', verdura: 'verdura e frutta pesano', bere: 'alcol e bibite pesano' };
 function dmEsito(t, detto) {
   var u = t.prova && t.prova.ultima; if (!u || u.d !== todayStr() || t.d === u.d) return '';
-  /* quello che si era letto: su questo telefono, o la fotografia di stamattina se la si è aperta altrove; se no quello di adesso */
+  /* quello che si era letto: su questo telefono, o la fotografia di stamattina se la si è aperta altrove. Se non lo si era letto
+     è quello che avrebbe detto il calcolo di adesso, e si dice così */
   var foto = state.prev.get(u.d); if (detto == null && foto && foto.morning && foto.morning.c > 0) detto = rnd(foto.morning.c, 1);
   var prima = detto != null ? detto : rnd(u.prevista, 1), ora = rnd(u.pesata, 1), e = rnd(ora - prima, 1), a = Math.abs(e), bene = a <= 0.2, k = u.corretto.filter(function (x) { return Math.abs(x.kg) >= 0.03 && DM_CAUSE[x.k]; })[0];
-  return '<div class="dm-esito' + (bene ? ' bene' : '') + '"><i aria-hidden="true">' + (bene ? DM_SPUNTA : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M6.5 ' + (e > 0 ? '9.5 12 4l5.5 5.5' : '14.5 12 20l5.5-5.5') + '"/></svg>') + '</i><p><b>' + (a < 0.05 ? 'Stamattina: numero giusto' : bene ? 'Stamattina: quasi giusto' : 'Stamattina: sbagliato di ' + pesoPiccolo(e)) + '</b><span>Avevo detto ' + fmt(prima, 1) + ' kg, hai segnato ' + fmt(ora, 1) + '. '
+  return '<div class="dm-esito' + (bene ? ' bene' : '') + '"><i aria-hidden="true">' + (bene ? DM_SPUNTA : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M6.5 ' + (e > 0 ? '9.5 12 4l5.5 5.5' : '14.5 12 20l5.5-5.5') + '"/></svg>') + '</i><p><b>' + (a < 0.05 ? 'Stamattina: numero giusto' : bene ? 'Stamattina: quasi giusto' : 'Stamattina: sbagliato di ' + pesoPiccolo(e)) + '</b><span>' + (detto != null ? 'Avevo' : 'Avrei') + ' detto ' + fmt(prima, 1) + ' kg, hai segnato ' + fmt(ora, 1) + '. '
     + (k ? 'Ho corretto: su di te ' + DM_CAUSE[k.k] + (k.kg * k.x > 0 ? ' più' : ' meno') + ' di quanto pensavo.' : bene ? '' : 'Per ora è un’oscillazione: se si ripete, correggo i conti.') + '</span></p></div>';
 }
 /* le cose imparate che si discostano davvero dalla media, viste almeno tre volte */
