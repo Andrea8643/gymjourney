@@ -861,123 +861,19 @@ test('the shopping list adds up equal ingredients and scales the portions', () =
 });
 
 
-/* sei settimane uguali, poi un giorno diverso: quello che cambia viene solo dal cibo di oggi. next: la mattina dopo */
-function steady(today, before = {}, next = null) {
+/* sei settimane uguali, poi un giorno diverso: quello che cambia viene solo da oggi */
+function steady(today) {
   const data = input(), usual = { kcal: 1900, protein: 120, carbs: 220, fat: 60 }, n = 42;
-  for (let i = 0; i <= n; i++) {
-    const over = before[n - i] || {};
-    data.days[day(i)] = { ...usual, steps: 7200, weight: Math.round((72 - i * 0.05 + (i % 2 ? 0.1 : -0.1)) * 10) / 10, st: { kcal: 'completo' }, ...over };
-  }
+  for (let i = 0; i <= n; i++) data.days[day(i)] = { ...usual, steps: 7200, weight: Math.round((72 - i * 0.05 + (i % 2 ? 0.1 : -0.1)) * 10) / 10, st: { kcal: 'completo' } };
   Object.assign(data.days[day(n)], today);
-  if (next) { if (Object.keys(next).length) data.days[day(n + 1)] = next; return M.engine(data, day(n + 1)); }
   return M.engine(data, day(n));
 }
-const scale = (today, before) => steady(today, before).weight.tomorrow;
 
-test('tomorrow on the scale is true weight plus today’s fat plus water, and the parts add up', () => {
-  const t = scale({ kcal: 2900, protein: 130, carbs: 400, fat: 86 });
-  assert.equal(t.d, day(43));
-  assert(Math.abs(t.c - (t.vero + t.acqua)) < 1e-9 && t.lo < t.c && t.c < t.hi);
-  assert(Math.abs(t.vero - (t.veroOggi + t.grasso + t.piano)) < 1e-9);
-  assert(Math.abs(t.acqua - (t.daOggi.carboidrati + t.daOggi.sale + t.daOggi.proteine + t.daOggi.pancia + t.daPrima)) < 1e-9);
-  /* one big day: water by the kilo, fat by the gram, back to the true weight in a few days */
-  assert(t.acqua > 0.4 && t.acqua < 1.6, `water ${t.acqua}`);
-  assert(t.grasso > 0 && t.grasso < 0.2, `fat ${t.grasso}`);
-  assert(t.ritorno.giorni >= 2 && t.ritorno.giorni <= 5, `back in ${t.ritorno.giorni}`);
-  for (let i = 1; i < 5; i++) assert(t.giorni[i].acqua < t.giorni[i - 1].acqua);
-});
-
-test('with the same calories carbohydrates hold water, fats do not, and body fat is the same', () => {
-  const plain = scale({}), carbs = scale({ kcal: 2700, carbs: 420 }), fats = scale({ kcal: 2700, fat: 60 + 800 / 9 }), protein = scale({ kcal: 2700, protein: 320 });
-  assert(Math.abs(carbs.grasso - fats.grasso) < 1e-9 && carbs.grasso > plain.grasso);
-  assert(carbs.acqua - plain.acqua > 0.35);
-  assert(carbs.acqua - plain.acqua > 2.5 * (fats.acqua - plain.acqua));
-  assert.equal(fats.daOggi.carboidrati, plain.daOggi.carboidrati);
-  assert(protein.daOggi.proteine > 0.02 && protein.daOggi.proteine < 0.15);
-  /* few carbohydrates: lighter than the true weight, and the water comes back */
-  const low = scale({ kcal: 1300, carbs: 60, fat: 64 });
-  assert(low.acqua < -0.2 && low.c < low.vero && low.ritorno.giorni >= 2);
-});
-
-test('the size of the swing matches what was measured on real people', () => {
-  /* Sagayama 2014: from 2452 to 3906 kcal a day for three days, +0.7 ± 0.5 kg */
-  const usual = { kcal: 2452, p: 74, c: 355, f: 77 }, more = { kcal: 3906, p: 112.5, c: 501, f: 153 };
-  let state = M.water.CALMA;
-  for (let i = 0; i < 3; i++) state = M.water.step(state, more, usual);
-  const three = M.water.parts(state), total = M.AQ.GAIN * three.m + three.i;
-  assert(total > 0.5 && total < 1.1, `${total} kg`);
-  /* Foo 2022: from about 30 to less than 10 g of fibre a day for four days, −0.40 kg, then −0.58 on day five */
-  state = M.water.CALMA;
-  for (let i = 0; i < 4; i++) state = M.water.step(state, usual, usual, { fib: -21, kg: -0.5, na: 0, tardi: 0 });
-  assert(M.water.parts(state).i < -0.3 && M.water.parts(state).i > -0.6);
-  /* and usual food keeps everything still */
-  const calm = M.water.parts(M.water.step(M.water.CALMA, usual, usual));
-  assert(Math.abs(calm.m) < 1e-9 && Math.abs(calm.i) < 1e-9);
-});
-
-test('the same calories weigh more in the gut as vegetables than as sweets, and salt and a late dinner count', () => {
-  const big = { kcal: 4000, protein: 140, carbs: 480, fat: 169 }, eat = (cibo, more) => scale({ ...big, cibo, ...more });
-  const unknown = eat(undefined), sweets = eat({ k: ['dolci'] }), greens = eat({ k: ['verdura'] });
-  assert(greens.daOggi.pancia > sweets.daOggi.pancia + 0.6, `${greens.daOggi.pancia} against ${sweets.daOggi.pancia}`);
-  assert(sweets.daOggi.pancia > 0 && sweets.daOggi.pancia < 0.35);
-  assert(Math.abs(greens.grasso - sweets.grasso) < 1e-9);
-  assert(sweets.daOggi.sale < eat({ k: ['dolci'], s: 'molto' }).daOggi.sale);
-  assert(eat({ k: ['pizza'], h: 'tardi' }).c > eat({ k: ['pizza'], h: 'medio' }).c);
-  /* knowing what it was makes the range narrower */
-  assert(sweets.hi - sweets.lo < unknown.hi - unknown.lo);
-  /* meal names say the same thing without asking */
-  const named = eat(undefined, { meals: [{ name: 'Pane e Nutella', kcal: 3000 }, { name: 'Insalata', kcal: 1000 }] });
-  assert.equal(named.carico.come, 'pasti');
-  assert.deepEqual([...named.domanda.pasti].sort(), ['dolci', 'verdura']);
-  /* unknown answers are ignored */
-  assert.equal(eat({ k: ['constructor', 7, null], s: 'x', h: {} }).c, unknown.c);
-});
-
-test('it asks what was eaten only after a much bigger day, today or yesterday, and never twice', () => {
-  const ask = (t) => [t.domanda.d, t.domanda.insolito];
-  assert.deepEqual(ask(scale({})), [day(42), false]);
-  assert.deepEqual(ask(scale({ kcal: 2300 })), [day(42), false]);
-  assert.deepEqual(ask(scale({ kcal: 3400, carbs: 430 })), [day(42), true]);
-  assert.deepEqual(ask(scale({}, { 1: { kcal: 3400, carbs: 430 } })), [day(41), true]);
-  assert.deepEqual({ ...scale({ kcal: 3400, carbs: 430, cibo: { k: ['pizza'] } }).domanda.risposte }, { k: ['pizza'] });
-});
-
-test('the food of one day moves tomorrow on the scale, never the plan, the maintenance or the date for the same calories', () => {
+test('the same calories count the same whatever they are made of: plan, maintenance and date do not move', () => {
   const a = steady({ kcal: 2700, carbs: 420 }), b = steady({ kcal: 2700, fat: 60 + 800 / 9 });
-  assert.notEqual(a.weight.tomorrow.c, b.weight.tomorrow.c);
   assert.deepEqual([a.forecast.plan.central, a.forecast.plan.from, a.forecast.plan.to, a.base.R, a.today.target.v, a.weight.trend.v], [b.forecast.plan.central, b.forecast.plan.from, b.forecast.plan.to, b.base.R, b.today.target.v, b.weight.trend.v]);
-});
-
-test('an unfinished day counts up to the target, missing grams come from the calories, and no weigh-in means no number', () => {
-  const none = scale({ kcal: undefined, protein: undefined, carbs: undefined, fat: undefined, st: {} });
-  assert.deepEqual([none.cibo.stato, none.cibo.kcal, none.cibo.registrate], ['previsto', 1900, 0]);
-  const half = scale({ kcal: 700, protein: 40, carbs: 90, fat: 20, st: {} });
-  assert.deepEqual([half.cibo.stato, half.cibo.kcal, half.cibo.registrate], ['previsto', 1900, 700]);
-  assert(Math.abs(4 * half.cibo.p + 4 * half.cibo.c + 9 * half.cibo.f - 1900) < 5);
-  const over = scale({ kcal: 2600, protein: 120, carbs: 330, fat: 88, st: {} });
-  assert.deepEqual([over.cibo.stato, over.cibo.kcal], ['finora', 2600]);
-  const guess = scale({ kcal: 2700, protein: undefined, carbs: undefined, fat: undefined });
-  assert(guess.cibo.stimati && guess.cibo.c > 290 && guess.cibo.c < 330);
-  const { data, today } = followed({});
-  for (const d of Object.values(data.days)) delete d.weight;
-  assert.equal(M.engine(data, today).weight.tomorrow.none, true);
-});
-
-test('on simulated people it beats calories alone, stays inside its range 8 times out of 10, learns who holds little water, and the answers help', () => {
-  const { prova, esito, imparando } = require('./persone-simulate.cjs');
-  const all = esito(prova(M, 14, { passo: 4 }));
-  assert(all.n > 180 && all.errore < 0.32, `error ${all.errore}`);
-  assert(all.errore < 0.85 * all.soloCalorie, `${all.errore} against ${all.soloCalorie}`);
-  assert(all.dentro > 0.78 && all.dentro < 0.96, `inside ${all.dentro}`);
-  const big = { soloAbbondanti: true }, blind = esito(prova(M, 14, big)), told = esito(prova(M, 14, { ...big, risponde: true }));
-  assert(blind.n > 50 && told.errore < blind.errore && told.errore < 0.5 * told.soloCalorie, `${told.errore} with answers, ${blind.errore} without`);
-  assert(all.grasso < 0.035, `fat ${all.grasso}`);
-  const dry = esito(prova(M, 6, { da: 300, passo: 6, risposta: 0.15 }));
-  assert(dry.risposta < 0.42 && dry.errore < 1.08 * dry.soloCalorie, JSON.stringify(dry));
-  /* the first weeks of a diet: weight falls much faster than calories say, and the forecast must follow instead of staying high */
-  const start = esito(prova(M, 14, { avvio: true, passo: 2 })); assert(start.n > 120 && start.errore < 0.36 && Math.abs(start.scarto) < 0.12, JSON.stringify(start));
-  /* after big meals learning from each person beats the averages, and what it says of each food is closer to the truth */
-  const learn = imparando(M, 16); assert(learn.persone >= 14 && learn.errore < 0.9 * learn.senza, JSON.stringify(learn)); assert(learn.cibi > 25 && learn.detto < 0.7 * learn.medio, JSON.stringify(learn));
+  /* il peso di domani non si prevede più: provato, sbagliava quasi quanto dire «come oggi» */
+  assert.equal(a.weight.tomorrow, undefined); assert.equal(a.weight.morning, undefined); assert.equal('tomorrow' in a.snapshot, false);
 });
 
 test('the balance numbers say what they are: eaten against burned, the plan and where it leads', () => {
@@ -1165,59 +1061,9 @@ test('a job already in the diary moves the arrival date from its first day, and 
   assert(sempre < finito && finito < senza, [sempre, finito, senza].join(' ')); assert.equal(lontano, senza, 'un lavoro che comincia dopo l\'arrivo non conta');
   assert.equal(con([{ from: da, type: 'seduto', hoursWeek: 40 }]), senza, 'stare seduti non aggiunge niente');
   /* finché non comincia, il consumo di oggi è quello di prima */
-  const E0 = M.engine(Object.assign({}, data, { jobs: [] }), today), E1 = M.engine(Object.assign({}, data, { jobs: [{ from: da, ...lavoro }] }), today); assert.equal(E1.weight.tomorrow.consumo, E0.weight.tomorrow.consumo);
+  const E0 = M.engine(Object.assign({}, data, { jobs: [] }), today), E1 = M.engine(Object.assign({}, data, { jobs: [{ from: da, ...lavoro }] }), today); assert.equal(E1.today.consumption.v, E0.today.consumption.v);
   /* un lavoro finito non vale più */
   const L = [{ from: day(0), to: day(10), ...lavoro }]; assert.equal(M.jobAt(L, day(10)).type, 'in_piedi_moderato'); assert.equal(M.jobAt(L, day(11)), null); assert.equal(M.jobAt(L, M.date.add(day(0), -1)), null);
-});
-
-test('until today’s weigh-in the scale shows this morning with last night’s number, then it moves to tomorrow', () => {
-  const big = { kcal: 3400, protein: 130, carbs: 430, fat: 120, cibo: { k: ['pizza'], s: 'molto' } };
-  for (const food of [big, {}, { kcal: 700, protein: 40, carbs: 90, fat: 20, st: {} }]) {
-    const night = scale(food), wake = steady(food, {}, {}).weight, tea = steady(food, {}, { kcal: 500, protein: 20, carbs: 60, fat: 20, st: {} }).weight.morning;
-    assert.equal(night.d, day(43)); assert.equal(wake.morning.d, day(43)); assert.equal(wake.morning.base, day(42)); assert.equal(wake.morning.cibo.stato, night.cibo.stato);
-    assert(Math.abs(wake.morning.c - night.c) < 0.03, `${night.c} last night, ${wake.morning.c} this morning`);
-    assert.equal(tea.c, wake.morning.c, 'what is eaten today does not change this morning');
-    const w = Math.round((night.c + 0.6) * 10) / 10, after = steady(food, {}, { weight: w }).weight;
-    assert.equal(after.morning, null); assert.equal(after.tomorrow.d, day(44)); assert.equal(after.tomorrow.oggi.w, w);
-    assert.equal(after.tomorrow.prova.ultima.d, day(43)); assert.equal(after.tomorrow.prova.ultima.pesata, w);
-    /* rifatta con la pesata nuova cambia di pochissimo: il consumo di quei giorni si conosce un po' meglio */
-    assert(Math.abs(after.tomorrow.prova.ultima.prevista - night.c) < 0.08);
-    /* tomorrow starts from this morning: a heavier weigh-in moves it up, but not by all of the surprise */
-    const light = steady(food, {}, { weight: Math.round(night.c * 10) / 10 }).weight.tomorrow.c; assert(after.tomorrow.c > light + 0.1 && after.tomorrow.c < light + 0.6);
-  }
-  /* no weigh-in ever: nothing to say, and the reason is the weigh-in */
-  const { data, today } = followed({}); for (const d of Object.values(data.days)) delete d.weight; assert.match(M.engine(data, today).weight.morning.why, /pesata/);
-});
-
-test('it learns from its mistakes: a food that always weighs more on you raises its own forecast, not the others', () => {
-  /* ogni cinque giorni una mangiata di 1.300 kcal in più, una volta pizza e una volta dolci; dopo la pizza la bilancia segna 0,6 kg più del normale */
-  const make = (extra) => { const data = input(), n = 82; for (let i = 0; i <= n; i++) { const big = i % 5 === 0 && i > 0, k = i % 10 === 0 ? 'pizza' : 'dolci', dopo = (i - 1) % 10 === 0 && i > 1 ? extra + 0.5 : (i - 1) % 5 === 0 && i > 1 ? 0.5 : (i - 2) % 5 === 0 && i > 2 ? 0.2 : 0;
-    data.days[day(i)] = { kcal: big ? 3200 : 1900, protein: 120, carbs: big ? 390 : 220, fat: big ? 129 : 60, steps: 7200, weight: Math.round((72 - i * 0.05 + (i % 2 ? 0.05 : -0.05) + dopo) * 10) / 10, st: { kcal: 'completo' }, ...(big ? { cibo: { k: [k] } } : {}) }; } return data; };
-  const last = (extra, k) => { const data = make(extra); Object.assign(data.days[day(82)], { kcal: 3200, carbs: 390, fat: 129, cibo: { k: [k] } }); return M.engine(data, day(82)).weight.tomorrow; };
-  const same = last(0, 'pizza'), more = last(0.6, 'pizza'), sweet0 = last(0, 'dolci'), sweet = last(0.6, 'dolci'), of = (t, k) => t.mille.tipi.find((x) => x.k === k);
-  assert(more.c - same.c > 0.2, `pizza ${same.c} then ${more.c}`); assert(more.c - same.c > 1.8 * (sweet.c - sweet0.c), `sweets ${sweet0.c} then ${sweet.c}`);
-  assert(of(more, 'pizza').kg > of(more, 'pizza').media + 0.1); assert(of(more, 'pizza').kg - of(more, 'pizza').media > of(more, 'dolci').kg - of(more, 'dolci').media + 0.1); assert.equal(of(more, 'pizza').volte, 8); assert.equal(of(more, 'verdura').volte, 0);
-  assert(more.prova.grandi.n >= 10 && more.prova.grandi.e < 0.8 * more.prova.grandi.senza, JSON.stringify(more.prova.grandi));
-  assert(more.prova.tappe.length >= 2 && more.prova.tappe.every((x) => x.n >= 5 && x.e > 0) && more.prova.errore === more.prova.tappe.at(-1).e);
-  /* il peso vero, il piano e la data non c'entrano */
-  const E = M.engine(make(0.6), day(82)); assert.equal(E.weight.tomorrow.veroOggi, E.weight.trend.v);
-});
-
-test('a jump after a feast teaches, a mistyped weight does not', () => {
-  const feast = { 1: { kcal: 5200, protein: 160, carbs: 640, fat: 220, cibo: { k: ['pizza'], s: 'molto' } } }, usual = steady({}, feast).weight.tomorrow;
-  const jump = steady({ weight: 73.5 }, feast).weight; assert(jump.flagged.some((x) => x.d === day(42)), 'the app asks to check it'); assert.equal(jump.tomorrow.oggi.w, 73.5); assert.equal(jump.tomorrow.prova.ultima.pesata, 73.5); assert(jump.tomorrow.c > usual.c + 0.2);
-  const typo = steady({ weight: 96 }, feast).weight.tomorrow; assert.equal(typo.oggi, null); assert.equal(typo.ultima.d, day(41)); assert(typo.prova.ultima === null); const none = steady({ weight: undefined }, feast).weight.tomorrow; assert(Math.abs(typo.c - none.c) < 0.02, `a mistyped weight counts as no weigh-in: ${typo.c}, ${none.c}`);
-  /* what a feast leaves goes away over a few days, not in one night */
-  const g = jump.tomorrow.giorni, su = (i) => g[i].c - g[i].vero; assert(su(0) > 1 && su(0) < 2.6 && su(1) > 0.4 * su(0) && su(3) < 0.4 * su(0), g.slice(0, 5).map((x, i) => su(i).toFixed(2)).join(' '));
-});
-
-test('answers about the food come back when the calories change after them', () => {
-  const cibo = (i) => ({ k: ['pizza'], s: 'molto', i }), q = (today) => scale({ kcal: 3200, carbs: 420, ...today }).domanda;
-  assert.equal(q({}).nuove, 0); assert.equal(q({ cibo: cibo(3200) }).nuove, 0); assert.equal(q({ cibo: cibo(3150) }).nuove, 0, 'cinquanta calorie non cambiano niente'); assert.equal(q({ cibo: cibo(2500) }).nuove, 700); assert.equal(q({ cibo: cibo(3900) }).nuove, -700); assert.equal(q({ cibo: { k: ['pizza'] } }).nuove, 0, 'risposte di una versione prima');
-  /* il numero usa sempre le calorie di adesso, risposte o no */
-  assert(scale({ kcal: 3600, carbs: 480, cibo: cibo(3000) }).c > scale({ kcal: 3000, carbs: 390, cibo: cibo(3000) }).c + 0.1);
-  /* ieri corretto dopo le risposte: la domanda è su ieri */
-  const ieri = scale({ kcal: 1900 }, { 1: { kcal: 3000, carbs: 400, cibo: cibo(2300) } }).domanda; assert.equal(ieri.d, day(41)); assert.equal(ieri.nuove, 700);
 });
 
 // Android companion manifest regression checks.

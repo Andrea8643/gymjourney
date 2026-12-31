@@ -545,7 +545,7 @@ button.wr-torre{cursor:pointer}
 .wr button:focus-visible{outline:3px solid var(--e);outline-offset:-4px}
 @media (hover:hover){.wr-comandi button:hover{background:color-mix(in srgb,var(--tx) 16%,transparent)}.wr-az button:hover,.wr-sc button:not(:disabled):hover{filter:brightness(1.1)}}
 .wr.fermo .wr-palco *,.wr.fermo .wr-palco *::before,.wr.fermo .wr-palco *::after{animation-play-state:paused!important}
-html.ms-open :is(.qa-fab,.dm-pop,.gj-cheer){display:none!important}
+html.ms-open :is(.qa-fab,.pn-pop,.gj-cheer){display:none!important}
 /* l'immagine da condividere si apre sopra una scena piena di scritte: il fondo è pieno, o traspaiono sotto i pulsanti */
 html.ms-open .gj-share.gj-share{background:#0B0B12!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.ms-open,html.ms-open body{overflow:hidden}

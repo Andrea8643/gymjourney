@@ -119,7 +119,7 @@ function lavoroDaIndirizzo() {
 function lavoroRiga(t, v) { return '<div><dt>' + t + '</dt><dd>' + v + '</dd></div>'; }
 function lavoroPresto() {
   var j = state.lavoroProposto; if (!j) { try { j = state.lavoroProposto = JSON.parse(sessionStorage.getItem(LV_K) || 'null'); } catch (e) {} } if (!j || !planVersions().length || $('#lavoro-proposta')) return;
-  if (!dmLibero()) { clearTimeout(lavoroPresto.t); lavoroPresto.t = setTimeout(lavoroPresto, 900); return; }
+  if (!popLibero()) { clearTimeout(lavoroPresto.t); lavoroPresto.t = setTimeout(lavoroPresto, 900); return; }
   var gia = lavori().some(function (x) { return x.from === j.from && lavoroOre(x) === lavoroOre(j); }), k = lavoroKcal(j.type, lavoroOre(j)), d = document.createElement('dialog'); d.id = 'lavoro-proposta'; d.className = 'lv-p'; d.setAttribute('aria-labelledby', 'lv-p-t');
   d.innerHTML = '<h2 id="lv-p-t">' + (gia ? 'Questo lavoro c’è già' : 'Aggiungo questo lavoro?') + '</h2><dl>' + lavoroRiga('Lavoro', esc(lavoroNome(j))) + lavoroRiga('Quando', esc(lavoroPeriodo(j))) + lavoroRiga('Ore', fmt(lavoroOre(j), lavoroOre(j) % 1 ? 1 : 0) + ' a settimana') + lavoroRiga('Fatica', esc(GJM.JOB[j.type].nome)) + (k ? lavoroRiga('Consumo', '+' + decine(k.giorno) + ' kcal al giorno in media') : '') + '</dl><p>Entra anche fra i tuoi eventi. Le calorie da mangiare restano le tue.</p>'
     + '<div class="lv-az">' + (gia ? '<button type="button" class="btn" data-lv-p="no">Ho capito</button>' : '<button type="button" class="btn" data-lv-p="si">Sì, aggiungi</button><button type="button" class="btn ghost" data-lv-p="cambia">Cambia qualcosa</button><button type="button" class="linkbtn" data-lv-p="no">Non ora</button>') + '</div>';

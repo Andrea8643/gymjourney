@@ -12,7 +12,7 @@ function caso(seme) { let r = seme >>> 0; return () => { r = (Math.imul(r, 16645
 /* per il racconto del mese: tanti esercizi, pasti con il loro nome, passi che cambiano, una nota */
 const PIATTI = [['Yogurt e avena', 'Uova e pane tostato'], ['Riso e pollo', 'Pasta al pomodoro', 'Insalata di tonno'], ['Salmone e patate', 'Pizza margherita', 'Riso e pollo', 'Zuppa di legumi']];
 const ESERCIZI = [[['Panca piana (bilanciere)', 60, 4], ['Shoulder press (manubri)', 18, 3], ['Croci ai cavi', 15, 3], ['Pushdown ai cavi', 25, 3]], [['Lat machine', 55, 4], ['Rematore con bilanciere', 50, 4], ['Curl con manubri', 12, 3]], [['Squat (bilanciere)', 80, 4], ['Leg press', 160, 3], ['Leg curl', 40, 3], ['Calf raise', 60, 3]]];
-function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiettivo = null, data = null, testo = '', piano = true, buchi = false, ciclo = false, abbuffata = false, aggiunto = false, ricco = false, vario = false } = {}) {
+function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiettivo = null, data = null, testo = '', piano = true, buchi = false, ciclo = false, ricco = false, vario = false } = {}) {
   const x = caso(7), docs = {}, w0 = 80, dir = kcal < consumo ? -1 : 1;
   for (let i = giorni; i >= 0; i--) {
     const d = giorno(-i), passati = giorni - i, peso = w0 - passati * (consumo - kcal) * 0.9 / 7700 + 0.9 * x();
@@ -21,11 +21,6 @@ function conto({ giorni = 70, kcal = 1800, consumo = 2300, manuale = true, obiet
     if (buchi && passati % 3 === 1) delete g.weight;
     if (buchi && passati % 5 === 2) { delete g.kcal; g.st = {}; }
     if (i < 12) { g.note = 'nota ' + testo; g.meals = [{ id: 'm' + i, slot: 'Pranzo ' + testo, name: 'Riso e pollo ' + testo, kcal: 700, p: 45, c: 90, f: 15, recipeId: 'r1' }]; }
-    /* ieri molto più del solito, e stamattina la bilancia lo sente: il peso di domani chiede che cosa si è mangiato */
-    if (abbuffata && i === 1) { Object.assign(g, { kcal: 3900, protein: 140, carbs: 470, fat: 160 }); delete g.meals; }
-    /* aveva già risposto con 3.000 kcal, poi ne sono arrivate altre 900 */
-    if (aggiunto && i === 1) g.cibo = { k: ['pizza', 'snack'], s: 'molto', h: 'medio', i: 3000 };
-    if (abbuffata && i === 0) g.weight = Math.round((g.weight + 1.2) * 10) / 10;
     if (ricco) { const w = new Date(d + 'T12:00:00Z').getUTCDay(), P = PIATTI; g.steps = Math.round(5600 + (i < 30 ? 900 : 0) + 2900 * (0.5 + x()) + (w === 6 ? 4200 : 0)); g.sleepH = Math.round((i < 30 ? 7.4 : 6.8) * 10 + 9 * x()) / 10; g.protein = i < 30 ? 141 : 128; g.meals = [0, 1, 2].map((k) => ({ id: 'p' + i + k, slot: ['Colazione', 'Pranzo', 'Cena'][k], name: P[k][(passati * (k + 1)) % P[k].length], kcal: 500, p: 35, c: 60, f: 15 })); if (i === 12) g.note = 'Prima corsa sotto la pioggia, e mi è pure piaciuta'; else delete g.note; }
     /* il sabato si mangia di più, e ci si allena anche due giorni di fila: servono ad altre scene del racconto */
     if (vario && g.kcal && new Date(d + 'T12:00:00Z').getUTCDay() === 6) g.kcal += 620;
@@ -67,8 +62,6 @@ export const conti = {
   raggiunto: () => conto({ obiettivo: 79 }),
   senzaPiano: () => conto({ giorni: 30, piano: false }),
   ostile: () => conto({ testo: OSTILE }),
-  abbuffata: () => conto({ abbuffata: true }),
-  aggiunto: () => conto({ abbuffata: true, aggiunto: true }),
   ricco: () => conto({ ricco: true, obiettivo: 73 }),
   anno: () => conto({ ricco: true, giorni: 300, kcal: 2230, obiettivo: 72 }),
   vario: () => conto({ ricco: true, vario: true, giorni: 200, kcal: 2000, obiettivo: 72 })

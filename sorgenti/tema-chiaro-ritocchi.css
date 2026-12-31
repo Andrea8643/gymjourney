@@ -11,7 +11,7 @@ html body :is(.btn.ghost,.btn.icon):not(#zz):not(#zy):not(#zx){color:#1c1c22!imp
 html body #tab-diario .wk-t small:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs),html body .disclosure-cue .cue-open:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):not(#zu):not(#zt):not(#zs){color:#33333d!important}
 /* quantità di colore nelle superfici: su fondo chiaro ne basta meno */
 :root{--g-a:13%;--g-b:6%;--g-c:2%;--g-2:8%;--g-3:17%;--g-4:28%}
-#tab-diario,#tab-regole,#oggi-peso,#domani-card,#streak-card,#need-card,.pe-num{--g-a:17%;--g-b:8%;--g-c:3%;--g-2:9%;--g-3:20%;--g-4:32%}
+#tab-diario,#tab-regole,#oggi-peso,#streak-card,#need-card,.pe-num{--g-a:17%;--g-b:8%;--g-c:3%;--g-2:9%;--g-3:20%;--g-4:32%}
 #tab-allenamenti,#tab-corpo{--muscolo:#C9CFE6}
 @layer rifiniture{
 /* numeri grandi: la tinta della sezione, un po' più scura */
@@ -21,7 +21,6 @@ html body #tab-diario .wk-t small:not(#zz):not(#zy):not(#zx):not(#zw):not(#zv):n
 svg.wchart .w-tag rect{fill:#0B74E5!important}
 svg.wchart .w-tag text{fill:#fff!important}
 svg.wchart .w-future{fill:var(--tinta)!important}
-.dm-graf .dm-area{fill:color-mix(in srgb,var(--tinta) 24%,transparent)!important}
 #week-card .wk-bar em{background:#17171F!important;box-shadow:0 0 0 1.5px rgba(255,255,255,.85)!important}
 .wk-key .t-mark::before{background:#17171F!important}
 #tab-corpo polygon.m{stroke:#A79FBD!important}
@@ -31,14 +30,7 @@ select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Cs
 /* riquadri fuori dalle schede: il fondo è della pagina, qui serve pieno */
 #tab-amici :is(.friends-empty,.friends-cheers),#tab-amici .fz-manage{background:var(--surface)!important}
 /* domande da toccare: qui le risposte sono bianche, in rilievo; le icone restano bianche sul loro colore */
-.dm-chiedi{background:linear-gradient(165deg,#FFE0AE,#FFF0D8)!important;border-color:#F0A02E!important}
-.dm-chips button{border-color:#E9B469!important;background:linear-gradient(180deg,#FFFFFF,#FFF9EF)!important;box-shadow:0 3px 0 #EBBE80!important}
-.dm-chips button[aria-pressed="true"]{border-color:#D98200!important;background:linear-gradient(180deg,#FFC04D,#FF9F0A)!important;box-shadow:0 3px 0 #D98200!important}
-@media (hover:hover){.dm-chips button:not([aria-pressed="true"]):hover{border-color:#D98200!important;background:#FFF1DA!important}}
-.dm-chips .dm-i{color:#fff!important}
-.dm-chips em{border-color:#C98A2B!important}
-.dm-chips [aria-pressed="true"] em{border-color:transparent!important;background:#fff!important;color:#8A4B00!important}
-.dm-pop-c{border-color:#E8961A!important;box-shadow:0 16px 40px rgba(120,66,0,.34)!important}
+.pn-pop-c{border-color:#E8961A!important;box-shadow:0 16px 40px rgba(120,66,0,.34)!important}
 /* palestra: sulla lettera, sul giorno e sulla spunta il bianco resta bianco */
 .cz-ic{color:#fff!important}
 /* tipi di seduta: caselle e lettere pastello, scritta scura */
