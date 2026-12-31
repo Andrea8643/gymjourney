@@ -241,6 +241,8 @@ var Racconto = (function () {
   /* schermo basso o carattere più largo del previsto: le parole si rimpiccioliscono, non si tagliano */
   function adatta(s) {
     s.querySelectorAll('.wr-n>span,.wr-mega>span,.wr-tt>span,.wr-u>span,.wr-fin dd,.fro b,.fro>em,.wr-cur b,.wr-torre b,.wr-dueN b').forEach(function (e) { var largo = e.scrollWidth, posto = e.clientWidth; if (posto && largo > posto) { var p = e.closest('.wr-r') || e; p.style.fontSize = (parseFloat(getComputedStyle(p).fontSize) * posto / largo * 0.98).toFixed(1) + 'px'; } });
+    /* quattro nomi lunghi su un telefono stretto: gli adesivi si stringono quanto basta */
+    s.querySelectorAll('.wr-adesivi').forEach(function (e) { var alto = e.offsetHeight, posto = e.parentElement.clientHeight; if (posto && alto > posto * 0.94) e.style.setProperty('--z', (posto * 0.94 / alto).toFixed(3)); });
     var g = s.querySelector('.wr-lato,.wr-giu'); if (!g) return; var c = getComputedStyle(s), H = s.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom), h = g.offsetHeight; if (h > H + 1) { g.style.alignSelf = 'start'; g.style.transformOrigin = '0 0'; g.style.transform = 'scale(' + (H / h).toFixed(3) + ')'; }
   }
   /* telefono girato: il palco resta in piedi, solo più piccolo; se cambia la larghezza la scena si rimisura */

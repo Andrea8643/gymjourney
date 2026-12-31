@@ -298,13 +298,23 @@ i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i
   #tab-oggi:has(#domani-card .dm-chiedi)>#need-card{grid-row:3!important}
   #tab-oggi:has(#domani-card .dm-chiedi)>.hero-row{grid-row:2/span 2!important}
   #tab-oggi:has(#domani-card .dm-chiedi)>#streak-card{grid-column:1/-1!important;grid-row:4!important}
+  /* lo stesso quando si apre «Che cosa ho imparato» o «Come lo calcolo»: i cerchi restano della loro altezza */
+  #tab-oggi:has(#domani-card details[open]){grid-template-rows:auto auto 1fr!important}
+  #tab-oggi:has(#domani-card details[open])>:is(#hero-today,#need-card){grid-column:1!important;align-self:start!important}
+  #tab-oggi:has(#domani-card details[open])>#hero-today{grid-row:2!important}
+  #tab-oggi:has(#domani-card details[open])>#need-card{grid-row:3!important}
+  #tab-oggi:has(#domani-card details[open])>.hero-row{grid-row:2/span 2!important}
+  #tab-oggi:has(#domani-card details[open])>#streak-card{grid-column:1/-1!important;grid-row:4!important}
 }
 
 /* ---------- Oggi: il peso di domani ---------- */
 #domani-card{display:grid!important;align-content:start!important;gap:14px!important;margin:12px 0 0!important}
 @media (min-width:1024px){#domani-card{flex:1 1 auto!important;align-content:space-between!important;margin:0!important}}
 .dm-testa{display:flex!important;align-items:center!important;gap:12px!important}
-.dm-testa h2{flex:1 1 auto!important;min-width:0!important;margin:0!important;font-size:1.16rem!important;line-height:1.25!important}
+.dm-testa>div{flex:1 1 auto!important;min-width:0!important}
+.dm-testa h2{margin:0!important;font-size:1.16rem!important;line-height:1.25!important}
+.dm-testa p{margin:2px 0 0!important;font-size:.92rem!important;line-height:1.3!important;font-weight:600!important;color:var(--tinta-l)!important}
+.dm-testa p::first-letter{text-transform:uppercase}
 .dm-testa .ib{flex:none!important;margin:0!important}
 .dm-ic{flex:none!important;display:grid!important;place-items:center!important;width:34px!important;height:34px!important;border-radius:10px!important;background:#0A84FF!important;color:#fff!important}
 .dm-ic svg{width:21px!important;height:21px!important}
@@ -364,6 +374,55 @@ i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i
 .dm-agg{display:flex!important;align-items:flex-start!important;gap:8px!important;margin:-4px 0 0!important;font-size:.88rem!important;line-height:1.4!important;color:var(--ink-2)!important}
 .dm-agg svg{flex:none!important;width:17px!important;height:17px!important;margin-top:1px!important;color:var(--tinta-l)!important}
 .dm-agg b{font-weight:650!important;color:var(--ink)!important;white-space:nowrap!important}
+/*@@BILANCIA@@*/
+/* prima della pesata: il comando da toccare; dopo: com'è andata */
+.dm-pesati{display:grid!important;gap:8px!important;justify-items:center!important}
+.dm-scrivi{width:100%!important;min-height:50px!important;margin:0!important;border-radius:15px!important;font-size:1.02rem!important}
+.dm-pesati p{margin:0!important;font-size:.88rem!important;line-height:1.4!important;color:var(--ink-2)!important;text-align:center!important}
+.dm-esito{display:grid!important;grid-template-columns:32px minmax(0,1fr)!important;gap:11px!important;padding:12px 14px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--surface-2)!important}
+.dm-esito>i{display:grid!important;place-items:center!important;width:32px!important;height:32px!important;border-radius:10px!important;background:#FF9F0A!important;color:#2B1700!important}
+.dm-esito.bene>i{background:#30D158!important;color:#062A12!important}
+.dm-esito svg{width:18px!important;height:18px!important}
+.dm-esito p{display:grid!important;gap:2px!important;margin:0!important}
+.dm-esito b{font:700 .98rem/1.3 var(--f-body)!important;color:var(--ink)!important;text-wrap:balance}
+.dm-esito span{font-size:.9rem!important;line-height:1.45!important;color:var(--ink-2)!important;text-wrap:pretty}
+/* che cosa ha imparato: l'errore che scende, e quanto pesa su di te ogni tipo di cibo */
+.dm-impara>summary>span:first-child{display:grid!important;gap:2px!important;min-width:0!important}
+.dm-impara>summary small{font-size:.84rem!important;line-height:1.3!important;font-weight:550!important;color:var(--tinta-l)!important}
+.dm-impara .g3-more-body{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px!important}
+.dm-impara .g3-more-body>*{margin:0!important}
+p.dm-sb{font-size:.9rem!important;line-height:1.45!important;color:var(--ink-2)!important}
+div.dm-sb{display:grid!important;gap:14px!important}
+.dm-sb>p:first-child{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;align-items:center!important;gap:12px!important;margin:0!important}
+.dm-sb>p:first-child b{font:800 1.7rem/1 var(--f-body)!important;letter-spacing:-.03em!important;color:var(--ink)!important;white-space:nowrap!important}
+.dm-sb>p span{font-size:.9rem!important;line-height:1.4!important;color:var(--ink-2)!important;text-wrap:pretty}
+.dm-serve{margin:0!important;font-size:.92rem!important;line-height:1.45!important;color:var(--ink-2)!important;text-wrap:pretty}
+.dm-serve b{font-weight:700!important;color:var(--ink)!important}
+.dm-tappe{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;align-items:end!important;gap:7px!important;margin:0!important;padding:0!important;list-style:none!important}
+.dm-tappe li{display:grid!important;justify-items:center!important;gap:5px!important;min-width:0!important;margin:0!important;padding:0!important}
+.dm-tappe em{font:650 .8rem/1.2 var(--f-body)!important;font-variant-numeric:tabular-nums!important;color:var(--ink-2)!important}
+.dm-tappe i{display:block!important;width:100%!important;height:calc(10px + 54px*var(--h))!important;border-radius:9px!important;background:color-mix(in srgb,var(--tinta) 42%,var(--fondo))!important}
+.dm-tappe small{font-size:.75rem!important;line-height:1.2!important;color:var(--ink-2)!important;white-space:nowrap!important}
+.dm-tappe .on i{background:var(--tinta)!important}
+.dm-tappe .on :is(em,small){font-weight:700!important;color:var(--ink)!important}
+.dm-fatti{display:grid!important;gap:9px!important;padding:0!important;list-style:none!important}
+.dm-fatti li{position:relative!important;margin:0!important;padding:0 0 0 17px!important;font-size:.92rem!important;line-height:1.45!important;color:var(--ink-2)!important;text-wrap:pretty}
+.dm-fatti li::before{content:""!important;position:absolute!important;left:1px!important;top:.52em!important;width:7px!important;height:7px!important;border-radius:50%!important;background:#30D158!important}
+.dm-fatti b{font-weight:700!important;color:var(--ink)!important}
+.dm-mille{display:grid!important;gap:10px!important}
+.dm-mille>div{display:grid!important;gap:2px!important}
+.dm-mille h4{margin:0!important;font:700 .98rem/1.3 var(--f-body)!important;color:var(--ink)!important}
+.dm-mille ul{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:0!important;padding:0!important;list-style:none!important}
+.dm-mille li{display:grid!important;justify-items:center!important;align-content:start!important;gap:4px!important;min-width:0!important;margin:0!important;padding:11px 5px 10px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--surface-2)!important;text-align:center!important}
+.dm-mille li.on{border-color:color-mix(in srgb,var(--tinta) 70%,var(--fondo))!important;background:color-mix(in srgb,var(--tinta) 20%,var(--fondo))!important}
+.dm-mille .dm-i{display:grid!important;place-items:center!important;width:33px!important;height:33px!important;border-radius:11px!important;background:var(--c)!important;color:#fff!important}
+.dm-mille .dm-i svg{width:21px!important;height:21px!important}
+.dm-mille li span{display:grid!important;align-items:center!important;min-height:2.5em!important;font-size:.8rem!important;line-height:1.25!important;font-weight:600!important;color:var(--ink)!important;text-wrap:balance}
+.dm-mille li b{font:750 1.08rem/1.15 var(--f-body)!important;letter-spacing:-.02em!important;color:var(--ink)!important;white-space:nowrap!important}
+.dm-mille li small{font-size:.75rem!important;line-height:1.25!important;color:var(--ink-2)!important}
+.dm-mille li.on small{color:var(--tinta-l)!important}
+.dm-mille p{margin:0!important;font-size:.88rem!important;line-height:1.45!important;color:var(--ink-2)!important;text-wrap:pretty}
+/*@@FINE BILANCIA@@*/
 /* conta quanto è largo il riquadro, non lo schermo: se c'è posto le icone vanno a sinistra e le domande stanno su una riga */
 .dm-chiedi{container:domande/inline-size}
 @container domande (min-width:430px){
