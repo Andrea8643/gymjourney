@@ -95,9 +95,12 @@ function engine(D, asOf, opts) {
   /* oggi */
   var tdy = week[dWd(asOf)];
   var trLine = trendAt(ctx, asOf), tr = refWeight(ctx, asOf), wi = weighIns(ctx, asOf), todayMacros = dailyMacroTarget(v, z, tdy.target) || {};
-  /* peso di domani mattina: grasso vero, acqua e cibo di passaggio, giorno in cui la bilancia torna affidabile */
-  var tm = scaleTomorrow(ctx, function (d) { return dayInfo(ctx, cfg, d, kAt, targetOf, cfgAt); }, z ? { kcal: tdy.target != null ? tdy.target : z.kcal, p: todayMacros.p, c: todayMacros.c, f: todayMacros.f } : null);
-  out.weight = { trend: stripRef(tr), trendLine: trLine, tomorrow: tm, flagged: wi.flagged, confirmed: wi.conf, other: wi.other, n: wi.all.length };
+  /* la bilancia di domani mattina: grasso vero, acqua e cibo di passaggio, giorno in cui torna affidabile. Finché il peso di oggi
+     non c'è, anche quella di stamattina (morning), con i dati fino a ieri */
+  var infoMemo = {}, infoOf = function (d) { return infoMemo[d] || (infoMemo[d] = dayInfo(ctx, cfg, d, kAt, targetOf, cfgAt)); };
+  var goalOf = function (d) { var vd = d === asOf ? v : versionAt(ctx.versions, d) || v, zd = vd === v ? z : frozenOf(vd); if (!zd) return null; var kc = targetOf(d); if (kc == null) kc = zd.kcal; var m = dailyMacroTarget(vd, zd, kc) || {}; return { kcal: kc, p: m.p, c: m.c, f: m.f }; };
+  var tm = scaleTomorrow(ctx, infoOf, goalOf), mo = scaleToday(ctx, infoOf, goalOf);
+  out.weight = { trend: stripRef(tr), trendLine: trLine, tomorrow: tm, morning: mo, flagged: wi.flagged, confirmed: wi.conf, other: wi.other, n: wi.all.length };
   var kSD = base.ok ? base.kSD : null;
   var daySD = kSD && tdy.B != null ? Math.sqrt(Math.pow(kSD / (base.k || 1) * tdy.B, 2) + Math.pow(tdy.A && tdy.A.ok ? kAt(asOf) * (tdy.A.hi - tdy.A.lo) / 4 : 0, 2)) : null;
   out.today = {
@@ -134,7 +137,7 @@ function engine(D, asOf, opts) {
   out.snapshot = {
     d: asOf, V: M.V, planId: v.id, planFrom: v.from, k: base.ok ? base.k : null, R: base.ok ? base.R : null, T: z ? z.kcal : null,
     trajectory: out.trajectory&&!out.trajectory.none ? {version:TRAJECTORY.version,start:out.trajectory.start,v:out.trajectory.v,se:out.trajectory.se,temporary:out.trajectory.temporary,missing:out.trajectory.missing,observations:out.trajectory.observations,sim:out.forecast&&out.forecast.sim||null} : null,
-    trend: tr.none ? null : { v: tr.v, slope: tr.slope, n: tr.n, last: tr.last, method: tr.method }, tomorrow: tm.none ? null : { lo: tm.lo, c: tm.c, hi: tm.hi },
+    trend: tr.none ? null : { v: tr.v, slope: tr.slope, n: tr.n, last: tr.last, method: tr.method }, tomorrow: tm.none ? null : { lo: tm.lo, c: tm.c, hi: tm.hi }, morning: !mo || mo.none ? null : { lo: mo.lo, c: mo.c, hi: mo.hi },
     arrival: out.forecast && out.forecast.plan ? { central: out.forecast.plan.central, from: out.forecast.plan.from, to: out.forecast.plan.to } : null,
     filter: kh.method === 'filtro' ? { k: kh.k, kSD: kh.kSDlast, start: kh.start, status: qcal && qcal.status } : null,
     cal: cal ? { status: cal.status, method: cal.method, kRaw: cal.kRaw, kPost: cal.kPost, dataWeight: cal.wData, window: cal.window, meanConsumption: cal.C, maintenance: cal.maintenance } : null,

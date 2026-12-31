@@ -196,6 +196,20 @@ async function esplora({ tab, visti, ms }) {
       }
     }
   }
+  /* la bilancia guarda una mattina alla volta e scrive sempre quale: senza il peso di oggi è oggi, e il numero di domani non si vede; scritto il peso
+     dice com'è andata e passa a domani */
+  if (tab === 'oggi' && !visti.bilancia) {
+    visti.bilancia = 1; ora = 'bilancia'; const c = document.getElementById('domani-card'), G = giorniScritti.slice(-1)[0], D0 = window.__archivio.get(G), q = (x) => c.querySelector(x), testa = () => txt(q('.dm-testa')).toLowerCase(), quando = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (c && !c.hidden && q('.dm-num') && D0 && D0.weight > 0) {
+      const db = await window.claude.use('db'), metti = async (x) => { await db.doc(G).set(x); await attesa(700); }, dice = (parola, n) => { if (!testa().includes(parola + ' sulla bilancia') || !testa().includes(quando(n))) segna('invece di «' + parola + ', ' + quando(n) + '» dice ' + testa()); }, senza = Object.assign({}, D0); delete senza.weight; dice('domani', 1);
+      await metti(senza); dice('oggi', 0); if (q('.dm-giorni,.dm-esito') || /domani peserai/i.test(txt(c))) segna('prima della pesata si vede già domani'); if (!q('.dm-pesati [data-addfield="weight"]')) segna('manca il comando per scrivere il peso'); leggibile(c); await comodo(document.body);
+      const detto = parseFloat(txt(q('.dm-num b')).replace(',', '.')), v = (x) => x.toFixed(1).replace('.', ',') + ' kg';
+      await metti(Object.assign({}, D0, { weight: Math.round(detto * 10 + 1) / 10 })); dice('domani', 1); if (!/quasi giusto/.test(txt(q('.dm-esito'))) || !txt(q('.dm-esito')).includes('Avevo detto ' + v(detto))) segna('dopo la pesata non dice com\'è andata: ' + txt(q('.dm-esito')));
+      await metti(Object.assign({}, D0, { weight: Math.round(detto * 10 + 12) / 10 })); if (!/sbagliato di 1,2 kg/.test(txt(q('.dm-esito')).replace(/\u00a0/g, ' '))) segna('non dice di quanto ha sbagliato: ' + txt(q('.dm-esito'))); leggibile(c);
+      if (q('.dm-impara')) { q('.dm-impara').open = true; await attesa(200); if (c.querySelectorAll('.dm-mille li').length !== 6) segna('mancano i sei tipi di cibo'); leggibile(c); await comodo(document.body); q('.dm-impara').open = false; } else segna('manca che cosa ha imparato');
+      await metti(D0);
+    }
+  }
   let finita = false, calma = 0;
   while (performance.now() < fine) {
     const f = finestra();

@@ -13,25 +13,28 @@
    Sale, fibre e peso del cibo non sono nel diario: vengono dalle calorie con una media misurata, oppure dal tipo di cibo,
    quando la persona lo dice (campo «cibo» del giorno) o lo dicono i nomi dei pasti.
    Nella vita di tutti i giorni l'acqua è circa metà di quella del modello (tre giorni a +1.450 kcal hanno dato 0,7 kg in
-   tutto): si parte da lì (GAIN), poi la risposta di ognuno si impara dalle sue pesate. È una previsione della bilancia:
-   non entra nel consumo, nel piano né nella data di arrivo. */
+   tutto): si parte da lì (GAIN), poi la risposta di ognuno si impara dalle sue pesate, causa per causa («impara»). È una
+   previsione della bilancia: non entra nel consumo, nel piano né nella data di arrivo. */
 var AQ = { G0: 0.5, G_H2O: 2.7, G_KCAL: 4206.5, C_MIN: 40, C_REF: 200, NA_L: 3220, NA_OUT: 3000, NA_C: 4000, P_KEEP: 0.2, P_OUT: 0.35, P_H2O: 1.6, FIB: 0.0095, CIBO: 0.07, RESTA: 0.45,
-  GAIN: 0.45, GAIN_SD: 0.25, PHI: [0.2, 0.35, 0.5, 0.65, 0.8], PHI0: 0.5, PHI_SD: 0.15, NU: 8, BACK: 200, FIT: 120, SPAN: 28, HALF: 8, PRIOR: 2, CALM: 0.2, AHEAD: 14, RECENT: 28, INSOLITO: [500, 0.3] };
+  GAIN: 0.45, GAIN_SD: 0.28, BACK: 400, SPAN: 28, HALF: 8, PRIOR: 2, CALM: 0.2, AHEAD: 14, RECENT: 28, INSOLITO: [500, 0.3],
+  /* come impara: vedi «impara» */
+  PHI: [0.2, 0.45, 0.7], SD: [0.13, 0.2, 0.31, 0.47], R0: 0.006, QL: 0.0009, VUOTO: [0.0012, 0.02], HUB: 12.25, IGNOTO: 0.2, DETTO: 0.063, OBLIO: 500, P0: 0.5, TANTO: 500, GYM: 0.5, PRIME: 5, TROPPO: 3 };
 M.AQ = AQ;
 var FOOD = { p: 'protein', c: 'carbs', f: 'fat' }, SPLIT = { p: 0.05, c: 0.1125, f: 0.0389 };
 /* che cosa c'è in 1.000 kcal: fibre (g), peso del cibo (g), sodio (mg). us = una giornata solita (2.560 g di cibo e 4.130 mg
    di sodio per 2.450 kcal, misurati), ex = le calorie in più quando non si sa di che cosa (misura dello stesso studio);
-   gli altri sono medie delle tabelle degli alimenti. w = quanto conta quel tipo quando se ne scelgono più di uno: di
+   gli altri sono medie delle tabelle degli alimenti, mac = proteine, carboidrati e grassi (g). w = quanto conta quel tipo quando se ne scelgono più di uno: di
    verdura si mangia tanto peso ma poche calorie */
 var CIBI = {
   us: { fib: 9, g: 1040, na: 1680 }, ex: { fib: 7, g: 550, na: 1340 },
-  dolci: { fib: 7, g: 240, na: 500, w: 1, re: /nutella|cioccolat|dolc[ei]|tort[ae]|gelat|biscott|crema|merendin|brioche|cornett|panetton|pandor|caramell|tiramis|crostat|budin|marmellat|miele|torron|croissant/ },
-  snack: { fib: 7, g: 210, na: 2200, w: 1, re: /patatin|fritt|salum|salam[ei]|prosciutt|mortadell|formagg|parmigian|noci\b|mandorl|arachid|frutta secca|anacard|pistacch|popcorn/ },
-  pizza: { fib: 9, g: 400, na: 2300, w: 1, re: /pizz|panin|piadin|burger|kebab|focacci|toast|tramezzin|hot dog|sushi|\bpane\b/ },
-  verdura: { fib: 42, g: 2100, na: 900, w: 0.3, re: /insalat|verdur|zucchin|pomodor|carot|broccol|spinac|finocch|cetriol|frutta|\bmel[ae]\b|banan|aranc|anguri|melon|fragol|minestr|zupp|vellutat|legum|fagiol|lenticch|\bceci\b|pisell/ },
-  piatti: { fib: 8, g: 650, na: 1600, w: 1, re: /past[ae]\b|\bris[oi]\b|risott|pollo|carne|manzo|tacchin|pesce|salmon|tonno|uov[ao]|bistecc|gnocch|lasagn|patat[ae]\b|cous/ },
-  bere: { fib: 0, g: 0, na: 100, w: 0.5, re: /birr|\bvin[oi]\b|cocktail|spritz|cola\b|bibit|succ[oh]|aranciat/ }
+  dolci: { fib: 7, g: 240, na: 500, w: 1, mac: [13, 121, 48], re: /nutella|cioccolat|dolc[ei]|tort[ae]|gelat|biscott|crema|merendin|brioche|cornett|panetton|pandor|caramell|tiramis|crostat|budin|marmellat|miele|torron|croissant/ },
+  snack: { fib: 7, g: 210, na: 2200, w: 1, mac: [35, 75, 62], re: /patatin|fritt|salum|salam[ei]|prosciutt|mortadell|formagg|parmigian|noci\b|mandorl|arachid|frutta secca|anacard|pistacch|popcorn/ },
+  pizza: { fib: 9, g: 400, na: 2300, w: 1, mac: [43, 128, 35], re: /pizz|panin|piadin|burger|kebab|focacci|toast|tramezzin|hot dog|sushi|\bpane\b/ },
+  verdura: { fib: 42, g: 2100, na: 900, w: 0.3, mac: [30, 195, 11], re: /insalat|verdur|zucchin|pomodor|carot|broccol|spinac|finocch|cetriol|frutta|\bmel[ae]\b|banan|aranc|anguri|melon|fragol|minestr|zupp|vellutat|legum|fagiol|lenticch|\bceci\b|pisell/ },
+  piatti: { fib: 8, g: 650, na: 1600, w: 1, mac: [65, 105, 35], re: /past[ae]\b|\bris[oi]\b|risott|pollo|carne|manzo|tacchin|pesce|salmon|tonno|uov[ao]|bistecc|gnocch|lasagn|patat[ae]\b|cous/ },
+  bere: { fib: 0, g: 0, na: 100, w: 0.5, mac: [5, 110, 0], re: /birr|\bvin[oi]\b|cocktail|spritz|cola\b|bibit|succ[oh]|aranciat/ }
 };
+var TIPI = Object.keys(CIBI).filter(function (k) { return CIBI[k].w > 0; });
 var SALATO = { poco: 0.7, normale: 1, molto: 1.45 }, FINITO = { presto: -0.02, medio: 0, tardi: 0.06 };
 
 /* grammi di un giorno. Quelli che mancano si ricavano dalle calorie rimaste, divise come al solito; lo stesso vale per un
@@ -98,21 +101,22 @@ function ciboNuovo(day, I) {
 }
 /* fibre (g), peso del cibo (kg) e sodio (mg) di un giorno in più o in meno del solito */
 function foodLoad(day, food, us) {
-  var I = food.kcal, U = us.kcal, q = day && day.cibo || {}, tipi = tipiDetti(day), by = tipi.length ? null : tipiDaiPasti(day, I), o = { fib: 0, g: 0, na: 0 };
+  var I = food.kcal, U = us.kcal, q = day && day.cibo || {}, tipi = tipiDetti(day), by = tipi.length ? null : tipiDaiPasti(day, I), o = { fib: 0, g: 0, na: 0 }, di = {};
   var metti = function (c, kcal) { for (var k in o) o[k] += kcal / 1000 * c[k]; };
   if (tipi.length) {
     /* di quel tipo sono le calorie in più; se la giornata è normale, un terzo */
     var E = Math.min(I, Math.max(I - U, I / 3)), w = sum(tipi.map(function (k) { return CIBI[k].w; }));
-    metti(CIBI.us, I - E); tipi.forEach(function (k) { metti(CIBI[k], E * CIBI[k].w / w); });
-  } else if (by) { var noti = Object.keys(by); metti(CIBI.us, Math.max(0, I - sum(noti.map(function (k) { return by[k]; })))); noti.forEach(function (k) { metti(CIBI[k], by[k]); }); }
+    metti(CIBI.us, I - E); tipi.forEach(function (k) { metti(CIBI[k], E * CIBI[k].w / w); di[k] = E * CIBI[k].w / w / 1000; });
+  } else if (by) { var noti = Object.keys(by); metti(CIBI.us, Math.max(0, I - sum(noti.map(function (k) { return by[k]; })))); noti.forEach(function (k) { metti(CIBI[k], by[k]); di[k] = Math.max(0, I - U) * by[k] / sum(noti.map(function (q) { return by[q]; })) / 1000; }); }
   else { metti(CIBI.us, U); metti(CIBI.ex, I - U); }
   if (food.fib != null && us.fib != null) o.fib = food.fib; var f0 = food.fib != null && us.fib != null ? us.fib : U / 1000 * CIBI.us.fib;
   var kg = Math.max(0, o.g) / 1000;
-  return { fib: clamp(o.fib - f0, -30, 90), kg: clamp(kg - U / 1000 * CIBI.us.g / 1000, -2.5, 6), na: clamp(o.na * (SALATO[q.s] || 1) - U / 1000 * CIBI.us.na, -4000, 9000), tardi: (FINITO[q.h] || 0) * kg, peso: kg, come: tipi.length || q.s || q.h ? 'risposte' : by ? 'pasti' : null };
+  return { fib: clamp(o.fib - f0, -30, 90), kg: clamp(kg - U / 1000 * CIBI.us.g / 1000, -2.5, 6), na: clamp(o.na * (SALATO[q.s] || 1) - U / 1000 * CIBI.us.na, -4000, 9000), tardi: (FINITO[q.h] || 0) * kg, peso: kg, tipi: di, come: tipi.length || q.s || q.h ? 'risposte' : by ? 'pasti' : null };
 }
 /* un giorno di cibo: y = zuccheri di scorta rispetto al solito, ec ed es = litri in più per carboidrati e sale, p = kg di
    proteine trattenute (soluzioni esatte delle equazioni su un giorno intero), i = kg di cibo in più ancora in pancia,
-   t = quello che resta solo la mattina dopo un pasto tardi */
+   t = quello che resta solo la mattina dopo un pasto tardi. Poi le cause che nessuna tabella dice, e che pesano solo per
+   come risponde questa persona: b = grande mangiata, g = palestra, k = tipi di cibo (in migliaia di kcal) */
 function waterStep(s, food, us, L) {
   L = L || foodLoad(null, food, us);
   var low = Math.max(0, AQ.C_MIN - us.c), cs = us.c + low, q = Math.sqrt((food.c + low) / cs), kap = 4 * cs / (AQ.G_KCAL * AQ.G0), th = Math.tanh(kap * q);
@@ -122,69 +126,18 @@ function waterStep(s, food, us, L) {
     ec: s.ec * out + inn * AQ.NA_C * clamp((food.c - us.c) / Math.max(us.c, AQ.C_REF), -1, 2),
     es: s.es * out + inn * L.na,
     p: s.p * keep + AQ.P_KEEP * (food.p - us.p) / 1000 * (1 - keep) / AQ.P_OUT,
-    i: (s.i || 0) * AQ.RESTA + AQ.FIB * L.fib + AQ.CIBO * L.kg, t: L.tardi
+    i: (s.i || 0) * AQ.RESTA + AQ.FIB * L.fib + AQ.CIBO * L.kg, t: L.tardi,
+    b: (s.b || 0) * AQ.RESTA + Math.max(0, food.kcal - us.kcal - AQ.TANTO) / 1000, g: (s.g || 0) * AQ.GYM + (L.gym || 0),
+    k: TIPI.reduce(function (o, x) { var v = (s.k && s.k[x] || 0) * AQ.RESTA + (L.tipi && L.tipi[x] || 0); if (v > 1e-4) o[x] = v; return o; }, {})
   };
 }
 /* kg sulla bilancia divisi per causa: m = acqua con la risposta media del modello, i = cibo ancora in pancia */
 function waterParts(s) { var o = { c: AQ.G0 * (1 + AQ.G_H2O) * (s.y - 1) + s.ec, s: s.es, p: s.p * (1 + AQ.P_H2O), i: (s.i || 0) + (s.t || 0) }; o.m = o.c + o.s + o.p; return o; }
-var CALMA = { y: 1, ec: 0, es: 0, p: 0, i: 0, t: 0 };
-/* acqua attesa ogni mattina dal cibo dei giorni prima. Un giorno senza calorie complete conta come uno solito, a meno che
-   quello già scritto non sia di più */
-function waterTrack(ctx) {
-  if (ctx.memo.aq) return ctx.memo.aq;
-  var asOf = ctx.asOf, past = [], at = {}, us = {}, s = CALMA, from = dAdd(asOf, -AQ.BACK);
-  var ds = Object.keys(ctx.days).filter(function (d) { return d < asOf && d >= from && intakeOf(ctx.days[d], false).usable; }).sort();
-  dRange(ds.length ? ds[0] : asOf, asOf).forEach(function (d) {
-    var u = usualFood(ctx, past, d), it = intakeOf(ctx.days[d], false), ref = u || planFood(versionAt(ctx.versions, d)) || { p: SPLIT.p, c: SPLIT.c, f: SPLIT.f }, f = null;
-    at[d] = s; us[d] = u; if (d === asOf) return;
-    if (it.usable || (u && it.kcal > u.kcal)) f = foodOf(ctx.days[d], it.kcal, ref);
-    if (it.usable) past.push({ d: d, food: f });
-    if (u) s = waterStep(s, f || u, u, f ? foodLoad(ctx.days[d], f, u) : null);
-  });
-  return (ctx.memo.aq = { at: at, us: us, now: s });
-}
-/* livello del peso vero giorno per giorno: quello del filtro, o la retta delle pesate quando il consumo è fissato a mano */
-function levelSeries(ctx, t) {
-  if (t.ref === 'filtro') return { L: function (d) { var x = t.run.days[d]; return x ? x.L : null; }, next: function (d) { var x = t.run.days[d]; return x ? x.Lp : null; }, se: function (d) { var x = t.run.days[d]; return x ? x.LSD : K.LEVEL_ONE; }, sd: t.run.water || KF.WATER, from: dAdd(t.run.start, 3) };
-  var at = function (d) { var q = trendAt(ctx, d); return q.none ? null : q; };
-  return { L: function (d) { var q = at(d); return q ? q.v : null; }, next: function (d) { var q = at(dAdd(d, -1)); return q ? q.v + (q.slope || 0) : null; }, se: function (d) { var q = at(d); return q ? q.se : K.LEVEL_ONE; }, sd: KF.WATER, from: '' };
-}
-/* quanto pesa davvero, per questa persona, l'acqua prevista dal modello (g; il cibo in pancia conta così com'è) e quanto dura quello che il cibo non spiega
-   (phi): dalle differenze fra ogni pesata e quella che ci si aspettava la sera prima. Con poche pesate resta il punto di
-   partenza. Le prove (err) usano per ogni mattina solo i dati dei giorni prima */
-function waterFit(ctx, S, W) {
-  var acc = weighIns(ctx, ctx.asOf).acc.filter(function (p) { return p.d >= S.from && dDiff(p.d, ctx.asOf) <= AQ.FIT; }), tw = transitionWindows(ctx), obs = [];
-  for (var i = 1; i < acc.length; i++) {
-    var a = acc[i - 1], b = acc[i], k = dDiff(a.d, b.d), l = S.next(b.d), l0 = S.L(a.d);
-    if (k < 1 || k > 7 || l == null || l0 == null) continue;
-    var se = S.se(a.d), pb = waterParts(W.at[b.d] || CALMA), pa = waterParts(W.at[a.d] || CALMA);
-    obs.push({ d: b.d, w: b.w, k: k, y: b.w - l - pb.i, y0: a.w - l0 - pa.i, m: pb.m, m0: pa.m, se2: se * se, v: 0.0013 + (tw[b.d] ? tw[b.d].v : 0) });
-  }
-  var pg = 1 / (AQ.GAIN_SD * AQ.GAIN_SD), s0 = S.sd * S.sd, fits = AQ.PHI.map(function (phi) {
-    var rows = obs.map(function (o) { var f = Math.pow(phi, o.k); return { d: o.d, w: o.w, y: o.y - f * o.y0, x: o.m - f * o.m0, q: (1 - f * f) / (1 - phi * phi), v: o.v + (1 - f) * (1 - f) * o.se2 }; });
-    var g = AQ.GAIN, s2 = s0, A = pg, L = 0;
-    for (var it = 0; it < 5; it++) {
-      var B = pg * AQ.GAIN, n = AQ.NU, rs = AQ.NU * s0; A = pg; L = 0;
-      rows.forEach(function (o) {
-        var v = s2 * o.q + o.v, e = o.y - g * o.x, u = e * e / v, h = u > 6.25 ? 2.5 / Math.sqrt(u) : 1;
-        A += h * o.x * o.x / v; B += h * o.x * o.y / v; rs += h * u * s2; n += h; L -= 0.5 * (Math.log(v) + Math.min(u, 6.25));
-      });
-      g = clamp(B / A, 0.1, 1.6); s2 = rs / n;
-    }
-    var dp = (phi - AQ.PHI0) / AQ.PHI_SD, dg = (g - AQ.GAIN) / AQ.GAIN_SD;
-    return { phi: phi, g: g, s2: s2, sg: Math.sqrt(1 / A), rows: rows, L: L - 0.5 * dp * dp - 0.5 * dg * dg - 0.5 * Math.log(A) };
-  });
-  var top = Math.max.apply(null, fits.map(function (f) { return f.L; })), wt = 0, o = { n: obs.length, phi: 0, g: 0, s2: 0, sg: 0, err: [] }, best = fits[0];
-  fits.forEach(function (f) { var q = Math.exp(f.L - top); wt += q; o.phi += q * f.phi; o.g += q * f.g; o.s2 += q * f.s2; o.sg += q * f.sg; if (f.L > best.L) best = f; });
-  ['phi', 'g', 's2', 'sg'].forEach(function (k) { o[k] /= wt; });
-  /* prova onesta: la previsione di ogni mattina con la risposta imparata fino al giorno prima */
-  var A1 = pg, B1 = pg * AQ.GAIN;
-  best.rows.forEach(function (q) { var v = best.s2 * q.q + q.v, g1 = clamp(B1 / A1, 0.1, 1.6), e = q.y - g1 * q.x; o.err.push({ d: q.d, w: q.w, c: q.w - e }); A1 += q.x * q.x / v; B1 += q.x * q.y / v; });
-  return o;
-}
-/* il cibo di oggi: quello registrato; se la giornata non è finita, quello che manca per arrivare all'obiettivo */
-function foodToday(ctx, us, goal) {
-  var day = ctx.days[ctx.asOf] || {}, it = intakeOf(day, true), rec = foodOf(day, it.kcal || 0, us), g = goal && goal.kcal > 0 ? goal : us, left = g.kcal - rec.kcal;
+var CALMA = { y: 1, ec: 0, es: 0, p: 0, i: 0, t: 0, b: 0, g: 0, k: {} };
+/* il cibo di oggi, o di ieri quando non è stato confermato: quello registrato; se la giornata non è finita (o ieri è rimasto a
+   metà), quello che manca per arrivare all'obiettivo */
+function foodOn(ctx, d, us, goal) {
+  var day = ctx.days[d] || {}, it = intakeOf(day, d === ctx.asOf), rec = foodOf(day, it.kcal || 0, us), g = goal && goal.kcal > 0 ? goal : us, left = g.kcal - rec.kcal;
   if (it.usable) return { food: rec, rec: rec.kcal, state: 'completo' };
   if (!(left > 0)) return { food: rec, rec: rec.kcal, state: 'finora' };
   var need = {}, tot = 0, f = { kcal: g.kcal, est: rec.est };
@@ -192,44 +145,183 @@ function foodToday(ctx, us, goal) {
   MK.forEach(function (k) { f[k] = rec[k] + (tot > 0 ? need[k] * left / tot : left * us[k] / us.kcal); });
   return { food: f, rec: rec.kcal, state: 'previsto' };
 }
-/* info(d) = consumo e obiettivo di un giorno; goal = calorie e macro previsti oggi dal piano */
-function scaleTomorrow(ctx, info, goal) {
-  var asOf = ctx.asOf, no = function (why) { return { none: true, why: why }; }, t = refWeight(ctx, asOf);
+function loadOn(ctx, d, food, us) { var L = foodLoad(ctx.days[d] || {}, food, us); L.gym = (ctx.byDate && ctx.byDate[d] || []).length ? 1 : 0; return L; }
+/* acqua e cibo attesi ogni mattina da quello che si è mangiato nei giorni prima. Un giorno senza calorie complete conta come uno
+   solito, a meno che quello già scritto non sia di più; ieri, se è rimasto a metà, conta come lo contava ieri sera.
+   I = calorie di ogni giorno, solo quando si sanno; x = quanto è incerto quello che si è mangiato in più; chi = cause in gioco */
+function waterTrack(ctx, goalOf) {
+  if (ctx.memo.aq) return ctx.memo.aq;
+  var asOf = ctx.asOf, ieri = dAdd(asOf, -1), past = [], at = {}, us = {}, I = {}, x = {}, chi = {}, s = CALMA, from = dAdd(asOf, -AQ.BACK);
+  var ds = Object.keys(ctx.days).filter(function (d) { return d < asOf && d >= from && intakeOf(ctx.days[d], false).usable; }).sort();
+  dRange(ds.length ? ds[0] : asOf, asOf).forEach(function (d) {
+    var u = usualFood(ctx, past, d), it = intakeOf(ctx.days[d], false), ref = u || planFood(versionAt(ctx.versions, d)) || { p: SPLIT.p, c: SPLIT.c, f: SPLIT.f }, f = null, L = null;
+    at[d] = s; us[d] = u; if (d === asOf) return;
+    if (it.usable || (u && it.kcal > u.kcal)) f = foodOf(ctx.days[d], it.kcal, ref); else if (d === ieri && u && goalOf) f = foodOn(ctx, d, u, goalOf(d)).food;
+    if (it.usable) past.push({ d: d, food: f }); if (f) I[d] = f.kcal;
+    if (u) { L = loadOn(ctx, d, f || u, u); s = waterStep(s, f || u, u, L); x[d] = ignoto(L, f || u, u); chi[d] = inGioco(L, f || u, u); }
+  });
+  return (ctx.memo.aq = { da: ds.length ? ds[0] : asOf, at: at, us: us, I: I, x: x, chi: chi, now: s });
+}
+/* senza sapere che cosa si è mangiato in più, il peso del cibo e il sale restano più incerti */
+function ignoto(L, food, us) { return (L.come ? AQ.DETTO : AQ.IGNOTO) * Math.abs(food.kcal - us.kcal) / 1000; }
+
+/* le cause che quel giorno si facevano sentire davvero: solo quelle insegnano qualcosa */
+function inGioco(L, f, u) {
+  var o = TIPI.filter(function (k) { return L.tipi[k] >= 0.15; }), se = function (k, si) { if (si) o.push(k); };
+  se('carbo', Math.abs(f.c - u.c) > 60); se('sale', Math.abs(L.na) > 800); se('pancia', Math.abs(L.kg) > 0.3); se('tardi', !!L.tardi); se('tanto', f.kcal - u.kcal > AQ.TANTO); se('palestra', L.gym > 0);
+  return o;
+}
+
+/* ---------- impara: ogni pesata corregge il calcolo ----------
+   Un filtro solo segue insieme tre cose, e ogni mattina si aspetta
+       bilancia = livello + resto + somma(risposta · causa)
+     livello    cambia con le calorie del giorno (mangiate meno consumate)
+     resto      quello che il cibo non spiega: ogni giorno ne rimane una parte (phi)
+     risposta   quanto pesa ogni causa su questa persona: acqua dei carboidrati, sale, cibo in pancia, cena tardi, grandi
+                mangiate, palestra, e ogni tipo di cibo detto nelle risposte (fritti, pizza, dolci…)
+   Si parte dalle medie misurate. Quando la bilancia dice un'altra cosa l'errore si divide fra le cause in gioco quella mattina,
+   di più fra quelle ancora incerte: dopo qualche pizza si sa quanto pesa la pizza a te. Il passato lontano conta un po' meno.
+   Quanto dura il resto e quanto balla cambiano da persona a persona: girano più filtri insieme e pesa di più chi ha sbagliato
+   meno. Una pesata molto strana (oltre 3,5 volte l'atteso) insegna poco. Contano anche quelle «da controllare»: dopo una grande
+   mangiata la bilancia salta davvero, ed è la mattina che insegna di più. Provato su persone inventate (tests/persone-simulate):
+   sbaglia sempre meno di prima, e dopo le grandi mangiate l'errore scende con il tempo.
+   Ogni previsione passata (prova) usa solo i dati dei giorni prima. Accanto girano gli stessi filtri con le medie di tutti, senza
+   imparare (c0): dicono quanto serve aver imparato. */
+var CAUSE = ['carbo', 'sale', 'pancia', 'tardi', 'tanto', 'palestra'].concat(TIPI);
+/* media, quanto cambia da persona a persona, e i limiti oltre i quali non ha senso (il sale non fa pesare meno) */
+var MEDIA = { carbo: [AQ.GAIN, AQ.GAIN_SD, 0, 1.6], sale: [AQ.GAIN, AQ.GAIN_SD, 0, 1.6], pancia: [1, 0.35, 0.1, 2.5], tardi: [1, 0.5, 0, 3], tanto: [0, 0.15, -0.6, 0.8], palestra: [0, 0.08, -0.4, 0.6] };
+TIPI.forEach(function (k) { MEDIA[k] = [0, 0.15, -0.5, 0.8]; });
+function causeDi(s) { var p = waterParts(s); return [p.c + p.p, p.s, s.i || 0, s.t || 0, s.b || 0, s.g || 0].concat(TIPI.map(function (k) { return s.k && s.k[k] || 0; })); }
+/* un filtro: z = livello, resto, risposte; P = quanto sono incerti, uno rispetto all'altro */
+function fNuovo(phi, sd, w, fermo) {
+  var n = fermo ? 2 : 2 + CAUSE.length, z = new Float64Array(n), P = new Float64Array(n * n), a = (phi - 0.45) / 0.2, b = Math.log(sd / 0.2) / 0.5;
+  z[0] = w; P[0] = AQ.P0; P[n + 1] = sd * sd / (1 - phi * phi); if (!fermo) CAUSE.forEach(function (k, j) { z[2 + j] = MEDIA[k][0]; P[(2 + j) * (n + 1)] = MEDIA[k][1] * MEDIA[k][1]; });
+  return { phi: phi, sd: sd, z: z, P: P, n: n, L: -0.5 * (a * a + b * b) };
+}
+function fCopia(f) { return { phi: f.phi, sd: f.sd, z: f.z.slice(), P: f.P.slice(), n: f.n, L: f.L }; }
+/* che cosa si aspetta: m, con quanta incertezza (v), e come ogni parte c'entra (h) */
+function fVede(f, X, R) {
+  var n = f.n, m = f.z[0] + f.z[1], v = R, h = new Float64Array(n), a, b;
+  for (b = 2; b < n; b++) m += X[b - 2] * f.z[b];
+  for (a = 0; a < n; a++) { var q = f.P[a * n] + f.P[a * n + 1]; for (b = 2; b < n; b++) q += f.P[a * n + b] * X[b - 2]; h[a] = q; }
+  v += h[0] + h[1]; for (b = 2; b < n; b++) v += X[b - 2] * h[b];
+  return { m: m, v: v, h: h };
+}
+function fPesata(f, o, w) {
+  var n = f.n, e = w - o.m, u = e * e / o.v, v = u > AQ.HUB ? e * e / AQ.HUB : o.v, a, b;
+  for (a = 0; a < n; a++) { f.z[a] += o.h[a] / v * e; for (b = 0; b < n; b++) f.P[a * n + b] -= o.h[a] * o.h[b] / v; }
+  for (a = 2; a < n; a++) { var q = MEDIA[CAUSE[a - 2]]; f.z[a] = clamp(f.z[a], q[2], q[3]); }
+  f.L -= 0.5 * (Math.log(o.v) + Math.min(u, AQ.HUB));
+}
+/* passa un giorno: dL = kg veri presi o persi */
+function fGiorno(f, dL, vuoto) {
+  var n = f.n, b, j; f.z[0] += dL; f.P[0] += AQ.QL + (vuoto ? AQ.VUOTO[0] : 0); f.z[1] *= f.phi;
+  for (b = 0; b < n; b++) f.P[n + b] *= f.phi; for (b = 0; b < n; b++) f.P[b * n + 1] *= f.phi;
+  f.P[n + 1] += f.sd * f.sd + (vuoto ? AQ.VUOTO[1] : 0);
+  for (j = 2; j < n; j++) f.P[j * (n + 1)] += MEDIA[CAUSE[j - 2]][1] * MEDIA[CAUSE[j - 2]][1] / AQ.OBLIO;
+}
+/* i filtri insieme: ognuno pesa per quanto ci ha preso finora */
+function fPesi(F) { var top = Math.max.apply(null, F.map(function (f) { return f.L; })), q = F.map(function (f) { return Math.exp(f.L - top); }), t = sum(q); return q.map(function (x) { return x / t; }); }
+function fMedia(F, q, val) { var s = 0; F.forEach(function (f, i) { s += q[i] * val(f, i); }); return s; }
+function fRisposte(F) { var q = fPesi(F); return CAUSE.map(function (k, j) { var m = fMedia(F, q, function (f) { return f.z[2 + j]; }); return { k: k, v: m, sd: Math.sqrt(fMedia(F, q, function (f) { return f.P[(2 + j) * (f.n + 1)] + Math.pow(f.z[2 + j] - m, 2); })) }; }); }
+function impara(ctx, W, info, gly) {
+  if (ctx.memo.impara) return ctx.memo.impara;
+  var asOf = ctx.asOf, ieri = dAdd(asOf, -1), wi = weighIns(ctx, asOf), acc = wi.acc.concat(wi.flagged).sort(function (a, b) { return a.d < b.d ? -1 : 1; }), tw = transitionWindows(ctx), pesata = {}, inizio = null, F = [], F0 = [], o = { n: 0, prova: [], stato: {}, volte: {}, pesate: [], ultima: null }, strana = {};
+  wi.flagged.forEach(function (p) { strana[p.d] = 1; });
+  acc.forEach(function (p) { pesata[p.d] = p.w; if (!inizio && p.d >= dAdd(W.da, -14)) inizio = p.d; });
+  if (!inizio && acc.length) inizio = acc[acc.length - 1].d;
+  if (!inizio) return (ctx.memo.impara = o);
+  var X = causeDi(W.at[inizio] || CALMA), w0 = pesata[inizio]; CAUSE.forEach(function (k, j) { w0 -= MEDIA[k][0] * X[j]; });
+  AQ.PHI.forEach(function (phi) { AQ.SD.forEach(function (sd) { F.push(fNuovo(phi, sd, w0)); F0.push(fNuovo(phi, sd, w0, true)); }); });
+  o.pesate.push({ d: inizio, w: pesata[inizio] });
+  dRange(inizio, asOf).forEach(function (d) {
+    var w = pesata[d], prima = dAdd(d, -1);
+    if (w != null && d > inizio) {
+      X = causeDi(W.at[d] || CALMA); var ex = W.x[prima] || 0, R = AQ.R0 + (tw[d] ? tw[d].v : 0) + ex * ex, q = fPesi(F), V = F.map(function (f) { return fVede(f, X, R); });
+      var c = fMedia(F, q, function (f, i) { return V[i].m; }), v = fMedia(F, q, function (f, i) { return V[i].v + Math.pow(V[i].m - c, 2); }), R0 = d === asOf ? fRisposte(F) : null;
+      /* oltre tre chili da quello che ci si aspetta non è acqua: è un numero scritto male */
+      if (!(strana[d] && Math.abs(w - c) > AQ.TROPPO)) { o.n++; o.pesate.push({ d: d, w: w }); var q0 = fPesi(F0), V0 = F0.map(function (f) { return fVede(f, X, R); }), m0 = 0; CAUSE.forEach(function (k, j) { m0 += MEDIA[k][0] * X[j]; });
+      if (o.n > AQ.PRIME) o.prova.push({ d: d, w: w, c: c, sd: Math.sqrt(v), c0: m0 + fMedia(F0, q0, function (f, i) { return V0[i].m; }), grande: (W.chi[prima] || []).indexOf('tanto') >= 0 });
+      F.forEach(function (f, i) { fPesata(f, V[i], w); }); F0.forEach(function (f, i) { fPesata(f, V0[i], w - m0); });
+      (W.chi[prima] || []).forEach(function (k) { o.volte[k] = (o.volte[k] || 0) + 1; });
+      if (R0) { var R1 = fRisposte(F); o.ultima = { d: d, w: w, c: c, sd: Math.sqrt(v), corretto: CAUSE.map(function (k, j) { return { k: k, kg: (R1[j].v - R0[j].v) * X[j], x: X[j] }; }).filter(function (z) { return Math.abs(z.kg) >= 0.01; }).sort(function (a, b) { return Math.abs(b.kg) - Math.abs(a.kg); }) }; }
+      }
+    }
+    if (d === ieri || d === asOf) o.stato[d] = F.map(fCopia);
+    if (d === asOf) return;
+    var y = info(d), I = W.I[d], dL = I != null && y && y.B != null ? ((1 - K.TEF) * I - y.B) / rhoAt(ctx, d) : 0; F.concat(F0).forEach(function (f) { fGiorno(f, dL + gly(dAdd(d, 1)), I == null); });
+  });
+  return (ctx.memo.impara = o);
+}
+/* quanto sbaglia: quattro settimane alla volta, le ultime sei volte. L'ultima è «adesso», la prima dice da dove si è partiti */
+function quantoSbaglia(P, asOf) {
+  var o = { n: 0, tutte: P.length, errore: null, prima: null, tappe: [], grandi: null }, B = P.filter(function (x) { return x.grande; });
+  /* dopo le grandi mangiate: quanto sbaglia, e quanto sbaglierebbe con le medie di tutti */
+  if (B.length >= 4) o.grandi = { n: B.length, e: avg(B.map(function (x) { return Math.abs(x.w - x.c); })), senza: avg(B.map(function (x) { return Math.abs(x.w - x.c0); })) };
+  for (var i = 0; i < 6; i++) {
+    var a = dAdd(asOf, 1 - AQ.RECENT * (i + 1)), b = dAdd(asOf, -AQ.RECENT * i), L = P.filter(function (x) { return x.d >= a && x.d <= b; }); if (!i) o.n = L.length;
+    if (L.length < 5) { if (!i) continue; break; }
+    o.tappe.unshift({ da: L[0].d > a ? L[0].d : a, a: b, n: L.length, e: avg(L.map(function (x) { return Math.abs(x.w - x.c); })) });
+  }
+  var T = o.tappe; if (T.length && o.n >= 5) { o.errore = T[T.length - 1].e; if (T.length > 1) o.prima = T[0].e; } else o.tappe = [];
+  return o;
+}
+/* la bilancia della mattina dopo «base». base = oggi: il peso di domani. base = ieri: quello di stamattina, finché non ci si pesa.
+   info(d) = consumo e obiettivo di un giorno; goalOf(d) = calorie e macro previsti dal piano */
+function scaleMorning(ctx, info, goalOf, base) {
+  var asOf = ctx.asOf, no = function (why) { return { none: true, why: why }; }, t = refWeight(ctx, asOf), piano = typeof goalOf === 'function' ? goalOf : function () { return goalOf; };
   if (t.none) return no('nessuna_pesata');
   if (t.datato) return no('pesata_vecchia');
-  var W = waterTrack(ctx), us = W.us[asOf] || (goal && goal.kcal > 0 ? foodOf({ protein: goal.p, carbs: goal.c, fat: goal.f }, goal.kcal, SPLIT) : null), x = info(asOf);
+  var W = waterTrack(ctx, piano), goal = piano(base), us = W.us[base] || (goal && goal.kcal > 0 ? foodOf({ protein: goal.p, carbs: goal.c, fat: goal.f }, goal.kcal, SPLIT) : null), x = info(base);
   if (!us) return no('calorie');
   if (!x || x.B == null) return no('consumo');
-  var S = levelSeries(ctx, t), fit = waterFit(ctx, S, W), td = foodToday(ctx, us, goal), acc = weighIns(ctx, asOf).acc, last = acc[acc.length - 1], k = dDiff(last.d, asOf);
-  var rho = rhoAt(ctx, asOf), gly = function (d) { return t.ref === 'filtro' && t.run.glyRest ? t.run.glyRest(dAdd(d, -1)) - t.run.glyRest(d) : 0; };
-  /* quello che stamattina la bilancia segnava in più (o in meno) e che il cibo non spiega: passa un po' ogni giorno */
-  var tot = function (q) { var x = waterParts(q); return fit.g * x.m + x.i; }, L0 = S.L(last.d), rest = last.w - (L0 == null ? t.v : L0) - tot(W.at[last.d] || CALMA);
-  var fat = ((1 - K.TEF) * td.food.kcal - x.B) / rho, day = ctx.days[asOf] || {}, load = foodLoad(day, td.food, us), s = waterStep(W.now, td.food, us, load), p1 = waterParts(s), vero = t.v + fat + gly(dAdd(asOf, 1)), days = [], back = null;
+  var gly = function (d) { return t.ref === 'filtro' && t.run.glyRest ? t.run.glyRest(dAdd(d, -1)) - t.run.glyRest(d) : 0; };
+  var T = dAdd(base, 1), I = impara(ctx, W, info, gly), F = I.stato[base], last = I.pesate.filter(function (p) { return p.d <= base; }).pop();
+  if (!F || !last) return no('nessuna_pesata');
+  var rho = rhoAt(ctx, base), td = foodOn(ctx, base, us, goal), day = ctx.days[base] || {}, load = loadOn(ctx, base, td.food, us), s = waterStep(W.at[base] || CALMA, td.food, us, load), X = causeDi(s);
+  var fat = ((1 - K.TEF) * td.food.kcal - x.B) / rho, glyT = gly(T), vero = base === asOf ? t.v + fat + glyT : t.v, veroBase = vero - fat - glyT;
+  var q = fPesi(F), R = fRisposte(F), g = {}, dopo = F.map(fCopia); R.forEach(function (r) { g[r.k] = r.v; });
+  var tot = function (st) { var v = causeDi(st), w = 0; CAUSE.forEach(function (k, j) { w += g[k] * v[j]; }); return w; };
+  /* incertezza: quella del filtro, più quello che non si sa del cibo di quel giorno */
+  var ign = ignoto(load, td.food, us); dopo.forEach(function (f) { fGiorno(f, fat + glyT, false); });
+  var V = dopo.map(function (f) { return fVede(f, X, AQ.R0 + ign * ign + (td.state === 'completo' ? 0 : 0.01) + (td.food.est ? 0.01 : 0)); }), c = fMedia(dopo, q, function (f, i) { return V[i].m; });
+  var half = 1.2816 * (1 + 0.6 / (6 + I.n)) * Math.sqrt(fMedia(dopo, q, function (f, i) { return V[i].v + Math.pow(V[i].m - c, 2); }));
+  /* le mattine dopo: acqua e cibo che se ne vanno, e la differenza dal peso vero dell'app che si chiude in pochi giorni */
+  var scarto = fMedia(F, q, function (f) { return f.z[0]; }) - veroBase, days = [], back = null, v = vero;
   for (var h = 1; h <= AQ.AHEAD; h++) {
-    var d = dAdd(asOf, h), w = tot(s) + Math.pow(fit.phi, k + h) * rest;
-    days.push({ d: d, vero: vero, acqua: w, c: vero + w });
-    if (Math.abs(w) > AQ.CALM) back = null; else if (!back) back = { d: d, giorni: h, vero: vero };
-    var y = info(d); vero += (y && y.B != null && y.target != null ? ((1 - K.TEF) * y.target - y.B) / rho : 0) + gly(dAdd(d, 1)); s = waterStep(s, us, us);
+    var d = dAdd(base, h), w = h === 1 ? c - vero : tot(s) + fMedia(F, q, function (f) { return f.z[1] * Math.pow(f.phi, h); }) + scarto * Math.pow(0.6, h - 1);
+    days.push({ d: d, vero: v, acqua: w, c: v + w });
+    if (Math.abs(w) > AQ.CALM) back = null; else if (!back) back = { d: d, giorni: h, vero: v };
+    var y = info(d); v += (y && y.B != null && y.target != null ? ((1 - K.TEF) * y.target - y.B) / rho : 0) + gly(dAdd(d, 1)); s = waterStep(s, us, us);
   }
-  /* quanto porta il cibo di oggi da solo, e quanto porterebbero 100 g di carboidrati in più del solito */
-  var sola = waterParts(waterStep(CALMA, td.food, us, load)), cento = tot(waterStep(CALMA, { kcal: us.kcal + 400, p: us.p, c: us.c + 100, f: us.f }, us));
-  /* una giornata molto più abbondante del solito, oggi o ieri: vale la pena chiedere che cosa si è mangiato */
-  var ieri = dAdd(asOf, -1), dy = ctx.days[ieri] || {}, iy = intakeOf(dy, false), uy = W.us[ieri], chi = function (d, q, I, u) { var by = tipiDaiPasti(q, I); return { d: d, kcal: I, inPiu: I - u.kcal, insolito: I - u.kcal >= Math.max(AQ.INSOLITO[0], AQ.INSOLITO[1] * u.kcal), nuove: ciboNuovo(q, I), risposte: q.cibo || null, pasti: by ? Object.keys(by) : [] }; };
-  var qo = chi(asOf, day, td.rec, us), qi = iy.kcal > 0 && uy ? chi(ieri, dy, iy.kcal, uy) : null, domanda = qo.insolito || qo.nuove || !qi || !(qi.insolito || qi.nuove) ? qo : qi;
-  /* senza sapere che cosa si è mangiato in più, il peso del cibo e il sale restano più incerti */
-  var ignoto = (load.come ? 0.08 : 0.18) * Math.abs(td.food.kcal - us.kcal) / 1000;
-  var f1 = Math.pow(fit.phi, k + 1), se = S.se(asOf), var1 = fit.s2 * (1 - f1 * f1) / (1 - fit.phi * fit.phi) + 0.0013 + (1 - f1) * (1 - f1) * se * se + Math.pow(fit.sg * p1.m, 2)
-    + (td.state === 'completo' ? 0 : 0.01) + (td.food.est ? 0.01 : 0) + ignoto * ignoto, half = 1.2816 * (1 + 0.75 / (AQ.NU + fit.n)) * Math.sqrt(var1), rc = fit.err.filter(function (e) { return dDiff(e.d, asOf) < AQ.RECENT; }), now = last.d === asOf;
+  /* quanto porta il cibo di quel giorno da solo, causa per causa; quanto porterebbero 100 g di carboidrati in più del solito, e
+     1.000 kcal in più di ogni tipo di cibo: su questa persona e in media */
+  var solo = waterStep(CALMA, td.food, us, load), sola = waterParts(solo), cento = tot(waterStep(CALMA, { kcal: us.kcal + 400, p: us.p, c: us.c + 100, f: us.f }, us));
+  var oggi = { carboidrati: g.carbo * sola.c, sale: g.sale * sola.s, proteine: g.carbo * sola.p, pancia: g.pancia * solo.i + g.tardi * solo.t };
+  oggi.tuo = tot(solo) - oggi.carboidrati - oggi.sale - oggi.proteine - oggi.pancia;
+  var mille = function (k) {
+    var m = CIBI[k].mac, f = { kcal: us.kcal + 1000, p: us.p + m[0], c: us.c + m[1], f: us.f + m[2] }, st = waterStep(CALMA, f, us, foodLoad({ cibo: { k: [k] } }, f, us)), v = causeDi(st), a = 0, b = 0;
+    CAUSE.forEach(function (n, j) { a += g[n] * v[j]; b += MEDIA[n][0] * v[j]; }); return { k: k, kg: a, media: b, volte: I.volte[k] || 0 };
+  };
+  /* una giornata molto più abbondante del solito, quella o la precedente: vale la pena chiedere che cosa si è mangiato */
+  var ieri = dAdd(base, -1), dy = ctx.days[ieri] || {}, iy = intakeOf(dy, false), uy = W.us[ieri], chi = function (d, q, I, u) { var by = tipiDaiPasti(q, I); return { d: d, kcal: I, inPiu: I - u.kcal, insolito: I - u.kcal >= Math.max(AQ.INSOLITO[0], AQ.INSOLITO[1] * u.kcal), nuove: ciboNuovo(q, I), risposte: q.cibo || null, pasti: by ? Object.keys(by) : [] }; };
+  var qo = chi(base, day, td.rec, us), qi = iy.kcal > 0 && uy ? chi(ieri, dy, iy.kcal, uy) : null, domanda = qo.insolito || qo.nuove || !qi || !(qi.insolito || qi.nuove) ? qo : qi;
+  var prova = quantoSbaglia(I.prova, asOf), ora = last.d === base, L0 = ora ? veroBase : null, phi = fMedia(F, q, function (f) { return f.phi; });
+  prova.ultima = I.ultima && I.n > AQ.PRIME ? { d: I.ultima.d, prevista: I.ultima.c, lo: I.ultima.c - 1.2816 * I.ultima.sd, hi: I.ultima.c + 1.2816 * I.ultima.sd, pesata: I.ultima.w, corretto: I.ultima.corretto } : null;
   return {
-    d: days[0].d, c: days[0].c, lo: days[0].c - half, hi: days[0].c + half,
-    vero: days[0].vero, veroOggi: t.v, acqua: days[0].acqua, grasso: fat, piano: gly(dAdd(asOf, 1)), consumo: x.B + K.TEF * td.food.kcal,
-    /* di quello che c'è domani: portato dal cibo di oggi (per causa) e rimasto dai giorni prima */
-    daOggi: { carboidrati: fit.g * sola.c, sale: fit.g * sola.s, proteine: fit.g * sola.p, pancia: sola.i }, daPrima: days[0].acqua - fit.g * sola.m - sola.i, carico: load, domanda: domanda,
+    d: T, base: base, c: c, lo: c - half, hi: c + half,
+    vero: vero, veroOggi: veroBase, acqua: c - vero, grasso: fat, piano: glyT, consumo: x.B + K.TEF * td.food.kcal,
+    /* di quello che c'è quella mattina: portato dal cibo del giorno prima (per causa) e rimasto da prima */
+    daOggi: oggi, daPrima: c - vero - tot(solo), carico: load, domanda: domanda,
     cibo: { kcal: td.food.kcal, p: td.food.p, c: td.food.c, f: td.food.f, registrate: td.rec, stato: td.state, stimati: !!td.food.est }, solito: us,
-    oggi: now ? { w: last.w, vero: L0 == null ? t.v : L0, acqua: last.w - (L0 == null ? t.v : L0) } : null, ultima: { d: last.d, w: last.w },
-    giorni: days, ritorno: back,
-    prova: { n: rc.length, errore: rc.length >= 5 ? avg(rc.map(function (e) { return Math.abs(e.w - e.c); })) : null, ultima: rc.length && rc[rc.length - 1].d === asOf ? { d: asOf, prevista: rc[rc.length - 1].c, pesata: rc[rc.length - 1].w } : null },
-    risposta: { g: fit.g, sd: fit.sg, phi: fit.phi, n: fit.n, sdBilancia: Math.sqrt(fit.s2), cento: cento }
+    oggi: ora ? { w: last.w, vero: L0, acqua: last.w - L0 } : null, ultima: { d: last.d, w: last.w },
+    giorni: days, ritorno: back, prova: prova,
+    risposta: { g: g.carbo, sd: R[0].sd, phi: phi, n: I.n, sdBilancia: Math.sqrt(fMedia(F, q, function (f) { return f.sd * f.sd; })), cento: cento },
+    imparato: R.map(function (r) { return { k: r.k, v: r.v, sd: r.sd, media: MEDIA[r.k][0], sd0: MEDIA[r.k][1], volte: I.volte[r.k] || 0 }; }), mille: { grasso: (1 - K.TEF) * 1000 / rho, tipi: TIPI.map(mille) }
   };
 }
-M.scaleTomorrow = scaleTomorrow; M.water = { CIBI: CIBI, CALMA: CALMA, foodOf: foodOf, usual: usualFood, load: foodLoad, step: waterStep, parts: waterParts, track: waterTrack, fit: waterFit };
+function scaleTomorrow(ctx, info, goalOf) { return scaleMorning(ctx, info, goalOf, ctx.asOf); }
+/* stamattina: solo finché il peso di oggi non c'è */
+function scaleToday(ctx, info, goalOf) { return ctx.days[ctx.asOf] && +ctx.days[ctx.asOf].weight > 0 ? null : scaleMorning(ctx, info, goalOf, dAdd(ctx.asOf, -1)); }
+M.scaleTomorrow = scaleTomorrow; M.scaleToday = scaleToday;
+M.water = { CIBI: CIBI, TIPI: TIPI, CALMA: CALMA, CAUSE: CAUSE, MEDIA: MEDIA, foodOf: foodOf, usual: usualFood, load: foodLoad, step: waterStep, parts: waterParts, track: waterTrack, learn: impara };
