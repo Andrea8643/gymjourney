@@ -143,7 +143,7 @@ window.addEventListener('resize',function(){
 var renderCurioV4Base=renderCurio;renderCurio=function(){renderCurioV4Base();if(!state.framing)decorateHelpControls();};
 var renderWorkoutsV4Base=renderWorkouts;renderWorkouts=function(){renderWorkoutsV4Base();if(!state.framing)decorateHelpControls();};
 var renderRecipesV4Base=renderRecipes;renderRecipes=function(){renderRecipesV4Base();if(!state.framing)decorateHelpControls();};
-/* GymJourney Challenges v1: pure rules, shared by the page and the server. */
+/* Costanza, livelli e premi personali: regole pure. La sfida fra amici è in 14g-sfida.js. */
 (function(root){
 'use strict';
 var VERSION='diario-spark-1',DAY=86400000;
@@ -151,7 +151,6 @@ function date(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return f
 function add(d,n){if(!date(d))throw Error('Data non valida');return new Date(Date.parse(d+'T00:00:00Z')+n*DAY).toISOString().slice(0,10);}
 function zone(z){try{if(typeof z!=='string'||z.length>64)return false;new Intl.DateTimeFormat('en',{timeZone:z}).format(0);return true;}catch(e){return false;}}
 function dayAt(ms,z){var p=new Intl.DateTimeFormat('en-CA',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ms)),o={};p.forEach(function(x){o[x.type]=x.value;});return o.year+'-'+o.month+'-'+o.day;}
-function midnight(d,z){if(!date(d)||!zone(z))throw Error('Data o fuso non valido');var target=Date.parse(d+'T00:00:00Z'),guess=target;for(var i=0;i<5;i++){var p=new Intl.DateTimeFormat('en-GB',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(guess)),o={};p.forEach(function(x){o[x.type]=x.value;});var shown=Date.UTC(+o.year,+o.month-1,+o.day,+o.hour,+o.minute,+o.second),delta=target-shown;guess+=delta;if(!delta)break;}if(dayAt(guess,z)!==d)throw Error('Mezzanotte non disponibile in questo fuso');return guess;}
 function eligible(d){if(!d||!d.st)return false;var v=d.kcal,s=d.st.kcal;if((typeof v!=='number'&&typeof v!=='string')||(typeof v==='string'&&!/^[0-9]+([.][0-9]+)?$/.test(v))||v===''||!Number.isFinite(+v)||+v<0||+v>50000)return false;return s==='zero_confermato'?+v===0:s==='completo'&&+v>0;}
 function multiplier(n){return n>=14?1.25:n>=7?1.2:n>=3?1.1:1;}
 function personal(calendar,today){
@@ -181,27 +180,21 @@ var REWARDS=[
 function unlocked(stats,previous){var ids=(previous||[]).filter(function(id){return REWARDS.some(function(r){return r.id===id;});});REWARDS.forEach(function(r){if(r.at&&stats.record>=r.at||r.id==='comeback'&&stats.comeback){if(ids.indexOf(r.id)<0)ids.push(r.id);}});return ids;}
 function level(xp){return Math.floor(Math.sqrt(Math.max(0,xp)/100))+1;}
 function levelBounds(xp){var n=level(xp);return {level:n,from:(n-1)*(n-1)*100,to:n*n*100};}
-function score(n){return 10*n+(n>=5?10:0)+(n===7?20:0);}
-function roundDates(r){return Array.from({length:7},function(_,i){return add(r.startDate,i);});}
-function round(r,now){var today=dayAt(now,r.timezone),ds=roundDates(r),people={};r.participants.forEach(function(uid){var rows=ds.map(function(d){var e=(r.facts&&r.facts[uid]||{})[d];return {date:d,complete:d<=today&&!!(e&&e.ok),state:d>today?'future':e&&e.ok?'complete':d===today?'open':e?'partial':'unknown'};}),n=rows.filter(function(x){return x.complete;}).length;people[uid]={days:n,points:score(n),rows:rows};});var a=people[r.participants[0]],b=people[r.participants[1]],cooperative=a.days+b.days>=10&&a.days>=4&&b.days>=4;return {people:people,cooperative:cooperative,teamTotal:a.days+b.days,phase:now<r.startMs?'scheduled':now<r.endMs?'active':now<r.settleMs?'settling':'finished',winner:!a.days||!b.days?null:a.points===b.points?'tie':a.points>b.points?r.participants[0]:r.participants[1]};}
-function mergeFact(facts,uid,d,ok,ms,deadline){if(!date(d)||!Number.isFinite(ms)||ms>deadline)return false;var own=facts[uid]||(facts[uid]={}),old=own[d];if(old&&old.ms>=ms)return false;own[d]={ok:!!ok,ms:ms};return true;}
-var api={VERSION:VERSION,DAY:DAY,date:date,add:add,zone:zone,dayAt:dayAt,midnight:midnight,eligible:eligible,multiplier:multiplier,personal:personal,reconcile:reconcile,REWARDS:REWARDS,unlocked:unlocked,level:level,levelBounds:levelBounds,score:score,roundDates:roundDates,round:round,mergeFact:mergeFact};
+var api={VERSION:VERSION,DAY:DAY,date:date,add:add,zone:zone,dayAt:dayAt,eligible:eligible,multiplier:multiplier,personal:personal,reconcile:reconcile,REWARDS:REWARDS,unlocked:unlocked,level:level,levelBounds:levelBounds};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.GJGame=api;
 })(typeof window!=='undefined'?window:this);
 
-/* Spark transport: Firestore only. No Functions, paid scheduler or external server. */
+/* Progressi personali su Firestore: serie, XP, premi e il titolo scelto. Niente funzioni a pagamento né server. */
 (function(root){
 'use strict';
 function describeError(e){
-  var code=String(e&&e.code||'app-error').replace(/^firestore\//,''),operation=e&&e.gjOperation||'Aggiornamento delle sfide',message;
-  if(code==='resource-exhausted')message='Il servizio delle sfide ha raggiunto un limite temporaneo. Riprova più tardi.';
-  else if(/unavailable|deadline-exceeded|network|offline/.test(code))message='Non riesco a contattare il servizio delle sfide. I punti restano in attesa: riprova quando sei online.';
-  else if(/unauthenticated/.test(code))message='La sessione delle sfide è scaduta. Accedi di nuovo per sincronizzare i punti.';
-  else if(/permission-denied/.test(code))message='Il servizio non ha autorizzato l’aggiornamento della sfida. Il diario resta salvato; i punti sono in attesa.';
-  else if(/failed-precondition|unimplemented|not-found/.test(code))message='Il servizio delle sfide richiede una verifica tecnica. Il diario resta disponibile.';
-  else if(/invalid-argument|out-of-range/.test(code))message='Un dato della sfida non è stato accettato. I punti restano in attesa di sincronizzazione.';
-  else if(code==='diary-not-synced')message='La giornata è completa sul dispositivo, ma il diario sul server non è ancora allineato. I punti verranno aggiornati dopo il salvataggio online.';
-  else message='Un errore dell’app ha interrotto l’aggiornamento delle sfide. Il diario resta disponibile.';
+  var code=String(e&&e.code||'app-error').replace(/^firestore\//,''),operation=e&&e.gjOperation||'Aggiornamento di serie e XP',message;
+  if(code==='resource-exhausted')message='Il servizio è al limite per oggi: serie e XP si aggiornano più tardi.';
+  else if(/unavailable|deadline-exceeded|network|offline/.test(code))message='Sei senza connessione: serie e XP si aggiornano appena torni online.';
+  else if(/unauthenticated/.test(code))message='La sessione è scaduta: esci ed entra di nuovo.';
+  else if(/permission-denied/.test(code))message='Serie e XP non si sono salvati. Il diario sì.';
+  else if(/failed-precondition|unimplemented|not-found|invalid-argument|out-of-range/.test(code))message='Serie e XP non si sono salvati per un problema tecnico. Il diario sì.';
+  else message='Un errore dell’app ha fermato l’aggiornamento di serie e XP. Il diario resta com’è.';
   return {code:code,operation:operation,date:e&&e.gjDate||'',message:message,detail:String(e&&e.message||'Errore senza dettaglio').slice(0,1800)};
 }
 function contextError(e,operation,date){if(!e||typeof e!=='object')e=new Error(String(e||'Errore sconosciuto'));if(!e.gjOperation)e.gjOperation=operation;if(date)e.gjDate=date;return e;}
@@ -235,59 +228,42 @@ async function personalDiarySinceReset(db,uid,marker,local){
   return rows;
 }
 function create(ctx,notify){
-  var C=root.GJGame,uid=null,db=null,sdk=null,epoch=0,peer=null,member=null,other=null,personal=null,calendar={},yearOff={},yearLoaded={},pointers=[],rounds={},roundOff={},off=[],loading=false,available=true,syncing=false,again=false,lastHash='',personalLoaded=false;
+  var C=root.GJGame,uid=null,db=null,sdk=null,epoch=0,member=null,memberLoaded=false,personal=null,calendar={},yearOff={},yearLoaded={},off=[],loading=false,available=true,syncing=false,again=false,lastHash='',personalLoaded=false,retryAt=0,lastEmission='',lastFailure='';
   function error(s){throw Error(s);}
   function stamp(){return sdk.firestore.FieldValue.serverTimestamp();}
   function millis(t){return t&&typeof t.toMillis==='function'?t.toMillis():0;}
   function ref(p){return db.doc(p);}
-  function today(){return C.dayAt(Date.now(),member&&member.timezone||'Europe/Rome');}
-  function enabled(){return !!(member&&member.enabled);}
-  function profile(){if(!member)return null;var p=C.personal(calendar,today()),teams=personal&&personal.teams||{};return {enabled:member.enabled,ready:personalLoaded&&(!personal||(personal.years||[]).every(function(y){return yearLoaded[y];})),timezone:member.timezone,equipped:member.frame,title:member.title,badges:personal&&personal.badges||[],stats:Object.assign({},p,{xp:p.xp+50*Object.keys(teams).length})};}
-  function emit(){var value={profile:profile(),member:other,rounds:Object.keys(rounds).map(function(k){return rounds[k];}),pointers:pointers.map(function(p){var g=rounds[p.gameId];return g?Object.assign({},p,{status:g.status,open:g.status==='pending'||g.status==='active',pending:g.status==='pending'&&g.to===uid,untilMs:g.status==='pending'?g.expiresMs:g.status==='active'?g.settleMs:0}):p;}).filter(function(p){return p.open&&p.untilMs>Date.now()&&ctx.env().friends.some(function(f){return f.uid===p.peerUid;});}),loading:loading,available:available};var key=JSON.stringify(value);if(key===lastEmission)return;lastEmission=key;notify(value);}
-  var retryAt=0,lastEmission='',lastFailure='';
+  function zone(){return member&&member.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Rome';}
+  function today(){return C.dayAt(Date.now(),zone());}
+  /* si gioca sempre, a meno di averlo spento */
+  function enabled(){return memberLoaded&&!(member&&member.enabled===false);}
+  /* pronti solo quando i progressi salvati ci sono già: prima si contano dal diario, così nessuno vede zero */
+  function profile(){if(!memberLoaded)return null;var p=C.personal(calendar,today()),teams=personal&&personal.teams||{};return {enabled:enabled(),ready:personalLoaded&&!!personal&&(personal.years||[]).every(function(y){return yearLoaded[y];}),timezone:zone(),equipped:member&&member.frame||'base',title:member&&member.title||'',badges:personal&&personal.badges||[],stats:Object.assign({},p,{xp:p.xp+50*Object.keys(teams).length})};}
+  function emit(){var value={profile:profile(),loading:loading,available:available};var key=JSON.stringify(value);if(key===lastEmission)return;lastEmission=key;notify(value);}
   function failure(e){available=false;loading=false;retryAt=Math.max(retryAt,Date.now()+30000);var d=describeError(e),key=JSON.stringify(d);if(key!==lastFailure){lastFailure=key;notify({error:d.message,diagnostic:d});}emit();}
   function listenerFailure(operation){var generation=epoch;return function(e){if(generation===epoch)failure(contextError(e,operation));};}
-  function pointer(g,u){return {gameId:g.id,from:g.from,to:g.to,peerUid:g.from===u?g.to:g.from,status:g.status,pending:g.status==='pending'&&g.to===u,open:g.status==='pending'||g.status==='active',until:sdk.firestore.Timestamp.fromMillis(g.status==='pending'?g.expiresMs:g.status==='active'?g.settleMs:0),updatedAt:stamp()};}
-  function writePointers(batch,g){g.participants.forEach(function(u){batch.set(ref('sparkGamePersonal/'+u+'/inbox/'+g.id),pointer(g,u));});}
-  function decorate(v,id,facts){var g=Object.assign({},v,{id:id,createdMs:millis(v.createdAt),updatedMs:Math.max(millis(v.updatedAt),...Object.keys(facts||{}).flatMap(function(u){return Object.keys(facts[u]).map(function(d){return facts[u][d].ms;});})),facts:facts||{}});if(g.status==='active'||g.status==='settled'){g.dates=C.roundDates(g);g.progress=C.round(g,Date.now());}return g;}
-  function cancelWatch(id){var w=roundOff[id];if(w){w.forEach(function(f){f();});delete roundOff[id];}delete rounds[id];}
-  function watchRound(id){
-    if(roundOff[id])return;var e=epoch,g0=null,facts={},factsReady=false;
-    function update(){if(e!==epoch||!g0)return;rounds[id]=Object.assign(decorate(g0,id,facts),{factsAvailable:factsReady});emit();if(enabled()&&ctx.ready&&ctx.ready())sync().catch(failure);}
-    var stop=ref('sparkGameRounds/'+id).onSnapshot({includeMetadataChanges:true},function(s){if(e!==epoch||s.metadata&&s.metadata.hasPendingWrites)return;if(!s.exists){cancelWatch(id);emit();return;}g0=s.data();update();},function(){if(e!==epoch)return;cancelWatch(id);pointers=pointers.map(function(p){return p.gameId===id?Object.assign({},p,{open:false,pending:false}):p;});emit();});
-    roundOff[id]=[stop];
-    var stopDays=ref('sparkGameRounds/'+id).collection('days').onSnapshot({includeMetadataChanges:true},function(q){if(e!==epoch||q.metadata&&(q.metadata.hasPendingWrites||q.metadata.fromCache))return;factsReady=true;facts={};q.docs.forEach(function(s){var d=s.data();(facts[d.uid]||(facts[d.uid]={}))[d.date]={ok:d.ok,ms:millis(d.updatedAt)};});update();},function(){if(e!==epoch)return;factsReady=false;update();var listeners=roundOff[id]||[];delete roundOff[id];listeners.forEach(function(f){f();});});roundOff[id].push(stopDays);
-  }
-  function watchNeeded(){
-    if(!uid||!enabled())return;var ids=[],sorted=pointers.slice().sort(function(a,b){return b.updatedMs-a.updatedMs;});
-    sorted.forEach(function(p){if(p.open&&p.untilMs>Date.now()&&ctx.env().friends.some(function(f){return f.uid===p.peerUid;}))ids.push(p.gameId);});
-    var chosen=sorted.find(function(p){return p.peerUid===peer;});if(chosen)ids.push(chosen.gameId);
-    Object.keys(roundOff).forEach(function(k){if(!ids.includes(k))cancelWatch(k);});ids.forEach(watchRound);emit();
-  }
   function watchYears(){
     var years=personal&&personal.years||[],e=epoch;
     Object.keys(yearOff).forEach(function(y){if(!years.includes(y)){yearOff[y]();delete yearOff[y];delete yearLoaded[y];}});
     Object.keys(calendar).forEach(function(d){if(!years.includes(d.slice(0,4)))delete calendar[d];});
     years.forEach(function(y){if(yearOff[y])return;yearOff[y]=ref('sparkGamePersonal/'+uid+'/calendar/'+y).onSnapshot(function(s){if(e!==epoch||!yearOff[y]||s.metadata&&s.metadata.hasPendingWrites)return;var next={};Object.keys(calendar).forEach(function(d){if(d.slice(0,4)!==y)next[d]=calendar[d];});Object.assign(next,s.exists?s.data().days||{}:{});calendar=next;yearLoaded[y]=true;emit();},listenerFailure('Caricamento della costanza personale'));});
   }
-  function select(p){peer=p||null;if(off.peer){off.peer();off.peer=null;}other=null;if(!uid||!peer){emit();return;}var e=epoch,target=peer;off.peer=ref('sparkGameMembers/'+peer).onSnapshot(function(s){if(e!==epoch||peer!==target||s.metadata&&s.metadata.hasPendingWrites)return;other=s.exists?s.data():{enabled:false};if(!other.enabled)Object.keys(rounds).forEach(function(id){if(rounds[id].participants.includes(peer))cancelWatch(id);});emit();},function(){if(e!==epoch)return;other={enabled:false,unknown:true};Object.keys(rounds).forEach(function(id){if(rounds[id].participants.includes(target))cancelWatch(id);});emit();});watchNeeded();}
-  function disconnect(){epoch++;off.forEach(function(f){f();});if(off.peer)off.peer();off=[];Object.keys(yearOff).forEach(function(k){yearOff[k]();});yearOff={};yearLoaded={};Object.keys(roundOff).forEach(cancelWatch);uid=null;peer=null;member=null;other=null;personal=null;calendar={};pointers=[];rounds={};loading=false;syncing=false;again=false;lastHash='';personalLoaded=false;retryAt=0;lastEmission='';lastFailure='';available=true;}
+  function disconnect(){epoch++;off.forEach(function(f){f();});off=[];Object.keys(yearOff).forEach(function(k){yearOff[k]();});yearOff={};yearLoaded={};uid=null;member=null;memberLoaded=false;personal=null;calendar={};loading=false;syncing=false;again=false;lastHash='';personalLoaded=false;retryAt=0;lastEmission='';lastFailure='';available=true;}
   function connect(id){
     if(uid===id)return;disconnect();uid=id;if(!id)return;sdk=ctx.sdk||root.firebase;if(!sdk||!sdk.apps.length){failure();return;}db=sdk.firestore();loading=true;available=true;var e=epoch;
-    off.push(ref('sparkGameMembers/'+uid).onSnapshot({includeMetadataChanges:true},function(s){if(e!==epoch||s.metadata&&s.metadata.hasPendingWrites)return;member=s.exists?s.data():null;loading=false;if(!enabled())available=true;if(!enabled())Object.keys(roundOff).forEach(cancelWatch);else{watchNeeded();if(ctx.ready&&ctx.ready())sync().catch(failure);}emit();},listenerFailure('Caricamento della partecipazione alle sfide')));
+    off.push(ref('sparkGameMembers/'+uid).onSnapshot({includeMetadataChanges:true},function(s){if(e!==epoch||s.metadata&&(s.metadata.hasPendingWrites||s.metadata.fromCache&&!s.exists))return;member=s.exists?s.data():null;memberLoaded=true;loading=false;if(!enabled())available=true;else if(ctx.ready&&ctx.ready())sync().catch(failure);emit();},listenerFailure('Caricamento del profilo di gioco')));
     off.push(ref('sparkGamePersonal/'+uid).onSnapshot(function(s){if(e!==epoch||s.metadata&&s.metadata.hasPendingWrites)return;personal=s.exists?s.data():null;personalLoaded=true;watchYears();emit();},listenerFailure('Caricamento dei progressi personali')));
     off.push(ref(achievementResetPath(uid)).onSnapshot({includeMetadataChanges:true},function(s){
       if(e!==epoch||!s.exists||s.metadata&&(s.metadata.hasPendingWrites||s.metadata.fromCache))return;
       lastHash='';if(ctx.ready&&ctx.ready())sync().catch(failure);
-    },listenerFailure('Aggiornamento del reset dei traguardi')));
-    off.push(ref('sparkGamePersonal/'+uid).collection('inbox').orderBy('updatedAt','desc').limit(30).onSnapshot({includeMetadataChanges:true},function(q){if(e!==epoch||q.metadata&&q.metadata.hasPendingWrites)return;pointers=q.docs.map(function(s){var p=s.data();return Object.assign({},p,{updatedMs:millis(p.updatedAt),untilMs:millis(p.until)});});watchNeeded();},listenerFailure('Caricamento degli inviti alle sfide')));emit();
+    },listenerFailure('Aggiornamento del reset dei traguardi')));emit();
   }
   async function syncPersonal(raw){
     var e=epoch,me=uid,rootRef=ref('sparkGamePersonal/'+me),markerRef=ref(achievementResetPath(me)),day=today();
     for(var attempt=0;attempt<2;attempt++){
       var markerSnap=await markerRef.get({source:'server'}), marker=markerSnap.exists?markerSnap.data():null;
       var source=await personalDiarySinceReset(db,me,marker,raw), resetAt=marker?millis(marker.at):0, team={};
-      Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status==='settled'&&(!resetAt||g.settleMs>resetAt)&&g.progress&&g.progress.cooperative)team[id]=true;});
+      (ctx.squadre?ctx.squadre():[]).forEach(function(x){if(!resetAt||x.ms>resetAt)team[x.id]=true;});
       var saved=await db.runTransaction(async function(tx){
       var current=await tx.get(markerRef);
       if((current.exists?current.data().id:null)!==(marker?marker.id:null))return false;
@@ -303,85 +279,27 @@ function create(ctx,notify){
     }
     error('Il reset dei traguardi è ancora in corso. Riprova tra poco.');
   }
-  async function syncFacts(raw){
-    var me=uid,e=epoch,now=Date.now(),writes=[];
-    Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status!=='active'||g.factsAvailable===false||now>=g.settleMs)return;g.dates.forEach(function(d,i){if(now<g.boundaries[i])return;var old=g.facts&&g.facts[me]&&g.facts[me][d],v=raw[d],ok=C.eligible(v);if((!v&&!old)||old&&old.ok===ok)return;writes.push({id:id,day:{uid:me,date:d,index:i,ok:ok,updatedAt:stamp()}});});});
-    for(var i=0;i<writes.length;i+=1){if(e!==epoch)return;var w=writes[i];try{
-      await db.runTransaction(async function(tx){
-        var diaryRef=ref('users/'+me+'/days/'+w.day.date),source=await tx.get(diaryRef),raw=source.exists?source.data():null,day=serverDiary(raw),ok=C.eligible(day);
-        if(ok!==w.day.ok){var waiting=new Error('La conferma locale e il diario salvato sul server non coincidono ancora.');waiting.code='diary-not-synced';throw waiting;}
-        if(e!==epoch||uid!==me)return;
-        // Private native mirrors let the existing rules verify the same saved diary.
-        // The encoded f/j payload, revision, notes and all user values stay untouched.
-        if(source.exists&&(raw.f||typeof raw.j==='string')){
-          var kcal=day&&(typeof day.kcal==='number'||typeof day.kcal==='string')?day.kcal:null,state=day&&day.st&&typeof day.st.kcal==='string'?day.st.kcal:'mancante';
-          tx.update(diaryRef,{kcal:kcal,st:{kcal:state}});
-        }
-        tx.set(ref('sparkGameRounds/'+w.id+'/days/'+me+'~'+w.day.date),w.day);
-      });
-    }catch(err){throw contextError(err,'Conferma della giornata della sfida',w.day.date);}}
-  }
   async function sync(force){
     if(!uid||!enabled()||!ctx.ready||!ctx.ready()||root.GJ_backup&&root.GJ_backup.restoring()||!force&&Date.now()<retryAt)return;if(syncing){again=true;return;}syncing=true;var e=epoch,success=false;
-    try{var rows={},summary=[];ctx.days().forEach(function(v,d){rows[d]=v;summary.push([d,v&&v.kcal,v&&v.st&&v.st.kcal]);});summary.sort(function(a,b){return a[0].localeCompare(b[0]);});var key=JSON.stringify([uid,today(),summary,Object.keys(rounds).map(function(id){return [id,rounds[id].status,!!(rounds[id].status==='settled'&&rounds[id].progress&&rounds[id].progress.cooperative)];})]);if(force||key!==lastHash){try{await syncPersonal(rows);}catch(err){throw contextError(err,'Sincronizzazione della costanza personale');}if(e!==epoch)return;lastHash=key;}await syncFacts(rows);available=true;retryAt=0;lastFailure='';success=true;emit();}
+    try{var rows={},summary=[];ctx.days().forEach(function(v,d){rows[d]=v;summary.push([d,v&&v.kcal,v&&v.st&&v.st.kcal]);});summary.sort(function(a,b){return a[0].localeCompare(b[0]);});var key=JSON.stringify([uid,today(),summary,(ctx.squadre?ctx.squadre():[]).map(function(x){return x.id;})]);if(force||key!==lastHash){try{await syncPersonal(rows);}catch(err){throw contextError(err,'Salvataggio di serie e XP');}if(e!==epoch)return;lastHash=key;}available=true;retryAt=0;lastFailure='';success=true;emit();}
     catch(err){if(e!==epoch)return;retryAt=Date.now()+30000;again=false;available=false;throw err;}
     finally{if(e===epoch){syncing=false;if(success&&again){again=false;Promise.resolve().then(function(){return sync();}).catch(failure);}}}
   }
-  async function transition(g,status,fields){
-    var batch=db.batch(),next=Object.assign({},g,fields||{},{status:status});
-    batch.update(ref('sparkGameRounds/'+g.id),Object.assign({status:status,updatedAt:stamp()},fields||{}));
-    if(['active','cancelled','declined'].includes(status))g.participants.forEach(function(u){batch.set(ref('sparkGameLocks/'+u),{gameId:g.id,until:sdk.firestore.Timestamp.fromMillis(status==='active'?next.settleMs:0)});});
-    await batch.commit();var indexBatch=db.batch();writePointers(indexBatch,next);await indexBatch.commit();
-  }
-  async function readRound(id){var s=await ref('sparkGameRounds/'+id).get({source:'server'});if(!s.exists)return null;var q=await ref('sparkGameRounds/'+id).collection('days').get({source:'server'}),facts={};q.docs.forEach(function(s){var v=s.data();(facts[v.uid]||(facts[v.uid]={}))[v.date]={ok:v.ok,ms:millis(v.updatedAt)};});return decorate(s.data(),id,facts);}
-  async function refresh(){
-    if(!uid||!enabled())return;var e=epoch;
-    // Bounded catch-up; no hourly server or scans of all users.
-    var due=pointers.filter(function(p){var g=rounds[p.gameId];return p.open&&p.untilMs<=Date.now()||g&&p.status!==g.status;}).slice(0,10);
-    for(var p of due){if(e!==epoch)return;try{var g=await readRound(p.gameId);if(g&&g.status==='pending'&&g.expiresMs<=Date.now())await transition(g,'expired');else if(g&&g.status==='active'&&g.settleMs<=Date.now()){await transition(g,'settled');rounds[g.id]=Object.assign(g,{status:'settled'});}else if(g){var repair=db.batch();writePointers(repair,g);await repair.commit();}}catch(x){if(!/permission-denied/.test(String(x&&x.code)))throw x;}}
-    Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status==='active'||g.status==='settled')g.progress=C.round(g,Date.now());});await sync(true);watchNeeded();emit();
-  }
   async function action(data){
-    if(!uid)error('Accedi al tuo account.');data=data||{};var me=uid,a=data.action,e=epoch;
-    if(a==='enable'){
-      if(data.consent!==true||!C.zone(data.timezone))error('Conferma la partecipazione alle sfide.');
-      var p=await ref('socialProfiles/'+me).get({source:'server'});if(!p.exists)error('Crea prima il tuo codice amico.');
-      await ref('sparkGameMembers/'+me).set({enabled:true,timezone:member&&member.timezone||data.timezone,frame:member&&member.frame||'base',title:member&&member.title||'',updatedAt:stamp()});
-      if(e===epoch){member=Object.assign({},member||{timezone:data.timezone,frame:'base',title:''},{enabled:true});await sync(true);}return {ok:true};
-    }
-    if(!enabled())error('Attiva prima la partecipazione alle sfide.');
-    if(a==='disable'){
-      // Revoke availability first; game data immediately becomes unreadable to the peer.
-      var b=db.batch();b.set(ref('sparkGameMembers/'+me),{enabled:false,timezone:member.timezone,frame:'base',title:'',updatedAt:stamp()});
-      pointers.filter(function(p){return p.open&&p.untilMs>Date.now();}).forEach(function(p){var g={id:p.gameId,from:p.from,to:p.to,participants:[p.from,p.to],status:'cancelled'};b.update(ref('sparkGameRounds/'+g.id),{status:'cancelled',updatedAt:stamp()});writePointers(b,g);g.participants.forEach(function(u){b.set(ref('sparkGameLocks/'+u),{gameId:g.id,until:sdk.firestore.Timestamp.fromMillis(0)});});});await b.commit();return {ok:true};
-    }
-    if(a==='refresh'){await refresh();return {ok:true};}
-    if(a==='equip'){var reward=C.REWARDS.find(function(r){return r.id===data.reward;});if(!reward||!personal||!personal.badges.includes(reward.id))error('Questo premio non è ancora sbloccato.');await ref('sparkGameMembers/'+me).set({enabled:true,timezone:member.timezone,frame:reward.frame||member.frame,title:reward.title,updatedAt:stamp()});return {ok:true};}
-    if(a==='invite'){
-      if(!ctx.env().friends.some(function(f){return f.uid===data.peer;}))error('Scegli un amico accettato.');await refresh();
-      // A server timestamp anchors expiry without trusting the device clock.
-      await ref('sparkGameMembers/'+me).update({updatedAt:stamp()});
-      var id=crypto.randomUUID(),target=data.peer,g;
-      await db.runTransaction(async function(tx){
-        var both=await Promise.all([tx.get(ref('sparkGameMembers/'+me)),tx.get(ref('sparkGameMembers/'+target)),tx.get(ref('sparkGameLocks/'+me)),tx.get(ref('sparkGameLocks/'+target))]);
-        if(both.slice(0,2).some(function(s){return !s.exists||!s.data().enabled;}))error('Entrambi dovete attivare le sfide.');
-        for(var i=2;i<4;i++)if(both[i].exists&&millis(both[i].data().until)>Date.now())error('Uno di voi ha già una sfida o un invito attivo.');
-        var names={};names[me]=String(ctx.name?ctx.name():'Tu').slice(0,40)||'Tu';names[target]=ctx.env().friends.find(function(f){return f.uid===target;}).name.slice(0,40)||'Amico';
-        var anchor=both[0].data().updatedAt,expires=Math.floor(millis(anchor))+7*C.DAY;
-        g={id:id,from:me,to:target,participants:[me,target],names:names,status:'pending',timezone:both[0].data().timezone,rulesVersion:C.VERSION,createdAt:anchor,expiresMs:expires,updatedAt:stamp()};tx.set(ref('sparkGameRounds/'+id),g);
-        [me,target].forEach(function(u){tx.set(ref('sparkGameLocks/'+u),{gameId:id,until:sdk.firestore.Timestamp.fromMillis(expires)});});writePointers(tx,g);
-      });
-      return {ok:true,id:id};
-    }
-    if(a==='respond'){
-      var g=await readRound(data.gameId);if(!g||g.status!=='pending')error('Invito non più disponibile.');
-      if(data.accept===true){if(g.to!==me)error('Solo il destinatario può accettare.');var start=C.add(C.dayAt(Date.now(),g.timezone),1),dates=[],boundaries=[];for(var n=0;n<8;n++){var date=C.add(start,n);boundaries.push(C.midnight(date,g.timezone));if(n<7)dates.push(date);}await transition(g,'active',{acceptedAt:stamp(),startDate:dates[0],endDate:dates[6],boundaries:boundaries,startMs:boundaries[0],endMs:boundaries[7],settleMs:boundaries[7]+2*C.DAY});}
-      else await transition(g,g.from===me?'cancelled':'declined');return {ok:true};
-    }
+    if(!uid)error('Accedi al tuo account.');data=data||{};var me=uid,a=data.action,e=epoch,io=function(x){return ref('sparkGameMembers/'+me).set(Object.assign({enabled:enabled(),timezone:zone(),frame:member&&member.frame||'base',title:member&&member.title||''},x,{updatedAt:stamp()}));};
+    if(a==='enable'||a==='disable'){await io({enabled:a==='enable'});if(e===epoch&&a==='enable'){member=Object.assign({timezone:zone(),frame:'base',title:''},member||{},{enabled:true});await sync(true);}return {ok:true};}
+    if(a==='refresh'){await sync(true);emit();return {ok:true};}
+    if(a==='equip'){var reward=C.REWARDS.find(function(r){return r.id===data.reward;});if(!reward||!personal||!personal.badges.includes(reward.id))error('Questo premio non è ancora sbloccato.');await io({frame:reward.frame||member&&member.frame||'base',title:reward.title});return {ok:true};}
     error('Operazione non riconosciuta.');
   }
-  async function cancelPeer(p){for(var v of pointers.filter(function(x){return x.peerUid===p&&x.open&&x.untilMs>Date.now();})){await transition({id:v.gameId,from:v.from,to:v.to,participants:[v.from,v.to]},'cancelled');}}
-  return {cancelPeer:cancelPeer,connect:connect,disconnect:disconnect,select:select,action:action,refresh:refresh,localChanged:function(){sync().catch(failure);},tick:function(){Object.keys(rounds).forEach(function(id){var g=rounds[id];if(g.status==='active'||g.status==='settled')g.progress=C.round(g,Date.now());});emit();}};
+  /* le vecchie sfide a invito non ci sono più: una rimasta aperta si annulla quando si toglie quell'amico o si elimina l'account */
+  async function cancelPeer(p){
+    var me=uid,q=await ref('sparkGamePersonal/'+me).collection('inbox').get({source:'server'});
+    for(var s of q.docs){var v=s.data();if(v.peerUid!==p||!v.open||millis(v.until)<=Date.now())continue;var due=[v.from,v.to],b=db.batch(),i=db.batch(),zero=sdk.firestore.Timestamp.fromMillis(0);
+      b.update(ref('sparkGameRounds/'+v.gameId),{status:'cancelled',updatedAt:stamp()});due.forEach(function(u){b.set(ref('sparkGameLocks/'+u),{gameId:v.gameId,until:zero});});await b.commit();
+      due.forEach(function(u,n){i.set(ref('sparkGamePersonal/'+u+'/inbox/'+v.gameId),{gameId:v.gameId,from:v.from,to:v.to,peerUid:due[1-n],status:'cancelled',pending:false,open:false,until:zero,updatedAt:stamp()});});await i.commit();}
+  }
+  return {cancelPeer:cancelPeer,connect:connect,disconnect:disconnect,action:action,localChanged:function(){sync().catch(failure);}};
 }
 root.GJGameSpark={create:create,describeError:describeError,serverDiary:serverDiary,resetPersonal:resetPersonal,personalDiarySinceReset:personalDiarySinceReset};
 })(typeof window!=='undefined'?window:this);
@@ -439,21 +357,19 @@ function create(ctx){var uid=null,ownOff=null,viste={},enabled=false,busy=false,
 root.GJFriendAvatars={create:create};
 })(typeof window!=='undefined'?window:this);
 
-/* Opt-in social game. Numerical food/weight sharing remains under its existing preferences. */
+/* Serie, missioni, traguardi e titoli (Profilo › Percorso), e l'interruttore della sfida. La sfida è in 15a-sfida.js. */
 (function(root){
 'use strict';
 function create(ctx){
-  var C=root.GJGame,S={uid:null,profile:null,member:null,peer:null,rounds:[],pointers:[],loading:false,available:true,busy:false,message:'',error:'',unsub:[],peerOff:null,epoch:0,read:0,timer:null,dialog:null,opener:null,lastXp:null,celebrate:false,lastRefresh:0};
+  var C=root.GJGame,S={uid:null,profile:null,loading:false,available:true,busy:false,message:'',error:'',epoch:0,timer:null,dialog:null,opener:null,lastRefresh:0};
   var esc=ctx.esc;
-  var Free=root.GJGameSpark.create(ctx,function(v){if(v.error){S.error=v.error;S.transportError=v.error;S.errorDiagnostic=v.diagnostic||null;changed();return;}if(v.available&&S.error===S.transportError){S.error='';S.transportError='';S.errorDiagnostic=null;}var xp=v.profile&&v.profile.stats&&v.profile.stats.xp;if(S.lastXp!=null&&xp>S.lastXp){S.celebrate=true;setTimeout(function(){S.celebrate=false;},1200);}S.lastXp=xp;S.profile=v.profile;S.member=v.member;S.rounds=v.rounds;S.pointers=v.pointers;S.loading=v.loading;S.available=v.available;changed();});
+  var Free=root.GJGameSpark.create(ctx,function(v){if(v.error){S.error=v.error;S.transportError=v.error;S.errorDiagnostic=v.diagnostic||null;changed();return;}if(v.available&&S.error===S.transportError){S.error='';S.transportError='';S.errorDiagnostic=null;}S.profile=v.profile;S.loading=v.loading;S.available=v.available;changed();});
   function env(){return ctx.env();}
   function today(){var p=S.profile;return C.dayAt(Date.now(),p&&p.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Rome');}
-  function day(d){return new Date(d+'T12:00:00Z').toLocaleDateString('it-IT',{day:'numeric',month:'short',timeZone:'UTC'});}
-  function stamp(ms){return ms?new Date(ms).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'In attesa';}
-  function button(a,label,key,extra){return '<button type="button" class="gg-btn'+(extra==='primary'?' gg-primary':'')+'" data-game-action="'+a+'"'+(key?' data-key="'+esc(key)+'"':'')+(S.busy&&['enable','disable','disable-confirm','refresh','invite','accept','decline','equip'].includes(a)?' disabled':'')+'>'+label+'</button>';}
+  function button(a,label,key,extra){return '<button type="button" class="gg-btn'+(extra==='primary'?' gg-primary':'')+'" data-game-action="'+a+'"'+(key?' data-key="'+esc(key)+'"':'')+(S.busy&&['enable','disable-confirm','refresh','equip'].includes(a)?' disabled':'')+'>'+label+'</button>';}
   function avatar(name,frame,own,uid,cls){var image=ctx.avatar&&ctx.avatar(uid);if(typeof image!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(image))image=null;return '<span class="gg-avatar gg-frame-'+esc(frame||'base')+(own?' gg-own':' gg-peer')+(cls?' '+cls:'')+'" aria-hidden="true">'+(image?'<img src="'+esc(image)+'" alt="" decoding="async">':esc(String(name||'?').slice(0,1).toUpperCase()))+'</span>';}
   function mio(cls){return avatar(ctx.name()||'Tu',S.profile&&S.profile.equipped,true,S.uid,cls);}
-  function suo(uid,name,cls){return avatar(name,S.member&&uid===env().selected?S.member.frame:null,false,uid,cls);}
+  function suo(uid,name,cls,cornice){return avatar(name,cornice,false,uid,cls);}
   function stats(){
     if(S.profile&&S.profile.enabled&&S.profile.ready)return S.profile.stats;
     var rows={};ctx.days().forEach(function(v,k){rows[k]=v;});return C.personal(C.reconcile({},rows,today(),true),today());
@@ -461,20 +377,16 @@ function create(ctx){
   function statusMessage(){var d=S.errorDiagnostic;return S.error||S.message?'<div class="gg-message'+(S.error?' gg-error':'')+'" role="status"><span>'+esc(S.error||S.message)+'</span>'+(S.error&&d?'<div class="gg-error-actions">'+button('refresh','Riprova sincronizzazione')+'<details class="gg-error-details"><summary>Dettagli del problema</summary><dl><div><dt>Operazione</dt><dd>'+esc(d.operation)+(d.date?' · '+esc(d.date):'')+'</dd></div><div><dt>Codice</dt><dd>'+esc(d.code)+'</dd></div></dl><p>'+esc(d.detail)+'</p></details></div>':'')+'</div>':'';}
 
   function changed(){ctx.changed();}
-  function callable(){return function(data){return Free.action(data);};}
   function failure(e){if(root.GJGameSpark.describeError){var d=root.GJGameSpark.describeError(e);S.errorDiagnostic=d;return d.message;}return e&&e.message||'Operazione non completata. Riprova.';}
 
   async function run(data){
     if(S.busy)return;S.busy=true;S.error='';S.errorDiagnostic=null;S.message='';changed();var epoch=S.epoch;
-    try{var fn=callable();await fn(data);if(epoch!==S.epoch)return;S.available=true;S.message=data.action==='enable'?'Sfide attive.':data.action==='invite'?'Invito inviato.':data.action==='equip'?'Titolo cambiato.':data.action==='disable'?'Sfide spente.':'Aggiornato.';if(data.action==='respond')closeDialog();}
+    try{await Free.action(data);if(epoch!==S.epoch)return;S.available=true;S.message=data.action==='enable'?'Sei in gara.':data.action==='equip'?'Titolo cambiato.':data.action==='disable'?'Sfida spenta.':'Aggiornato.';}
     catch(e){if(epoch===S.epoch)S.error=failure(e);}
     finally{if(epoch===S.epoch){S.busy=false;changed();}}
   }
-  function select(uid){S.peer=uid;Free.select(uid);}
-  function disconnect(){S.epoch++;clearInterval(S.timer);closeDialog();Free.disconnect();S.uid=null;S.profile=null;S.rounds=[];S.pointers=[];S.member=null;S.peer=null;S.loading=false;S.busy=false;S.error='';S.message='';S.lastXp=null;S.lastRefresh=0;}
-  function connect(uid){if(S.uid===uid)return;disconnect();S.uid=uid;if(!uid)return;Free.connect(uid);S.timer=setInterval(function(){if(!S.uid)return;Free.tick();if(env().opened){Free.localChanged();if(Date.now()-S.lastRefresh>300000){S.lastRefresh=Date.now();Free.refresh().catch(function(e){S.error=failure(e);changed();});}}},60000);}
-  function pendingCount(){return S.profile&&S.profile.enabled?S.pointers.filter(function(x){return x.pending&&x.open;}).length:0;}
-  function current(){var peer=env().selected;return S.rounds.filter(function(g){return g.participants.includes(peer);}).sort(function(a,b){return (b.createdMs||0)-(a.createdMs||0);})[0]||null;}
+  function disconnect(){S.epoch++;clearInterval(S.timer);closeDialog();Free.disconnect();S.uid=null;S.profile=null;S.loading=false;S.busy=false;S.error='';S.message='';S.lastRefresh=0;}
+  function connect(uid){if(S.uid===uid)return;disconnect();S.uid=uid;if(!uid)return;Free.connect(uid);S.timer=setInterval(function(){if(S.uid&&env().opened)Free.localChanged();},60000);}
   function milestones(){var input=ctx.milestones?ctx.milestones():{days:Object.fromEntries(ctx.days()),workouts:[],targets:function(){return {};}};return root.GJMilestones.evaluate(input,today(),stats());}
   /* ---------- Profilo › Percorso: costanza, missioni, traguardi ---------- */
   function costanzaHTML(){
@@ -508,90 +420,24 @@ function create(ctx){
       +'<section class="mz-gruppo"><h3>Titoli per le sfide</h3><p class="mz-nota">Il titolo che scegli compare accanto al tuo nome quando giochi con un amico.</p>'+rewardCards()+'</section>';
   }
   function showMilestone(id){var B=root.GJBadge,m=milestones().items.find(function(x){return x.id===id;});if(!m)return;var f=B.F[B.chi(m)]||[],pct=Math.min(100,Math.round(m.current/m.goal*100));dialog(m.name,'<div class="mz-det" style="--c:'+f[0]+'">'+B.coin(m,{size:'lg'})+'<p class="mz-stato"><b>'+(m.blocked?'Serve un obiettivo nel piano':m.done?'Raggiunto':m.current+' di '+m.goal)+'</b></p>'+(m.done||m.blocked?'':'<div class="pr-barra"><i style="width:'+pct+'%"></i></div>')+'<p>'+(m.blocked?'Imposta calorie e macro: da quel giorno comincia a contare.':m.done?f[2]+': ne hai '+m.total.toLocaleString('it-IT')+'.':mancaTesto(m)+'. '+f[2]+'.')+(f[5]&&!m.blocked?' '+f[5]:'')+'</p></div>');}
-  function rulesHTML(){return '<div class="gg-rules"><p>Sette giorni con un amico: vince chi completa più giorni di diario. Quanto mangi non conta.</p><dl><div><dt>Ogni giorno completo</dt><dd>+10</dd></div><div><dt>Quando arrivi a 5 giorni</dt><dd>+10</dd></div><div><dt>Se li completi tutti e 7</dt><dd>+20</dd></div></dl><p>Fino a 100 punti a testa. Si parte dalla mezzanotte dopo il sì, e alla fine ci sono altri due giorni per sincronizzare il telefono.</p></div>';}
   function rewardCards(){var B=root.GJBadge,owned=S.profile&&S.profile.badges||[],q=stats();return '<div class="mz-fila mz-titoli">'+C.REWARDS.map(function(r){var yes=owned.includes(r.id),x={id:r.id,reward:true,at:r.at,done:yes,goal:r.at||1,current:r.at?Math.min(q.record,r.at):0};return '<button type="button" class="mz-b'+(yes?' is-on':'')+'" data-game-action="reward" data-key="'+r.id+'" aria-label="'+esc(r.title+(yes?': sbloccato':': da sbloccare'))+'">'+B.coin(x)+'<b>'+esc(r.title)+'</b></button>';}).join('')+'</div>';}
 
-  function stateLabel(x){return {complete:'Completo',open:'Oggi in corso',partial:'Da completare',unknown:'Dati non disponibili',future:'Deve ancora iniziare',pending:'In attesa di sincronizzazione'}[x.state]||'In attesa';}
-  function displayRow(x,own,g){return own&&g&&g.status==='active'&&Date.now()<g.settleMs&&x.date<=C.dayAt(Date.now(),g.timezone)&&!x.complete&&C.eligible(ctx.days().get(x.date))?Object.assign({},x,{state:'pending'}):x;}
-  /* le due facce, sempre: da una parte tu, dall'altra l'amico */
-  function facce(peer,name,mezzo){return '<div class="sf-due"><div class="sf-p is-me">'+mio()+'<b>Tu</b></div><span class="sf-vs">'+(mezzo||'VS')+'</span><div class="sf-p is-pe">'+suo(peer,name)+'<b>'+esc(corto(name))+'</b></div></div>';}
-  function corto(n){n=String(n||'Amico');return n.length>12&&n.indexOf(' ')>0?n.split(' ')[0]:n;}
-  function roundHTML(g){
-    var uid=S.uid,peer=g.participants.find(function(u){return u!==uid;}),name=g.names[peer]||'Amico',short=corto(name);
-    if(g.status==='pending'){var mia=g.to===uid;return '<section class="gg-card sf-c">'+facce(peer,name)+'<h3>'+esc(mia?name+' ti sfida':'Hai sfidato '+name)+'</h3><p>Sette giorni: vince chi completa più giorni di diario. '+(mia?'Se accetti, si parte a mezzanotte.':'Si parte la mezzanotte dopo il suo sì.')+'</p><div class="gg-actions">'+(mia?button('accept','Accetta la sfida',g.id,'primary')+button('decline','Rifiuta',g.id):button('decline','Annulla l’invito',g.id))+button('rules','Le regole')+'</div>'+(g.expiresMs?'<small>L’invito scade il '+new Date(g.expiresMs).toLocaleDateString('it-IT',{day:'numeric',month:'long'})+'.</small>':'')+'</section>';}
-    if(!['active','settled'].includes(g.status))return '<section class="gg-card sf-c">'+facce(peer,name)+'<h3>'+({declined:'Invito rifiutato',cancelled:'Sfida annullata',expired:'Invito scaduto'}[g.status]||'Sfida conclusa')+'</h3><p>'+esc(g.reason||'Ne puoi cominciare un’altra quando vuoi.')+'</p><div class="gg-actions">'+button('invite','Nuova sfida',peer,'primary')+'</div></section>';
-    if(g.factsAvailable===false)return '<section class="gg-card sf-c">'+facce(peer,name)+'<h3>Sto cercando i punti</h3><p>Se non arrivano, controlla la connessione.</p><div class="gg-actions">'+button('refresh','Riprova')+'</div></section>';
-    var value=g.progress||C.round(g,Date.now()),mine=value.people[uid],theirs=value.people[peer],phase=g.status==='settled'?'finished':C.round(g,Date.now()).phase,waitingFinal=phase==='finished'&&g.status!=='settled';
-    var vinco=value.winner===uid,pari=value.winner==='tie',result=phase==='finished'?(waitingFinal?'Finita. Aspetto gli ultimi dati.':pari?'Pari: stesso impegno.':vinco?'Hai vinto questa sfida.':value.winner?'Ha vinto '+name+'.':'Finita senza un confronto completo.'):'';
-    var dates=C.roundDates(g),currentDay=C.dayAt(Date.now(),g.timezone),own=mine.rows.map(function(x){return displayRow(x,true,g);}),oth=theirs.rows;
-    function streak(rows){var n=0;for(var i=rows.length-1;i>=0;i--){var x=rows[i];if(!x||x.date>currentDay)continue;if(x.complete)n++;else if(x.date===currentDay)continue;else break;}return n;}
-    var todayRow=own.find(function(x){return x.date===currentDay;}),open=phase==='active'&&todayRow&&!todayRow.complete&&todayRow.state!=='pending',next=mine.days+1,gain=10+(next===5?10:0)+(next===7?20:0),idx=dates.indexOf(currentDay);
-    var badge=phase==='scheduled'?'Parte il '+day(g.startDate):phase==='active'?(currentDay===g.endDate?'Ultimo giorno':'Giorno '+(idx+1)+' di 7'):phase==='settling'?'Ultimi dati':waitingFinal?'Quasi finita':pari?'Pari':vinco?'Hai vinto':value.winner?'Vince '+short:'Finita';
-    var diff=mine.points-theirs.points,avanti=phase==='finished'&&!waitingFinal?value.winner===uid?'me':value.winner===peer?'pe':'':'';
-    var msg=phase==='scheduled'?'Si parte il <b>'+day(g.startDate)+'</b>.':phase==='finished'?esc(result):(diff>0?'Sei avanti di <b>'+diff+' punti</b>.':diff<0?'<b>'+esc(short)+'</b> è avanti di <b>'+(-diff)+' punti</b>.':'Siete <b>pari</b>.');
-    var gm=Math.max(mine.points,0),gp=Math.max(theirs.points,0),zero=!gm&&!gp;
-    var tug='<div class="gz-tug'+(zero?' is-zero':'')+'" role="img" aria-label="'+esc('Tu '+mine.points+' punti, '+name+' '+theirs.points+' punti')+'"><i class="is-me" style="flex-grow:'+(zero?1:Math.max(gm,3))+'"></i><i class="is-pe" style="flex-grow:'+(zero?1:Math.max(gp,3))+'"></i></div>';
-    function persona(side,u,n,x,rows){var f=streak(rows);return '<button type="button" class="sf-p is-'+side+(avanti===side?' is-vince':'')+'" data-game-action="score" data-key="'+esc(u)+'" aria-label="'+esc((side==='me'?'Tu':n)+': '+x.points+' punti, '+x.days+' giorni completi su 7. Vedi quali')+'">'+(side==='me'?mio():suo(u,n))+'<b>'+(side==='me'?'Tu':esc(corto(n)))+'</b><small>'+x.days+(x.days===1?' giorno':' giorni')+' su 7</small>'+(f>1?'<em>'+prSvg('calorie')+f+' di fila</em>':'')+'</button>';}
-    var share='<button type="button" class="gg-share" data-share-duel data-own="'+mine.points+'" data-peer-pts="'+theirs.points+'" data-own-days="'+mine.days+'" data-peer-days="'+theirs.days+'" data-peer="'+esc(name)+'" data-period="'+esc(day(g.startDate)+' – '+day(g.endDate))+'" data-result="'+esc(result||'Il tuo passo. Il suo passo. Insieme.')+'" data-team="'+(value.teamTotal!=null?value.teamTotal:'')+'">'+prSvg('carica')+'Condividi</button>';
-    var cta=open?button('open-day','Completa il diario di oggi: +'+gain,currentDay,'primary'):phase==='active'?'<p class="gz-done">'+(todayRow&&todayRow.state==='pending'?'Il diario di oggi è completo: i punti arrivano fra poco.':'Oggi hai già fatto il tuo passo.')+'</p>':phase==='settling'?'<p class="gz-done">C’è ancora tempo per sincronizzare, fino al '+stamp(g.settleMs)+'.</p>':g.status==='settled'?button('invite','La rivincita?',peer,'primary'):phase==='finished'?button('refresh','Aggiorna il risultato',null,'primary'):'';
-    var hero='<section class="gg-card sf-c sf-hero"><div class="sf-top"><span>'+day(g.startDate)+' – '+day(g.endDate)+'</span><span class="gz-badge">'+esc(badge)+'</span></div>'
-      +'<div class="sf-due">'+persona('me',uid,ctx.name()||'Tu',mine,own)+'<div class="sf-pt"><p><b class="is-me">'+mine.points+'</b><i aria-hidden="true">–</i><b class="is-pe">'+theirs.points+'</b></p><small>punti su 100</small></div>'+persona('pe',peer,name,theirs,oth)+'</div>'+tug+'<p class="gz-msg">'+msg+'</p>'+cta+'<div class="gz-tools">'+button('rules','Le regole')+share+'</div></section>';
-    /* giorno per giorno: la foto di ognuno, con la spunta se quel giorno il diario è completo */
-    function gettone(side,x,t){var st=!x?'miss':x.complete?'done':x.state==='pending'?'wait':t?'open':'miss';return '<span class="sf-g is-'+side+' is-'+st+'">'+(side==='me'?mio():suo(peer,name))+(st==='done'?'<i>'+prSvg('spunta')+'</i>':st==='wait'?'<i>…</i>':'')+'</span>';}
-    function dayRow(d){var i=dates.indexOf(d),a=own[i],b=oth[i],t=d===currentDay,ac=!!(a&&a.complete),bc=!!(b&&b.complete),wait=!!(a&&a.state==='pending'),lab,cls;
-      if(ac&&bc){cls='both';lab='Tutti e due';}
-      else if(t){cls='open';lab=ac?'Tu sì, '+esc(short)+' può ancora':wait?'Il tuo sta arrivando':bc?esc(short)+' sì, ora tocca a te':'Ancora aperto';}
-      else if(wait){cls='me';lab='Il tuo sta arrivando';}
-      else if(ac){cls='me';lab='Solo tu';}else if(bc){cls='pe';lab='Solo '+esc(short);}else{cls='none';lab='Nessuno dei due';}
-      var wd=new Date(d+'T12:00:00Z').toLocaleDateString('it-IT',{weekday:'short',timeZone:'UTC'});
-      return '<button type="button" class="gz-day'+(t?' is-today':'')+'" data-game-action="day" data-key="'+d+'" aria-haspopup="dialog" aria-label="'+esc(day(d)+': tu '+stateLabel(a||{})+', '+name+' '+stateLabel(b||{}))+'"><span class="gz-date"><b>'+(t?'Oggi':wd.charAt(0).toUpperCase()+wd.slice(1,3))+'</b><small>'+(t?wd+' '+Number(d.slice(-2)):day(d))+'</small></span>'+gettone('me',a,t)+gettone('pe',b,t)+'<span class="gz-lab is-'+cls+'">'+lab+'</span><span class="gz-chev" aria-hidden="true">›</span></button>';}
-    var past=dates.filter(function(d){return d<=currentDay;}).reverse();
-    var list=past.length?'<section class="gg-card gz-days"><div class="gz-dh"><h3>Giorno per giorno</h3><small>La spunta vuol dire diario completo</small></div>'+past.map(dayRow).join('')+'</section>':'';
-    /* la missione di squadra: chi ha già fatto la sua parte */
-    var tt=value.teamTotal||0,dm=Math.min(mine.days,10),dp=Math.min(theirs.days,10-dm);
-    function parte(side,n,x){var q=Math.min(4,x.days);return '<li class="is-'+side+'">'+(side==='me'?mio():suo(peer,name))+'<div><p><b>'+(side==='me'?'Tu':esc(corto(n)))+'</b><span>'+(x.days>=4?x.days+' giorni, fatto':q+' di 4')+'</span></p><div class="pr-barra"><i style="width:'+q*25+'%"></i></div></div></li>';}
-    var team='<section class="gg-card gz-team'+(value.cooperative?' is-achieved':'')+'"><header><div class="gz-ring" role="img" aria-label="Missione di squadra: '+tt+' giorni su 10" style="--a:'+(dm*36)+'deg;--b:'+((dm+dp)*36)+'deg"><b>'+Math.min(tt,10)+'<small>/10</small></b></div><div><h3>Missione di squadra</h3><p>'+(value.cooperative?'Fatta insieme.':'10 giorni completi in due, almeno 4 a testa.')+'</p></div></header><ul class="sf-parti">'+parte('me','',mine)+parte('pe',name,theirs)+'</ul><span class="gz-prize">'+(value.cooperative?'Alla fine: +50 XP a testa':'Premio: +50 XP a testa')+'</span></section>';
-    return '<div class="sf-griglia"><div>'+hero+team+'</div><div>'+list+scoreLedger(g)+'</div></div><p class="gg-sync">'+(g.status==='settled'?'Risultato finale':'Punteggi provvisori')+', aggiornati '+stamp(g.updatedMs)+(g.correctedAfterClose?' · diario corretto dopo la fine':'')+'</p>';
-  }
-  function render(){
-    var e=env(),p=S.profile,friend=e.friends.find(function(x){return x.uid===e.selected;}),html=statusMessage();
-    if(e.friends.length>1)html+='<div class="gg-friend-strip" aria-label="Scegli un amico">'+e.friends.map(function(x){return '<button type="button" data-friend-action="select" data-key="'+esc(x.uid)+'" class="gg-friend-chip'+(e.selected===x.uid?' is-selected':'')+'" aria-pressed="'+(e.selected===x.uid)+'">'+suo(x.uid,x.name)+'<span>'+esc(x.name)+'</span></button>';}).join('')+'</div>';
-    S.rounds.filter(function(g){return g.status==='pending'&&g.to===e.uid&&!g.participants.includes(e.selected);}).forEach(function(g){html+='<div class="gg-invite-alert">'+suo(g.from,g.names[g.from])+'<span><b>'+esc(g.names[g.from]||'Un amico')+'</b> ti invita a una sfida.</span>'+button('show-invite','Apri',g.from,'primary')+'</div>';});
-    var g=p&&p.enabled&&!S.loading?current():null;
-    if(!p||!p.enabled)html+='<section class="gg-card sf-c sf-nuova">'+(friend?facce(friend.uid,friend.name):prIc('coppa','#D69A00'))+'<h3>'+esc(friend?'Sfida '+friend.name:'Sfida un amico')+'</h3><p>Sette giorni: ogni giorno di diario completo vale 10 punti.</p><div class="gg-actions">'+button('settings','Attiva le sfide',null,'primary')+button('rules','Come funziona')+'</div></section>';
-    else if(S.loading)html+='<div class="gg-card gg-loading" role="status">Aggiorno le tue sfide…</div>';
-    else if(g)html+=roundHTML(g);
-    else html+='<section class="gg-card sf-c sf-nuova">'+(friend?facce(friend.uid,friend.name):prIc('amici','#E8705C'))+'<h3>'+esc(friend?'Sfida '+friend.name:'Ti serve un amico')+'</h3><p>'+(friend?'Sette giorni: ogni giorno di diario completo vale 10 punti.':'Aggiungilo con il suo codice, poi lo sfidi da qui.')+'</p><div class="gg-actions">'+(friend?button('invite','Comincia la sfida',friend.uid,'primary'):button('settings','Aggiungi un amico',null,'primary'))+button('rules','Le regole')+'</div>'+(friend&&S.member&&!S.member.enabled?'<small>'+esc(friend.name)+(S.member.unknown?' non ha ancora aperto le sfide.':' deve ancora attivare le sfide nelle sue impostazioni.')+'</small>':'')+'</section>';
-    return '<div class="gg-root">'+html+'<button type="button" class="sf-link" data-go-percorso>Serie, livello e traguardi sono in Profilo, alla voce Percorso <span aria-hidden="true">›</span></button></div>';
-  }
-
-  function scoreLedger(g){
-    if(!g||!g.progress||!g.progress.people[S.uid])return '';
-    var p=g.progress.people[S.uid],n=p.days,manca=function(q){return n>=q?'Preso':'Ti '+(q-n===1?'manca 1 giorno':'mancano '+(q-n)+' giorni');};
-    var righe=[[n+(n===1?' giorno completo':' giorni completi'),n*10,n>0,'10 punti l’uno'],['Premio dei 5 giorni',n>=5?10:0,n>=5,manca(5)],['Premio dei 7 giorni',n===7?20:0,n===7,manca(7)]];
-    return '<details class="gg-card gg-ledger"><summary class="gg-ledger-sum"><b>Da dove arrivano i tuoi '+p.points+' punti</b></summary><div class="gg-ledger-rows">'+righe.map(function(x){return '<div class="'+(x[2]?'is-earned':'is-waiting')+'"><span class="gg-state-symbol" aria-hidden="true">'+(x[2]?'✓':'○')+'</span><div><b>'+x[0]+'</b><small>'+x[3]+'</small></div><strong>+'+x[1]+'</strong></div>';}).join('')+'</div></details>';
-  }
-  function settingsHTML(){var on=!!(S.profile&&S.profile.enabled);return '<section class="ax-c gg-settings"><header>'+prIc('coppa','#D69A00')+'<h3>Sfide</h3></header>'+statusMessage()+'<div class="ax-righe"><label class="ax-r"><span><b>Gioco con gli amici</b><small>Sette giorni: vince chi completa più giorni di diario</small></span><input type="checkbox" role="switch" data-game-switch'+(on?' checked':'')+(S.busy?' disabled':'')+'></label></div><p class="ax-nota">'+(on?'I tuoi giorni completi e i tuoi punti li vede solo chi gioca con te.':'Se le attivi, gli amici vedono che giochi e i tuoi titoli. Giorni e punti li vede solo chi sfidi.')+'</p><div class="ax-az">'+button('rules','Come funziona')+(on?button('refresh','Aggiorna i punti'):'')+'</div></section>';}
+  function attivo(){return !(S.profile&&!S.profile.enabled);}
+  function settingsHTML(){var on=attivo();return '<section class="ax-c gg-settings"><header>'+prIc('coppa','#D69A00')+'<h3>Sfida della settimana</h3></header>'+statusMessage()+'<div class="ax-righe"><label class="ax-r"><span><b>Sono in gara</b><small>Parte da sola ogni lunedì: non c’è niente da accettare</small></span><input type="checkbox" role="switch" data-game-switch'+(on?' checked':'')+(S.busy||!S.profile?' disabled':'')+'></label></div><p class="ax-nota">I punti vengono da calorie, passi e allenamenti che mostri qui sopra. Quello che nascondi non conta.</p><div class="ax-az"><button type="button" class="gg-btn" data-sfida="regole">Come funziona</button></div></section>';}
   function closeDialog(){var d=S.dialog,opener=S.opener;S.dialog=null;S.opener=null;document.documentElement.classList.remove('gj-game-modal-open');if(!d)return;if(d.open)d.close();d.remove();if(opener&&opener.isConnected)opener.focus({preventScroll:true});}
   function dialog(title,content){var opener=document.activeElement;closeDialog();S.opener=opener;var el=document.createElement('dialog');el.id='gj-game-dialog';el.className='gg-dialog';el.setAttribute('aria-labelledby','gj-game-dialog-title');el.innerHTML='<div class="gg-dialog-layout"><header><h2 id="gj-game-dialog-title" tabindex="-1">'+esc(title)+'</h2><button type="button" data-game-action="close" aria-label="Chiudi finestra">×</button></header><div class="gg-dialog-body">'+content+'</div></div>';tingi(el,opener);document.body.appendChild(el);S.dialog=el;el.addEventListener('cancel',function(e){e.preventDefault();closeDialog();});el.addEventListener('close',function(){if(S.dialog===el)closeDialog();});el.addEventListener('click',function(e){if(e.target===el){var r=el.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog();}});try{el.showModal();document.documentElement.classList.add('gj-game-modal-open');el.querySelector('header button').focus({preventScroll:true});}catch(e){closeDialog();throw e;}}
 
-  function detailsDay(d){
-    var g=current(),uid=S.uid;if(!g)return '<p>Questa sfida non c’è più.</p>';var dates=C.roundDates(g),i=dates.indexOf(d),peer=g.participants.find(function(u){return u!==uid;}),name=g.names[peer]||'Amico',P=g.progress&&g.progress.people||{},riga=function(u){return P[u]&&P[u].rows.find(function(x){return x.date===d;});},a=riga(uid),b=riga(peer);if(a)a=displayRow(a,true,g);
-    var chi=function(side,x){var st=x?x.complete?'done':x.state==='pending'?'wait':'miss':'miss';return '<div class="sf-p is-'+side+' is-'+st+'">'+(side==='me'?mio():suo(peer,name))+'<b>'+(side==='me'?'Tu':esc(corto(name)))+'</b><small>'+esc(x?stateLabel(x):'Nessun dato')+'</small></div>';},vai=function(k,t){return k?button('day',t,k):'<button type="button" class="gg-btn" disabled>'+t+'</button>';};
-    return '<div class="sf-giorno"><nav aria-label="Scorri i giorni della sfida">'+vai(dates[i-1],'‹')+'<b>'+esc(new Date(d+'T12:00:00Z').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}))+'</b>'+vai(dates[i+1],'›')+'</nav><div class="sf-due">'+chi('me',a)+chi('pe',b)+'</div>'+(a&&a.state==='pending'?'<p>Il tuo diario è completo: i punti arrivano appena si sincronizza.</p>':'')+button('open-day','Apri il tuo diario',d,'primary')+'</div>';
-  }
-
-  function showReward(id){var B=root.GJBadge,r=C.REWARDS.find(function(x){return x.id===id;});if(!r)return;var owned=S.profile&&S.profile.badges&&S.profile.badges.includes(id),q=stats(),come=r.at?r.at===1?'Con il primo giorno di diario completo.':'Con '+r.at+' giorni di diario completo di fila.':r.id==='team'?'Completando una missione di squadra in una sfida.':'Ripartendo con 3 giorni di fila dopo una pausa.';dialog(r.title,'<div class="mz-det">'+B.coin({id:r.id,reward:true,at:r.at,done:owned,goal:r.at||1,current:r.at?Math.min(q.record,r.at):0},{size:'lg'})+'<p class="mz-stato"><b>'+(owned?'Sbloccato':'Da sbloccare')+'</b></p><p>'+come+(r.frame?' Porta anche una cornice per la foto.':'')+'</p>'+(owned?S.profile&&S.profile.title===r.title?'<p class="mz-usato">'+prSvg('spunta')+'È il titolo accanto al tuo nome</p>':button('equip','Mettilo accanto al mio nome',id,'primary'):'')+'</div>');}
+  function showReward(id){var B=root.GJBadge,r=C.REWARDS.find(function(x){return x.id===id;});if(!r)return;var owned=S.profile&&S.profile.badges&&S.profile.badges.includes(id),q=stats(),come=r.at?r.at===1?'Con il primo giorno di diario completo.':'Con '+r.at+' giorni di diario completo di fila.':r.id==='team'?'Riuscendo in una missione insieme a un amico.':'Ripartendo con 3 giorni di fila dopo una pausa.';dialog(r.title,'<div class="mz-det">'+B.coin({id:r.id,reward:true,at:r.at,done:owned,goal:r.at||1,current:r.at?Math.min(q.record,r.at):0},{size:'lg'})+'<p class="mz-stato"><b>'+(owned?'Sbloccato':'Da sbloccare')+'</b></p><p>'+come+(r.frame?' Porta anche una cornice per la foto.':'')+'</p>'+(owned?S.profile&&S.profile.title===r.title?'<p class="mz-usato">'+prSvg('spunta')+'È il titolo accanto al tuo nome</p>':button('equip','Mettilo accanto al mio nome',id,'primary'):'')+'</div>');}
+  function partecipa(si){return run(si?{action:'enable'}:{action:'disable'});}
   document.addEventListener('change',function(ev){
     if(!ev.target.matches('#tab-amici [data-game-switch]'))return;
-    if(ev.target.checked){run({action:'enable',consent:true,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Rome'});return;}
-    ev.target.checked=true;dialog('Smetti di giocare?','<p>Gli inviti e le sfide aperte si annullano. Diario e confronto restano come sono.</p><div class="gg-actions">'+button('disable-confirm','Sì, smetto',null,'primary')+button('close','Continuo')+'</div>');
+    if(ev.target.checked){partecipa(true);return;}
+    ev.target.checked=true;dialog('Esci dalla gara?','<p>I tuoi amici non ti vedranno più nella sfida. Diario, confronto e albo d’oro restano come sono.</p><div class="gg-actions">'+button('disable-confirm','Sì, esco',null,'primary')+button('close','Resto in gara')+'</div>');
   });
-  document.addEventListener('click',function(ev){var b=ev.target.closest('#tab-amici [data-game-action], #tab-dati [data-game-action], #gj-game-dialog [data-game-action]');if(!b)return;var a=b.dataset.gameAction,k=b.dataset.key;if(a==='close'){closeDialog();return;}if(a==='rules'){dialog('Come funziona la sfida',rulesHTML());return;}if(a==='settings'){ctx.settings();return;}if(a==='show-invite'){ctx.select(k);return;}if(a==='rewards'){dialog('Traguardi',collectionHTML());return;}if(a==='milestone'){showMilestone(k);return;}if(a==='reward'){showReward(k);return;}if(a==='day'){dialog('Quel giorno',detailsDay(k));return;}if(a==='open-day'){closeDialog();ctx.openDay(k);return;}
-    if(a==='score'){var g=current();if(!g||!g.progress||!g.progress.people[k])return;var x=g.progress.people[k],me=k===S.uid,n=me?'Tu':g.names[k]||'Amico';dialog(me?'I tuoi punti':'I punti di '+corto(n),'<div class="sf-punti"><div class="sf-p is-'+(me?'me':'pe')+'">'+(me?mio():suo(k,n))+'<b>'+x.points+' punti</b><small>'+x.days+(x.days===1?' giorno completo':' giorni completi')+' su 7</small></div><ul>'+x.rows.map(function(d){d=displayRow(d,me,g);return '<li class="'+(d.complete?'is-ok':'')+'"><span>'+new Date(d.date+'T12:00:00Z').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})+'</span><b>'+stateLabel(d)+'</b></li>';}).join('')+'</ul></div>');return;}
-    if(a==='disable-confirm'){closeDialog();run({action:'disable'});return;}if(a==='invite'){run({action:'invite',peer:k});return;}if(a==='accept'||a==='decline'){run({action:'respond',gameId:k,accept:a==='accept'});return;}if(a==='equip'){closeDialog();run({action:'equip',reward:k});return;}if(a==='refresh'){run({action:'refresh'});return;}
+  document.addEventListener('click',function(ev){var b=ev.target.closest('#tab-amici [data-game-action], #tab-dati [data-game-action], #gj-game-dialog [data-game-action]');if(!b)return;var a=b.dataset.gameAction,k=b.dataset.key;if(a==='close'){closeDialog();return;}if(a==='rewards'){dialog('Traguardi',collectionHTML());return;}if(a==='milestone'){showMilestone(k);return;}if(a==='reward'){showReward(k);return;}if(a==='open-day'){closeDialog();ctx.openDay(k);return;}
+    if(a==='disable-confirm'){closeDialog();partecipa(false);return;}if(a==='equip'){closeDialog();run({action:'equip',reward:k});return;}if(a==='refresh'){run({action:'refresh'});return;}
   });
-  return {stats:stats,milestones:milestones,owned:function(){return S.profile&&S.profile.badges||[];},collection:function(){dialog('Traguardi',collectionHTML());},percorso:percorso,milestone:showMilestone,leave:closeDialog,render:render,settingsHTML:settingsHTML,connect:connect,disconnect:disconnect,select:select,localChanged:function(){Free.localChanged();},cancelPeer:function(p){return Free.cancelPeer(p);},pendingCount:pendingCount,refresh:function(){if(S.profile&&S.profile.enabled&&!S.busy&&env().opened&&Date.now()-S.lastRefresh>30000){S.lastRefresh=Date.now();try{callable()({action:'refresh'}).catch(function(){});}catch(e){S.error=failure(e);}}}};
+  return {stats:stats,milestones:milestones,owned:function(){return S.profile&&S.profile.badges||[];},collection:function(){dialog('Traguardi',collectionHTML());},percorso:percorso,milestone:showMilestone,leave:closeDialog,finestra:dialog,mio:mio,suo:suo,attivo:attivo,partecipa:partecipa,settingsHTML:settingsHTML,connect:connect,disconnect:disconnect,localChanged:function(){Free.localChanged();},cancelPeer:function(p){return Free.cancelPeer(p);},refresh:function(){if(S.uid&&attivo()&&!S.busy&&env().opened&&Date.now()-S.lastRefresh>30000){S.lastRefresh=Date.now();Free.action({action:'refresh'}).catch(function(e){S.error=failure(e);changed();});}}};
 }
 root.GJGameUI={create:create};
 })(typeof window!=='undefined'?window:this);
@@ -633,8 +479,26 @@ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GJFr
 function bindFriends() {
   var F={uid:null,profile:null,config:null,links:[],blocks:[],selected:null,period:'today',date:null,view:'list',remote:null,error:'',message:'',busy:false,ready:false,opened:false,unsub:[],peerUnsub:null,epoch:0,publishHash:'',timer:0,publishing:false,interacting:false,gameQueued:false,renderQueued:false};
   var FD=window.GJFriendData, fs=null, auth=null;
-  var Photos=window.GJFriendAvatars.create({own:function(){return state.avatarUid===F.uid?state.avatar:null;},ready:function(){return !!F.uid&&state.avatarUid===F.uid;},changed:function(){if(!F.opened)return;refreshGamePanel();refreshAvatars();}});
-  var Games=window.GJGameUI.create({esc:esc,env:function(){return {uid:F.uid,opened:F.opened,selected:F.selected,friends:friendList().map(function(x){return {uid:relationPeer(x),name:relationName(x)};})};},days:function(){return state.days;},avatar:function(uid){return Photos.image(uid);},milestones:function(){return {days:Object.fromEntries(Array.from(state.days.entries()).map(function(x){return [x[0],typeof recipeReconciledView==='function'?recipeReconciledView(x[1]).day:x[1]];})),workouts:Array.from((state.workouts||new Map()).values()),targets:function(d){return typeof dayTarget==='function'?dayTarget(d):{};}};},ready:function(){return !!loaded2.days&&!!window.GJ_user&&GJ_user.uid===F.uid&&!!window.GJ_sync&&GJ_sync.serverOk()&&!GJ_sync.status().pending;},name:function(){return F.profile&&F.profile.nickname||'Tu';},changed:function(){updateRequestBadge();if(F.opened)refreshGamePanel();if(state.tab==='dati')renderProfileIdentity();},settings:function(){setFriendsView('settings',true,true);},select:function(uid){subscribePeer(uid);render();setFriendsView('games',false,true);},openDay:function(date){if(window.openDayForm)window.openDayForm(date);}});
+  var Photos=window.GJFriendAvatars.create({own:function(){return state.avatarUid===F.uid?state.avatar:null;},ready:function(){return !!F.uid&&state.avatarUid===F.uid;},changed:function(){sfidaCambiata();if(F.opened)refreshAvatars();}});
+  function pronto(){return !!loaded2.days&&!!window.GJ_user&&GJ_user.uid===F.uid&&!!window.GJ_sync&&GJ_sync.serverOk()&&!GJ_sync.status().pending;}
+  var Games=window.GJGameUI.create({esc:esc,env:function(){return {uid:F.uid,opened:F.opened};},days:function(){return state.days;},avatar:function(uid){return Photos.image(uid);},milestones:function(){return {days:Object.fromEntries(Array.from(state.days.entries()).map(function(x){return [x[0],typeof recipeReconciledView==='function'?recipeReconciledView(x[1]).day:x[1]];})),workouts:Array.from((state.workouts||new Map()).values()),targets:function(d){return typeof dayTarget==='function'?dayTarget(d):{};}};},ready:pronto,squadre:function(){return Sfida?Sfida.squadre():[];},name:function(){return F.profile&&F.profile.nickname||'Tu';},changed:function(){sfidaCambiata();if(state.tab==='dati')renderProfileIdentity();},openDay:function(date){if(window.openDayForm)window.openDayForm(date);}});
+  /* la sfida della settimana (15a-sfida.js): quello che le serve di questa pagina */
+  var GIOCO=['calories','steps','workouts'];
+  function daMostrare(){var p=Object.assign({},condiviso().prefs);if(!GIOCO.some(function(k){return p[k];}))['calories','macros','steps','workouts'].forEach(function(k){p[k]=true;});return p;}
+  Sfida=creaSfida({
+    fs:function(){return fs;},amici:function(){return friendList().map(function(x){return {uid:relationPeer(x),nome:relationName(x)};});},nome:function(){return F.profile&&F.profile.nickname||S().name||'Tu';},
+    mostro:function(){var c=F.config;return c&&c.enabled&&GIOCO.some(function(k){return c.prefs[k];})?{calories:!!c.prefs.calories,steps:!!c.prefs.steps,workouts:!!c.prefs.workouts}:null;},revisione:function(){return F.config&&F.config.revision;},
+    giornate:function(p){var D=engineD(),E=state.E,t=todayStr();return function(d){return FD.makeDay(D,E,p,d,t,GJM);};},partecipo:function(){return Games.attivo();},pronto:function(){return !!F.uid&&pronto();},
+    mio:Games.mio,suo:Games.suo,finestra:Games.finestra,chiudi:Games.leave,cambiato:function(){sfidaCambiata();},
+    vai:function(){show('amici');setFriendsView('games',false,true);scrollTo(0,0);},impostazioni:function(){setFriendsView('settings',true,true);},avvisa:function(t){F.message=t;note();},partecipa:function(si){Games.partecipa(si);},
+    /* che cosa vedrebbero accendendolo adesso: proprio quello, niente di più */
+    cosa:function(){var p=daMostrare(),n={calories:'calorie',macros:'macro',steps:'passi',workouts:'allenamenti',weight:'peso'},l=Object.keys(n).filter(function(k){return p[k];}).map(function(k){return n[k];});return l.length>1?l.slice(0,-1).join(', ')+' e '+l[l.length-1]:l[0]||'';},
+    /* accende «Mostra i miei dati» con quello che serve per giocare, e lo salva: lo stesso interruttore delle impostazioni */
+    accendiDati:function(){F.bozza={enabled:true,prefs:daMostrare()};salvaCondiviso();},
+    spinta:function(u){var s=F.cheerSent[u];return F.cheerOff?'':s&&Date.now()-s.at<10*60000?'<em class="sfd-spinta">Spinta mandata</em>':'<button type="button" class="gg-btn sfd-spinta" data-friend-action="spinta" data-key="'+esc(u)+'"'+(F.busy?' disabled':'')+'>Manda una spinta</button>';}
+  });
+  /* un dato della sfida è cambiato: si ridisegna una volta sola, anche se ne arrivano tanti insieme */
+  var sfidaT=0;function sfidaCambiata(){if(sfidaT)return;sfidaT=setTimeout(function(){sfidaT=0;Sfida.aggiorna();updateRequestBadge();if(F.opened)refreshGamePanel();Sfida.riga();Sfida.popup();},60);}
   try{window.GJGameAPI=Games;}catch(e){}
   var emptyPrefs=function(){return {calories:false,macros:false,steps:false,workouts:false,weight:false,goals:true};};
   /* l'obiettivo è sempre condiviso: una vecchia impostazione che lo escludeva si riscrive da sola (stessa revisione, gli altri dati non cambiano) */
@@ -667,10 +531,10 @@ function bindFriends() {
     if(F.cheerOff)return '';var ora=F.cheerSent[F.selected];
     return '<details class="more friends-cheer-send" data-ib-keep><summary>'+(ora?'Mandato a '+esc(short)+': «'+FRASI[ora.k]+'»':'Incoraggia '+esc(short))+'</summary><div class="in"><div class="mis-chips">'+Object.keys(FRASI).map(function(k){return '<button type="button" data-friend-action="cheer" data-key="'+k+'"'+(F.busy?' disabled':'')+'>'+FRASI[k]+'</button>';}).join('')+'</div></div></details>';
   }
-  async function cheer(k){
-    var u=F.selected,s=F.cheerSent[u];if(!u||!FRASI[k])return;
+  async function cheer(k,a){
+    var u=a||F.selected,s=F.cheerSent[u];if(!u||!FRASI[k])return;
     if(s&&Date.now()-s.at<10*60000)problem('Ne hai appena mandato uno: aspetta qualche minuto.');
-    try{await fs.doc('friendCheers/'+u+'/from/'+F.uid).set({k:k,at:stamp()});F.cheerSent[u]={k:k,at:Date.now()};F.message='Incoraggiamento inviato.';}
+    try{await fs.doc('friendCheers/'+u+'/from/'+F.uid).set({k:k,at:stamp()});F.cheerSent[u]={k:k,at:Date.now()};F.message=a?'Spinta mandata.':'Incoraggiamento inviato.';}
     catch(e){if(/permission-denied/.test(e&&e.code||'')){
       /* o ne ha già ricevuto uno da poco (mandato da un altro dispositivo), o le regole nuove non sono ancora pubblicate */
       var prima=await fs.doc('friendCheers/'+u+'/from/'+F.uid).get({source:'server'}).then(function(x){return x.exists;},function(){return false;});
@@ -681,21 +545,23 @@ function bindFriends() {
   function incomingRequests(){return F.links.filter(function(x){return x.status==='pending'&&x.to===F.uid&&F.blocks.indexOf(x.from)<0;});}
   function refreshGamePanel(){
     if(!F.opened)return;if(F.interacting){F.gameQueued=true;return;}
-    var p=$('#friend-game-content'),s=$('#friends-settings-panel .gg-settings'),html=Games.render();
-    if(p&&p._gjHTML!==html){p._gjHTML=html;p.innerHTML=html;}
+    var p=$('#friend-game-content'),s=$('#friends-settings-panel .gg-settings'),html=p?sfideHTML():'';
+    if(p&&p._gjHTML!==html){p._gjHTML=html;p.innerHTML=html;}if(p&&F.view==='games')Sfida.guardata();
     if(s){var h=Games.settingsHTML();if(s._gjHTML!==h){s.outerHTML=h;var next=$('#friends-settings-panel .gg-settings');if(next)next._gjHTML=h;}}
   }
+  /* senza amici o senza rete la pagina c'è lo stesso: si gioca contro la propria settimana prima */
+  function sfideHTML(){return '<div class="gg-root">'+cheersHTML()+Sfida.pagina()+'<button type="button" class="sf-link" data-go-percorso>Serie, livello e traguardi sono in Profilo, alla voce Percorso <span aria-hidden="true">›</span></button></div>';}
   function releaseInteraction(){setTimeout(function(){F.interacting=false;var full=F.renderQueued,game=F.gameQueued;F.renderQueued=F.gameQueued=false;if(full)render();else if(game)refreshGamePanel();},0);}
   document.addEventListener('pointerdown',function(e){if(e.target.closest('#tab-amici'))F.interacting=true;},true);
   document.addEventListener('pointerup',releaseInteraction,true);document.addEventListener('pointercancel',releaseInteraction,true);if(window.addEventListener)window.addEventListener('blur',releaseInteraction);
   var lastRequestCount=null;
   function updateRequestBadge(){
-    var amici=F.uid?friendList().map(relationPeer):[],ch=F.cheers.filter(function(c){return amici.indexOf(c.uid)>=0;}).length,count=F.uid?incomingRequests().length+Games.pendingCount():0,tab=$('.tab[data-tab="amici"]'),badge=$('#friend-request-badge'),status=$('#friend-request-status');
-    var message=count===1?'1 richiesta da gestire':count+' richieste da gestire';
-    var tutto=count+ch;if(badge){badge.textContent=tutto>99?'99+':tutto?String(tutto):'';badge.hidden=tutto===0;}
-    var innerBadge=$('#friends-view-requests');if(innerBadge){innerBadge.textContent=count>99?'99+':count?String(count):'';innerBadge.hidden=count===0;}
-    var listTab=$('#friends-tab-games');if(listTab)listTab.setAttribute('aria-label',count?'Sfide, '+message:'Sfide');
-    var dice=[count?message:'',ch?(ch===1?'1 incoraggiamento':ch+' incoraggiamenti'):''].filter(Boolean).join(', ');
+    var amici=F.uid?friendList().map(relationPeer):[],ch=F.cheers.filter(function(c){return amici.indexOf(c.uid)>=0;}).length,count=F.uid?incomingRequests().length:0,fine=F.uid&&Sfida.daVedere()?1:0,tab=$('.tab[data-tab="amici"]'),badge=$('#friend-request-badge'),status=$('#friend-request-status');
+    var message=count===1?'1 richiesta da gestire':count+' richieste da gestire',sfida=fine?'una sfida finita':'';
+    var tutto=count+ch+fine;if(badge){badge.textContent=tutto>99?'99+':tutto?String(tutto):'';badge.hidden=tutto===0;}
+    var dentro=count+fine,innerBadge=$('#friends-view-requests');if(innerBadge){innerBadge.textContent=dentro>99?'99+':dentro?String(dentro):'';innerBadge.hidden=dentro===0;}
+    var listTab=$('#friends-tab-games'),di=[count?message:'',sfida].filter(Boolean).join(', ');if(listTab)listTab.setAttribute('aria-label',di?'Sfide, '+di:'Sfide');
+    var dice=[count?message:'',sfida,ch?(ch===1?'1 incoraggiamento':ch+' incoraggiamenti'):''].filter(Boolean).join(', ');
     if(tab){tab.setAttribute('aria-label',dice?'Amici '+(tutto>99?'99+':tutto)+': '+dice:'Amici');tab.setAttribute('title',dice||'Amici');}
     if(status&&lastRequestCount!==count)status.textContent=count?message+'.':F.uid&&lastRequestCount>0?'Nessuna richiesta da gestire.':'';
     lastRequestCount=count;
@@ -715,7 +581,7 @@ function bindFriends() {
   function setFriendsView(view,focus,animate){
     F.view=['games','list','settings'].indexOf(view)>=0?view:'list';
     document.querySelectorAll('#tab-amici [data-friends-view]').forEach(function(b){var active=b.dataset.friendsView===F.view;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;if(active&&focus)b.focus({preventScroll:true});});
-    ['games','list','settings'].forEach(function(v){var p=$('#friends-'+v+'-panel');if(p){p.hidden=v!==F.view;p.classList.remove('friends-pane-enter');if(v===F.view&&animate){void p.offsetWidth;p.classList.add('friends-pane-enter');}}});
+    ['games','list','settings'].forEach(function(v){var p=$('#friends-'+v+'-panel');if(p){p.hidden=v!==F.view;p.classList.remove('friends-pane-enter');if(v===F.view&&animate){void p.offsetWidth;p.classList.add('friends-pane-enter');}}});if(F.view==='games'&&F.opened&&F.uid)Sfida.guardata();
   }
   function fillPanels(list,settings,games){var box=$('#friends-body');box.innerHTML=panelsHTML(list,settings,games);setFriendsView(F.view);note();}
   function render(){
@@ -731,7 +597,7 @@ function bindFriends() {
     var list='<div class="friends-list-heading"><h3>I tuoi amici <span>'+friends.length+'</span></h3><div class="friends-invite-row">'+inviteButton('Invita')+'<button type="button" class="btn icon" data-friend-action="refresh" aria-label="Aggiorna" title="Aggiorna"'+(F.busy?' disabled':'')+'><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4.2h-4.2"/></svg></button></div></div>';
     if(!friends.length)list+='<div class="friends-empty"><b>Qui ti confronti con i tuoi amici</b><p>Mandagli un invito con il tuo codice: quando accetta, vi vedete uno accanto all’altro.</p><div class="friends-invite-row">'+inviteButton('Invita un amico')+'<button type="button" class="btn ghost fit small" data-friends-view-go="settings">Ho un codice</button></div></div>';
     else{list+=cheersHTML()+'<div class="friends-pills">'+friends.map(function(x){var uid=relationPeer(x);return '<button type="button" class="friends-pill" data-friend-action="select" data-key="'+esc(uid)+'" aria-pressed="'+(F.selected===uid)+'"><i aria-hidden="true">'+faAvatar(uid,relationName(x))+'</i>'+esc(relationName(x))+'</button>';}).join('')+'</div><div id="friend-comparison">'+comparisonHTML()+'</div>';}
-    fillPanels(requests+list,h,requests+'<div id="friend-game-content">'+Games.render()+'</div>');
+    fillPanels(requests+list,h,requests+'<div id="friend-game-content">'+sfideHTML()+'</div>');var gp=$('#friend-game-content');if(gp)gp._gjHTML=sfideHTML();
   }
   /* ---------- impostazioni degli Amici: chi sei per loro, come se ne aggiunge uno, che cosa vedono, le sfide, chi c'è ----------
      Gli interruttori si salvano da soli: niente «Salva» da ricordare. Sotto ogni voce c'è quello che gli amici vedono adesso */
@@ -749,7 +615,7 @@ function bindFriends() {
     var ved='<section class="ax-c ax-vedono"><header>'+prIc('occhio','#9B5BE8')+'<h3>Che cosa vedono di te</h3><span class="ax-ok" role="status">'+(F.salvato?prSvg('spunta')+'Salvato':'')+'</span></header><form id="friend-sharing-form"><div class="ax-righe"><label class="ax-r ax-tutto"><span><b>Mostra i miei dati</b><small>'+(c.enabled?'Gli ultimi 14 giorni, solo agli amici che accetti':'Adesso vedono solo il tuo obiettivo')+'</small></span><input type="checkbox" role="switch" name="enabled"'+(c.enabled?' checked':'')+'></label>'
       +riga('goals','#6664E8','arrivo','Obiettivo e data di arrivo','','il peso da raggiungere e quando',true)+(c.enabled?riga('calories','#E80E48','calorie','Calorie','Nascoste','quante ne mangi e il tuo obiettivo')+riga('macros','#1FA55A','macro','Macro','Nascosti','proteine, carboidrati e grassi')+riga('steps','#0FA3C2','passi','Passi','Nascosti','quanti ne fai')+riga('workouts','#8E55EA','seduta','Allenamenti','Nascosti','il nome della seduta, o riposo')+riga('weight','#2F86F5','peso','Peso','Nascosto','la pesata del giorno'):'')
       +'</div></form><p class="ax-nota ax-mai">'+prSvg('lucchetto')+'Pasti, note ed email non si vedono mai.</p></section>';
-    var chi=friends.length||F.blocks.length?'<section class="ax-c ax-amici"><header>'+prIc('amici','#1FA55A')+'<h3>I tuoi amici</h3></header><div class="ax-elenco">'+friends.map(function(x){var u=relationPeer(x),n=relationName(x),d=x.acceptedAt&&x.acceptedAt.toMillis?new Date(x.acceptedAt.toMillis()).toLocaleDateString('sv-SE'):'';return '<details class="ax-am" data-ib-keep><summary>'+faccia(u,n,'ax-f')+'<span><b>'+esc(n)+'</b>'+(d?'<small>Amici '+alD('dal',d)+'</small>':'')+'</span></summary><div class="in"><p>Se lo togli non vedete più i dati l’uno dell’altro, e le sfide aperte si annullano. Se lo blocchi non può neanche richiederti l’amicizia.</p><div class="ax-az">'+actionButton('remove','Togli dagli amici',u)+actionButton('block','Blocca',u)+'</div></div></details>';}).join('')
+    var chi=friends.length||F.blocks.length?'<section class="ax-c ax-amici"><header>'+prIc('amici','#1FA55A')+'<h3>I tuoi amici</h3></header><div class="ax-elenco">'+friends.map(function(x){var u=relationPeer(x),n=relationName(x),d=x.acceptedAt&&x.acceptedAt.toMillis?new Date(x.acceptedAt.toMillis()).toLocaleDateString('sv-SE'):'';return '<details class="ax-am" data-ib-keep><summary>'+faccia(u,n,'ax-f')+'<span><b>'+esc(n)+'</b>'+(d?'<small>Amici '+alD('dal',d)+'</small>':'')+'</span></summary><div class="in"><p>Se lo togli non vedete più i dati l’uno dell’altro, ed esce dalla sfida e dall’albo d’oro. Se lo blocchi non può neanche richiederti l’amicizia.</p><div class="ax-az">'+actionButton('remove','Togli dagli amici',u)+actionButton('block','Blocca',u)+'</div></div></details>';}).join('')
       +F.blocks.map(function(u){return '<div class="ax-bl"><span>Persona bloccata</span>'+actionButton('unblock','Sblocca',u)+'</div>';}).join('')+'</div></section>':'';
     return '<div class="ax-col">'+io+agg+chi+'</div><div class="ax-col">'+ved+Games.settingsHTML()+'</div>';
   }
@@ -930,7 +796,7 @@ function bindFriends() {
   function faccia(uid,nome,cls){return '<span class="'+cls+'" data-av="'+esc(uid||'')+'" data-n="'+esc(nome||'')+'" aria-hidden="true">'+faAvatar(uid,nome)+'</span>';}
   function refreshComparison(){var x=$('#friend-comparison');if(x)x.innerHTML=comparisonHTML();}
   function stopPeer(){F.epoch++;if(F.peerUnsub)F.peerUnsub();F.peerUnsub=null;F.remote=null;}
-  function subscribePeer(uid){stopPeer();F.selected=uid;Games.select(uid);if(!uid){render();return;}var epoch=F.epoch,readVersion=0;
+  function subscribePeer(uid){stopPeer();F.selected=uid;if(!uid){render();return;}var epoch=F.epoch,readVersion=0;
     F.peerUnsub=fs.doc('friendShares/'+uid).onSnapshot({includeMetadataChanges:true},function(s){
       if(epoch!==F.epoch)return;var read=++readVersion;F.remote=null;refreshComparison();if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;
       var cfg=s.exists?s.data():null;if(!cfg){F.remote={config:cfg,days:[]};refreshComparison();return;}
@@ -938,20 +804,20 @@ function bindFriends() {
       Promise.all(dates.map(function(d){return fs.doc('friendShares/'+uid+'/days/'+d).get({source:'server'}).then(function(x){return x.exists&&x.data().revision===cfg.revision?x.data():null;});})).then(function(days){if(epoch!==F.epoch||read!==readVersion)return;F.remote={config:cfg,days:days};refreshComparison();}).catch(function(){if(epoch!==F.epoch||read!==readVersion)return;F.remote=cfg.enabled?{error:'Dati non disponibili online o condivisione revocata.'}:{config:cfg,days:[]};refreshComparison();});
     },function(){readVersion++;if(epoch!==F.epoch)return;F.peerUnsub=null;F.remote={error:'Condivisione non disponibile o amicizia rimossa.'};refreshComparison();});
   }
-  function guardaFoto(){if(F.opened&&F.uid)Photos.watch(friendList().map(relationPeer));}
-  function applyLinks(a,b){F.links=a.concat(b).filter(function(x,i,arr){return arr.findIndex(function(y){return y.id===x.id;})===i;});var list=friendList();if(F.selected&&!list.some(function(x){return relationPeer(x)===F.selected;})){stopPeer();F.selected=null;}if(!F.selected&&list.length)F.selected=relationPeer(list[0]);guardaFoto();render();if(F.opened&&F.selected&&!F.peerUnsub)subscribePeer(F.selected);}
+  function guardaFoto(){if(F.uid)Photos.watch(friendList().map(relationPeer));}
+  function applyLinks(a,b){F.links=a.concat(b).filter(function(x,i,arr){return arr.findIndex(function(y){return y.id===x.id;})===i;});var list=friendList();if(F.selected&&!list.some(function(x){return relationPeer(x)===F.selected;})){stopPeer();F.selected=null;}if(!F.selected&&list.length)F.selected=relationPeer(list[0]);guardaFoto();Sfida.segui();render();sfidaCambiata();if(F.opened&&F.selected&&!F.peerUnsub)subscribePeer(F.selected);}
   function listen(){var outgoing=[],incoming=[];
     // A locally pending acceptance is not yet authorization on the server.
     F.unsub.push(fs.collection('friendships').where('from','==',F.uid).onSnapshot({includeMetadataChanges:true},function(q){if(q.metadata.fromCache)return;outgoing=q.docs.filter(function(d){return !d.metadata.hasPendingWrites;}).map(function(d){return Object.assign({id:d.id},d.data());});applyLinks(outgoing,incoming);},function(e){F.error=report(e);note();}));
     F.unsub.push(fs.collection('friendships').where('to','==',F.uid).onSnapshot({includeMetadataChanges:true},function(q){if(q.metadata.fromCache)return;incoming=q.docs.filter(function(d){return !d.metadata.hasPendingWrites;}).map(function(d){return Object.assign({id:d.id},d.data());});applyLinks(outgoing,incoming);},function(e){F.error=report(e);note();}));
     F.unsub.push(fs.collection('friendCheers/'+F.uid+'/from').onSnapshot(function(q){F.cheers=q.docs.map(function(d){var c=d.data();return {uid:d.id,k:c.k,at:c.at&&c.at.toMillis?c.at.toMillis():Date.now()};}).sort(function(a,b){return b.at-a.at;});render();},function(){F.cheerOff=true;}));
-    F.unsub.push(rootRef().onSnapshot(function(s){if(!s.exists)return;F.config=s.data();fixGoalPref(s);render();queuePublish();},function(e){F.error=report(e);note();}));
+    F.unsub.push(rootRef().onSnapshot(function(s){if(!s.exists)return;F.config=s.data();fixGoalPref(s);render();queuePublish();sfidaCambiata();},function(e){F.error=report(e);note();}));
     F.unsub.push(profileRef().collection('blocks').onSnapshot(function(q){F.blocks=q.docs.map(function(d){return d.id;});applyLinks(outgoing,incoming);},function(e){F.error=report(e);note();}));
   }
-  function clean(){Photos.disconnect();Games.disconnect();clearTimeout(F.timer);F.unsub.forEach(function(u){u();});F.unsub=[];stopPeer();F.profile=null;F.config=null;F.links=[];F.blocks=[];F.selected=null;F.view='list';F.ready=false;F.publishHash='';lastRequestCount=null;updateRequestBadge();}
+  function clean(){Photos.disconnect();Games.disconnect();Sfida.collega(null);clearTimeout(F.timer);F.unsub.forEach(function(u){u();});F.unsub=[];stopPeer();F.profile=null;F.config=null;F.links=[];F.blocks=[];F.selected=null;F.view='list';F.ready=false;F.publishHash='';lastRequestCount=null;updateRequestBadge();}
   async function load(uid){clean();F.uid=uid;Photos.connect(uid);F.error='';if(!uid){render();return;}var expected=uid;
     try{var s=await profileRef().get({source:'server'});if(F.uid!==expected)return;F.profile=s.exists?s.data():null;
-      if(F.profile){Games.connect(uid);var c=await rootRef().get({source:'server'});if(F.uid!==expected)return;F.config=c.exists?c.data():defaults();listen();}
+      if(F.profile){Games.connect(uid);Sfida.collega(uid);var c=await rootRef().get({source:'server'});if(F.uid!==expected)return;F.config=c.exists?c.data():defaults();listen();}
       F.ready=true;render();queuePublish();
     }catch(e){if(F.uid!==expected)return;F.ready=true;F.error=report(e);render();}
   }
@@ -977,7 +843,7 @@ function bindFriends() {
     batch.set(rootRef(),{enabled:!!c.enabled,prefs:c.prefs,revision:c.revision,nickname:n,updatedAt:stamp()});batch.set(profileRef(),{code:F.profile.code,nickname:n,updatedAt:stamp()});batch.update(fs.doc('friendCodes/'+F.profile.code),{nickname:n,updatedAt:stamp()});await batch.commit();
     F.profile.nickname=n;F.config=Object.assign({},c,{nickname:n});F.message='Nome salvato.';
   }
-  async function disconnect(uid,block){await Games.cancelPeer(uid);if(!friendList().some(function(x){return relationPeer(x)===uid;}))problem('Amicizia non trovata.');var refs=[fs.doc('friendships/'+F.uid+'~'+uid),fs.doc('friendships/'+uid+'~'+F.uid)];await fs.runTransaction(async function(tx){var ss=await Promise.all(refs.map(function(r){return tx.get(r);}));ss.forEach(function(s,i){if(s.exists)tx.delete(refs[i]);});if(block)tx.set(profileRef().collection('blocks').doc(uid),{createdAt:stamp()});});stopPeer();F.selected=null;F.message=block?'Utente bloccato.':'Amicizia rimossa e accesso ai riepiloghi revocato.';}
+  async function disconnect(uid,block){await Games.cancelPeer(uid);Sfida.togli(uid);if(!friendList().some(function(x){return relationPeer(x)===uid;}))problem('Amicizia non trovata.');var refs=[fs.doc('friendships/'+F.uid+'~'+uid),fs.doc('friendships/'+uid+'~'+F.uid)];await fs.runTransaction(async function(tx){var ss=await Promise.all(refs.map(function(r){return tx.get(r);}));ss.forEach(function(s,i){if(s.exists)tx.delete(refs[i]);});if(block)tx.set(profileRef().collection('blocks').doc(uid),{createdAt:stamp()});});stopPeer();F.selected=null;F.message=block?'Utente bloccato.':'Amicizia rimossa e accesso ai riepiloghi revocato.';}
   async function publish(){
     if(F.publishing||!F.uid||!window.GJ_user||GJ_user.uid!==F.uid||!liveProfile()||!F.config||!loaded2.days||!loaded2.piano||!loaded2.workouts||!window.GJ_sync||!GJ_sync.serverOk()||GJ_sync.status().pending)return;
     var uid=F.uid,cfg=F.config,D=engineD(),E=state.E,rows=[],on=!!cfg.enabled,pr=on?cfg.prefs:emptyPrefs();F.publishing=true;try{for(var i=13;i>=0;i--){var date=FD.add(todayStr(),-i),row=on?FD.makeDay(D,E,pr,date,todayStr(),GJM):{date:date};await new Promise(function(resolve){setTimeout(resolve,0);});if(F.uid!==uid||!F.config||F.config.revision!==cfg.revision||!!F.config.enabled!==on)return;row.goal=goalAt(date,D,E);rows.push(row);}
@@ -985,7 +851,7 @@ function bindFriends() {
     var batch=fs.batch();rows.forEach(function(row){batch.set(fs.doc('friendShares/'+uid+'/days/'+row.date),Object.assign({},row,{revision:cfg.revision,updatedAt:stamp()}));});batch.update(fs.doc('friendShares/'+uid),{updatedAt:stamp()});await batch.commit();if(F.uid===uid&&F.config.revision===cfg.revision)F.publishHash=hash;
     }catch(e){/* con i riepiloghi spenti e le regole del database non ancora aggiornate, la scrittura del solo obiettivo è rifiutata: niente avviso */if(F.opened&&on){F.error=report(e);note();}}finally{F.publishing=false;if(F.uid===uid&&F.config&&(F.config.revision!==cfg.revision||!!F.config.enabled!==on||state.E!==E))queuePublish();}
   }
-  function queuePublish(){Games.localChanged();clearTimeout(F.timer);F.timer=setTimeout(publish,900);if(F.opened){refreshComparison();refreshGamePanel();}}
+  function queuePublish(){Games.localChanged();sfidaCambiata();clearTimeout(F.timer);F.timer=setTimeout(publish,900);if(F.opened)refreshComparison();}
   async function perform(fn){if(F.busy)return;F.busy=true;F.error='';F.message='';note();try{await fn();}catch(e){F.error=report(e);}finally{F.busy=false;render();}}
   document.addEventListener('submit',function(e){if(e.target.id==='friend-request-form'){e.preventDefault();var code=e.target.elements.code.value;perform(function(){return request(code);});}if(e.target.id==='friend-sharing-form')e.preventDefault();if(e.target.id==='friend-name-form'){e.preventDefault();var nome=e.target.elements.nickname.value;perform(function(){return saveName(nome);});}});
   document.addEventListener('click',function(e){var viewButton=e.target.closest('#tab-amici [data-friends-view],#tab-amici [data-friends-view-go]');if(viewButton){setFriendsView(viewButton.dataset.friendsView||viewButton.dataset.friendsViewGo,false,true);return;}var b=e.target.closest('[data-friend-action]');if(!b)return;var a=b.dataset.friendAction,k=b.dataset.key;
@@ -994,7 +860,7 @@ function bindFriends() {
     perform(async function(){if(a==='activate')return activate();if(a==='copy'){if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(F.profile.code);F.message='Codice copiato.';}else{F.message='Il tuo codice: '+F.profile.code;}return;}
       if(a==='accept'){await fs.doc('friendships/'+k).update({status:'accepted',acceptedAt:stamp()});F.message='Amicizia accettata. Scegli cosa condividere nelle impostazioni.';}
       if(a==='decline')await fs.doc('friendships/'+k).delete();
-      if(a==='cheer')return cheer(k);
+      if(a==='cheer')return cheer(k);if(a==='spinta')return cheer('forza',k);
       if(a==='cheer-ok'){await fs.doc('friendCheers/'+F.uid+'/from/'+k).delete();F.cheers=F.cheers.filter(function(c){return c.uid!==k;});}
       if(a==='remove'||a==='block'){if(!confirm(a==='block'?'Blocco questa persona? Non potrà più chiederti l’amicizia.':'Tolgo questa persona dai tuoi amici?'))return;return disconnect(k,a==='block');}
       if(a==='unblock'){await profileRef().collection('blocks').doc(k).delete();F.message='Utente sbloccato. Per tornare amici serve una nuova richiesta.';}
@@ -1002,7 +868,7 @@ function bindFriends() {
   });
   document.addEventListener('change',function(e){if(e.target.matches('#tab-amici [data-friend-date]'))setComparisonDate(e.target.value);if(e.target.matches('#friend-sharing-form input[role=switch]'))cambiaCondiviso(e.target);});
   document.addEventListener('keydown',function(e){var b=e.target.closest('#tab-amici [data-friends-view]');if(!b||['ArrowLeft','ArrowRight','Home','End'].indexOf(e.key)<0)return;e.preventDefault();var views=['list','games','settings'],i=views.indexOf(F.view),v=e.key==='Home'?views[0]:e.key==='End'?views[2]:views[(i+(e.key==='ArrowLeft'?2:1))%3];setFriendsView(v,true,true);});
-  var originalShow=show;show=function(tab){var wasOpen=F.opened;originalShow(tab);F.opened=tab==='amici';if(F.opened){if(!wasOpen)F.view='list';Games.refresh();guardaFoto();render();if(F.uid&&F.error)load(F.uid);else if(F.selected&&!F.peerUnsub)subscribePeer(F.selected);}else{Games.leave();stopPeer();}};
+  var originalShow=show;show=function(tab){var wasOpen=F.opened;originalShow(tab);F.opened=tab==='amici';if(F.opened){if(!wasOpen)F.view=Sfida.daVedere()?'games':'list';Games.refresh();guardaFoto();render();if(F.uid&&F.error)load(F.uid);else if(F.selected&&!F.peerUnsub)subscribePeer(F.selected);}else{Games.leave();stopPeer();}};
   var originalRender=renderAll;renderAll=function(){originalRender();Photos.refresh();queuePublish();};
   var originalSync=window.GJ_onSync;window.GJ_onSync=function(st){if(originalSync)originalSync(st);queuePublish();};
   window.GJFriends={chiudi:function(){return load(null);},open:function(){show('amici');},localChanged:queuePublish};

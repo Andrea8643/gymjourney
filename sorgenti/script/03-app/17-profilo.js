@@ -327,14 +327,6 @@ var GJShare = (function () {
     text(x, line || 'Il mio percorso su GymJourney', 80, H - 130, { px: 38, w: 650, color: '#E5E5EA', max: W - 160 });
     text(x, location.host + location.pathname.replace(/index\.html$/, ''), 80, H - 80, { px: 30, w: 500, color: C.mute, max: W - 160 });
   }
-  function img(src) { return new Promise(function (res) { if (!src) { res(null); return; } var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = src; }); }
-  function avatar(x, im, initial, X, Y, size, color) {
-    x.save(); rr(x, X, Y, size, size, size * .3); x.clip();
-    if (im) { var n = Math.min(im.naturalWidth, im.naturalHeight); x.drawImage(im, (im.naturalWidth - n) / 2, (im.naturalHeight - n) / 2, n, n, X, Y, size, size); }
-    else { x.fillStyle = color; x.fillRect(X, Y, size, size); text(x, initial, X + size / 2, Y + size * .66, { px: size * .44, w: 850, color: '#141216', align: 'center' }); }
-    x.restore();
-  }
-  function bar(x, X, Y, w, h, f, color) { rr(x, X, Y, w, h, h / 2, '#FFFFFF14'); if (f > 0) rr(x, X, Y, Math.max(h, w * Math.min(1, f)), h, h / 2, color); }
   function stat(x, X, Y, label, value, unit, color) {
     text(x, label, X, Y, { px: 32, w: 600, color: C.mute });
     var w = text(x, value, X, Y + 92, { px: 88, w: 800, color: color || '#fff' });
@@ -354,28 +346,6 @@ var GJShare = (function () {
       box.addEventListener('click', function (e) { if (e.target === box || e.target.closest('.gj-share-x')) close(); if (e.target.closest('.gj-share-go')) navigator.share({ files: [file], text: msg }).then(close, function () {}); });
       document.addEventListener('keydown', esc1); document.body.appendChild(box); (box.querySelector('.gj-share-go') || box.querySelector('.gj-share-save')).focus();
     }, 'image/png');
-  }
-  function myName() { return (S().name || 'Io'); }
-  function duel(d) {
-    var k = make(), x = k.x; brand(x);
-    text(x, 'SFIDA · 7 GIORNI', 80, 330, { px: 34, w: 800, color: C.mute });
-    text(x, d.title || '7 giorni, un passo alla volta', 80, 420, { px: 72, w: 850, max: W - 160 });
-    text(x, d.period || '', 80, 486, { px: 36, w: 500, color: C.mute });
-    var own = (state.avatarUid ? state.avatar : null) || state.avatar, peerSrc = d.peerSrc || null;
-    return Promise.all([img(own), img(peerSrc)]).then(function (im) {
-      [[80, im[0], myName(), d.own, d.ownDays, C.me], [W / 2 + 20, im[1], d.peer, d.peerPts, d.peerDays, C.pe]].forEach(function (p) {
-        var X = p[0], cw = W / 2 - 100; rr(x, X, 580, cw, 640, 44, '#26161E');
-        avatar(x, p[1], String(p[2] || '?').charAt(0).toUpperCase(), X + cw / 2 - 90, 630, 180, p[5]);
-        text(x, p[2], X + cw / 2, 880, { px: 44, w: 750, align: 'center', max: cw - 40 });
-        text(x, String(p[3]), X + cw / 2, 1050, { px: 170, w: 850, align: 'center', color: p[5] });
-        text(x, '/ 100 punti', X + cw / 2, 1108, { px: 32, w: 600, align: 'center', color: C.mute });
-        bar(x, X + 50, 1150, cw - 100, 16, (+p[3] || 0) / 100, p[5]);
-        text(x, p[4] + '/7 giorni completi', X + cw / 2, 1200, { px: 30, w: 600, align: 'center', color: '#C7C7CC' });
-      });
-      text(x, d.result || '', W / 2, 1330, { px: 46, w: 750, align: 'center', max: W - 160 });
-      if (d.team != null) { text(x, 'Missione di squadra', 80, 1460, { px: 36, w: 700, color: '#E5E5EA' }); text(x, d.team + ' / 10 giornate', W - 80, 1460, { px: 36, w: 700, align: 'right', color: C.gold }); bar(x, 80, 1490, W - 160, 22, d.team / 10, C.gold); }
-      footer(x, 'Sfidami su GymJourney'); deliver(k.c, 'gymjourney-sfida.png', 'La nostra sfida su GymJourney');
-    });
   }
   function prsOf(w) {
     var n = 0; (w.exercises || []).forEach(function (ex) {
@@ -440,11 +410,9 @@ var GJShare = (function () {
     [o.tipo ? o.tipo.emoji + '  ' + o.tipo.nome : '', o.primo ? 'Esercizio n. 1: ' + o.primo : ''].filter(Boolean).forEach(function (t, i, l) { font(x, 54, 800); var w = Math.min(W - 160, x.measureText(t).width + 90); rr(x, 80, y, w, 116, 58, l.length > 1 && !i ? '#fff' : o.acc); text(x, t, 125, y + 77, { px: 54, w: 800, color: '#2A1000', max: w - 90 }); y += 140; });
     deliver(k.c, o.file, o.titolo + ' su GymJourney');
   }
-  return { duel: duel, session: session, scena: scena, racconto: racconto, prs: prsOf };
+  return { session: session, scena: scena, racconto: racconto, prs: prsOf };
 })();
 document.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-share-duel]');
-  if (b) { e.preventDefault(); var peerImg = document.querySelector('.gg-player-peer img'); GJShare.duel({ own: +b.dataset.own || 0, peerPts: +b.dataset.peerPts || 0, ownDays: b.dataset.ownDays, peerDays: b.dataset.peerDays, peer: b.dataset.peer, period: b.dataset.period, result: b.dataset.result, team: b.dataset.team !== '' ? +b.dataset.team : null, peerSrc: peerImg ? peerImg.src : null }); return; }
   var s = e.target.closest('[data-share-sess]');
   if (s) { e.preventDefault(); var w = state.workouts.get(s.dataset.shareSess); if (w) GJShare.session(Object.assign({ id: s.dataset.shareSess }, w)); }
 });
