@@ -60,6 +60,61 @@
 .wrb:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 @media (hover:hover){.wrb:hover,.wrx .wrb-go:hover{filter:brightness(1.08)}.wrx-fr button:not(:disabled):hover{background:rgba(255,255,255,.34)}.wrx :is(.wrx-voci,.wrx-modo) button:not([aria-pressed="true"]):hover{background:rgba(255,255,255,.14)}}
 @media (min-width:1024px){.wrb{padding:26px 28px}.wrb-t{min-height:148px}.wrb-t b{font-size:3.6rem}.wrb-t>.wrb-f{max-width:none}.wrx{gap:18px;padding:20px 24px 24px}.wrx-voci,.wrx-modo{justify-self:start;width:min(100%,460px)}.wrx .wrx-nome{font-size:3.7rem}.wrx-piede{grid-template-columns:minmax(0,1fr) auto;align-items:center}.wrx .wrb-go{width:auto;min-width:230px;padding-inline:22px 28px}.wrx.due .wrx-piede{grid-template-columns:auto;justify-content:start}}
+/* ---------- la sfida della settimana: un manifesto a settimana, con il colore del suo tema. Come le copertine, uguale nei due temi ---------- */
+.wrs{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:15px;box-sizing:border-box;padding:15px 16px 16px;border-radius:24px;overflow:hidden;isolation:isolate;background:linear-gradient(150deg,var(--c1),color-mix(in oklab,var(--c1) 86%,var(--c2)));box-shadow:0 14px 34px color-mix(in srgb,var(--c1) 38%,transparent);color:#fff}
+/* qui le scritte sono dappertutto: i cerchi sono scuri, così il bianco sopra si legge ancora meglio (sulle copertine sono chiari) */
+.wrs .wrb-sf{-webkit-mask-image:linear-gradient(100deg,transparent 12%,#000 70%);mask-image:linear-gradient(100deg,transparent 12%,#000 70%)}
+.wrs .wrb-sf::before{top:38%;background:repeating-radial-gradient(circle,rgba(0,0,0,.15) 0 22px,transparent 22px 44px)}
+.wrs :is(p,h3,small,b,span){margin:0;color:inherit}
+.wrs-capo{display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 .92rem/1.3 var(--f-body)}
+.wrs-capo em{flex:none;padding:6px 12px;border-radius:99px;background:rgba(0,0,0,.27);font-style:normal}
+.wrs-nome{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+.wrs-nome>i{font-size:3.1rem;line-height:1;font-style:normal;filter:drop-shadow(0 4px 9px rgba(0,0,0,.25))}
+.wrs-nome h3{font:900 clamp(1.62rem,7.7vw,2.3rem)/1 var(--f-body);letter-spacing:-.042em;text-wrap:balance}
+.wrs-nome p{margin-top:6px;font:600 .95rem/1.34 var(--f-body);text-wrap:pretty}
+.wrs-due{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:4px;padding-top:18px}
+.wrs-p{display:flex;flex-direction:column;align-items:center;gap:1px;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:0;border:0;background:none;color:#fff;text-align:center}
+button.wrs-p{cursor:pointer}
+.wrs-f{position:relative;display:block;margin-bottom:6px}
+.wrs-f>i{position:absolute;z-index:1;left:50%;top:-22px;font-size:1.75rem;line-height:1;font-style:normal;transform:translateX(-50%) rotate(-7deg);filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.wrs-p>b{max-width:100%;font:800 1.02rem/1.25 var(--f-body);letter-spacing:-.012em;overflow-wrap:anywhere}
+.wrs-p>small{font:600 .82rem/1.3 var(--f-body)}
+.wrs-p.is-prima .wrs-f{opacity:.62}
+.wrs-p>strong{margin-top:1px;font:900 clamp(2.3rem,11.4vw,3rem)/1 var(--f-body);letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.wrs-vs{display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin-top:24px;border-radius:50%;background:rgba(0,0,0,.27);font:900 .9rem/1 var(--f-body);letter-spacing:-.02em}
+.wrs-tiro{display:flex;gap:3px;height:12px}
+.wrs-tiro>i{min-width:12px;border-radius:5px;background:#fff;transition:flex-grow .5s cubic-bezier(.2,.8,.2,1)}
+.wrs-tiro>i:first-child{border-radius:99px 5px 5px 99px}.wrs-tiro>i:last-child{border-radius:5px 99px 99px 5px;background:rgba(0,0,0,.34)}
+.wrs-tiro.is-zero>i{background:rgba(255,255,255,.4)}
+.wrs-dice{padding:12px 15px;border-radius:16px;background:rgba(0,0,0,.27);font:550 .97rem/1.4 var(--f-body);text-align:center;text-wrap:balance}
+.wrs-dice b{font-weight:800}.wrs-dice strong{display:block;margin-bottom:2px;font:900 1.25rem/1.2 var(--f-body);letter-spacing:-.03em}
+.wrs-cl{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0;padding:0;list-style:none}
+.wrs-cl button{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:58px;margin:0;padding:7px 14px 7px 12px;border:0;border-radius:17px;background:rgba(0,0,0,.22);color:#fff;text-align:left;cursor:pointer}
+.wrs-cl .is-me button{background:rgba(255,255,255,.95);color:#1A1330}
+.wrs-pos{flex:none;width:15px;font:850 1.05rem/1 var(--f-body);text-align:center}
+.wrs-chi{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.wrs-chi>b{font:760 1rem/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wrs-chi>b i{font-style:normal}
+.wrs-chi>span{display:block;height:7px;overflow:hidden;border-radius:9px;background:rgba(255,255,255,.24)}.wrs-chi>span i{display:block;height:100%;border-radius:9px;background:#fff}
+.wrs-cl .is-me .wrs-chi>span{background:rgba(26,19,48,.16)}.wrs-cl .is-me .wrs-chi>span i{background:var(--c1)}
+.wrs-cl strong{flex:none;min-width:2.1em;font:900 1.45rem/1 var(--f-body);letter-spacing:-.04em;text-align:right;font-variant-numeric:tabular-nums}
+.wrs .wrb-go{grid-area:auto;justify-content:center;width:100%;min-height:52px;margin:0;border:0;color:#1A1330;font-size:1.05rem;cursor:pointer}
+.wrs button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@layer rifiniture{
+.wrs .gg-avatar{border-color:#fff!important;color:#1A1330!important;background:#fff!important}
+.wrs-f .gg-avatar{width:82px!important;height:82px!important;border-width:4px!important;font-size:2rem!important;box-shadow:0 6px 18px rgba(0,0,0,.28)!important}
+.wrs-cl .gg-avatar{width:42px!important;height:42px!important}
+.wrs-cl .is-me .gg-avatar{border-color:var(--c1)!important}
+}
+@media (hover:hover){.wrs .wrb-go:hover{filter:brightness(1.05)}.wrs-cl button:hover{background:rgba(0,0,0,.32)}.wrs-cl .is-me button:hover{background:#fff}button.wrs-p:hover .wrs-f{transform:scale(1.03)}}
+@media (min-width:1024px){.wrs{gap:20px;padding:22px 24px 24px}.wrs-nome>i{font-size:4rem}.wrs-nome h3{font-size:2.9rem}.wrs-nome p{font-size:1.02rem}.wrs-p>strong{font-size:3.8rem}.wrs-vs{margin-top:32px;width:48px;height:48px}@layer rifiniture{.wrs-f .gg-avatar{width:104px!important;height:104px!important}}}
+/* chi ha vinto: la faccia grande, con la corona che cade */
+.wr-vince{display:flex;align-items:center;justify-content:center;gap:6cqw;width:100%;height:100%}
+.wr-vince>div{position:relative;flex:none;width:min(52cqw,40cqh);animation:wr-po calc(.6s*var(--t)) cubic-bezier(.2,1.5,.4,1) calc(var(--via) + .12s*var(--i)*var(--t)) backwards;will-change:transform,opacity}
+.wr-vince.n2>div{width:min(37cqw,34cqh)}.wr-vince.n3>div{width:min(25cqw,26cqh)}
+.wr-vince em{position:absolute;z-index:1;left:50%;top:0;margin:-12cqw 0 0 -10cqw;width:20cqw;text-align:center;font-size:17cqw;line-height:1;font-style:normal;transform:rotate(-7deg);animation:wr-corona calc(.75s*var(--t)) cubic-bezier(.3,1.5,.5,1) calc(var(--via) + .55s*var(--t)) backwards;will-change:transform,opacity}
+.wr-vince.n2 em{margin:-8.500cqw 0 0 -7cqw;width:14cqw;font-size:12cqw}.wr-vince.n3 em{margin:-7cqw 0 0 -5cqw;width:10cqw;font-size:8.500cqw}
+@keyframes wr-corona{from{transform:translateY(-34cqw) rotate(28deg);opacity:0}to{transform:rotate(-7deg);opacity:1}}
+@layer rifiniture{.wr-vince .gg-avatar{width:100%!important;height:auto!important;aspect-ratio:1!important;border:2cqw solid #fff!important;background:#fff!important;color:#3A2400!important;font-size:18cqw!important;box-shadow:0 3cqw 9cqw rgba(0,0,0,.3)!important}}
 
 /* ---------- il palco ---------- */
 /* --t è il ritmo: 1 è quello scelto dal proprietario, 0.9 un filo più svelto, 1.1 più calmo. Lo scrive RITMO, in 17e-il-tuo-mese.js */
@@ -325,7 +380,7 @@
 .wr-top small{display:block;margin-top:.7cqw;font-weight:650;font-size:4.2cqw;letter-spacing:0;color:inherit}
 .wr-top li:first-child{padding-block:4.2cqw}
 .wr-top li:first-child::before{background:var(--e)}
-.s-top .wr-top li:first-child{color:#fff}.s-piatti .wr-top li:first-child{color:#2B0E00}
+:is(.s-top,.s-sf-classifica) .wr-top li:first-child{color:#fff}.s-piatti .wr-top li:first-child{color:#2B0E00}
 .wr-top li:first-child b{font-size:13cqw}.wr-top li:first-child span{font-size:6.8cqw}.wr-top li:first-child small{font-size:4.4cqw}
 .s-piatti .wr-top b,.s-piatti .wr-top li:first-child b{font-size:9cqw}
 
@@ -470,6 +525,7 @@ button.wr-torre{cursor:pointer}
 .wr-tab b{padding:1.9cqw 1cqw;border-radius:3cqw;background-color:rgba(255,255,255,.08);font-weight:800;font-size:4.7cqw;line-height:1.1;letter-spacing:-.025em;text-align:center;white-space:nowrap}
 .wr-tab .capi span{font-weight:800;font-size:4.6cqw;text-align:center}
 .wr-tab .punti b{padding:0;background:none;font-weight:900;font-size:19cqw;line-height:.96;color:color-mix(in oklab,var(--k2) 78%,#fff)}
+.wr-tab .punti.tre b{font-size:14cqw}
 
 /* muscoli */
 .wr-corpo{display:flex;justify-content:center;gap:3cqw;height:100cqh}

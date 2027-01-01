@@ -23,6 +23,11 @@ var D = {
   weight: 'M7.500 4h9A3.500 3.500 0 0 1 20 7.500v9a3.500 3.500 0 0 1-3.500 3.500h-9A3.500 3.500 0 0 1 4 16.500v-9A3.500 3.500 0 0 1 7.500 4zM8.300 10.800a4.700 4.700 0 0 1 7.400 0M12 10.500l1.700-2.200',
   recipe: 'M4 11h16M5.500 11v5.500a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3V11M9 7.700c0-1.200 1-1.500 1-2.900M14 7.700c0-1.200 1-1.500 1-2.900',
   recipes: 'M12 6.500C10.400 5.200 8 4.600 4.500 4.800v13c3.500-.2 5.900.4 7.500 1.700 1.600-1.300 4-1.900 7.500-1.700v-13C16 4.600 13.600 5.200 12 6.500zM12 6.500v13',
+  /* le coppe della sfida: una per tema */
+  tema_weekend: 'M12 8.200a3.800 3.800 0 1 1 0 7.600 3.800 3.800 0 0 1 0-7.600zM12 3v2.200M12 18.800V21M3 12h2.200M18.800 12H21M5.600 5.600l1.600 1.600M16.800 16.800l1.600 1.600M18.400 5.600l-1.600 1.600M7.200 16.800l-1.600 1.600',
+  tema_centro: 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 12h.01',
+  tema_tutto: 'M7.500 5h9L20.500 10 12 20 3.500 10zM3.500 10h17M9.200 10 12 19.500 14.800 10 12 5z',
+  tema_stella: 'M13 3 5.500 13.500H11L10 21l8-11h-5.600z',
   /* i titoli da mostrare nelle sfide */
   first: 'M6 21V4M6 4.500h12l-2.300 4 2.300 4H6',
   rhythm: 'M3 12.500h3.200L9 6l3.600 12 2.900-8 1.600 2.500H21',
@@ -50,8 +55,10 @@ var F = {
   sleep: ['#7D7AFF', '#FFFFFF', 'Notti scritte', 'notte', 'notti', ''],
   weight: ['#2E96FF', '#FFFFFF', 'Giorni con il peso scritto', 'giorno', 'giorni', 'Conta pesarsi, non il numero.'],
   recipe: ['#FFAE52', '#2B1700', 'Giorni con una tua ricetta', 'giorno', 'giorni', ''],
-  recipes: ['#FFAE52', '#2B1700', 'Ricette diverse finite nel diario', 'ricetta', 'ricette', '']
+  recipes: ['#FFAE52', '#2B1700', 'Ricette diverse finite nel diario', 'ricetta', 'ricette', ''],
+  tema_weekend: ['#FFC21A', '#2E2500'], tema_passi: ['#1FD6F5', '#00272F'], tema_centro: ['#FF6B6B', '#3A0505'], tema_tutto: ['#5AA9FF', '#04203F'], tema_palestra: ['#A578FF', '#FFFFFF'], tema_diario: ['#30D158', '#062A12'], tema_stella: ['#FF6FB5', '#3A0628'], tema_fila: ['#FF8F4F', '#331200']
 };
+D.tema_passi = D.steps; D.tema_palestra = D.workouts; D.tema_diario = D.diary; D.tema_fila = D.streak;
 var GRUPPI = [['Diario', ['streak', 'diary', 'weekend', 'note']], ['Palestra, passi e peso', ['workouts', 'steps', 'weight', 'rest', 'sleep']], ['Alimentazione', ['macro', 'balanced', 'protein', 'carbs', 'fat', 'fiber']], ['Ricette', ['recipe', 'recipes']]];
 var ORO = ['#FFD60A', '#2E2500'];
 function chi(x) { return String(x && x.id || '').split('-')[0]; }

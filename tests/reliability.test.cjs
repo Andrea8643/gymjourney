@@ -1134,5 +1134,81 @@ test('a job already in the diary moves the arrival date from its first day, and 
   const L = [{ from: day(0), to: day(10), ...lavoro }]; assert.equal(M.jobAt(L, day(10)).type, 'in_piedi_moderato'); assert.equal(M.jobAt(L, day(11)), null); assert.equal(M.jobAt(L, M.date.add(day(0), -1)), null);
 });
 
+/* ---------- la sfida della settimana ---------- */
+const sfida = require('../sorgenti/script/03-app/14g-sfida.js'), TUTTO = { calories: true, steps: true, workouts: true }, casuale = (seme) => () => (seme = (seme * 16807) % 2147483647) / 2147483647;
+/* una giornata come la pubblica il telefono: kcal null = non segnata */
+const giornata = (kcal, passi, sedute, target = 2000, state) => ({ calories: { value: kcal, target, state: state || (kcal == null ? 'mancante' : 'completo') }, steps: { value: passi }, workouts: sedute });
+const aCaso = (c, n = 7, target = 2000) => Array.from({ length: 7 }, (_, i) => (i < n ? giornata(c() < 0.8 ? Math.round(target * (0.8 + 0.5 * c())) : null, Math.round(13000 * c()), c() < 0.5 ? 1 : 0, target) : null));
+const conta = (righe, T, fino, prefs = TUTTO) => sfida.persona(righe, sfida.vociDi(prefs, righe), T, fino);
+
+test('a weekly challenge is always there: a theme for every Monday, the same for everyone, never the same twice in a row', () => {
+  const L = Array.from({ length: 120 }, (_, k) => sfida.piu('2026-10-26', 7 * k)), T = L.map(sfida.tema); assert(T.every(Boolean));
+  for (let k = 0; k + 8 <= T.length; k++) assert.equal(new Set(T.slice(k, k + 8).map((t) => t.id)).size, 8); for (let k = 1; k < T.length; k++) { assert.notEqual(T[k].c[0], T[k - 1].c[0]); assert.notEqual(T[k].m, T[k - 1].m, 'la stessa missione due settimane di fila'); }
+  /* la missione da fare in due non è mai quello che il tema fa già valere di più */
+  for (const t of sfida.TEMI) { assert.notEqual(t.m, t.id); assert(t.nome && t.dice && t.e); assert(t.dice.length < 70, t.dice); }
+  for (const d of ['2026-12-28', '2026-12-30', '2027-01-03']) assert.equal(sfida.lunedi(d), '2026-12-28'); assert.equal(sfida.lunedi('2027-01-04'), '2027-01-04'); assert.equal(sfida.tema('2026-12-28').id, 'weekend');
+  assert.equal(sfida.finisce('2026-12-31', '2026-12-28'), 'Finisce domenica'); assert.equal(sfida.finisce('2027-01-02', '2026-12-28'), 'Finisce domani'); assert.equal(sfida.finisce('2027-01-03', '2026-12-28'), 'Ultimo giorno');
+});
+
+test('challenge points reward writing things down and staying near the target, never eating less', () => {
+  const T = sfida.temaDi('passi'), un = (r, t = T) => conta([r, null, null, null, null, null, null], t, 0).giorni[0].ha;
+  assert.deepEqual(un(giornata(2000, 7400, 1)), { diario: 10, centro: 10, passi: 14, palestra: 10 });
+  /* dieci per cento sopra o sotto è centro; più giù no, e il diario vale lo stesso: anche una giornata storta conviene scriverla */
+  for (const [k, c] of [[1800, 10], [2200, 10], [1799, 0], [2201, 0], [900, 0], [3900, 0]]) assert.deepEqual([un(giornata(k, 0, 0)).centro, un(giornata(k, 0, 0)).diario], [c, 10], String(k));
+  for (let k = 1750; k > 400; k -= 50) { const P = (x) => conta([giornata(x, 5000, 0), null, null, null, null, null, null], T, 0).punti; assert(P(k) <= P(2000), 'mangiare ' + k + ' conviene'); assert.equal(P(k), P(k - 50)); }
+  /* una giornata non ancora chiusa non dà punti del diario; il digiuno confermato è una giornata completa ma non è centro */
+  assert.deepEqual(un(giornata(2000, 0, 0, 2000, 'parziale')), { diario: 0, centro: 0, passi: 0, palestra: 0 }); assert.deepEqual(un(giornata(0, 0, 0, 2000, 'zero_confermato')), { diario: 10, centro: 0, passi: 0, palestra: 0 });
+  /* i passi si fermano a dieci punti, gli allenamenti a cinque a settimana: riposare non costa */
+  assert.equal(un(giornata(null, 48000, 0), sfida.temaDi('diario')).passi, 10); const sempre = conta(Array.from({ length: 7 }, () => giornata(null, 0, 2)), sfida.temaDi('diario')); assert.equal(sempre.punti, 50); assert.equal(sempre.allenamenti, 14);
+  const serie = conta([2000, 2000, null, 2000, 2000, 2000, null].map((k) => giornata(k, 0, 0)), sfida.temaDi('fila')); assert.deepEqual(serie.giorni.map((g) => g.ha.diario), [10, 12, 0, 10, 12, 14, 0]); const we = conta(Array.from({ length: 7 }, () => giornata(2000, 3000, 0)), sfida.temaDi('weekend')); assert.deepEqual(we.giorni.map((g) => g.p), [23, 23, 23, 23, 23, 46, 46]);
+  const colpo = conta([5000, 9000, 2000].map((p) => giornata(null, p, 0)).concat([null, null, null, null]), sfida.temaDi('stella'), 2); assert.deepEqual(colpo.giorni.slice(0, 3).map((g) => g.p), [5, 18, 2]); assert(colpo.giorni[1].stella);
+});
+
+test('hiding something from friends gives no advantage in the challenge: points stay on the same scale', () => {
+  const perfetta = Array.from({ length: 7 }, (_, i) => giornata(2000, 12000, i > 1 ? 1 : 0)), modi = [TUTTO, { calories: true }, { steps: true }, { workouts: true }, { calories: true, steps: true }, { steps: true, workouts: true }];
+  for (const T of sfida.TEMI) { const pieno = sfida.massimo(T, { diario: true, centro: true, passi: true, palestra: true }); for (const p of modi) { const v = conta(perfetta, T, 6, p).punti; assert(Math.abs(v - pieno) <= pieno * 0.06 + 7, T.nome + ' ' + JSON.stringify(p) + ': ' + v + ' su ' + pieno); } assert.equal(conta(perfetta, T, 6).punti, pieno, T.nome); }
+  /* senza un obiettivo di calorie il centro non conta, né a favore né contro; e quello che non si mostra non compare nei totali */
+  const senza = perfetta.map((r) => Object.assign({}, r, { calories: { value: 2000, target: null, state: 'completo' } })); assert.deepEqual(sfida.vociDi(TUTTO, senza), { diario: true, centro: false, passi: true, palestra: true }); assert(!sfida.giochi(sfida.vociDi({}, perfetta)));
+  const W = sfida.chiudi(sfida.TEMI[0], conta(perfetta, sfida.TEMI[0]), [{ uid: 'b', P: conta(perfetta, sfida.TEMI[0], 6, { calories: true }) }]); assert.equal(W.u.b.p, undefined); assert.equal(W.u.b.d, 7); assert.equal(W.me.p, 84000);
+});
+
+test('every hint on how to take the lead is true: doing exactly that puts you ahead', () => {
+  const c = casuale(77), visti = {}; let n = 0;
+  for (let k = 0; k < 4000; k++) {
+    const T = sfida.TEMI[k % 8], i = k % 7, mie = aCaso(c, i + 1), prefs = k % 5 ? TUTTO : { calories: true, steps: true }; mie[i] = giornata(c() < 0.75 ? null : 2000, Math.round(9000 * c()), 0); const P = conta(mie, T, i, prefs), serve = 1 + Math.floor(70 * c()), t = sfida.consiglio(P, serve), r = mie.slice(), o = Object.assign({}, mie[i], { calories: Object.assign({}, mie[i].calories), steps: Object.assign({}, mie[i].steps) }); let m;
+    if (/recuperare fino/.test(t)) { assert(sfida.resta(P) < serve); m = 'recuperare'; } else if (/già preso tutto/.test(t)) { assert.equal(sfida.resta(P), 0); m = 'tutto'; } else {
+      assert(/vai in testa|andare in testa/.test(t), t); const tutte = /ancora andare in testa/.test(t); m = tutte ? 'tutte' : t.replace(/[\d.]+/g, 'N'); const passi = t.match(/([\d.]+) passi/); if (passi) o.steps.value += +passi[1].replace(/\./g, ''); if (/un allenamento/.test(t) || tutte) o.workouts = 1; if (/diario/.test(t) || tutte) Object.assign(o.calories, { state: 'completo', value: /vicino/.test(t) || tutte ? 2000 : 3100 }); if (tutte) o.steps.value = Math.max(o.steps.value, 10000);
+      r[i] = o; const dopo = sfida.persona(r, P.voci, T, i).punti; assert(dopo - P.punti >= serve, `${T.nome}, servivano ${serve}: «${t}» ne dà ${dopo - P.punti}`);
+    } visti[m] = (visti[m] || 0) + 1; n++;
+  }
+  assert(Object.keys(visti).length >= 9, Object.keys(visti).join(' | ')); assert(n === 4000);
+  /* la frase: chi è avanti, e di quanto */
+  const F = (a, b) => sfida.frase(sfida.classifica([{ uid: 'me', io: true, nome: 'Tu', P: a }, { uid: 'b', nome: 'Bruno', P: b }])), q = (p, i = 2) => conta([0, 1, 2, 3, 4, 5, 6].map((k) => (k > i ? null : k ? giornata(null, 0, 0) : giornata(null, p * 1000, 0))), sfida.temaDi('diario'), i);
+  assert.deepEqual(F(q(0), q(0)), ['Si parte da zero a zero.', 'Il primo punto è di chi si muove per primo.']); assert.equal(F(q(5), q(4))[0], 'Sei avanti di 1 punto.'); assert.equal(F(q(3), q(7))[0], 'Bruno è avanti di 4 punti.'); assert.equal(F(q(3), q(3))[0], 'Tu e Bruno siete pari.');
+});
+
+test('a finished week is the same on both phones, and the roll of honour adds up', () => {
+  const c = casuale(5), s = {}, s2 = {}; for (let k = 0; k < 30; k++) { const l = sfida.piu('2026-06-01', 7 * k), T = sfida.tema(l), A = aCaso(c), B = aCaso(c), a = conta(A, T), b = conta(B, T), m = sfida.missione(T, a, b, null, null); s[l] = sfida.chiudi(T, a, [{ uid: 'b', P: b, insieme: 5, missione: m.fatta }]); s2[l] = sfida.chiudi(T, b, [{ uid: 'a', P: a, insieme: 5, missione: m.fatta }]); assert.equal(sfida.missione(T, b, a, null, null).fatta, m.fatta); assert.deepEqual(s[l].me.g, a.giorni.map((g) => g.p)); assert.equal(sfida.somma(s[l].me), a.punti); }
+  const A = sfida.albo(s, ['b']), B = sfida.albo(s2, ['a']); assert.equal(A.righe.length, 30); assert.deepEqual([A.vinte.me, A.vinte.b, A.pari], [B.vinte.a, B.vinte.me, B.pari]); assert.equal(A.vinte.me + A.vinte.b + A.pari, 30); assert.equal(Object.values(A.coppe).reduce((x, y) => x + y, 0), A.vinte.me); assert(A.righe[0].l > A.righe[1].l);
+  /* niente nomi nell'archivio; chi non è più fra gli amici non si conta; una settimana in cui l'altro non c'era non si vince */
+  assert.doesNotMatch(JSON.stringify(s), /Bruno|nome/); assert.equal(sfida.albo(s, []).righe.length, 0); assert.equal(sfida.chiudi(sfida.TEMI[0], conta(aCaso(c), sfida.TEMI[0]), [{ uid: 'b', P: conta([null, null, null, null, null, null, null], sfida.TEMI[0], 6, TUTTO) }]), null); assert.equal(sfida.albo({ visto: '2026-12-21', indietro: '2027-01-01' }, ['b']).righe.length, 0);
+  const pari = sfida.classifica(['x', 'y', 'z'].map((u, k) => ({ uid: u, nome: u, P: { punti: [9, 9, 4][k] } }))); assert.deepEqual(pari.map((x) => x.posto), [1, 1, 3]);
+  /* la missione in due chiede un po' più della settimana prima, senza diventare impossibile; i giorni di fila non si rompono per oggi */
+  const M = (x, y) => sfida.missione(sfida.temaDi('weekend'), conta(aCaso(c), sfida.TEMI[0]), conta(aCaso(c), sfida.TEMI[0]), x && { passi: x }, y && { passi: y }).meta; assert.equal(M(), 100000); assert.equal(M(61000, 44000), 120000); assert.equal(M(5000, 4000), 60000); assert.equal(M(300000, 200000), 200000);
+  const fatti = new Set(['2026-12-28', '2026-12-29', '2026-12-30']); assert.equal(sfida.serie('2026-12-31', (d) => fatti.has(d)), 3); assert.equal(sfida.serie('2027-01-01', (d) => fatti.has(d)), 0); fatti.add('2026-12-31'); assert.equal(sfida.serie('2026-12-31', (d) => fatti.has(d)), 4);
+});
+
+test('the story of a finished week tells who won with the real numbers, in words that fit anyone', () => {
+  const c = casuale(21), nomi = { me: 'Tu', b: 'Bruno', d: 'Dario' }; let io = 0, lui = 0;
+  for (let k = 0; k < 60; k++) {
+    const l = sfida.piu('2026-06-01', 7 * k), T = sfida.tema(l), altri = k % 3 ? ['b'] : ['b', 'd'], W = sfida.chiudi(T, conta(aCaso(c), T), altri.map((u) => ({ uid: u, P: conta(aCaso(c), T) }))), R = sfida.storia(W, l, 'b', nomi, altri), di = (id) => scenaDi(R, id), ids = R.scene.map((s) => s.id), v = sfida.vincitori(W, altri);
+    assert.equal(ids[0], 'vs-copertina'); assert.equal(ids[ids.length - 1], 'vs-finale'); assert.equal(new Set(ids).size, ids.length); assert.deepEqual(di('vs-finale').punti, [sfida.somma(W.me), sfida.somma(W.u.b)]); assert.deepEqual(di('sf-vince').tutti, v); assert.equal(!!di('sf-classifica'), altri.length > 1); assert.match(di('vs-finale').s, new RegExp(sfida.tema(sfida.piu(l, 7)).nome));
+    assert.equal(di('sf-vince').t, v.length > 1 ? 'Pari!' : v[0] === 'me' ? 'Hai vinto!' : nomi[v[0]] + '!'); if (v[0] === 'me') io++; else lui++; const g = di('vs-corsa'); assert.deepEqual([g.linee[0][6], g.linee[1][6]], di('vs-finale').punti);
+    for (const x of R.scene) { if (x.quiz) assert(x.vince === 'a' || x.vince === 'b', x.id); for (const t of [x.k, x.t, x.s, x.domanda].concat(x.testi || [], (x.righe || []).flatMap((q) => [q.nome, q.a, q.b])).filter((y) => y != null)) { assert.doesNotMatch(String(t), /undefined|NaN|Infinity|null|\[object/, x.id + ': ' + t); assert.doesNotMatch(String(t), /\b(stat[oa]|vist[oa]|brav[oai]|peggio|male|pers[oa]|sconfitt[oa])\b/i, x.id + ': ' + t); } }
+    /* da condividere: al posto di «Tu» c'è il nome */
+    assert(!/\bTu\b|\btua\b/.test(JSON.stringify(sfida.storia(W, l, 'b', { me: 'Ada', b: 'Bruno', d: 'Dario' }, altri).scene.filter((s) => s.id !== 'sf-vince'))));
+  } assert(io > 8 && lui > 8);
+});
+
 // Android companion manifest regression checks.
 require("./android-sync.test.cjs");
