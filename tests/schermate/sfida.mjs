@@ -58,7 +58,8 @@ async function guarda({ nome, A, primo }) {
   $('[data-sfida="regole"]', $('#friend-game-content')).click(); await dorme(60); if (!/Ne parte una da sola ogni lunedì/.test((finestra() || {}).innerText || '')) piu('le regole non si aprono'); n++; await chiudi();
   /* il comando che mette in gara ci mette davvero, con un tocco */
   if (primo && A.premi) {
-    $('[data-sfida="' + A.premi + '"]', P).click(); const due = () => $$('#friend-game-content .wrs-due .wrs-p').length === 2 && /Bruno/.test($('#friend-game-content .wrs-due').innerText); if (!await aspetta(due, 5000)) piu('dopo «' + A.premi + '» la sfida non parte'); n++;
+    /* la pagina può essersi ridisegnata nel frattempo: si tocca il pulsante che si vede adesso */
+    $('#friend-game-content [data-sfida="' + A.premi + '"]').click(); const due = () => $$('#friend-game-content .wrs-due .wrs-p').length === 2 && /Bruno/.test($('#friend-game-content .wrs-due').innerText); if (!await aspetta(due, 5000)) piu('dopo «' + A.premi + '» la sfida non parte'); n++;
     const D = window.__amici, c = D.get('friendShares/io'); if (A.premi === 'mostra' && !(c.enabled && c.prefs.calories && c.prefs.steps && c.prefs.workouts && !c.prefs.weight)) piu('ha condiviso ' + JSON.stringify(c.prefs)); if (A.premi === 'accendi' && D.get('sparkGameMembers/io').enabled !== true) piu('la partecipazione non resta scritta');
   }
   return { errori, n };
