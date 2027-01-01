@@ -6,7 +6,7 @@
    - L'albo sta in settings/sfide, privato: una voce per settimana, con il lunedì come nome. Ognuno scrive il suo, e vengono uguali. */
 var Sfida = null;
 function creaSfida(X) {
-  var S = GJSfida, TUTTO = { calories: true, steps: true, workouts: true }, uid = null, giro = 0, vivi = {}, mem = {}, versione = 0, memo = null, rifa = false;
+  var S = GJSfida, TUTTO = { calories: true, steps: true, workouts: true }, uid = null, giro = 0, vivi = {}, mem = {}, versione = 0, memo = null, rifa = false, dal = 0;
   var NOMI = { diario: ['Diario', 'diario', '#30D158'], centro: ['Calorie', 'obiettivo', '#FF4D7A'], passi: ['Passi', 'passi', '#1FD6F5'], palestra: ['Palestra', 'seduta', '#A578FF'] };
 
   /* ---------- i giorni degli amici ---------- */
@@ -18,7 +18,7 @@ function creaSfida(X) {
   function inizio(d) { return parseD(d).getTime(); }
   function scollega() { giro++; Object.keys(vivi).forEach(lascia); vivi = {}; mem = {}; uid = null; memo = null; }
   function lascia(u) { if (!vivi[u]) return; vivi[u].off(); clearTimeout(vivi[u].t); delete vivi[u]; }
-  function collega(id) { if (uid === id) return; scollega(); uid = id || null; if (uid) { mem = ripesca(); segui(); } }
+  function collega(id) { if (uid === id) return; scollega(); uid = id || null; dal = Date.now(); if (uid) { mem = ripesca(); segui(); } }
   /* si guardano tutti gli amici, e nessun altro */
   function segui() { var L = uid && X.fs() ? X.amici().slice(0, 30) : [], ci = {}; L.forEach(function (a) { ci[a.uid] = 1; if (!vivi[a.uid]) guarda(a.uid); }); Object.keys(vivi).forEach(function (u) { if (!ci[u]) lascia(u); }); versione++; }
   function dimentica(u) { lascia(u); delete mem[u]; ricorda(); versione++; }
@@ -224,14 +224,16 @@ function creaSfida(X) {
     o.hidden = false; if (r) { o.dataset.monthOpen = 'sfida:' + r.l; delete o.dataset.sfida; } else { delete o.dataset.monthOpen; o.dataset.sfida = 'vai'; } if (o.gjTesto !== h) { o.gjTesto = h; o.innerHTML = h; }
   }
   function popup() {
-    var pop = $('#sf-pop'), r = daVedere(), k = 'gj-sfida-pop', si = r && popLetto(k) !== r.l && state.tab !== 'amici' && !pianoManca() && !(document.querySelector('#pn-pop.on'));
-    if (si && !popLibero()) { si = false; clearTimeout(state.sfPopT); state.sfPopT = setTimeout(popup, 1800); }
+    var pop = $('#sf-pop'), r = daVedere(), k = 'gj-sfida-pop', si = r && popLetto(k) !== r.l && state.tab !== 'amici' && !pianoManca();
+    if (si && (document.querySelector('#pn-pop.on,#am-pop.on') || !popLibero())) { si = false; clearTimeout(state.sfPopT); state.sfPopT = setTimeout(popup, 1800); }
     if (!si) { if (pop && pop.classList.contains('on')) { pop.classList.remove('on'); setTimeout(function () { if (!pop.classList.contains('on')) pop.hidden = true; }, RM ? 0 : 300); } return; }
     if (!pop) { pop = document.createElement('div'); pop.id = 'sf-pop'; pop.className = 'pn-pop sf-pop tinta'; pop.hidden = true; pop.setAttribute('role', 'status'); document.body.appendChild(pop); }
     if (pop.classList.contains('on')) return; var b = 'data-month-open="sfida:' + r.l + '"';
     pop.innerHTML = '<div class="pn-pop-c"><i aria-hidden="true">' + prSvg('coppa') + '</i><p><b>La sfida è finita!</b><span>' + T0(r.t) + ', ' + tratta(r.l) + '.</span></p><button type="button" class="pn-pop-cta" ' + b + '>Scopri chi ha vinto</button><button type="button" class="pn-pop-x" data-sfida="dopo:' + r.l + '" aria-label="Più tardi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
     pop.hidden = false; void pop.offsetWidth; pop.classList.add('on');
   }
+  /* la sfida finita passa davanti agli altri avvisi: finché il suo pop-up può ancora arrivare, o non è stato letto, gli altri aspettano */
+  function davanti() { if (!uid) return false; var r = daVedere(), da = Date.now() - dal; return r ? popLetto('gj-sfida-pop') !== r.l : da < 4000 || da < 12000 && modello().amici.some(function (a) { return a.stato === 'attesa'; }); }
   function T0(T) { return '«' + T.nome + '»'; }
   function letto(l) { try { localStorage.setItem('gj-sfida-pop', l); } catch (e) {} popup(); }
 
@@ -272,6 +274,6 @@ function creaSfida(X) {
   function volto(u) { var m = modello(); return foto(u === 'me' ? m.io : m.amici.filter(function (a) { return a.uid === u; })[0] || { uid: u, nome: '?' }); }
   /* la pagina è davanti agli occhi: da adesso il sorpasso è visto */
   function guardata() { if (uid) segnaCapo(modello()); }
-  return { guardata: guardata, faccia: volto, collega: collega, segui: segui, pagina: pagina, riga: riga, popup: popup, aggiorna: aggiorna, daVedere: daVedere, squadre: squadre, racconto: racconto, togli: togli, modello: modello };
+  return { guardata: guardata, faccia: volto, collega: collega, segui: segui, pagina: pagina, riga: riga, popup: popup, prima: davanti, aggiorna: aggiorna, daVedere: daVedere, squadre: squadre, racconto: racconto, togli: togli, modello: modello };
 }
 function subscribeSfide(fail) { db.doc('settings/sfide').onSnapshot(function (s) { state.sfide = s.exists ? s.data() : {}; state.sfideLette = true; if (Sfida) Sfida.aggiorna(); renderAll(); }, fail); }

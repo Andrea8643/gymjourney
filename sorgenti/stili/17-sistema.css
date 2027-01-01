@@ -305,7 +305,7 @@ i.ok{--st:var(--st-ok)}i.over{--st:var(--st-over)}i.under{--st:var(--st-under)}i
 .pn-pop-c p span{font:500 .9rem/1.4 var(--f-body)!important;color:#4B2B00!important}
 .pn-pop-cta{grid-column:1/-1!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:100%!important;min-height:48px!important;margin:0!important;padding:0 16px!important;border:0!important;border-radius:15px!important;background:#2B1700!important;color:#fff!important;font:700 1.02rem/1 var(--f-body)!important;cursor:pointer!important}
 .pn-pop-cta svg{width:17px!important;height:17px!important}
-.pn-pop-x{position:absolute!important;top:5px!important;right:5px!important;display:grid!important;place-items:center!important;width:42px!important;height:42px!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#2B1700!important;cursor:pointer!important}
+.pn-pop-x{position:absolute!important;top:4px!important;right:4px!important;display:grid!important;place-items:center!important;width:44px!important;height:44px!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#2B1700!important;cursor:pointer!important}
 .pn-pop-x svg{width:20px!important;height:20px!important}
 .pn-pop :focus-visible{outline:3px solid #fff!important;outline-offset:2px!important}
 @media (hover:hover){.pn-pop-c:hover{filter:brightness(1.05)}.pn-pop-x:hover{background:rgba(43,23,0,.16)!important}}
@@ -1430,6 +1430,55 @@ select{text-overflow:ellipsis!important}
 .sfd-tab>div>span{display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important;font:650 .95rem/1.25 var(--f-body)!important;color:var(--ink)!important}.sfd-tab :is(.pr-ic,.sfd-tema){width:32px!important;height:32px!important;border-radius:10px!important;font-size:1rem!important}.sfd-tab .pr-ic svg{width:18px!important;height:18px!important}
 .sfd-tab>div>b{display:grid!important;gap:3px!important;justify-items:center!important;font:780 1.08rem/1 var(--f-body)!important;color:var(--ink)!important}.sfd-tab>div>b small{font:550 .78rem/1 var(--f-body)!important;color:var(--ink-2)!important}.sfd-tab .zero{color:var(--ink-3)!important}
 .sf-link{justify-self:center!important;margin:0!important;min-height:44px!important;padding:9px 12px!important;border:0!important;background:none!important;color:var(--tinta-l)!important;font:600 .92rem/1.4 var(--f-body)!important;text-align:center!important;cursor:pointer}
+/* Confronto › Mese e Anno: testa a testa con un amico (15c-mesi-in-due.js) */
+.tat-nav{display:flex!important;align-items:center!important;gap:8px!important}
+.tat-fr{flex:none!important;width:46px!important;height:46px!important;margin:0!important;padding:0!important;border:1px solid var(--line)!important;border-radius:50%!important;background:var(--surface-2)!important;color:var(--ink)!important;font:600 1.4rem/1 var(--f-body)!important;cursor:pointer}
+.tat-fr:disabled{opacity:.34!important;cursor:default}
+.tat-nome{flex:1!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:46px!important;margin:0!important;padding:6px 14px!important;border:1px solid var(--line)!important;border-radius:15px!important;background:var(--field)!important;color:var(--ink)!important;font:740 1.08rem/1.2 var(--f-body)!important;letter-spacing:-.015em!important}
+button.tat-nome{cursor:pointer}.tat-nav svg{flex:none!important;width:19px!important;height:19px!important;color:var(--tinta-l)!important}
+.tat-nav.is-due{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.tat-nav.is-due button{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:1px 6px!important;min-height:60px!important;margin:0!important;padding:9px 9px 9px 13px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--field)!important;color:var(--ink)!important;text-align:left!important;cursor:pointer}
+.tat-nav.is-due small{grid-column:1!important;overflow:hidden!important;text-overflow:ellipsis!important;font:600 .85rem/1.3 var(--f-body)!important;color:var(--ink-2)!important}.tat-nav.is-due b{grid-column:1!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font:720 clamp(.86rem,3.700vw,1.05rem)/1.25 var(--f-body)!important;letter-spacing:-.022em!important;color:var(--ink)!important}.tat-nav.is-due svg{grid-column:2!important;grid-row:1/3!important}
+.tat-link{justify-self:center!important;min-height:44px!important;margin:-4px 0!important;padding:8px 14px!important;border:0!important;background:none!important;color:var(--tinta-l)!important;font:650 .95rem/1.35 var(--f-body)!important;cursor:pointer}
+/* il numero di chi vince una voce è acceso con il suo colore, come le statistiche di una partita */
+.tat-voci{display:grid!important;gap:0!important;margin:-6px 0 -7px!important;padding:0!important;list-style:none!important}
+.tat-voci li{display:grid!important;grid-template-columns:clamp(64px,19.500vw,80px) minmax(0,1fr) clamp(64px,19.500vw,80px)!important;align-items:center!important;gap:9px!important;min-height:62px!important;margin:0!important;padding:9px 0!important}.tat-voci li+li{border-top:1px solid var(--line)!important}
+.tat-voci b{display:grid!important;justify-items:center!important;align-content:center!important;gap:2px!important;box-sizing:border-box!important;min-width:0!important;min-height:42px!important;padding:6px 3px!important;border-radius:13px!important;font:800 1.1rem/1.05 var(--f-body)!important;letter-spacing:-.03em!important;color:var(--ink)!important;text-align:center!important;font-variant-numeric:tabular-nums}
+.tat-voci b.su{background:var(--chi)!important;color:#15151D!important}
+.tat-voci b small{font:620 .8rem/1.15 var(--f-body)!important;letter-spacing:-.01em!important;color:var(--ink-2)!important}.tat-voci b.su small{color:#15151D!important}
+.tat-voci li>div{display:grid!important;gap:8px!important;min-width:0!important}
+.tat-voci span{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;font:640 .95rem/1.25 var(--f-body)!important;letter-spacing:-.008em!important;color:var(--ink)!important;text-align:center!important;text-wrap:balance}.tat-voci svg{flex:none!important;width:18px!important;height:18px!important;color:var(--tinta-l)!important}
+.tat-voci p{display:grid!important;grid-template-columns:1fr 1fr!important;gap:4px!important;margin:0!important}.tat-voci i{display:flex!important;height:7px!important;overflow:hidden!important;border-radius:9px!important;background:var(--surface-4)!important}.tat-voci i.is-me{justify-content:flex-end!important}
+.tat-voci u{display:block!important;height:100%!important;border-radius:9px!important;background:var(--chi)!important}
+/* chi ha vinto ogni giornata */
+.tat-conta{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px 22px!important;flex-wrap:wrap!important}
+.tat-conta>span{display:flex!important;align-items:center!important;gap:10px!important}.tat-conta>.is-pe{flex-direction:row-reverse!important}.tat-conta .gg-avatar{width:42px!important;height:42px!important;border-width:3px!important}
+.tat-conta b{font:850 1.75rem/1 var(--f-body)!important;letter-spacing:-.045em!important;color:var(--ink)!important;font-variant-numeric:tabular-nums}.tat-conta em{font:620 .92rem/1.2 var(--f-body)!important;font-style:normal!important;color:var(--ink-2)!important}
+.tat-cal{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:4px!important}
+.tat-cal>span{font:680 .82rem/1.3 var(--f-body)!important;color:var(--ink-3)!important;text-align:center!important}
+:is(.tat-cal,.tat-anno) button{display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;min-width:0!important;min-height:44px!important;margin:0!important;padding:0!important;border:1px solid transparent!important;border-radius:13px!important;background:var(--surface-3)!important;color:var(--ink-2)!important;font:720 .98rem/1 var(--f-body)!important;font-variant-numeric:tabular-nums;opacity:1!important;cursor:pointer}
+:is(.tat-cal,.tat-anno) button:is(.is-me,.is-pe){background:var(--chi)!important;color:#15151D!important}
+:is(.tat-cal,.tat-anno) button.is-pari{background:linear-gradient(118deg,#FF9A72 49.500%,#72B8FF 50.500%)!important;color:#15151D!important}
+.tat-cal button.is-oggi{border:2px solid var(--ink)!important;color:var(--ink)!important}
+:is(.tat-cal,.tat-anno) button:disabled{border:1px dashed var(--line-2)!important;background:none!important;color:var(--ink-3)!important;cursor:default}
+.tat-anno{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+.tat-anno button{flex-direction:column!important;gap:5px!important;min-height:62px!important;border-radius:16px!important}.tat-anno small{font:680 .88rem/1 var(--f-body)!important;color:inherit!important}.tat-anno b{font:800 1.02rem/1 var(--f-body)!important;letter-spacing:-.03em!important;color:inherit!important}
+.tat-ins{display:grid!important;gap:12px!important}.tat-ins>div{display:grid!important;gap:3px!important}.tat-ins b{font:850 1.7rem/1 var(--f-body)!important;letter-spacing:-.04em!important;color:var(--ink)!important}.tat-ins p{margin:0!important;font:550 .96rem/1.4 var(--f-body)!important;color:var(--ink-2)!important}
+.tat-note{padding-inline:4px!important}
+/* quando manca qualcosa: chi, che cosa, e che cosa si può fare */
+.tat-vuoto{justify-items:center!important;gap:10px!important;padding:26px 20px 22px!important;text-align:center!important}
+.tat-facce{display:flex!important;margin-bottom:4px!important}.tat-facce .gg-avatar{width:68px!important;height:68px!important;border-width:3px!important;font-size:1.6rem!important}.tat-facce .gg-avatar+.gg-avatar{margin-left:-14px!important}
+.tat-vuoto p{max-width:34ch!important;margin:0!important;text-align:center!important;font:550 .98rem/1.45 var(--f-body)!important;color:var(--ink-2)!important;text-wrap:pretty}.tat-vuoto .gg-btn{min-height:48px!important;margin-top:6px!important;padding-inline:22px!important}.tat-vuoto .pr-barra{width:min(100%,220px)!important;margin-top:4px!important}
+/* la finestra per scegliere il mese */
+.tat-mesi{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+.tat-mesi button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;box-sizing:border-box!important;min-width:0!important;min-height:64px!important;margin:0!important;padding:8px 3px!important;border:1px solid var(--line)!important;border-radius:16px!important;background:var(--surface-2)!important;color:var(--ink)!important;cursor:pointer}
+.tat-mesi b{font:700 .97rem/1.2 var(--f-body)!important;letter-spacing:-.018em!important;color:inherit!important}.tat-mesi small{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;min-height:1.25em!important;font:580 .82rem/1.25 var(--f-body)!important;color:var(--ink-2)!important}
+.tat-mesi button:disabled{opacity:.45!important;cursor:default}.tat-mesi [aria-pressed="true"]{border-color:transparent!important;background:var(--acceso)!important;color:#15151D!important}.tat-mesi [aria-pressed="true"] small{color:#15151D!important}
+.tat-libro>.gg-btn{min-height:48px!important}
+@media (hover:hover){.tat-fr:not(:disabled):hover,button.tat-nome:hover,.tat-nav.is-due button:hover,.tat-mesi button:not(:disabled,[aria-pressed="true"]):hover{background:var(--surface-4)!important;border-color:var(--line-2)!important}:is(.tat-cal,.tat-anno) button:not(:disabled):hover{filter:brightness(1.1)}.tat-link:hover{text-decoration:underline}}
+#tab-amici .fz-ctrl .friends-period{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.9fr)!important;flex:none!important;width:100%!important;max-width:560px!important}#tab-amici .fz-ctrl .friends-period button{min-height:44px!important;padding:8px 2px!important;font-size:clamp(.82rem,3.900vw,.95rem)!important}
+@media (max-width:700px){#tab-amici .fz-ctrl .friends-period{max-width:none!important}}
+@media (min-width:1024px){.tat>.tat-nav,.tat>.tat-vuoto{width:min(100%,560px)!important}.tat-voci li{grid-template-columns:96px minmax(0,1fr) 96px!important}}
 /* impostazioni degli Amici */
 #friends-settings-panel:not([hidden]){display:grid!important;gap:14px!important}
 .ax-col{display:grid!important;gap:14px!important;align-content:start!important;min-width:0!important}

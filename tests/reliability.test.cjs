@@ -1210,5 +1210,63 @@ test('the story of a finished week tells who won with the real numbers, in words
   } assert(io > 8 && lui > 8);
 });
 
+/* ---------- il paragone con un amico, su un mese o un anno ---------- */
+const due = require('../sorgenti/script/03-app/14h-in-due.js'), VEDE = { calories: true, macros: true, steps: true, workouts: true, weight: true };
+/* i giorni che una persona mostra: dal suo primo, tutti; r è quanto è costante */
+const mostra = (c, k, oggi, { da, r = 0.6, pr = VEDE, vede = () => true } = {}) => { const o = {}; due.giorniDi(k, oggi).forEach((d) => { if (da && d < da || !vede(d)) return; const piena = c() < 0.35 + r * 0.6, x = { date: d }; if (pr.calories) x.calories = { value: piena ? Math.round(2000 * (c() < r ? 0.92 + 0.16 * c() : 0.6 + c())) : c() < 0.3 ? 700 : null, target: 2000, state: piena ? 'completo' : 'parziale' }; if (pr.macros) x.macros = { protein: piena ? 90 + Math.round(70 * c()) : null, carbs: 180, fat: 60, state: piena ? 'completo' : 'parziale' }; if (pr.steps) x.steps = { value: c() < 0.9 ? Math.round(16000 * c()) : null }; if (pr.workouts) { x.workouts = c() < 0.15 + r * 0.4 ? 1 + (c() < 0.1 ? 1 : 0) : 0; if (x.workouts) x.workoutNames = Array.from({ length: x.workouts }, () => ['Push', 'Pull', 'Gambe'][Math.floor(c() * 3)]); } if (pr.weight && c() < 0.7) x.weight = 80 - 2 * c(); o[d] = x; }); return o; };
+const vicini = (A, B, o) => due.confronta({ oggi: o.oggi, nome: 'Bruno', prefs: o.pr || VEDE, a: { k: o.k, giorni: A }, b: { k: o.kb || o.k, giorni: B } });
+
+test('two friends get the same month from both phones, and every number matches the single days', () => {
+  const c = casuale(77), OGGI = ['2027-04-15', '2027-01-31', '2027-02-28', '2027-07-01'], giro = { a: 'b', b: 'a', pari: 'pari', oggi: 'oggi', niente: 'niente', ignoto: 'ignoto', dopo: 'dopo' }; let vinte = 0, anni = 0;
+  for (let i = 0; i < 260; i++) {
+    const oggi = OGGI[i % 4], k = i % 9 === 0 ? oggi.slice(0, 4) : due.sposta(oggi.slice(0, 7), -Math.floor(c() * 3)), pr = i % 5 ? VEDE : { calories: c() < 0.5, macros: true, steps: true, workouts: c() < 0.5, weight: false }, da = c() < 0.3 ? due.inizio(k).slice(0, 8) + '12' : null;
+    const A = mostra(c, k, oggi, { r: c(), pr }), B = mostra(c, k, oggi, { r: c(), pr, da }), x = vicini(A, B, { oggi, k, pr }), y = vicini(B, A, { oggi, k, pr }); if (x.vuoto) { assert(y.vuoto); continue; }
+    assert.deepEqual(x.punti, y.punti.slice().reverse()); assert.deepEqual(x.voci.map((v) => [v.id, v.testi, v.vince]), y.voci.map((v) => [v.id, v.testi.slice().reverse(), giro[v.vince]])); assert.deepEqual(x.cal.map((g) => [g.d, g.pa, g.pb, g.chi]), y.cal.map((g) => [g.d, g.pb, g.pa, giro[g.chi]])); assert.equal(x.n, y.n);
+    /* i conti rifatti a mano: solo i giorni di tutti e due, dal primo in cui hanno cominciato entrambi */
+    const qual = (g) => g && ((g.calories && g.calories.value > 0) || (g.steps && g.steps.value > 0) || g.workouts > 0 || g.weight > 0 || (g.calories && g.calories.state === 'completo')), primo = (P) => Object.keys(P).sort().find((d) => qual(P[d])), dal = [primo(A), primo(B)].sort()[1], G = due.giorniDi(k, oggi).filter((d) => d >= dal && A[d] && B[d]); assert.equal(x.n, G.length); assert.equal(x.da, G[0]);
+    const voce = (id) => x.voci.find((v) => v.id === 'vs-' + id), tot = (P, f) => G.reduce((s, d) => s + f(P[d]), 0), chiusi = G.filter((d) => d < oggi), passi = (P) => { const L = chiusi.map((d) => P[d].steps && P[d].steps.value).filter((v) => v > 0); return L.length ? L.reduce((s, v) => s + v, 0) / L.length : null; };
+    if (voce('passi')) { assert(Math.abs(voce('passi').v[0] - passi(A)) < 1e-9); assert(Math.abs(voce('passi').v[1] - passi(B)) < 1e-9); } if (voce('palestra')) assert.deepEqual(voce('palestra').v, [tot(A, (g) => g.workouts || 0), tot(B, (g) => g.workouts || 0)]);
+    if (voce('diario')) assert.deepEqual(voce('diario').v, [A, B].map((P) => tot(P, (g) => (g.calories && g.calories.state === 'completo' ? 1 : 0)))); if (voce('centro')) assert.deepEqual(voce('centro').v, [A, B].map((P) => tot(P, (g) => (g.calories && g.calories.state === 'completo' && Math.abs(g.calories.value - 2000) <= 200 ? 1 : 0))));
+    /* una giornata: 10 il diario completo, 10 le calorie centrate, 1 ogni 1000 passi fino a 10, 10 l'allenamento, e solo per quello che l'amico mostra */
+    const pt = (g) => (g.calories && g.calories.state === 'completo' ? 10 + (Math.abs(g.calories.value - 2000) <= 200 ? 10 : 0) : 0) + Math.min(10, Math.floor((g.steps && g.steps.value || 0) / 1000)) + (g.workouts > 0 ? 10 : 0); x.cal.forEach((g) => { if (G.includes(g.d)) assert.deepEqual([g.pa, g.pb], [pt(A[g.d]), pt(B[g.d])]); else assert.match(g.chi, /^(ignoto|dopo)$/); });
+    /* oggi non si è ancora vinto; l'anno è la somma dei suoi mesi; il punteggio è il numero di voci accese */
+    assert.equal(x.vinti.a + x.vinti.b + x.vinti.pari + x.cal.filter((g) => g.chi === 'niente').length, chiusi.length); if (x.mesi) { anni++; assert.equal(x.mesi.reduce((s, m) => s + m.a, 0), x.vinti.a); assert.equal(x.mesi.reduce((s, m) => s + m.b, 0), x.vinti.b); assert.equal(x.mesi.length, 12); }
+    assert.deepEqual(x.punti, ['a', 'b'].map((q) => x.voci.filter((v) => v.vince === q).length)); x.voci.forEach((v) => { if (v.vince === 'a') assert(v.v[0] > v.v[1]); if (v.vince === 'b') assert(v.v[1] > v.v[0]); }); if (!pr.calories) assert(!voce('diario') && !voce('centro') && !voce('fila')); if (x.punti[0] !== x.punti[1]) vinte++;
+  } assert(vinte > 150 && anni > 15);
+});
+
+test('comparing with a friend: eating less never wins anything, and only shared days count', () => {
+  const c = casuale(3); for (let i = 0; i < 60; i++) { const k = '2027-03', oggi = '2027-04-10', A = mostra(c, k, oggi, { r: 0.8 }), B = mostra(c, k, oggi, { r: 0.6 }), x = vicini(A, B, { oggi, k }), M = {}; Object.keys(A).forEach((d) => { M[d] = JSON.parse(JSON.stringify(A[d])); if (M[d].calories.value) M[d].calories.value = Math.round(M[d].calories.value * 0.6); }); const y = vicini(M, B, { oggi, k }), di = (q, id) => (q.voci.find((v) => v.id === 'vs-' + id) || { v: [0, 0] }).v[0];
+    /* con le stesse giornate ma il 40% di calorie in meno non si guadagna niente: al massimo ci si avvicina se prima si era molto sopra */
+    const sopra = Object.values(A).filter((g) => g.calories.state === 'completo' && g.calories.value * 0.6 >= 1800).length; assert(di(y, 'centro') <= sopra); assert(di(y, 'diario') === di(x, 'diario') && di(y, 'passi') === di(x, 'passi')); assert(!y.voci.some((v) => /kcal|peso/.test(v.id))); }
+  /* chi ha cominciato il 20 si confronta dal 20; chi mostra solo gli ultimi quattordici giorni, su quelli; un buco non si conta a nessuno dei due */
+  const k = '2027-03', oggi = '2027-04-02', A = mostra(c, k, oggi), dal20 = vicini(A, mostra(c, k, oggi, { da: '2027-03-20' }), { oggi, k }); assert.equal(dal20.da, '2027-03-20'); assert.equal(dal20.n, 12); assert.equal(dal20.ridotto, true); assert.match(due.giorniT(dal20), /^Si confrontano i giorni in cui ci sono i dati di tutti e due: dal 20 al 31 marzo\.$/);
+  const ultimi = vicini(A, mostra(c, k, oggi, { vede: (d) => d >= '2027-03-20' }), { oggi, k }); assert.equal(ultimi.n, 12); assert(ultimi.cal.filter((g) => g.chi === 'ignoto').length === 19); const buco = vicini(A, mostra(c, k, oggi, { vede: (d) => d < '2027-03-10' || d > '2027-03-15' }), { oggi, k }); assert.equal(buco.n, 25); assert.match(due.giorniT(buco), /25 giorni in tutto/);
+  assert.equal(vicini(A, {}, { oggi, k }).vuoto, 'lui'); assert.equal(vicini({}, A, { oggi, k }).vuoto, 'io'); const intero = vicini(A, mostra(c, k, oggi), { oggi, k }); assert.equal(due.giorniT(intero), ''); assert.equal(intero.inCorso, false); assert.match(due.frase(intero)[0], /^(Hai vinto|Ha vinto Bruno,|Pari:) \d+ a \d+\.$/);
+  const ora = vicini(mostra(c, '2027-04', '2027-04-12'), mostra(c, '2027-04', '2027-04-12'), { oggi: '2027-04-12', k: '2027-04' }); assert.equal(ora.inCorso, true); assert.equal(ora.mancano, 18); assert.match(due.frase(ora).join(' '), /^(Sei avanti|Bruno è avanti|Siete pari,) \d+ a \d+\. Mancano 18 giorni\./);
+  /* un mese a testa: se uno è ancora aperto gli stessi primi giorni, se sono finiti e di lunghezza diversa si va a settimana */
+  const aperto = vicini(mostra(c, '2027-02', '2027-04-12'), mostra(c, '2027-04', '2027-04-12'), { oggi: '2027-04-12', k: '2027-02', kb: '2027-04' }); assert.equal(aperto.n, 12); assert.equal(aperto.L[1].length, 12); assert(!aperto.vinti); assert.match(due.giorniT(aperto), /primi 12 giorni/);
+  const storto = vicini(mostra(c, '2027-02', oggi, { da: '2027-02-15' }), mostra(c, '2027-03', oggi), { oggi, k: '2027-02', kb: '2027-03' }); assert.equal(storto.pari, false); assert(storto.voci.some((v) => / a settimana$/.test(v.breve))); assert.match(due.giorniT(storto), /a settimana/);
+});
+
+test('a friend’s days survive the phone’s memory, and only what changed is read or written again', () => {
+  const c = casuale(9), G = mostra(c, '2027-03', '2027-04-10', { vede: (d) => d !== '2027-03-07' }); Object.keys(G).forEach((d) => { const y = due.allarga(d, JSON.parse(JSON.stringify(due.stringi(G[d])))); assert.deepEqual(due.leggi(d, y), due.leggi(d, G[d])); }); assert.equal(due.stringi(null), 0); assert.equal(due.allarga('2027-03-07', 0), null);
+  const L = Object.values(G), h = due.impronta(L); assert.equal(due.impronta(JSON.parse(JSON.stringify(L))), h); L.forEach((g, i) => { const x = JSON.parse(JSON.stringify(L)); x[i].steps.value = (x[i].steps.value || 0) + 1; assert.notEqual(due.impronta(x), h); });
+  const giorni = due.giorniDi('2027-03', '2027-03-28'), letti = Object.fromEntries(giorni.slice(0, 20).map((d) => [d, 1])); assert.deepEqual(due.daRileggere('2027-03-20', letti, giorni), giorni.filter((d) => d >= '2027-03-07')); assert.deepEqual(due.daRileggere('2027-05-20', Object.fromEntries(giorni.map((d) => [d, 0])), giorni), []);
+  assert.equal(due.sposta('2026-12', 1), '2027-01'); assert.equal(due.sposta('2027-01', -13), '2025-12'); assert.equal(due.sposta('2026', -1), '2025'); assert.equal(due.fine('2028-02'), '2028-02-29'); assert.equal(due.fine('2027'), '2027-12-31'); assert.equal(due.giorniDi('2027-02', '2027-02-10').length, 10); assert.equal(due.giorniDi('2027-05', '2027-02-10').length, 0); assert.deepEqual(due.mesiDi('2027', '2027-03-02'), ['2027-01', '2027-02', '2027-03']); assert.deepEqual(due.mesiDi('2027-04', '2027-03-02'), []);
+});
+
+test('the story with a friend says who won with the real numbers, never the kilos, in words that fit anyone', () => {
+  const c = casuale(31); let io = 0, lui = 0, pari = 0; const visti = new Set();
+  for (let i = 0; i < 160; i++) {
+    const oggi = i % 3 ? '2027-04-10' : '2027-03-' + (12 + i % 18), k = i % 7 === 0 ? '2027' : '2027-03', kb = i % 11 === 1 && k.length > 4 ? '2027-02' : k, A = mostra(c, k, oggi, { r: c() }), B = mostra(c, kb, oggi, { r: c() }), C = vicini(A, B, { oggi, k, kb }), R = due.storia(C, { uid: 'b' }); if (!R) { assert(C.n < 3); continue; } const di = (id) => R.scene.find((x) => x.id === id), ids = R.scene.map((x) => x.id); ids.forEach((x) => visti.add(x));
+    assert.equal(ids[0], 'vs-copertina'); assert.equal(ids[ids.length - 1], 'vs-finale'); assert.equal(new Set(ids).size, ids.length); assert.deepEqual(di('vs-finale').punti, C.punti); const [a, b] = C.punti, v = di('sf-vince'); assert.deepEqual(v.tutti, a === b ? ['me', 'b'] : a > b ? ['me'] : ['b']); assert.equal(v.t, a === b ? 'Pari!' : a < b ? 'Bruno!' : C.inCorso ? 'Sei avanti!' : 'Hai vinto!'); if (a > b) io++; else if (b > a) lui++; else pari++;
+    if (di('am-giorni')) assert.deepEqual(di('am-giorni').vinti, [C.vinti.a, C.vinti.b]); if (di('am-insieme')) assert.equal(di('am-insieme').n, C.insieme.passi); const g = di('vs-corsa'); if (g) assert.equal(g.linee[0].length, g.linee[1].length);
+    for (const x of R.scene) { if (x.quiz) assert(x.vince === 'a' || x.vince === 'b', x.id); if (x.testi) assert.equal(x.testi.length, 2); for (const t of [x.k, x.t, x.s, x.domanda].concat(x.testi || [], (x.righe || []).flatMap((q) => [q.nome, q.a, q.b])).filter((y) => y != null)) { assert.equal(typeof t, 'string'); assert.doesNotMatch(t, /undefined|NaN|null|Infinity|\bkg\b|[Pp]eso|  |\.\.|sei stat|è stat|più brav/); } }
+    /* da condividere: al posto di «Tu» c'è il nome */
+    const foto = due.storia(C, { uid: 'b', io: 'Ada' }); assert.deepEqual(foto.scene.map((x) => x.id), ids); assert(!/\bTu\b/.test(JSON.stringify(foto.scene))); assert(/Ada/.test(JSON.stringify(foto.scene)));
+  } assert(io > 30 && lui > 30 && pari > 0); ['vs-record', 'am-sedute', 'am-giorni', 'am-mesi', 'am-insieme', 'vs-fila'].forEach((x) => assert(visti.has(x), x));
+});
+
 // Android companion manifest regression checks.
 require("./android-sync.test.cjs");

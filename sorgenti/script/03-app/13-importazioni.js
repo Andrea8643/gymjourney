@@ -477,7 +477,7 @@ async function bkRestore(mode) {
     var R = null; try { R = await GJ_backup.pending(); } catch (e) {}
     if (R) bkResumeBox(R);
   } else {
-    GJ_backup.setPending(null);
+    GJ_backup.setPending(null); if (window.GJFriends && GJFriends.riparti) GJFriends.riparti();
     msg.textContent = 'Ripristino completato e controllato sul server: ' + Object.keys(bk.docs).length + ' voci identiche al backup (' + bkN(writes.length, 'scritta', 'scritte') + ', ' + bkN(df.uguali.length, 'già uguale', 'già uguali') + (dels.length ? ', ' + bkN(dels.length, 'cancellata', 'cancellate') : '') + ').'
       + (empty ? ' Punti e traguardi personali azzerati.' : '')
       + (nl ? ' ' + nl + (nl === 1 ? ' voce che su questo dispositivo era diversa dal server è' : ' voci che su questo dispositivo erano diverse dal server sono') + ' nella copia di sicurezza appena scaricata, sezione «diverseDalServer»' + (queued ? ', e le modifiche che erano in attesa sono in Profilo → «Modifiche non salvate»' : '') + '.' : '');

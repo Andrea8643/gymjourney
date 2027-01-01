@@ -6,6 +6,7 @@
 //   node tests/schermate/prova.mjs racconto   solo le scene del mese, dell'anno, del percorso e del paragone (racconto.mjs)
 //   node tests/schermate/prova.mjs lavoro     solo il lavoro proposto da un collegamento (lavoro.mjs)
 //   node tests/schermate/prova.mjs sfida      solo la sfida fra amici, in ogni situazione (sfida.mjs)
+//   node tests/schermate/prova.mjs mesi       solo il paragone con un amico su un mese o un anno (mesi.mjs)
 //   TEMA=chiaro VISTA=semplice                cambia tema e vista; SECONDI=20 cerca più a lungo in ogni sezione
 // Non usa la rete: Firebase non c'è (per gli amici ce n'è uno finto, amici-finti.mjs), l'archivio vive nella pagina.
 import { createServer } from 'node:http';
@@ -15,8 +16,9 @@ import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { conti } from './conti.mjs';
-import { firebaseFinto, situazione } from './amici-finti.mjs';
+import { firebaseFinto, miei, mondo, situazione } from './amici-finti.mjs';
 import { provaLavoro } from './lavoro.mjs';
+import { AMICO, PROVE_MESI, provaMesi } from './mesi.mjs';
 import { RACCONTI, provaCapodanno, provaPassaggi, provaRacconto } from './racconto.mjs';
 import { PROVE_SFIDA, provaSfida } from './sfida.mjs';
 
@@ -241,14 +243,15 @@ async function lavoro([nome, tab, asp]) {
 /* il racconto: tutte le scene, a movimenti fermi. Quali carte escono dipende dal mese: alla fine si dice quali non si sono viste */
 const viste = new Set();
 async function lavoroRacconto([nome, che, tutto]) {
-  const sfida = /sfida/.test(che) ? situazione(/tanti/.test(che) ? 'tanti' : 'uno', conti[nome]()) : null, r = await (che === 'Capodanno' ? provaCapodanno : /^passaggi/.test(che) ? provaPassaggi : provaRacconto)({ browser, base, archivio, docs: conti[nome](), prima: sfida ? [firebaseFinto, sfida] : null, che: typeof che === 'string' ? che.replace('passaggi ', '') : che, tutto }); if (nome === 'ricco' && !che && r.minimo < 20) r.errori.push('solo ' + r.minimo + ' scene con tanti dati'); if (r.errori.length) guasti++; comandi += r.scene; (r.viste || []).forEach((x) => viste.add(x));
+  const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }), sfida = /sfida/.test(che) ? situazione(/tanti/.test(che) ? 'tanti' : 'uno', conti[nome]()) : /amico/.test(che) ? miei(mondo({ oggi, persone: [AMICO({ giorni: /anno/.test(che) ? 290 : 75 })] }), conti[nome](), oggi) : null, r = await (che === 'Capodanno' ? provaCapodanno : /^passaggi/.test(che) ? provaPassaggi : provaRacconto)({ browser, base, archivio, docs: conti[nome](), prima: sfida ? [firebaseFinto, sfida] : null, che: typeof che === 'string' ? che.replace('passaggi ', '') : che, tutto }); if (nome === 'ricco' && !che && r.minimo < 20) r.errori.push('solo ' + r.minimo + ' scene con tanti dati'); if (r.errori.length) guasti++; comandi += r.scene; (r.viste || []).forEach((x) => viste.add(x));
   console.log((r.errori.length ? 'NO  ' : 'ok  ') + ('racconto › ' + nome + (che ? ' · ' + che : '')).padEnd(42) + String(r.scene).padStart(4) + ' scene'); r.errori.slice(0, 14).forEach((e) => console.log('      ' + e.slice(0, 300)));
 }
 async function lavoroSfida(q) { const r = await provaSfida({ browser, base, archivio, conti, q }); if (r.errori.length) guasti++; comandi += r.n; console.log((r.errori.length ? 'NO  ' : 'ok  ') + ('sfida › ' + q.nome + (q.tema === 'chiaro' ? ' · chiaro' : '')).padEnd(42) + String(r.n).padStart(4) + ' pagine'); r.errori.slice(0, 10).forEach((e) => console.log('      ' + e.slice(0, 300))); }
+async function lavoroMesi(q) { const r = await provaMesi({ browser, base, archivio, conti, q }); if (r.errori.length) guasti++; comandi += r.n; console.log((r.errori.length ? 'NO  ' : 'ok  ') + ('con un amico › ' + q.nome + (q.tema === 'chiaro' ? ' · chiaro' : '')).padEnd(42) + String(r.n).padStart(4) + ' pagine'); r.errori.slice(0, 10).forEach((e) => console.log('      ' + e.slice(0, 300))); }
 async function lavoroNuovo(W) { const r = await provaLavoro({ browser, base, archivio, docs: conti.pieno(), W }); if (r.errori.length) guasti++; comandi++; console.log((r.errori.length ? 'NO  ' : 'ok  ') + ('lavoro da un collegamento · ' + W + ' px').padEnd(42)); r.errori.forEach((e) => console.log('      ' + e.slice(0, 300))); }
 /* la storia di una sfida finita è un racconto come gli altri: le stesse prove */
-const storie = [['pieno', 'sfida', true], ['pieno', 'sfida fra tanti', true], ['pieno', 'passaggi sfida']], racconti = !solo || solo === 'racconto' ? [['ricco', 'passaggi mese'], ['ricco', 'passaggi paragona']].concat(RACCONTI, [['ricco', 'Capodanno']], storie) : solo === 'sfida' ? storie : [], sfide = !solo || solo === 'sfida' ? PROVE_SFIDA.slice() : [], nuovi = !solo || solo === 'lavoro' ? [390, 1366] : [];
-await Promise.all(Array.from({ length: INSIEME }, async () => { while (lavori.length) await lavoro(lavori.shift()); while (nuovi.length) await lavoroNuovo(nuovi.shift()); while (sfide.length) await lavoroSfida(sfide.shift()); while (racconti.length) await lavoroRacconto(racconti.shift()); }));
+const storie = [['pieno', 'sfida', true], ['pieno', 'sfida fra tanti', true], ['pieno', 'passaggi sfida']], duetti = [['pieno', 'amico finito', true], ['pieno', 'amico ora', true], ['anno', 'amico anno', true], ['pieno', 'amico a testa'], ['pieno', 'passaggi amico']], racconti = !solo || solo === 'racconto' ? [['ricco', 'passaggi mese'], ['ricco', 'passaggi paragona']].concat(RACCONTI, [['ricco', 'Capodanno']], storie, duetti) : solo === 'sfida' ? storie : solo === 'mesi' ? duetti : [], mesi = !solo || solo === 'mesi' ? PROVE_MESI.slice() : [], sfide = !solo || solo === 'sfida' ? PROVE_SFIDA.slice() : [], nuovi = !solo || solo === 'lavoro' ? [390, 1366] : [];
+await Promise.all(Array.from({ length: INSIEME }, async () => { while (lavori.length) await lavoro(lavori.shift()); while (nuovi.length) await lavoroNuovo(nuovi.shift()); while (sfide.length) await lavoroSfida(sfide.shift()); while (mesi.length) await lavoroMesi(mesi.shift()); while (racconti.length) await lavoroRacconto(racconti.shift()); }));
 if (viste.size) { const codice = ['17e-il-tuo-mese.js', '17f-giochi-e-paragone.js'].map((f) => readFileSync(new URL('../../sorgenti/script/03-app/' + f, import.meta.url), 'utf8')).join('\n'), tutte = Array.from(codice.matchAll(/WR_SCENE(?: = |, )\{([\s\S]*?)\}/g)).flatMap((m) => Array.from(m[1].matchAll(/'?([a-z-]+)'?: '/g), (x) => x[1])), mai = tutte.filter((x) => !viste.has(x)); console.log('scene viste: ' + viste.size + ' su ' + tutte.length + (mai.length ? ' (questa volta no: ' + mai.join(', ') + ')' : '')); }
 await browser.close(); server.close();
 console.log((guasti ? guasti + ' sezioni con errori' : 'Tutte le schermate a posto') + ': ' + comandi + ' comandi e scene in ' + Math.round((Date.now() - t0) / 1000) + ' secondi');
