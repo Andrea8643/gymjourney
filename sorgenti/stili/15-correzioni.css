@@ -17,9 +17,9 @@
 .progress-metric dd small{color:#bec6d4;font-size:.76rem;font-weight:500;letter-spacing:normal}
 .progress-metric .weight,.progress-metric .steps{color:#abddff}
 .progress-metric .calories,.progress-metric .carbs{color:#ffd39e}
-.progress-metric .protein,.progress-metric .up{color:#c6e8aa}
+.progress-metric .protein,.progress-metric .verso{color:#c6e8aa}
 .progress-metric .fat{color:#dac0ff}
-.progress-metric .down{color:#ffb8a7}
+.progress-metric .contro{color:#ffb8a7}
 .progress-period-details{grid-template-columns:minmax(0,4fr) minmax(145px,1.15fr);align-items:center;padding-top:14px;padding-bottom:15px;border-top:1px solid #ffffff16;background:#0d122235}
 .progress-secondary{grid-template-columns:repeat(5,minmax(0,1fr))}
 .progress-coverage{min-width:0;color:#c6cfdb;font-size:.76rem}

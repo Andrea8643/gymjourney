@@ -356,16 +356,19 @@ test('the period total is the signed sum of its complete days: surplus and defic
     '2026-12-21': { completo: false, bil: -500 },
     '2026-12-28': { bil: -1200 }, '2026-12-31': { bil: -800, completo: false }, '2027-01-01': { bil: -5000 }
   }, sett = riepilogo(giorni), mese = riepilogo(giorni, { range: 'mese' });
-  assert.equal(sett.di('2026-11-30'), 'Deficit totale 500|kcal|down', 'i valori assoluti farebbero 3500');
-  assert.equal(sett.di('2026-12-07'), 'Surplus totale 1700|kcal|up'); assert.equal(sett.di('2026-12-14'), 'Bilancio totale 0|kcal|', 'tre decimi non sono un surplus'); assert.equal(sett.di('2026-12-21'), 'Bilancio totale N/D||');
+  assert.equal(sett.di('2026-11-30'), 'Deficit totale 500|kcal|verso', 'i valori assoluti farebbero 3500');
+  assert.equal(sett.di('2026-12-07'), 'Surplus totale 1700|kcal|contro'); assert.equal(sett.di('2026-12-14'), 'Bilancio totale 0|kcal|', 'tre decimi non sono un surplus'); assert.equal(sett.di('2026-12-21'), 'Bilancio totale N/D||');
   /* oggi è ancora aperto e domani non c'è: non contano. Oggi chiuso invece sì, come nella media */
-  assert.equal(sett.di('2026-12-28'), 'Deficit totale 1200|kcal|down'); giorni['2026-12-31'].completo = true; assert.equal(riepilogo(giorni).di('2026-12-28'), 'Deficit totale 2000|kcal|down'); giorni['2026-12-31'].completo = false;
+  assert.equal(sett.di('2026-12-28'), 'Deficit totale 1200|kcal|verso'); giorni['2026-12-31'].completo = true; assert.equal(riepilogo(giorni).di('2026-12-28'), 'Deficit totale 2000|kcal|verso'); giorni['2026-12-31'].completo = false;
   /* stesso criterio per i mesi, e ogni giorno sta nel suo: la settimana del 30 novembre è a cavallo */
-  assert.deepEqual(Object.keys(mese.schede), ['2026-12', '2026-11']); assert.equal(mese.di('2026-11'), 'Deficit totale 900|kcal|down'); assert.equal(mese.di('2026-12'), 'Surplus totale 900|kcal|up');
+  assert.deepEqual(Object.keys(mese.schede), ['2026-12', '2026-11']); assert.equal(mese.di('2026-11'), 'Deficit totale 900|kcal|verso'); assert.equal(mese.di('2026-12'), 'Surplus totale 900|kcal|contro');
   /* la media al giorno resta com'era: -500 su quattro giorni completi */
-  assert.equal(sett.schede['2026-11-30'].Deficit, '125|kcal/giorno|down'); assert.equal(sett.schede['2026-12-21'].Deficit, '—||'); assert.equal(Object.keys(sett.schede['2026-12-07']).length, 10, 'le nove voci di prima, più il totale');
+  assert.equal(sett.schede['2026-11-30'].Deficit, '125|kcal/giorno|verso'); assert.equal(sett.schede['2026-12-21'].Deficit, '—||'); assert.equal(Object.keys(sett.schede['2026-12-07']).length, 10, 'le nove voci di prima, più il totale');
   /* per chi vuole crescere il colore si inverte, le parole no */
-  assert.equal(riepilogo(giorni, { dir: 1 }).di('2026-12-07'), 'Surplus totale 1700|kcal|down'); assert.equal(riepilogo(giorni, { dir: 0 }).di('2026-12-07'), 'Surplus totale 1700|kcal|'); assert.match(sett.legenda, /deficit e surplus si compensano/);
+  assert.equal(riepilogo(giorni, { dir: 1 }).di('2026-12-07'), 'Surplus totale 1700|kcal|verso'); assert.equal(riepilogo(giorni, { dir: 0 }).di('2026-12-07'), 'Surplus totale 1700|kcal|'); assert.match(sett.legenda, /deficit e surplus si compensano/);
+  /* i colori: verde verso l'obiettivo, rosato lontano. Media e totale hanno sempre lo stesso, e uno zero non ne ha */
+  const colore = (c) => html.match(new RegExp('\\.progress-metric \\.' + c + '\\{color:#(..)(..)(..)\\}')).slice(1).map((x) => parseInt(x, 16)), [r1, g1] = colore('verso'), [r2, g2] = colore('contro'); assert(g1 > r1 && r2 > g2, 'verso l\'obiettivo è verde, lontano no');
+  assert.equal(sett.schede['2026-12-07'].Surplus, '850|kcal/giorno|contro'); assert.equal(sett.schede['2026-12-14'].Surplus, '0|kcal/giorno|'); const pesi = (a, b) => riepilogo({ '2026-12-07': { bil: -100, weight: 70 }, '2026-12-14': { bil: -100, weight: a } }, b).schede['2026-12-14']['Sulla settimana prima'].split('|')[2]; assert.deepEqual([pesi(69.5), pesi(70.5), pesi(70.02), pesi(70.5, { dir: 1 }), pesi(69.5, { dir: 0 })], ['verso', 'contro', '', 'verso', '']);
 });
 
 test('with the real engine every weekly and monthly total matches the balances of its days', () => {

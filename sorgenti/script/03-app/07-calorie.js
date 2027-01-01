@@ -96,10 +96,10 @@ function renderSummary() {
   $('#summary').innerHTML = rows.map(function (r) {
     var live = r.label.endsWith(' (in corso)'), title = esc(r.label.replace(' (in corso)', ''));
     var coverage = r.span > 0 ? Math.min(100, 100 * r.nd / r.span) : 0;
-    var changeTone = r.dw == null || !dir ? '' : r.dw * dir > 0 ? 'down' : 'up';
-    var balanceTone = r.bal == null || !dir ? '' : r.bal * dir > 0 ? 'down' : 'up';
+    /* un colore solo per tutti e tre: verde se si va verso l'obiettivo, rosato se ce ne si allontana. Uno zero, così come si legge, non ne ha */
+    var tono = function (v) { return !v || !dir ? '' : v * dir > 0 ? 'verso' : 'contro'; }, changeTone = tono(Math.round(r.dw * 10)), balanceTone = tono(Math.round(r.bal));
     /* il segno si guarda dopo l'arrotondamento: un saldo di zero non è né deficit né surplus. Senza giornate complete non si dice zero */
-    var tot = r.tot == null ? null : Math.round(r.tot), totTone = !tot || !dir ? '' : tot * dir > 0 ? 'down' : 'up';
+    var tot = r.tot == null ? null : Math.round(r.tot);
     return '<article class="progress-period' + (live ? ' is-current' : '') + '" data-periodo="' + r.k0 + '">'
       + '<div class="progress-period-top"><header><h3>' + title + '</h3>'
       + (r.sub ? '<p>' + esc(r.sub) + '</p>' : '') + (live ? '<span class="progress-live">In corso</span>' : '') + '</header>'
@@ -108,7 +108,7 @@ function renderSummary() {
       + metric(isWeek ? 'Sulla settimana prima' : 'Sul mese prima', r.dw == null ? '—' : sgn(r.dw, 1), r.dw != null ? 'kg' : '', changeTone)
       + metric('Calorie', value(r.k, 0), r.k != null ? 'kcal/giorno' : '', 'calories')
       + metric(r.bal > 0 ? 'Surplus' : 'Deficit', r.bal == null ? '—' : fmt(Math.abs(r.bal), 0), r.bal != null ? 'kcal/giorno' : '', balanceTone)
-      + metric(!tot ? 'Bilancio totale' : tot > 0 ? 'Surplus totale' : 'Deficit totale', tot == null ? 'N/D' : fmt(Math.abs(tot), 0), tot == null ? '' : 'kcal', totTone, 'progress-total')
+      + metric(!tot ? 'Bilancio totale' : tot > 0 ? 'Surplus totale' : 'Deficit totale', tot == null ? 'N/D' : fmt(Math.abs(tot), 0), tot == null ? '' : 'kcal', tono(tot), 'progress-total')
       + '</dl></div><div class="progress-period-details"><dl class="progress-secondary">'
       + metric('Proteine', value(r.p, 0), r.p != null ? 'g/giorno' : '', 'protein')
       + metric('Carboidrati', value(r.c, 0), r.c != null ? 'g/giorno' : '', 'carbs')
@@ -120,7 +120,7 @@ function renderSummary() {
       + (r.nb ? '<small>' + (r.bal > 0 ? 'Surplus' : 'Deficit') + ' calcolato su ' + r.nb + (r.nb === 1 ? ' giorno completo' : ' giorni completi') + '</small>' : '')
       + '</div></div></article>';
   }).join('');
-  $('#summary-legend').innerHTML = '<p><b>Deficit</b>: quanto hai mangiato in meno di quello che hai consumato, in media al giorno. Se hai mangiato di più si chiama <b>surplus</b>. Conta solo le giornate complete ed è una stima.</p><p><b>Deficit totale</b> o <b>surplus totale</b>: la somma di quelle stesse giornate, dove deficit e surplus si compensano. <b>N/D</b>: non c’è ancora nessuna giornata completa.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
+  $('#summary-legend').innerHTML = '<p><b>Deficit</b>: quanto hai mangiato in meno di quello che hai consumato, in media al giorno. Se hai mangiato di più si chiama <b>surplus</b>. Conta solo le giornate complete ed è una stima.</p><p><b>Deficit totale</b> o <b>surplus totale</b>: la somma di quelle stesse giornate, dove deficit e surplus si compensano. <b>N/D</b>: non c’è ancora nessuna giornata completa.</p><p><b>Colori</b>: verde se vai verso il tuo obiettivo, rosso se te ne allontani.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
 }
 /* ora e condizione della pesata, quando le hai scritte (sezione 11): restano accanto al valore osservato */
 var WCOND = { mattino_digiuno: 'mattino, a digiuno', mattino: 'mattino', sera: 'sera', dopo_pasto: 'dopo mangiato', altro: 'altro momento' };
