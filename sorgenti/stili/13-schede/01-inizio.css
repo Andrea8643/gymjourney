@@ -1123,8 +1123,8 @@ body #tab-ricette .recipe-prep-details>.recipe-preparation:not(#z):not(#y){displ
 }
 
 /* Approved Percorso Mosaico identity, shared with the installed app icon. */
-body .nav-brand b:not(#z):not(#y)::before{content:''!important;background:var(--surface) url('brand-icon.svg?v=mosaico-20261027-obiettivi-amici2') center/contain no-repeat!important;background-image:url('brand-icon.svg?v=mosaico-20261027-obiettivi-amici2')!important;border-radius:9px!important;box-shadow:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;vertical-align:middle}
-.intro-brand::before,#gj-login form>b:first-child::before{content:'';display:inline-block;vertical-align:middle;width:42px;height:42px;margin-right:12px;border-radius:10px;background:var(--surface) url('brand-icon.svg?v=mosaico-20261027-obiettivi-amici2') center/contain no-repeat}
+body .nav-brand b:not(#z):not(#y)::before{content:''!important;background:var(--surface) url('brand-icon.svg?v=apex-20270101') center/contain no-repeat!important;background-image:url('brand-icon.svg?v=apex-20270101')!important;border-radius:9px!important;box-shadow:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;vertical-align:middle}
+.intro-brand::before,#gj-login form>b:first-child::before{content:'';display:inline-block;vertical-align:middle;width:42px;height:42px;margin-right:12px;border-radius:10px;background:var(--surface) url('brand-icon.svg?v=apex-20270101') center/contain no-repeat}
 
 
 
