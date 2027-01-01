@@ -105,8 +105,6 @@ button.wrs-p{cursor:pointer}
 .wrs-cl .gg-avatar{width:42px!important;height:42px!important}
 .wrs-cl .is-me .gg-avatar{border-color:var(--c1)!important}
 }
-/* con un amico, su un mese: metà di uno e metà dell'altro */
-.wrs.is-due{--a1:#C2400D;--a2:#FF9250;--b1:#1B62F5;--b2:#4FA3FF;background:radial-gradient(circle at 0 100%,color-mix(in srgb,var(--a2) 50%,transparent),transparent 46%),radial-gradient(circle at 100% 0,color-mix(in srgb,var(--b2) 50%,transparent),transparent 46%),linear-gradient(101deg,var(--a1) 49.8%,var(--b1) 50.2%);box-shadow:0 14px 34px rgba(0,0,0,.34)}
 @media (hover:hover){.wrs .wrb-go:hover{filter:brightness(1.05)}.wrs-cl button:hover{background:rgba(0,0,0,.32)}.wrs-cl .is-me button:hover{background:#fff}button.wrs-p:hover .wrs-f{transform:scale(1.03)}}
 @media (min-width:1024px){.wrs{gap:20px;padding:22px 24px 24px}.wrs-nome>i{font-size:4rem}.wrs-nome h3{font-size:2.9rem}.wrs-nome p{font-size:1.02rem}.wrs-p>strong{font-size:3.8rem}.wrs-vs{margin-top:32px;width:48px;height:48px}@layer rifiniture{.wrs-f .gg-avatar{width:104px!important;height:104px!important}}}
 /* chi ha vinto: la faccia grande, con la corona che cade */

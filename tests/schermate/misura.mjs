@@ -10,7 +10,7 @@ export function misure() {
       if (q.l < -1 || !corto && q.r > V + 1) piu(dice + ' esce dallo schermo'); const C = e.closest(schede), c = C && C.getBoundingClientRect(); if (c && !corto && (q.l < c.left + 5 || q.r > c.right - 5)) piu(dice + ' tocca il bordo della scheda'); if (parseFloat(z.fontSize) < 12.5) piu(dice + ' è a ' + z.fontSize); const m = (q.b - q.t) * 0.17; if (!corto) F.push({ e, q, dice, m });
     });
     F.forEach((a, i) => F.slice(i + 1).forEach((c) => { if (a.e.contains(c.e) || c.e.contains(a.e)) return; if (Math.min(a.q.r, c.q.r) - Math.max(a.q.l, c.q.l) > 2 && Math.min(a.q.b - a.m, c.q.b - c.m) - Math.max(a.q.t + a.m, c.q.t + c.m) > 2) piu(a.dice + ' finisce su ' + c.dice); }));
-    P.querySelectorAll('button').forEach((b) => { if (!vis(b) || b.disabled) return; const r = b.getBoundingClientRect(); if (r.height < 43.5 || r.width < 38) piu('pulsante piccolo: «' + (b.innerText || b.getAttribute('aria-label')).trim().slice(0, 24) + '» ' + Math.round(r.width) + ' × ' + Math.round(r.height)); if (!(b.innerText.trim() || b.getAttribute('aria-label'))) piu('pulsante senza nome'); });
+    P.querySelectorAll('button').forEach((b) => { if (!vis(b) || b.disabled || b.closest('details:not([open])') && !b.closest('summary')) return; const r = b.getBoundingClientRect(); if (r.height < 43.5 || r.width < 38) piu('pulsante piccolo: «' + (b.innerText || b.getAttribute('aria-label') || '').trim().slice(0, 24) + '» ' + Math.round(r.width) + ' × ' + Math.round(r.height)); if (!(b.innerText.trim() || b.getAttribute('aria-label'))) piu('pulsante senza nome'); });
     return errori;
   };
 }

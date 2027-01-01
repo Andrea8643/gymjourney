@@ -112,12 +112,10 @@ function breve(d) { return GIORNI[T.wd(d)].slice(0, 3) + ' ' + +d.slice(8) + ' '
 function quando(d) { return GIORNI[T.wd(d)] + ' ' + T.gm(d); }
 
 /* ---------- le parole ---------- */
-function mancano(C) { return !C.inCorso ? '' : !C.mancano ? 'È l’ultimo giorno.' : C.mancano === 1 ? 'Manca un giorno.' : 'Mancano ' + C.mancano + ' giorni.'; }
-/* chi è avanti, in una riga; se il periodo è finito, chi ha vinto */
-function frase(C) {
-  var a = C.punti[0], b = C.punti[1]; if (!C.voci.length) return ['Ancora niente da confrontare.', 'Segnate passi, diario o allenamenti: poi torna qui.'];
-  if (a === b) return [(C.inCorso ? 'Siete pari, ' : 'Pari: ') + a + ' a ' + b + '.', C.stesso ? mancano(C) : '']; if (a > b) return [(C.inCorso ? 'Sei avanti ' : 'Hai vinto ') + a + ' a ' + b + '.', C.stesso ? mancano(C) : ''];
-  return [C.inCorso ? C.nome + ' è avanti ' + b + ' a ' + a + '.' : 'Ha vinto ' + C.nome + ', ' + b + ' a ' + a + '.', C.stesso && C.inCorso ? mancano(C) + (C.mancano > 2 ? ' Puoi ancora recuperare.' : '') : ''];
+/* chi è avanti (se il periodo è finito, chi ha vinto) e quanto manca. chi: di che colore è scritto */
+function esito(C) {
+  var a = C.punti[0], b = C.punti[1], chi = a > b ? 'me' : b > a ? 'pe' : 'tie', ora = C.inCorso && C.stesso; if (!C.voci.length) return { chi: 'tie', t: 'Ancora niente da confrontare', n: '' };
+  return { chi: chi, t: chi === 'tie' ? C.inCorso ? 'Siete pari' : 'Pari' : C.inCorso ? chi === 'me' ? 'Sei avanti' : C.nome + ' è avanti' : chi === 'me' ? 'Hai vinto' : 'Ha vinto ' + C.nome, n: !ora ? quanti(C.n, 'giorno', 'giorni') : !C.mancano ? 'È l’ultimo giorno' : C.mancano === 1 ? 'Manca un giorno' : 'Mancano ' + C.mancano + ' giorni' };
 }
 /* quali giorni si stanno confrontando, quando non sono tutti */
 function giorniT(C) { return C.ridotto ? 'Si confrontano i giorni in cui ci sono i dati di tutti e due: ' + T.tratta(C.da, C.a).replace(/^D/, 'd') + (dist(C.da, C.a) + 1 > C.n ? ', ' + quanti(C.n, 'giorno', 'giorni') + ' in tutto' : '') + '.' : !C.stesso && C.inCorso ? 'Un mese è ancora aperto: si confrontano i primi ' + C.n + ' giorni di tutti e due.' : !C.stesso && !C.pari ? 'I due mesi non hanno gli stessi giorni: i totali sono a settimana.' : ''; }
@@ -146,5 +144,5 @@ function corsa(C, N) {
   var d = A[n - 1] - B[n - 1], chi = d > 0 ? 0 : 1, dopo = 0; for (var i = 1; i < n; i++) if ((A[i] - B[i]) * d > 0 && (A[i - 1] - B[i - 1]) * d <= 0) dopo = i; var poco = Math.abs(d) < 500;
   return { id: 'vs-corsa', k: 'La corsa dei passi', nomi: N, linee: L, t: poco ? 'Testa a testa, fino all’ultimo passo.' : N[chi] + (C.inCorso ? ' davanti' : ' al traguardo') + ' con ' + f(Math.abs(d)) + ' passi di vantaggio.', s: poco || !C.stesso ? '' : dopo ? 'L’ultimo sorpasso: ' + quando(C.L[0][dopo].d) + '.' : 'In testa dal primo giorno.' };
 }
-return { FINESTRA: FINESTRA, sposta: sposta, inizio: inizio, fine: fine, giorniDi: giorniDi, mesiDi: mesiDi, mese: mese, titolo: titolo, nel: nel, quanti: quanti, stringi: stringi, allarga: allarga, impronta: impronta, daRileggere: daRileggere, leggi: leggi, punti: punti, numeri: numeri, confronta: confronta, frase: frase, giorniT: giorniT, mancano: mancano, quando: quando, storia: storia, f: f };
+return { FINESTRA: FINESTRA, sposta: sposta, inizio: inizio, fine: fine, giorniDi: giorniDi, mesiDi: mesiDi, mese: mese, titolo: titolo, nel: nel, quanti: quanti, stringi: stringi, allarga: allarga, impronta: impronta, daRileggere: daRileggere, leggi: leggi, punti: punti, numeri: numeri, confronta: confronta, esito: esito, giorniT: giorniT, quando: quando, storia: storia, f: f };
 });
