@@ -32,7 +32,7 @@ function raccontoDati(chiave, soli) {
   if (linea.length < 5) linea = pesate.map(function (p) { var v = pesate.filter(function (q) { return Math.abs(diffDays(p.d, q.d)) <= 3; }); return { d: p.d, w: v.reduce(function (s, q) { return s + q.w; }, 0) / v.length }; });
   if (pesate.length < 3) linea = [];
   var s = S(), ora = null; try { ora = weightNow(); } catch (e) {}
-  return { oggi: t, nome: s.name || '', tipo: tutto ? 'percorso' : anno ? 'anno' : 'mese', da: da, a: a, giorni: raccontoGiorni(da, a), prima: pa && primo && primo <= pa ? { da: pda, a: pa, giorni: raccontoGiorni(pda, pa) } : null, sedute: sedute, muscoli: MUSC, gruppi: { Spinta: PUSH, Tirata: PULL, Gambe: LEGS }, missioni: S().missioni || null, kcalKg: KCAL_KG * GJM.rhoScale(goalDir() || -1),
+  return { oggi: t, nome: s.name || '', tipo: tutto ? 'percorso' : anno ? 'anno' : 'mese', da: da, a: a, giorni: raccontoGiorni(da, a), prima: pa && primo && primo <= pa ? { da: pda, a: pa, giorni: raccontoGiorni(pda, pa) } : null, sedute: sedute, muscoli: MUSC, gruppi: { Spinta: PUSH, Tirata: PULL, Gambe: LEGS }, missioni: S().missioni || null, kcalKg: KCAL_KG * GJM.rhoScale(goalDir() || -1), verso: goalDir(),
     linea: linea, pesate: pesate.map(function (p) { return { d: p.d, w: p.w }; }), pesoDa: linea.length ? linea[0].w : null, pesoA: linea.length ? linea[linea.length - 1].w : null,
     obiettivo: goalDir() && ora ? { inizio: s.startWeight, meta: s.goalWeight, ora: ora.w, verso: goalDir(), arrivo: arrivoPrevisto() } : null };
 }
@@ -59,7 +59,7 @@ function wrColori(k) { return k === 'tutto' ? ['#0A3D91', '#22CFC0'] : k.length 
 function wrMesi() { var t = todayStr().slice(0, 7), m = mesiRaccontabili().slice().sort(); if (m.indexOf(t) < 0) m.push(t); return m; }
 /* il percorso intero, poi gli anni con almeno due mesi, se non coincidono con tutto il percorso */
 function wrPeriodi(m) { var o = {}; m.forEach(function (k) { o[k.slice(0, 4)] = (o[k.slice(0, 4)] || 0) + 1; }); return ['tutto'].concat(Object.keys(o).filter(function (a) { return o[a] >= 2 && o[a] < m.length; }).sort().reverse()); }
-function wrStato() { var m = wrMesi(), s = state.wr || (state.wr = { vista: 'mese', mese: monthToShow(), periodo: 'tutto', a: null, b: null, interi: false }); if (m.indexOf(s.mese) < 0) s.mese = m[m.length - 1]; if (wrPeriodi(m).indexOf(s.periodo) < 0) s.periodo = 'tutto'; return s; }
+function wrStato() { var m = wrMesi(), s = state.wr || (state.wr = { vista: 'mese', mese: monthToShow(), periodo: 'tutto', a: null, b: null, interi: false }); if (!s.scelto) s.mese = monthToShow(); if (m.indexOf(s.mese) < 0) s.mese = m[m.length - 1]; if (wrPeriodi(m).indexOf(s.periodo) < 0) s.periodo = 'tutto'; return s; }
 function wrGiorniCon(k, n) { var c = 0; state.days.forEach(function (g, d) { if (d.slice(0, 7) === k && (!n || +d.slice(8) <= n) && (g.kcal > 0 || g.steps > 0 || g.weight > 0)) c++; }); return c; }
 /* i due mesi scelti: a sinistra quello prima. Se uno è in corso si confrontano gli stessi giorni, finché ci sono dati in tutti e due */
 function wrCoppia(s) {
@@ -106,7 +106,7 @@ function renderMonthBanner() {
   if (o) { o.hidden = !show; if (show && o.gjTesto !== oggi) { o.gjTesto = oggi; o.innerHTML = oggi; } }
 }
 document.addEventListener('click', function (e) {
-  var b = e.target.closest && e.target.closest('[data-wrx],[data-wrx-vai],[data-wrx-lato],[data-wrx-modo]'); if (!b) return; var s = wrStato(), D = b.dataset, L, i, attr;
+  var b = e.target.closest && e.target.closest('[data-wrx],[data-wrx-vai],[data-wrx-lato],[data-wrx-modo]'); if (!b) return; var s = wrStato(), D = b.dataset, L, i, attr; s.scelto = true;
   if (D.wrx) { attr = '[data-wrx="' + D.wrx + '"]'; s.vista = D.wrx; if (D.wrx === 'mese') s.mese = todayStr().slice(0, 7); }
   else if (D.wrxVai) { attr = '[data-wrx-vai="' + D.wrxVai + '"]'; L = s.vista === 'tutto' ? wrPeriodi(wrMesi()) : wrMesi(); var c = s.vista === 'tutto' ? 'periodo' : 'mese'; i = Math.max(0, Math.min(L.length - 1, L.indexOf(s[c]) + +D.wrxVai)); s[c] = L[i]; state.wrVerso = +D.wrxVai; }
   else if (D.wrxModo) { attr = '[data-wrx-modo="' + D.wrxModo + '"]'; s.interi = D.wrxModo === 'interi'; }
@@ -139,41 +139,43 @@ function wrLinea(o) {
   var v = wrLiscia(o), n = v.length;
   var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = Math.max(0.6, hi - lo), X = function (i) { return 3 + i / (n - 1) * 91; }, Y = function (x) { return 50 - ((x - lo) - (hi - lo) / 2) / sp * 76; };
   var dd = v.map(function (x, i) { return (i ? 'L' : 'M') + X(i).toFixed(2) + ' ' + Y(x).toFixed(2); }).join('');
-  return '<div class="wr-linea"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="ar" d="' + dd + 'L120 ' + Y(v[n - 1]).toFixed(2) + 'L120 400L-20 400L-20 ' + Y(v[0]).toFixed(2) + 'Z"/><path class="li" d="' + dd + '"/></svg><i style="left:' + X(n - 1) + '%;top:' + Y(v[n - 1]).toFixed(2) + '%"></i></div>';
+  return '<div class="wr-linea"><div class="wr-svela"><div><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="ar" d="' + dd + 'L120 ' + Y(v[n - 1]).toFixed(2) + 'L120 400L-20 400L-20 ' + Y(v[0]).toFixed(2) + 'Z"/><path class="li" d="' + dd + '"/></svg></div></div><i style="left:' + X(n - 1) + '%;top:' + Y(v[n - 1]).toFixed(2) + '%"></i></div>';
 }
 function wrRadar(q) {
   var K = ['costanza', 'movimento', 'forza', 'precisione', 'grinta'].filter(function (k) { return q[k] != null; }), P = function (i, r) { var a = -Math.PI / 2 + i * 2 * Math.PI / K.length; return (50 + Math.cos(a) * r).toFixed(1) + ',' + (50 + Math.sin(a) * r).toFixed(1); }, giro = function (r) { return K.map(function (_, i) { return P(i, r); }).join(' '); };
   if (K.length < 3) return ''; return '<div class="wr-radar"><svg viewBox="0 0 100 100">' + [11, 22, 33].map(function (r) { return '<polygon class="gr" points="' + giro(r) + '"/>'; }).join('') + '<polygon class="va" points="' + K.map(function (k, i) { return P(i, 5 + q[k] / 100 * 28); }).join(' ') + '"/></svg>' + K.map(function (k, i) { var p = P(i, i && K.length === 5 ? 45 : 42).split(','); return '<span style="left:' + p[0] + '%;top:' + p[1] + '%">' + cap(k) + '<b>' + q[k] + '</b></span>'; }).join('') + '</div>';
 }
-/* i giorni del mese come un calendario; per l'anno, un piccolo calendario per ogni mese */
-function wrGiorni(G, num) { var h = '', vuoti = (parseD(G[0].d).getDay() + 6) % 7; for (var i = 0; i < vuoti; i++) h += '<i class="fuori"></i>'; return h + G.map(function (g, i) { return '<i class="' + (g.si ? 'si' : 'no') + '" style="--i:' + i + '">' + (num ? +g.d.slice(8) : '') + '</i>'; }).join(''); }
-function wrCielo(n) { var h = ''; for (var i = 0, k = 0; k < Math.min(n, 60) && i < 400; i++) { var x = 2 + (50 + i * 75.48776662) % 100 * 0.96, y = 2 + (50 + i * 56.9840291) % 100 * 0.96; if (Math.pow((x - 50) / 32, 2) + Math.pow((y - 50) / 42, 2) < 1) continue; h += '<i style="--x:' + x.toFixed(1) + ';--y:' + y.toFixed(1) + ';--i:' + k + ';--z:' + (3.2 + k * 7 % 5 * 1.1).toFixed(1) + '"></i>'; k++; } return '<div class="wr-cielo"><b></b>' + h + '</div>'; }
+/* i giorni del mese come un calendario, che si riempie in diagonale (--o); per l'anno, un piccolo calendario per ogni mese */
+function wrGiorni(G, num) { var h = '', vuoti = (parseD(G[0].d).getDay() + 6) % 7; for (var i = 0; i < vuoti; i++) h += '<i class="fuori"></i>'; return h + G.map(function (g, i) { var k = i + vuoti; return '<i class="' + (g.si ? 'si' : 'no') + '"' + (num ? ' style="--o:' + (Math.floor(k / 7) + k % 7) + '">' + +g.d.slice(8) : '>') + '</i>'; }).join(''); }
+/* le stelle si accendono a gruppi: quattro disegni in tutto, non uno per stella */
+function wrCielo(n) { var h = ['', '', '', '']; for (var i = 0, k = 0; k < Math.min(n, 60) && i < 400; i++) { var x = 2 + (50 + i * 75.48776662) % 100 * 0.96, y = 2 + (50 + i * 56.9840291) % 100 * 0.96; if (Math.pow((x - 50) / 32, 2) + Math.pow((y - 50) / 42, 2) < 1) continue; h[k % 4] += '<i style="--x:' + x.toFixed(1) + ';--y:' + y.toFixed(1) + ';--z:' + (3.2 + k * 7 % 5 * 1.1).toFixed(1) + '"></i>'; k++; } return '<div class="wr-cielo">' + h.map(function (x, g) { return '<u style="--i:' + g + '">' + x + '</u>'; }).join('') + '<b></b></div>'; }
 var WR_VIA = 'M10 50C30 50 28 14 50 14S70 44 90 38', WR_COLLE = 'M4 68C16 68 20 54 32 54C44 54 46 60 56 51C68 40 66 27 78 24C86 22 90 18 95 11';
 var WR = {
-  copertina: function (o) { var p = esc(o.parola), riga = new Array(9).join(p + ' '); return '<div class="wr-nastri"><div>' + [0, 1, 2, 3, 4, 5].map(function () { return '<span>' + riga + '</span>'; }).join('') + '</div></div><div class="wr-giu">' + wrR(0, 'wr-ciao', esc(o.k), 'p') + wrR(1, 'wr-t', esc(o.sopra), 'p') + wrMega(2, o.parola) + wrR(4, 'wr-p', esc(o.s), 'p') + '<p class="wr-tocca">Tocca per iniziare</p></div>'; },
+  copertina: function (o) { return '<div class="wr-nastri"><div>' + [0, 1, 2, 3, 4, 5].map(function () { return '<span>' + esc(o.parola) + ' </span>'; }).join('') + '</div></div><div class="wr-giu">' + wrR(0, 'wr-ciao', esc(o.k), 'p') + wrR(1, 'wr-t', esc(o.sopra), 'p') + wrMega(2, o.parola) + wrR(4, 'wr-p', esc(o.s), 'p') + '<p class="wr-tocca">Tocca per iniziare</p></div>'; },
   presenza: function (o) {
     var M = {}, G = o.griglia; if (G.length <= 40) return wrDue('<div class="wr-griglia" style="--r:' + Math.ceil((G.length + (parseD(G[0].d).getDay() + 6) % 7) / 7) + '">' + wrGiorni(G, true) + '</div>', wrBase(o));
     G.forEach(function (g) { (M[g.d.slice(0, 7)] = M[g.d.slice(0, 7)] || []).push(g); }); var K = Object.keys(M).sort(), c = K.length <= 4 ? 2 : K.length <= 6 ? 3 : 4; return wrDue('<div class="wr-anno" style="--c:' + c + ';--r:' + Math.ceil(K.length / c) + '">' + K.map(function (k, i) { return '<div style="--i:' + i + '"><em>' + MESI[+k.slice(5) - 1] + '</em><div>' + wrGiorni(M[k]) + '</div></div>'; }).join('') + '</div>', wrBase(o));
   },
-  passi: function (o) { return o.via ? wrDue('<div class="wr-via"><svg viewBox="0 0 100 62"><path class="so" d="' + WR_VIA + '"/><path class="st" pathLength="1" d="' + WR_VIA + '"/></svg><span class="da">' + o.via[0] + '</span><span class="a">' + o.via[1] + '</span><i data-lungo="1"><u>📍</u></i></div>', wrBase(o)) : wrPioggia('👟', 7) + '<div class="wr-giu">' + wrBase(o) + '</div>'; },
+  passi: function (o) { return o.via ? wrDue('<div class="wr-via"><svg viewBox="0 0 100 62"><path class="so" d="' + WR_VIA + '"/><path class="st" pathLength="1" d="' + WR_VIA + '"/></svg><span class="da">' + o.via[0] + '</span><span class="a">' + o.via[1] + '</span><i data-lungo="1"><u>📍</u></i></div>', wrBase(o)) : wrPioggia('👟', 5) + '<div class="wr-giu">' + wrBase(o) + '</div>'; },
   'passi-giorni': function (o) { var mx = Math.max.apply(null, o.barre.map(function (b) { return b.v; }).concat([1])); return wrDue('<div class="wr-barre">' + o.barre.map(function (b, i) { var L = o.barre, vicino = L.length > 12 && !b.on && [i - 1, i + 1].some(function (k) { return L[k] && L[k].on; }); return '<i class="' + (b.on ? 'on' : '') + '" style="--h:' + (b.v / mx).toFixed(3) + ';--i:' + i + '"><em>' + (L.length <= 12 || b.on || !vicino && (i === 0 || (i + 1) % 10 === 0) ? b.e : '') + '</em></i>'; }).join('') + '</div>', wrBase(o)); },
   palestra: function (o) { var h = ''; for (var i = 0; i < o.dischi; i++) h += '<i style="--i:' + i + ';--k:' + Math.floor(i / 2) + '" class="' + (i % 2 ? 'dx' : 'sx') + '"></i>'; return wrDue('<div class="wr-bilanciere"><s></s>' + h + '</div>', wrBase(o)); },
   top: function (o) { return '<div class="wr-lato">' + wrR(0, 'wr-tt', esc(o.k), 'h2') + wrLista(o) + '</div>'; },
   sollevati: function (o) { return wrDue(o.quanti ? wrFila(o.emoji, o.quanti, 'cade') : '', wrBase(o)); },
-  muscoli: function (o) { return wrDue('<div class="wr-corpo"><svg viewBox="0 0 100 200" data-corpo="davanti"></svg><svg viewBox="0 -1 100 222" data-corpo="dietro"></svg></div>', wrR(0, 'wr-k', esc(o.k), 'p') + wrMega(1, o.t) + wrR(3, 'wr-p', esc(o.s), 'p') + (o.podio.length > 1 ? wrR(4, 'wr-pill', o.podio.slice(1).map(function (x, i) { return '<em>' + (i + 2) + '°</em> ' + esc(x); }).join('&ensp;')) : '')); },
+  muscoli: function (o) { return wrDue('<div class="wr-corpo"><div><svg viewBox="0 0 100 200" data-corpo="davanti"></svg></div><div><svg viewBox="0 -1 100 222" data-corpo="dietro"></svg></div></div>', wrR(0, 'wr-k', esc(o.k), 'p') + wrMega(1, o.t) + wrR(3, 'wr-p', esc(o.s), 'p') + (o.podio.length > 1 ? wrR(4, 'wr-pill', o.podio.slice(1).map(function (x, i) { return '<em>' + (i + 2) + '°</em> ' + esc(x); }).join('&ensp;')) : '')); },
   record: function (o) { return wrDue('<div class="wr-coppa">🏆</div>', wrR(0, 'wr-k', esc(o.k), 'p') + '<div class="wr-inriga">' + wrNumero(o, 1) + wrR(2, 'wr-u', esc(o.u), 'p') + '</div><ul class="wr-rec">' + o.lista.map(function (r, i) { return '<li style="--i:' + (i + 3) + '"><b>' + esc(r.nome) + '</b><span>' + esc(r.ora) + '<small>prima ' + esc(r.prima) + '</small></span></li>'; }).join('') + '</ul>' + (o.s ? wrR(7, 'wr-p', esc(o.s), 'p') : '')); },
   nuovi: function (o) { return o.uno ? wrDue('<div class="wr-coppa">✨</div>', wrR(0, 'wr-k', esc(o.k), 'p') + wrMega(1, o.uno) + wrFrasi(o, 3)) : wrDue('<div class="wr-adesivi" style="--q:' + [9.8, 8.6, 7.4][o.nomi.length - 2] + '">' + o.nomi.map(function (n, i) { return '<span style="--i:' + i + ';--g:' + [-5, 4, -3, 5][i % 4] + 'deg">' + esc(n) + '</span>'; }).join('') + '</div>', wrBase(o)); },
   tavola: function (o) { return wrPioggia('🍕', 12) + '<div class="wr-giu">' + wrBase(o) + '</div>'; },
   proteine: function (o) { return wrDue(wrFila('🥚', 15), wrBase(o)); },
   piatti: function (o) { return wrDue('<div class="wr-coppa">' + wrPiatto(o.lista[0].nome) + '</div>', wrR(0, 'wr-tt', esc(o.k), 'h2') + wrLista(o, true)); },
   centro: function (o) { return wrDue('<div class="wr-anello" style="--q:' + (o.n / o.su).toFixed(3) + '"><svg viewBox="0 0 120 120"><circle class="gu" cx="60" cy="60" r="50"/><circle class="va" pathLength="1" cx="60" cy="60" r="50"/><circle class="gu b" cx="60" cy="60" r="31"/><circle class="ce" cx="60" cy="60" r="14"/></svg></div>', wrBase(o)); },
-  energia: function (o) { return wrDue(o.quanti && o.emoji ? wrFila(o.emoji, o.quanti) : '', wrBase(o)); },
+  /* due numeri che sono la stessa cosa detta in due modi: le calorie, e quanto grasso sono */
+  energia: function (o) { return wrDue(wrFila(o.emoji, o.quanti), wrR(0, 'wr-k', esc(o.k), 'p') + wrNumero(o, 1) + wrR(2, 'wr-u', esc(o.u), 'p') + '<p class="wr-pari"><small>Pari a circa</small><span><b>' + esc(o.pari[0]) + '</b> ' + esc(o.pari[1]) + '</span></p>' + wrR(5, 'wr-p', esc(o.s), 'p')); },
   peso: function (o) { return wrDue(wrLinea(o), wrBase(o)); },
   sonno: function (o) { return wrDue(wrCielo(o.notti), wrBase(o)); },
   ricordo: function (o) { return '<div class="wr-lato"><div class="wr-foglio">' + wrR(0, 'wr-k', esc(o.k), 'p') + '<blockquote>' + esc(o.t) + '</blockquote>' + wrR(3, 'wr-p', esc(o.s), 'p') + '</div></div>'; },
   oro: function (o) { return wrDue('<div class="wr-coppa sole">☀️</div>', wrR(0, 'wr-k', esc(o.k), 'p') + wrR(1, 'wr-tt', esc(o.t), 'h2') + '<ul class="wr-mot">' + o.motivi.map(function (m, i) { return '<li style="--i:' + (i + 3) + '"><i>' + m[0] + '</i><span>' + esc(m[1]) + '</span></li>'; }).join('') + '</ul>'); },
   confronto: function (o) { return '<div class="wr-lato">' + wrR(0, 'wr-k', esc(o.k), 'p') + wrR(1, 'wr-tt', esc(o.t), 'h2') + '<ul class="wr-conf">' + o.righe.map(function (r, i) { return '<li class="' + (r.su ? 'su' : 'giu') + '" style="--i:' + (i + 3) + '"><i>' + (r.su ? '↑' : '↓') + '</i><span>' + esc(r.nome) + '<small>' + esc(r.ora) + '</small></span><b>' + esc(r.diff) + '</b></li>'; }).join('') + '</ul></div>'; },
-  tipo: function (o) { return '<div class="wr-carta"><div class="ret"><p>' + esc(o.k) + '</p><b>?</b></div><div class="fro"><i>' + o.emoji + '</i><p>Sei ' + o.art + (/’$/.test(o.art) ? '' : ' ') + '<b style="--l:' + wrLargo(o.nome) + '">' + esc(o.nome) + '</b></p><small>' + esc(o.s) + '</small>' + (o.poi ? '<em>anche un po’ ' + o.poi.emoji + ' ' + esc(o.poi.nome) + '</em>' : '') + wrRadar(o.q) + '</div></div>'; },
+  tipo: function (o) { return '<div class="wr-arrivo"><div class="wr-carta"><div class="ret"><p>' + esc(o.k) + '</p><b>?</b></div><div class="fro"><i>' + o.emoji + '</i><p>Sei ' + o.art + (/’$/.test(o.art) ? '' : ' ') + '<b style="--l:' + wrLargo(o.nome) + '">' + esc(o.nome) + '</b></p><small>' + esc(o.s) + '</small>' + (o.poi ? '<em>anche un po’ ' + o.poi.emoji + ' ' + esc(o.poi.nome) + '</em>' : '') + wrRadar(o.q) + '</div></div></div>'; },
   strada: function (o) { return wrDue('<div class="wr-colle" style="--f:' + o.fr.toFixed(3) + '"><svg viewBox="0 0 100 80"><path class="ar" d="' + WR_COLLE + 'L130 -4L130 400L-30 400L-30 70Z"/><path class="so" d="' + WR_COLLE + '"/><path class="st" pathLength="1" d="' + WR_COLLE + '"/></svg>' + (o.fr >= 1 ? '<em class="arrivo">🎉</em>' : (o.fr < 0.82 ? '<em>🏁</em>' : '') + '<i data-lungo="' + o.fr.toFixed(3) + '"><u>🏃</u></i>') + '</div>', wrBase(o)); },
   finale: function (o) { return '<div class="wr-lato wr-fin">' + wrR(0, 'wr-k', esc(o.k), 'p') + '<dl>' + o.dati.map(function (d, i) { return '<div style="--i:' + (i + 1) + '"><dt>' + esc(d[0]) + '</dt><dd style="--l:' + wrLargo(d[1]) + '">' + esc(d[1]) + '</dd></div>'; }).join('') + '</dl>' + (o.tipo || o.primo || o.punti ? '<p class="wr-riga">' + (o.tipo ? '<span>' + o.tipo.emoji + ' ' + esc(o.tipo.nome) + '</span>' : '') + (o.punti ? '<span>🎯 ' + o.punti + ' indovinati</span>' : o.primo ? '<span>1° ' + esc(o.primo) + '</span>' : '') + '</p>' : '') + wrR(8, 'wr-t', esc(o.t), 'p') + wrR(9, 'wr-p', esc(o.s), 'p') + (o.dati.length ? '<div class="wr-az"><button type="button" data-wr="immagine">Condividi</button><button type="button" data-wr="daccapo">Rivedi</button></div>' : '') + '</div>'; }
 };
@@ -212,24 +214,37 @@ function wrVoce(o) { return [o.k, o.id === 'tipo' ? 'Sei ' + o.art + ' ' + o.nom
 
 /* ---------- il palco ---------- */
 var Racconto = (function () {
-  var box = null, R = null, i = 0, fermo = false, conti = 0, premuto = 0, tenuto = false, da = null, attesa = 0, punti = null, DURATE = { copertina: 6000, presenza: 7000, passi: 7200, top: 7800, record: 7800, confronto: 7800, allora: 8200, mesi: 8200, macro: 7400, equilibrio: 7400, estremi: 7200, 'giorno-uno': 7600, settimana: 7600, peso: 7000, tipo: 11000, oro: 7600, strada: 7400, finale: 0, 'vs-corsa': 7600, 'vs-forza': 8600, 'vs-muscoli': 7000, 'vs-finale': 0 };
+  var box = null, R = null, i = 0, viva = null, pronta = null, gia = null, dopo = 0, fermo = false, conti = 0, premuto = 0, tenuto = false, da = null, attesa = 0, punti = null, DURATE = { copertina: 6000, presenza: 7000, passi: 7200, top: 7800, record: 7800, confronto: 7800, allora: 8200, mesi: 8200, macro: 7400, equilibrio: 7400, estremi: 7200, 'giorno-uno': 7600, settimana: 7600, peso: 7000, tipo: 11000, oro: 7600, strada: 7400, finale: 0, 'vs-corsa': 7600, 'vs-forza': 8600, 'vs-muscoli': 7000, 'vs-finale': 0 };
   var IC = { pausa: '<path d="M9 5.5v13M15 5.5v13"/>', via: '<path d="M8.5 5.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.7L10 4.7a1 1 0 0 0-1.5.9z" fill="currentColor"/>', cond: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
   function ico(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>'; }
   function q(s) { return box.querySelector(s); }
-  function pausa(v) { fermo = v; box.classList.toggle('fermo', v); var b = q('.wr-pausa'); b.innerHTML = ico(v ? 'via' : 'pausa'); b.setAttribute('aria-label', v ? 'Riprendi' : 'Ferma'); }
-  /* i numeri salgono da zero, in poco più di un secondo */
+  /* si ferma ciò che si muove adesso, e si riprende da lì; la scena pronta aspetta il suo turno. Si passa dalle animazioni e non dagli
+     stili: una classe che vale per tutti i pezzi li farebbe ricalcolare uno per uno, proprio mentre la scena parte */
+  function giri(e) { return e.getAnimations ? e.getAnimations({ subtree: true }) : []; }
+  function ferma(v) { box.classList.toggle('fermo', v); giri(q('.wr-palco')).forEach(function (a) { if (v) { if (a.playState === 'running') a.pause(); } else if (a.playState === 'paused' && !a.effect.target.closest('.pronta')) a.play(); }); }
+  function pausa(v) { fermo = v; ferma(v); var b = q('.wr-pausa'); b.innerHTML = ico(v ? 'via' : 'pausa'); b.setAttribute('aria-label', v ? 'Riprendi' : 'Ferma'); }
+  /* i numeri salgono da zero, in meno di un secondo: trenta scritture al secondo bastano, e costano la metà di sessanta */
+  function numero(b, v) { b.firstChild.firstChild.data = b.dataset.pre + fmt(v, +b.dataset.dec) + b.dataset.post; }
   function conta(s) {
-    if (RM) return; var giro = ++conti;
-    s.querySelectorAll('[data-conta]').forEach(function (b) {
-      var fin = +b.dataset.conta, dec = +b.dataset.dec, t0 = performance.now() + 380, el = b.firstChild, scrivi = function (v) { el.textContent = b.dataset.pre + fmt(v, dec) + b.dataset.post; }; scrivi(0);
-      (function passo(t) { if (giro !== conti) return; var p = Math.max(0, Math.min(1, (t - t0) / 1250)); scrivi(fin * (1 - Math.pow(1 - p, 4))); if (p < 1) requestAnimationFrame(passo); else scrivi(fin); })(performance.now());
-    });
+    if (RM) return; var giro = ++conti, t0 = performance.now() + 240, scritto = 0, B = s.querySelectorAll('[data-conta]'); if (!B.length) return;
+    (function passo() { if (giro !== conti) return; var t = performance.now(), p = Math.max(0, Math.min(1, (t - t0) / 850)); if (p === 1 || t - scritto > 30) { scritto = t; B.forEach(function (b) { numero(b, +b.dataset.conta * (1 - Math.pow(1 - p, 4))); }); } if (p < 1) requestAnimationFrame(passo); })();
   }
   function corpo(s, o) {
     if (o.carichi) { ['a', 'b'].forEach(function (k, n) { var svg = s.querySelector('[data-corpo="' + k + '"]'); buildFigure(svg, wrDietro(o.chiavi[n]) ? BODY.posteriorData : BODY.anteriorData); accendi([svg], o.carichi[n]); }); return; }
     var a = s.querySelector('[data-corpo="davanti"]'); if (!a) return; var b = s.querySelector('[data-corpo="dietro"]'); buildFigure(a, BODY.anteriorData); buildFigure(b, BODY.posteriorData); accendi([a, b], o.carico);
   }
-  function accendi(figure, carico) { var mx = Math.max.apply(null, Object.keys(carico).map(function (k) { return carico[k]; }).concat([1])); figure.forEach(function (svg) { svg.querySelectorAll('polygon').forEach(function (p, n) { p.removeAttribute('tabindex'); p.removeAttribute('role'); p.removeAttribute('aria-label'); var v = carico[p.getAttribute('data-m')] || 0; if (v > 0) { p.classList.add('acceso'); var k = 0.2 + 0.8 * v / mx; p.style.setProperty('--c', 'rgb(' + [[38, 255], [44, 90], [74, 31]].map(function (x) { return Math.round(x[0] + (x[1] - x[0]) * k); }).join(',') + ')'); p.style.setProperty('--i', n % 14); } }); }); }
+  /* i muscoli accesi stanno in tre disegni sopra quello spento, dal meno al più allenato: si accendono senza ridisegnare il corpo */
+  function accendi(figure, carico) {
+    var mx = Math.max.apply(null, Object.keys(carico).map(function (k) { return carico[k]; }).concat([1]));
+    figure.forEach(function (svg) {
+      var luci = [0, 1, 2].map(function (g) { var u = svg.cloneNode(false); u.removeAttribute('data-corpo'); u.setAttribute('class', 'luce'); u.style.setProperty('--i', g); return u; });
+      svg.querySelectorAll('polygon').forEach(function (p) {
+        p.removeAttribute('tabindex'); p.removeAttribute('role'); p.removeAttribute('aria-label'); var v = carico[p.getAttribute('data-m')] || 0; if (!(v > 0)) return;
+        var k = 0.2 + 0.8 * v / mx, c = 'rgb(' + [[38, 255], [44, 90], [74, 31]].map(function (x) { return Math.round(x[0] + (x[1] - x[0]) * k); }).join(',') + ')', a = p.cloneNode(false); p.style.setProperty('--c', c); a.style.fill = c; luci[Math.min(2, Math.floor(v / mx * 3))].appendChild(a);
+      });
+      luci.forEach(function (u) { if (u.firstChild) svg.parentNode.appendChild(u); });
+    });
+  }
   /* il segnaposto e l'omino seguono la strada disegnata: le sue curve si traducono nei pixel del riquadro (il disegno è centrato e intero) */
   function cammino(s) {
     s.querySelectorAll('[data-lungo]').forEach(function (e) {
@@ -248,15 +263,31 @@ var Racconto = (function () {
   /* telefono girato: il palco resta in piedi, solo più piccolo; se cambia la larghezza la scena si rimisura */
   var larga = 0;
   function misura() { if (!box) return; var p = q('.wr-palco'), g = innerHeight < 560 && innerWidth > innerHeight; p.classList.toggle('girato', g); p.style.transform = g ? 'scale(' + (innerHeight / 700).toFixed(4) + ')' : ''; if (larga && larga !== innerWidth) mostra(i, 0); larga = innerWidth; }
+  /* una scena intera, disegnata e misurata, ma ferma sul primo fotogramma e invisibile: chi tocca la fa solo partire */
+  function fai(n, verso) {
+    var o = R.scene[n], tema = WR_SCENE[o.id].split(' '), ultima = n === R.scene.length - 1, s = document.createElement('section'); if (ultima && punti.su) o = Object.assign({}, o, o.id === 'finale' && punti.si ? { punti: punti.si + ' su ' + punti.su } : {});
+    s.className = 'wr-s pronta t-' + tema[0] + ' f-' + tema[1] + ' s-' + o.id + (verso ? verso > 0 ? ' avanti e' + n % 3 : ' indietro' : ''); s.dataset.id = o.id; s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = '<div class="wr-velo"><i></i></div><div class="wr-sf"><i></i></div>' + (o.quiz ? wrQuiz(o) : o.gratta ? WR.gratta(o) : (WR[o.id] || WR.torri)(o)); corpo(s, o); colora([s], o.id);
+    q('.wr-scene').appendChild(s); adatta(s); cammino(s); prepara(s, o); 
+    /* il numero ha già il posto di quello finale: mentre sale non sposta niente, e il telefono rimisura lui solo */
+    if (!RM) s.querySelectorAll('[data-conta]').forEach(function (b) { var t = b.firstChild; t.style.cssText = 'width:' + (t.offsetWidth + 1) + 'px;height:' + t.offsetHeight + 'px;contain:size layout'; numero(b, 0); });
+    return { n: n, o: o, s: s, punti: punti.su, giri: [] };
+  }
+  /* la scena dopo si prepara quando questa ha finito di entrare, così il lavoro non cade mai su qualcosa che si muove */
+  function preparaDopo() {
+    clearTimeout(dopo); if (RM || !viva.getAnimations) return; var n = i, s = viva;
+    dopo = setTimeout(function () { if (!box || viva !== s || n + 1 >= R.scene.length) return; if (giri(s).some(function (a) { return a.playState === 'running' && a.effect.getComputedTiming().endTime < 1e5; })) return preparaDopo(); pronta = fai(n + 1, 1); pronta.giri = giri(pronta.s); pronta.giri.forEach(function (a) { a.pause(); }); }, 500);
+  }
   function mostra(n, verso) {
-    if (n < 0) n = 0; if (n >= R.scene.length) { chiudi(); return; } i = n; var o = R.scene[i], palco = q('.wr-scene'), tema = WR_SCENE[o.id].split(' '), aspetta = o.quiz || o.gratta, ultima = i === R.scene.length - 1; clearTimeout(attesa); if (ultima && punti.su) o = Object.assign({}, o, o.id === 'finale' && punti.si ? { punti: punti.si + ' su ' + punti.su } : {});
-    var s = document.createElement('section'); s.className = 'wr-s t-' + tema[0] + ' f-' + tema[1] + ' s-' + o.id + (verso ? verso > 0 ? ' avanti p' + i % 3 : ' indietro' : ''); s.dataset.id = o.id; if (!o.quiz && !ultima) s.setAttribute('aria-hidden', 'true');
-    s.innerHTML = '<div class="wr-sf"></div>' + (o.quiz ? wrQuiz(o) : o.gratta ? WR.gratta(o) : (WR[o.id] || WR.torri)(o)); corpo(s, o);
-    /* la scena di prima resta sotto finché la nuova l'ha coperta */
-    var vecchie = Array.from(palco.children); palco.appendChild(s); adatta(s); cammino(s); prepara(s, o); setTimeout(function () { vecchie.forEach(function (v) { v.remove(); }); }, RM ? 0 : 620);
-    q('.wr-voce').textContent = o.quiz ? '' : wrVoce(o); var pal = q('.wr-palco'); pal.className = 'wr-palco t-' + tema[0] + (pal.classList.contains('girato') ? ' girato' : ''); colora([s, pal], o.id); q('.wr-condividi').hidden = !!aspetta || /^(vs-)?copertina$|^ricordo$/.test(o.id) || ultima && !(o.dati || o.righe).length; q('.wr-succ').hidden = ultima;
-    var ms = aspetta ? 0 : DURATE[o.id] != null ? DURATE[o.id] : 6400; box.querySelectorAll('.wr-prog i').forEach(function (p, k) { p.className = k < i ? 'fatta' : k === i ? 'ora' : ''; p.innerHTML = '<b' + (k === i && ms && !RM ? ' style="animation-duration:' + ms + 'ms"' : '') + '></b>'; if (k === i && !ms) p.classList.add('attesa'); });
-    conta(s); if (ultima && window.GJFesta) setTimeout(window.GJFesta, 500); if (fermo) pausa(false);
+    if (n < 0) n = 0; if (n >= R.scene.length) { chiudi(); return; } clearTimeout(attesa); clearTimeout(dopo);
+    var F = pronta && pronta.n === n && verso > 0 && (n < R.scene.length - 1 || pronta.punti === punti.su) ? pronta : null, palco = q('.wr-scene'), prima = viva; if (pronta && !F) pronta.s.remove(); pronta = null; if (!F) F = fai(n, verso);
+    var s = F.s, o = F.o, aspetta = o.quiz || o.gratta, ultima = n === R.scene.length - 1, tema = WR_SCENE[o.id].split(' ')[0], alto = q('.wr-alto'); i = n; viva = s;
+    Array.from(palco.children).forEach(function (v) { if (v !== s && v !== prima) v.remove(); }); s.classList.remove('pronta'); s.classList.add('viva'); if (o.quiz || ultima) s.removeAttribute('aria-hidden'); F.giri.forEach(function (a) { a.play(); });
+    /* la scena di prima resta sotto finché il colore della nuova l'ha coperta */
+    if (prima) { prima.classList.remove('viva'); prima.setAttribute('aria-hidden', 'true'); if (RM || !verso) prima.remove(); else setTimeout(function () { prima.remove(); }, 480); }
+    q('.wr-voce').textContent = o.quiz ? '' : wrVoce(o); if (alto.className !== 'wr-alto t-' + tema) alto.className = 'wr-alto t-' + tema; colora([alto], o.id); q('.wr-condividi').hidden = !!aspetta || /^(vs-)?copertina$|^ricordo$/.test(o.id) || ultima && !(o.dati || o.righe).length; q('.wr-succ').hidden = ultima;
+    var ms = aspetta ? 0 : DURATE[o.id] != null ? DURATE[o.id] : 6400; box.querySelectorAll('.wr-prog i').forEach(function (p, k) { var c = k < i ? 'fatta' : k === i ? ms ? 'ora' : 'ora attesa' : ''; if (p.className === c && k !== i) return; p.className = c; p.innerHTML = '<b' + (k === i && ms && !RM ? ' style="animation-duration:' + ms + 'ms"' : '') + '></b>'; });
+    conta(s); if (ultima && window.GJFesta) setTimeout(window.GJFesta, 500); if (fermo) pausa(false); preparaDopo();
   }
   /* la copertina e il finale hanno il colore del mese (o del percorso) scelto, lo stesso della scheda da cui si parte */
   function colora(dove, id) { var c = !R.colori && /^(copertina|finale)$/.test(id) ? wrColori(R.P.tipo === 'percorso' ? 'tutto' : R.P.da.slice(0, R.P.tipo === 'anno' ? 4 : 7)) : null; dove.forEach(function (e) { ['--a', '--b', '--e'].forEach(function (v, n) { if (c) e.style.setProperty(v, [c[0], wrMischia(c[0], '#000000', 0.14), '#FFE98F'][n]); else e.style.removeProperty(v); }); }); }
@@ -314,9 +345,13 @@ var Racconto = (function () {
   function prepara(s, o) {
     var r = s.querySelector('input[type=range]'); if (r) r.addEventListener('input', function () { var n = s.querySelector('.wr-cur b'); n.textContent = fmt(+r.value, 0); s.querySelector('.wr-corsia').style.setProperty('--p', ((r.value - o.min) / (o.max - o.min)).toFixed(4)); });
     if (o.gratta) telo(s);
+    /* il terreno sotto la linea e sotto il sentiero arriva in fondo alla scena e non oltre: un disegno più alto dello schermo pesa e non si vede */
+    s.querySelectorAll('.wr-linea,.wr-colle').forEach(function (e) { var giu = Math.max(0, s.clientHeight - e.parentNode.offsetTop - e.offsetTop - e.offsetHeight), a = e.matches('.wr-colle') && e.querySelector('.ar'), y; e.style.setProperty('--giu', giu + 'px'); if (a && e.offsetHeight) { y = (82 + giu * 80 / e.offsetHeight).toFixed(0); a.setAttribute('d', WR_COLLE + 'L130 -4L130 ' + y + 'L-30 ' + y + 'L-30 70Z'); } });
+    /* i nastri della copertina: tante volte la parola quante ne servono, non di più; il giro dura in proporzione a quanto è lunga */
+    var N = Array.from(s.querySelectorAll('.wr-nastri span')); if (N.length && N[0].offsetWidth) { var w = N[0].offsetWidth, quante = Math.ceil(N[0].parentNode.offsetWidth / w) + 1, W = s.clientWidth, H = s.clientHeight, M = N.map(function (e) { return e.offsetTop + e.offsetHeight / 2; }); N.forEach(function (e, k) { var y = 0.36 * H + 1.25 * (M[k] - 0.36 * H); e.style.setProperty('--o', (Math.max(0, Math.min(1, (H - 0.84 * W - y) / (0.34 * W))) * (k ? 1 : 0.55)).toFixed(2)); e.textContent = new Array(quante + 1).join(e.textContent); e.style.setProperty('--n', quante); e.style.animationDuration = (w / W * 13).toFixed(1) + 's'; }); }
   }
   function immagine(o) {
-    var c = getComputedStyle(q('.wr-palco')), v = function (k) { return c.getPropertyValue(k).trim(); }, tipo = R.P.tipo, base = { a: v('--a'), b: v('--b'), i: v('--tx'), acc: v('--e'), periodo: R.P.titolo, file: 'gymjourney-' + (tipo === 'percorso' ? 'percorso' : R.P.da.slice(0, tipo === 'anno' ? 4 : 7)) + '-' + o.id + '.png' }; if (!fermo) pausa(true); clearTimeout(attesa);
+    var c = getComputedStyle(viva), v = function (k) { return c.getPropertyValue(k).trim(); }, tipo = R.P.tipo, base = { a: v('--a'), b: v('--b'), i: v('--tx'), acc: v('--e'), periodo: R.P.titolo, file: 'gymjourney-' + (tipo === 'percorso' ? 'percorso' : R.P.da.slice(0, tipo === 'anno' ? 4 : 7)) + '-' + o.id + '.png' }; if (!fermo) pausa(true); clearTimeout(attesa);
     /* il paragone: chi ha vinto, il punteggio grande, e i due numeri uno accanto all'altro */
     if (o.id === 'vs-finale') { var alto = Math.max(o.punti[0], o.punti[1]), basso = Math.min(o.punti[0], o.punti[1]); GJShare.scena(Object.assign(base, { k: o.t, n: alto + ' a ' + basso, u: '', t: '', s: '', righe: [['', o.nomi[0] + ' · ' + o.nomi[1]]].concat(o.righe.filter(function (r) { return r.vince !== 'pari'; }).map(function (r) { return [r.nome, r.a + ' · ' + r.b]; })).slice(0, 5), emoji: '🏆', quanti: 1 })); return; }
     if (o.id === 'finale') { GJShare.racconto(Object.assign(base, { titolo: 'Il mio ' + R.P.nome, dati: o.dati, tipo: o.tipo, primo: o.primo })); return; }
@@ -326,27 +361,34 @@ var Racconto = (function () {
     if (o.id === 'tipo') { x.k = 'Che tipo sono?'; x.t = 'Sono ' + o.art + (/’$/.test(o.art) ? '' : ' ') + o.nome + '.'; }
     if (o.uno) { if (/^(orologio|lunga|missione-esito)$/.test(o.id)) x.n = o.uno; else x.u = o.uno; } x.luce = o.id === 'oro';
     x.righe = (o.lista || []).map(function (r, n) { return [(o.id === 'top' ? n + 1 + '. ' : '') + r.nome, r.ora || r.x.split(' · ')[0]]; }).concat((o.righe || []).map(function (r) { return [r.nome, r.diff]; }), (o.motivi || []).filter(function (m) { return !m[2]; }).map(function (m) { return [m[0] + '  ' + io(m[1]), '']; }), o.testi || o.prove || o.muscoli || o.linee ? [] : (o.nomi || []).map(function (n) { return [n, '']; }), (o.testi || []).map(function (y, n) { return [o.nomi[n], y]; }), (o.prove || []).map(function (y) { return [y.nome, y.vince === 'b' ? y.b : y.a]; }), (o.parti || []).map(function (y) { return [y.nome, y.q + '%']; }), (o.mesi || []).map(function (y) { return [y.nome, y.x.split(' · ')[0]]; }), (o.muscoli || []).map(function (y, n) { return [o.nomi[n], y]; }));
-    if (WR_TELA[o.id]) x.arte = function (tela, b, T) { WR_TELA[o.id](tela, b, T, { a: base.a, e: base.acc, i: base.i }, o, q('.wr-scene>:last-child')); };
+    if (WR_TELA[o.id]) x.arte = function (tela, b, T) { WR_TELA[o.id](tela, b, T, { a: base.a, e: base.acc, i: base.i }, o, viva); };
     GJShare.scena(Object.assign(base, x));
   }
-  function chiudi() { if (!box) return; conti++; clearTimeout(attesa); document.removeEventListener('visibilitychange', nascosta); removeEventListener('resize', misura); larga = 0; box.remove(); box = null; document.documentElement.classList.remove('ms-open'); if (da && da.isConnected) da.focus({ preventScroll: true }); }
+  function chiudi() { if (!box) return; conti++; clearTimeout(attesa); clearTimeout(dopo); viva = pronta = null; document.removeEventListener('visibilitychange', nascosta); removeEventListener('resize', misura); larga = 0; box.remove(); box = null; document.documentElement.classList.remove('ms-open', 'ms-solo', 'ms-buio'); casa().style.height = ''; if (da && da.isConnected) da.focus({ preventScroll: true }); }
+  function casa() { return document.querySelector('body>.wrap'); }
   function nascosta() { if (document.hidden && box && !fermo) pausa(true); }
   function apri(chiave, da0) {
-    chiudi(); R = raccontoDi(chiave); da = da0 || null; fermo = false; i = 0; punti = { si: 0, su: 0, gia: {} };
+    chiudi(); var alta = getComputedStyle(casa()).height; R = gia && gia.k === chiave && performance.now() - gia.t < 2000 ? gia.R : raccontoDi(chiave); gia = null; da = da0 || null; fermo = false; i = 0; punti = { si: 0, su: 0, gia: {} };
     box = document.createElement('div'); box.className = 'wr'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Il tuo racconto: ' + R.P.titolo); if (R.colori) ['a', 'b'].forEach(function (k, n) { box.style.setProperty('--' + k + '1', R.colori[n][0]); box.style.setProperty('--' + k + '2', R.colori[n][1]); });
     box.innerHTML = '<div class="wr-palco"><div class="wr-scene"></div><p class="sr-solo wr-voce" aria-live="polite"></p><button type="button" class="wr-nav wr-prec" aria-label="Scena precedente"></button><button type="button" class="wr-nav wr-succ" aria-label="Scena successiva"></button><div class="wr-alto"><div class="wr-prog" aria-hidden="true">' + R.scene.map(function () { return '<i></i>'; }).join('') + '</div><div class="wr-comandi"><span>GymJourney · ' + esc(R.P.tipo === 'percorso' ? 'tutto il percorso' : R.P.nome) + '</span><button type="button" class="wr-pausa" aria-label="Ferma">' + ico('pausa') + '</button><button type="button" class="wr-condividi" aria-label="Condividi questa scena">' + ico('cond') + '</button><button type="button" class="wr-x" aria-label="Chiudi">' + ico('x') + '</button></div></div></div><p class="wr-gira">Gira il telefono: si vede meglio.</p>';
     document.body.appendChild(box); document.documentElement.classList.add('ms-open'); misura(); addEventListener('resize', misura); mostra(0, 0); box.focus({ preventScroll: true }); document.addEventListener('visibilitychange', nascosta);
+    /* l'app dietro, con i suoi vetri, verrebbe ricomposta a ogni fotogramma anche se non si vede: finché c'è il racconto è spenta.
+       Subito con content-visibility, che non tocca i suoi elementi e quindi non rallenta l'apertura; poi, a copertina ferma, la si
+       nasconde del tutto (Safari con la prima la spegne solo a metà). L'altezza resta quella: chiudendo si torna allo stesso punto */
+    var questo = box; casa().style.height = alta; document.documentElement.classList.add('ms-solo'); setTimeout(function () { if (box === questo) document.documentElement.classList.add('ms-buio'); }, 1000);
     box.addEventListener('animationend', function (e) { if (e.animationName === 'wr-tempo' && !fermo) mostra(i + 1, 1); });
     /* tenere premuto ferma tutto; strisciare di lato cambia scena, verso il basso chiude */
-    var x0 = 0, y0 = 0, gioca = false; box.addEventListener('pointerdown', function (e) { x0 = e.clientX; y0 = e.clientY; tenuto = false; gioca = !!e.target.closest('.wr-g'); clearTimeout(premuto); if (e.target.closest('.wr-nav') && !fermo) premuto = setTimeout(function () { tenuto = true; box.classList.add('fermo'); }, 260); });
-    var su = function (e) { clearTimeout(premuto); if (!box || gioca) return; if (tenuto) { box.classList.remove('fermo'); return; } var dx = e.clientX - x0, dy = e.clientY - y0; if (e.type === 'pointerup' && dy > 90 && dy > Math.abs(dx) * 1.4) { tenuto = true; chiudi(); } else if (e.type === 'pointerup' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy)) { tenuto = true; if (dx < 0) mostra(i + 1, 1); else if (i) mostra(i - 1, -1); } };
+    var x0 = 0, y0 = 0, gioca = false; box.addEventListener('pointerdown', function (e) { x0 = e.clientX; y0 = e.clientY; tenuto = false; gioca = !!e.target.closest('.wr-g'); clearTimeout(premuto); if (e.target.closest('.wr-nav') && !fermo) premuto = setTimeout(function () { tenuto = true; if (box) ferma(true); }, 260); });
+    var su = function (e) { clearTimeout(premuto); if (!box || gioca) return; if (tenuto) { ferma(false); return; } var dx = e.clientX - x0, dy = e.clientY - y0; if (e.type === 'pointerup' && dy > 90 && dy > Math.abs(dx) * 1.4) { tenuto = true; chiudi(); } else if (e.type === 'pointerup' && Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy)) { tenuto = true; if (dx < 0) mostra(i + 1, 1); else if (i) mostra(i - 1, -1); } };
     box.addEventListener('pointerup', su); box.addEventListener('pointercancel', su);
     box.addEventListener('click', function (e) {
       if (tenuto) { tenuto = false; return; } var b = e.target.closest('button'); if (!b) return;
       if (b.classList.contains('wr-x')) chiudi(); else if (b.classList.contains('wr-pausa')) pausa(!fermo); else if (b.classList.contains('wr-condividi') || b.dataset.wr === 'immagine') immagine(R.scene[i]); else if (b.dataset.wr === 'daccapo') mostra(0, -1); else if (b.dataset.wrScelta != null) scegli(b); else if (b.dataset.wrTorre != null) torre(b); else if (b.dataset.wrOrd != null) ordine(b); else if (b.dataset.wrCarta != null) carta(b); else if (b.dataset.wrMiss) missione(b); else if (b.hasAttribute('data-wr-scopri')) scopri(b); else if (b.classList.contains('wr-prec')) mostra(i ? i - 1 : 1, i ? -1 : 1); /* sulla copertina ogni tocco comincia: «Tocca per iniziare» sta a sinistra */ else if (b.classList.contains('wr-succ')) mostra(i + 1, 1);
     });
-    box.addEventListener('keydown', function (e) { if (document.querySelector('.gj-share')) return; if (e.key !== 'Escape' && e.key !== 'Tab' && e.target.type === 'range') return; if (e.key === 'Escape') chiudi(); else if (e.key === 'ArrowRight') mostra(i + 1, 1); else if (e.key === 'ArrowLeft') { if (i) mostra(i - 1, -1); } else if (e.key === ' ' && !/^BUTTON$/.test(e.target.tagName)) { e.preventDefault(); pausa(!fermo); } else if (e.key === 'Tab') { var B = Array.from(box.querySelectorAll('button,input')).filter(function (b) { return !b.disabled && b.getClientRects().length; }), k = B.indexOf(document.activeElement), n = e.shiftKey ? k - 1 : k + 1; e.preventDefault(); if (B.length) B[(n + B.length) % B.length].focus(); } });
+    box.addEventListener('keydown', function (e) { if (document.querySelector('.gj-share')) return; if (e.key !== 'Escape' && e.key !== 'Tab' && e.target.type === 'range') return; if (e.key === 'Escape') chiudi(); else if (e.key === 'ArrowRight') mostra(i + 1, 1); else if (e.key === 'ArrowLeft') { if (i) mostra(i - 1, -1); } else if (e.key === ' ' && !/^BUTTON$/.test(e.target.tagName)) { e.preventDefault(); pausa(!fermo); } else if (e.key === 'Tab') { var B = Array.from(box.querySelectorAll('button,input')).filter(function (b) { return !b.disabled && b.getClientRects().length && (!b.closest('.wr-s') || b.closest('.viva')); }), k = B.indexOf(document.activeElement), n = e.shiftKey ? k - 1 : k + 1; e.preventDefault(); if (B.length) B[(n + B.length) % B.length].focus(); } });
   }
+  /* scrivere le scene costa un paio di fotogrammi: si fa mentre il dito è ancora sul pulsante, così il racconto si apre subito */
+  document.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-month-open]'); if (b) gia = { k: b.dataset.monthOpen, t: performance.now(), R: raccontoDi(b.dataset.monthOpen) }; }, { passive: true });
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-month-open]'); if (b) { e.preventDefault(); apri(b.dataset.monthOpen, b); } });
   return { apri: apri };
 })();

@@ -128,7 +128,10 @@ document.addEventListener('click', function (e) {
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('#ib-sheet') && !$('#ib-sheet').hidden) { e.stopPropagation(); ibClose(); } }, true);
 (function () {
   var go = function () { IB.timer = 0; ibScan(); apriChiudi(); };
-  var mo = new MutationObserver(function () { if (!IB.busy && !IB.timer) IB.timer = requestAnimationFrame(go); });
+  /* contano solo gli elementi che arrivano o se ne vanno. Un numero che sale cambia il testo a ogni fotogramma, e ripassare ogni volta
+     tutta la pagina la faceva andare a scatti; il racconto non ha né «i» né riquadri da aprire */
+  var conta = function (l) { for (var i = 0; i < l.length; i++) if (l[i].nodeType === 1 && !l[i].classList.contains('wr')) return true; return false; };
+  var mo = new MutationObserver(function (M) { if (!IB.busy && !IB.timer && M.some(function (m) { return (conta(m.addedNodes) || conta(m.removedNodes)) && !m.target.closest('.wr'); })) IB.timer = requestAnimationFrame(go); });
   var start = function () { mo.observe(document.body, { childList: true, subtree: true }); ibScan(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

@@ -141,6 +141,16 @@ function scrivi(I) {
   var K0 = Object.keys(G.reduce(function (o, g) { o[chiave(g.d)] = 1; return o; }, {})).sort(), daK = K0[Math.max(0, K0.length - 12)];
   if (N.segnati) add({ id: 'presenza', n: N.segnati, su: G.length, k: 'Prima di tutto', u: 'giorni su ' + G.length, t: 'con qualcosa di tuo nel diario.', s: N.segnati === G.length ? 'Tutti. Nemmeno uno saltato.' : fila >= 4 ? 'La fila più lunga: ' + fila + ' giorni di seguito.' : 'Ogni giorno segnato conta.', griglia: G.filter(function (g) { return chiave(g.d) >= daK; }).map(function (g) { return { d: g.d, si: !!g.qualcosa }; }) });
 
+  /* il conto di tutto il periodo: consumate meno mangiate, nei giorni con le calorie complete. È il numero che riassume il resto, quindi
+     sta in cima. Solo se va dalla parte dell'obiettivo: qui non si danno voti */
+  var bil = G.filter(function (g) { return g.bil != null && g.d < oggi; }), net = somma(bil.map(function (g) { return g.bil; })), O = I.obiettivo, verso = O ? O.verso : I.verso || 0, conto = null, kgE = Math.abs(net) / I.kcalKg;
+  if (bil.length >= 2 && Math.abs(net) >= 800 && (verso < 0 && net < 0 || verso > 0 && net > 0)) {
+    var pan = Math.round(kgE / PANETTO), chiusi = G.filter(function (g) { return g.d < oggi; }).length, pari = kgE >= 0.95 ? f(kgE, 1) + '\u00a0kg' : f(Math.round(kgE * 100) * 10) + '\u00a0g', unita = 'kcal' + (bil.length < chiusi ? ' in ' + bil.length + ' giorni completi' : '');
+    conto = net < 0 ? { id: 'energia', k: 'Il tuo deficit calorico totale', n: Math.round(-net), u: unita, t: 'Pari a circa ' + pari + ' di grasso.', pari: [pari, 'di grasso'], s: 'Come ' + (kgE < 0.19 ? 'mezzo panetto' : pan < 2 ? 'un panetto' : f(pan) + ' panetti') + ' di burro.', emoji: '🧈', quanti: Math.max(1, Math.min(12, pan)) }
+      : { id: 'energia', k: 'Il tuo surplus calorico totale', n: Math.round(net), u: unita, t: 'Materiale per circa ' + pari + ' in più.', pari: [pari, 'in più'], s: 'Un mattone alla volta.', emoji: '🧱', quanti: Math.max(3, Math.min(12, Math.round(kgE / 0.1))) };
+    add(conto);
+  }
+
   /* la missione accettata il mese prima: a che punto è */
   var mia = mese && I.missioni ? I.missioni[chiave(I.da)] : null, MI = mia && MISSIONI[mia.t], ora = MI ? MI.ora(N) : null;
   if (MI && ora != null && mia.v > 0) { var fatta = ora >= mia.v * 0.995; add({ id: 'missione-esito', k: fatta ? 'Missione compiuta' : 'La tua missione ' + P.del, n: MI.ore ? null : Math.round(ora), uno: MI.ore ? durata(ora * 60) : null, u: MI.u, t: (fatta || !parziale ? 'L’obiettivo era ' : 'L’obiettivo: ') + MI.di(mia.v) + '.', s: fatta ? '' : parziale ? 'Il mese è ancora aperto.' : 'Hai fatto il ' + Math.floor(100 * ora / mia.v) + '% della strada.', q: Math.min(1, ora / mia.v), emoji: fatta ? '🏅' : MI.e }); }
@@ -239,15 +249,10 @@ function scrivi(I) {
   }
   add(curioT[1]);
 
-  /* ---------- energia e peso, solo quando vanno dalla parte dell'obiettivo: qui non si danno voti ---------- */
-  var bil = G.filter(function (g) { return g.bil != null && g.d < oggi; }), net = somma(bil.map(function (g) { return g.bil; })), O = I.obiettivo, verso = O ? O.verso : 0;
-  if (bil.length >= 5 && Math.abs(net) >= 1500 && (verso < 0 && net < 0 || verso > 0 && net > 0)) {
-    var kgE = Math.abs(net) / I.kcalKg, pan = Math.round(kgE / PANETTO);
-    add({ id: 'energia', k: 'Un giorno dopo l’altro', n: Math.round(Math.abs(net)), u: net < 0 ? 'kcal di deficit' : 'kcal in più', t: net < 0 ? 'Circa ' + f(kgE, 1) + ' kg di grasso in meno.' : 'Materiale per circa ' + f(kgE, 1) + ' kg in più.', s: net < 0 && pan >= 2 ? 'Come ' + pan + ' panetti di burro.' : '', emoji: net > 0 ? '🧱' : pan >= 2 ? '🧈' : '', quanti: net > 0 ? Math.min(12, Math.max(3, Math.round(kgE / 0.1))) : Math.min(12, pan) });
-  }
+  /* ---------- la bilancia ---------- */
   if (I.pesoDa > 0 && I.pesoA > 0 && I.linea && I.linea.length >= 5) {
     var dp = I.pesoA - I.pesoDa, fermo = Math.abs(dp) < 0.25, pes = (I.pesate || []).slice().sort(function (a, b) { return a.w - b.w || (a.d < b.d ? 1 : -1); }), est = pes.length >= 3 ? dp > 0 ? pes[pes.length - 1] : pes[0] : null;
-    add({ id: 'peso', k: 'E la bilancia?', n: fermo ? Math.round(I.pesoA * 10) / 10 : Math.round(Math.abs(dp) * 10) / 10, dec: 1, pre: fermo ? '' : dp > 0 ? '+' : '−', u: 'kg di peso vero', t: fermo ? 'Stabile per tutto ' + (mese ? 'il mese' : tutto ? 'il percorso' : 'l’anno') + '.' : 'Da ' + f(I.pesoDa, 1) + ' a ' + f(I.pesoA, 1) + ' kg.', s: !est ? 'Senza gli sbalzi dell’acqua.' : fermo ? 'Le pesate: sempre fra ' + f(pes[0].w, 1) + ' e ' + f(pes[pes.length - 1].w, 1) + ' kg.' : 'La pesata più ' + (dp > 0 ? 'alta' : 'bassa') + ': ' + f(est.w, 1) + ' kg, ' + gsett(est.d) + '.', linea: I.linea, bene: fermo || !verso || dp * verso > 0 });
+    add({ id: 'peso', k: 'E la bilancia?', n: fermo ? Math.round(I.pesoA * 10) / 10 : Math.round(Math.abs(dp) * 10) / 10, dec: 1, pre: fermo ? '' : dp > 0 ? '+' : '−', u: 'kg di peso vero', t: fermo ? 'Stabile per tutto ' + (mese ? 'il mese' : tutto ? 'il percorso' : 'l’anno') + '.' : 'Da ' + f(I.pesoDa, 1) + ' a ' + f(I.pesoA, 1) + ' kg.', s: conto && dp < 0 && net < 0 && -dp > kgE * 1.6 + 0.8 && !I.prima && G.length <= 45 ? 'Di grasso circa ' + conto.pari[0] + ': all’inizio se ne va anche tanta acqua.' : !est ? 'Senza gli sbalzi dell’acqua.' : fermo ? 'Le pesate: sempre fra ' + f(pes[0].w, 1) + ' e ' + f(pes[pes.length - 1].w, 1) + ' kg.' : 'La pesata più ' + (dp > 0 ? 'alta' : 'bassa') + ': ' + f(est.w, 1) + ' kg, ' + gsett(est.d) + '.', linea: I.linea, bene: fermo || !verso || dp * verso > 0 });
   }
 
   /* ---------- un po' di tutto: sonno, una nota, la settimana più bella, le carte da girare ---------- */
@@ -306,7 +311,7 @@ function scrivi(I) {
   }
 
   var resto = Math.max(0, Math.round((Date.parse(I.a + 'T00:00:00Z') - Date.parse(oggi + 'T00:00:00Z')) / 864e5)), tp = S.filter(function (x) { return x.id === 'tipo'; })[0], R = [];
-  if (tot >= 5000 && N.passi.length >= 3) R.push(['Passi', f(tot)]); if (A.n) R.push(['Allenamenti', f(A.n)]); if (A.volume >= 500) R.push(['Kg sollevati', f(Math.round(A.volume))]); if (N.pieni) R.push(['Giorni completi', N.pieni + ' su ' + N.chiusi]); if (A.record.length) R.push(['Record', f(A.record.length)]); if (A.mus.length) R.push(['Muscolo', (I.muscoli[A.mus[0]] || A.mus[0]).split(' e ')[0]]); if (R.length < 6 && ok) R.push(['Nell’obiettivo', ok + ' giorni']); if (R.length < 6 && N.passiG) R.push(['Passi al giorno', f(N.passiG)]);
+  if (tot >= 5000 && N.passi.length >= 3) R.push(['Passi', f(tot)]); if (A.n) R.push(['Allenamenti', f(A.n)]); if (A.volume >= 500) R.push(['Kg sollevati', f(Math.round(A.volume))]); if (conto) R.push([net < 0 ? 'Deficit' : 'Surplus', f(conto.n) + ' kcal']); if (N.pieni) R.push(['Giorni completi', N.pieni + ' su ' + N.chiusi]); if (A.record.length) R.push(['Record', f(A.record.length)]); if (A.mus.length) R.push(['Muscolo', (I.muscoli[A.mus[0]] || A.mus[0]).split(' e ')[0]]); if (R.length < 6 && ok) R.push(['Nell’obiettivo', ok + ' giorni']); if (R.length < 6 && N.passiG) R.push(['Passi al giorno', f(N.passiG)]);
   add({ id: 'finale', k: P.titolo, t: !N.segnati ? 'Qui c’è ancora tutto da scrivere.' : tutto ? 'E la strada continua.' : parziale ? (mese ? capo(P.nome) : 'Il ' + P.nome) + ' non è finito.' : (primoNome ? 'Grazie, ' + primoNome + '.' : 'E questo è tutto.'), s: !N.segnati ? 'Segna il primo giorno, poi torna: questa storia parla di te.' : tutto ? 'Torna quando vuoi: ogni giorno questa storia si allunga.' : parziale ? (resto === 0 ? 'È l’ultimo giorno: ' : resto === 1 ? 'Manca un giorno: ' : 'Mancano ' + resto + ' giorni: ') + 'torna a vedere come va a finire.' : 'Il prossimo capitolo si chiama ' + P.poi + '.', dati: R.slice(0, 6), tipo: tp ? { nome: tp.nome, emoji: tp.emoji } : null, primo: A.top && A.top[0] ? A.top[0].nome : null });
   return { P: P, scene: S, N: N };
 }
