@@ -469,6 +469,17 @@ svg.wchart .w-goal-off,.chart text.t-goal{font-weight:700}
 .progress-period-details{border-color:var(--line)!important;background:var(--surface-2)!important}
 .progress-period header p,.progress-metric dt,.progress-metric dd small,.progress-coverage,.progress-coverage>small{color:var(--ink-2)!important}
 .progress-coverage-track{background:var(--surface-4)!important}
+/* il totale del periodo: quinta colonna dove c'è posto, altrimenti una riga in fondo ai numeri grandi, come il totale di un conto */
+.progress-primary{grid-template-columns:.8fr 1.08fr 1.16fr 1.16fr 1.02fr!important}
+@container (max-width:939px){
+  .progress-primary{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .progress-total{grid-column:1/-1!important;display:flex!important;align-items:baseline!important;gap:12px!important;padding-top:11px!important;border-top:1px solid var(--line)!important}
+  .progress-total dd{margin:0!important}
+}
+@container (max-width:430px){
+  .progress-primary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .progress-total{justify-content:space-between!important}
+}
 .rep-inline{border:1px solid var(--line)!important;border-radius:18px!important;background:var(--surface-2)!important;padding:16px 18px 18px!important}
 .report{border:1px solid var(--line)!important;border-radius:14px!important;background:var(--field)!important;color:var(--ink)!important}
 

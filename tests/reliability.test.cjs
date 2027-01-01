@@ -326,11 +326,57 @@ test('progress summary cards retain metrics in weekly and monthly views', () => 
     const card = elements['#summary'].innerHTML;
     assert(card.includes('<h3>' + title + '</h3>'));
     assert.match(card, /progress-period is-current/);
-    for (const value of ['64.0', '1276', '<dt>Deficit</dt>', '932', '129', '135', '17', '6987', '1/1', 'Deficit calcolato su 1 giorno completo', range === 'sett' ? 'Sulla settimana prima' : 'Sul mese prima']) {
+    for (const value of ['64.0', '1276', '<dt>Deficit</dt>', '932', '<dt>Deficit totale</dt>', '129', '135', '17', '6987', '1/1', 'Deficit calcolato su 1 giorno completo', range === 'sett' ? 'Sulla settimana prima' : 'Sul mese prima']) {
       assert(card.includes(value));
     }
     assert.doesNotMatch(card, /<table/);
   }
+});
+
+/* il Riepilogo con giorni a scelta. Senza E ogni giorno porta il suo bilancio (bil); con E lo dà il motore vero, passando per balOf */
+function riepilogo(giorni, { range = 'sett', oggi = '2026-12-31', inizio = '2026-11-02', dir = -1, E = null } = {}) {
+  const elementi = { '#summary': {}, '#summary-legend': {} }, piu = M.date.add, media = (v) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null, lunedi = (d) => piu(d, -((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7));
+  const state = { range, workouts: [], E, days: new Map(Object.entries(giorni).map(([d, g]) => [d, { kcal: 1800, ...g }])) }, chiuso = (d, v) => E ? M.intakeOf(v, d === oggi).usable : !!v && v.completo !== false;
+  const context = {
+    state, $: (q) => elementi[q], S: () => ({ startDate: inizio }), todayStr: () => oggi, weekStart: lunedi, addDays: piu, diffDays: (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), fmtShort: String, isOutlier: () => ({}), dayClosed: chiuso, hasKcal: (v) => v.kcal > 0, countable: (d, v) => d < oggi || chiuso(d, v), fastMacros: (x) => x,
+    mean: media, mmean: (r, k) => media(r.filter((x) => x[k] != null).map((x) => x[k])), fmt: (n, d) => n.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }), goalDir: () => dir, esc: String, sgn: String, cap: String, pad: (n) => String(n).padStart(2, '0'), MESI_L: Array(12).fill('mese')
+  };
+  const pezzo = (inizia) => { const i = html.indexOf(inizia); return html.slice(i, html.indexOf('\n}', i) + 2); }, riga = (inizia) => { const i = html.indexOf(inizia); return html.slice(i, html.indexOf('\n', i)); };
+  if (E) vm.runInNewContext(riga('function dayInfoOf(d)') + '\n' + riga('function balOf(d)'), context); else context.balOf = (d) => { const g = giorni[d]; return g && g.completo !== false && g.bil != null ? { v: g.bil } : null; };
+  vm.runInNewContext(pezzo('function renderSummary()'), context); context.renderSummary();
+  const schede = {}; for (const m of elementi['#summary'].innerHTML.matchAll(/<article[^>]*data-periodo="([^"]+)"[\s\S]*?<\/article>/g)) schede[m[1]] = Object.fromEntries([...m[0].matchAll(/<dt>([^<]*)<\/dt><dd class="([^"]*)">([^<]*)(?:<small>([^<]*)<\/small>)?/g)].map((x) => [x[1], [x[3], x[4] || '', x[2]].join('|')]));
+  return { schede, di: (k) => { const v = Object.entries(schede[k]).filter(([n]) => /totale$/.test(n)); assert.equal(v.length, 1, 'una voce sola per il totale'); return v[0].join(' '); }, legenda: elementi['#summary-legend'].innerHTML };
+}
+
+test('the period total is the signed sum of its complete days: surplus and deficit cancel out, zero is zero, no data is N/D', () => {
+  const giorni = {
+    '2026-11-30': { bil: -900 }, '2026-12-01': { bil: -700 }, '2026-12-02': { bil: 1500 }, '2026-12-03': { bil: -400 }, '2026-12-04': { bil: -9999, completo: false }, '2026-12-05': { kcal: null, bil: null },
+    '2026-12-07': { bil: 2000 }, '2026-12-08': { bil: -300 },
+    '2026-12-14': { bil: 400.3 }, '2026-12-15': { bil: -400 },
+    '2026-12-21': { completo: false, bil: -500 },
+    '2026-12-28': { bil: -1200 }, '2026-12-31': { bil: -800, completo: false }, '2027-01-01': { bil: -5000 }
+  }, sett = riepilogo(giorni), mese = riepilogo(giorni, { range: 'mese' });
+  assert.equal(sett.di('2026-11-30'), 'Deficit totale 500|kcal|down', 'i valori assoluti farebbero 3500');
+  assert.equal(sett.di('2026-12-07'), 'Surplus totale 1700|kcal|up'); assert.equal(sett.di('2026-12-14'), 'Bilancio totale 0|kcal|', 'tre decimi non sono un surplus'); assert.equal(sett.di('2026-12-21'), 'Bilancio totale N/D||');
+  /* oggi è ancora aperto e domani non c'è: non contano. Oggi chiuso invece sì, come nella media */
+  assert.equal(sett.di('2026-12-28'), 'Deficit totale 1200|kcal|down'); giorni['2026-12-31'].completo = true; assert.equal(riepilogo(giorni).di('2026-12-28'), 'Deficit totale 2000|kcal|down'); giorni['2026-12-31'].completo = false;
+  /* stesso criterio per i mesi, e ogni giorno sta nel suo: la settimana del 30 novembre è a cavallo */
+  assert.deepEqual(Object.keys(mese.schede), ['2026-12', '2026-11']); assert.equal(mese.di('2026-11'), 'Deficit totale 900|kcal|down'); assert.equal(mese.di('2026-12'), 'Surplus totale 900|kcal|up');
+  /* la media al giorno resta com'era: -500 su quattro giorni completi */
+  assert.equal(sett.schede['2026-11-30'].Deficit, '125|kcal/giorno|down'); assert.equal(sett.schede['2026-12-21'].Deficit, '—||'); assert.equal(Object.keys(sett.schede['2026-12-07']).length, 10, 'le nove voci di prima, più il totale');
+  /* per chi vuole crescere il colore si inverte, le parole no */
+  assert.equal(riepilogo(giorni, { dir: 1 }).di('2026-12-07'), 'Surplus totale 1700|kcal|down'); assert.equal(riepilogo(giorni, { dir: 0 }).di('2026-12-07'), 'Surplus totale 1700|kcal|'); assert.match(sett.legenda, /deficit e surplus si compensano/);
+});
+
+test('with the real engine every weekly and monthly total matches the balances of its days', () => {
+  const data = input(), n = 75, primo = day(0), oggi = day(n); for (let i = 0; i <= n; i++) data.days[day(i)] = { kcal: i % 9 === 4 ? 3600 : 1500 + (i * 37) % 400, protein: 120, carbs: 180, fat: 50, steps: 6000 + (i % 5) * 900, weight: Math.round((72 - i * 0.05) * 10) / 10, st: { kcal: i % 11 === 6 || i === n ? 'parziale' : 'completo' } };
+  const E = M.engine(data, oggi), lunedi = (d) => M.date.add(d, -((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7)); let confronti = 0;
+  for (const [range, di] of [['sett', lunedi], ['mese', (d) => d.slice(0, 7)]]) {
+    const R = riepilogo(data.days, { range, oggi, inizio: primo, E }), somme = {}; for (let i = 0; i <= n; i++) { const x = E.dayOf(day(i)), k = di(day(i)); somme[k] = somme[k] || { t: 0, n: 0 }; if (x && x.usable && x.C != null) { somme[k].t += x.intake - x.C; somme[k].n++; } }
+    assert.deepEqual(Object.keys(R.schede).sort(), Object.keys(somme).sort());
+    for (const k of Object.keys(somme)) { const t = Math.round(somme[k].t); assert.equal(R.di(k).replace(/\|[a-z]*$/, ''), !somme[k].n ? 'Bilancio totale N/D|' : (t < 0 ? 'Deficit totale ' : t > 0 ? 'Surplus totale ' : 'Bilancio totale ') + Math.abs(t).toLocaleString('it-IT') + '|kcal', range + ' ' + k); confronti++; }
+  }
+  assert(confronti >= 14, 'periodi confrontati: ' + confronti);
 });
 
 test('the weekly workout card counts repeated sessions as separate workouts', () => {
