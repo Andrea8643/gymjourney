@@ -19,6 +19,8 @@ function wrMotivi(o, da) { return '<ul class="wr-mot">' + o.motivi.map(function 
 function wrOra(i, t) { return '<b class="wr-mega una wr-r" style="--i:' + i + ';--l:' + wrLargo(t) + '"><span>' + esc(t) + '</span></b>'; }
 function wrTitolo(o) { return wrR(0, 'wr-k', esc(o.k), 'p') + wrR(1, 'wr-tt', esc(o.t), 'h2'); }
 
+/* quanto pende ogni cartellino */
+var WR_STORTI = [-4, 3, -2, 4, -3, 2];
 Object.assign(WR, {
   'missione-esito': function (o) { return wrDue('<div class="wr-anello conta" style="--q:' + o.q.toFixed(3) + '"><svg viewBox="0 0 120 120"><circle class="gu" cx="60" cy="60" r="50"/><circle class="va" pathLength="1" cx="60" cy="60" r="50"/></svg><em>' + o.emoji + '</em></div>', o.uno ? wrR(0, 'wr-k', esc(o.k), 'p') + wrOra(1, o.uno) + wrR(2, 'wr-u', esc(o.u), 'p') + wrFrasi(o, 3) : wrBase(o)); },
   camminata: function (o) { return wrDue(wrOrologio(0, 0, null, 'gira'), wrBase(o)); },
@@ -28,6 +30,12 @@ Object.assign(WR, {
   equilibrio: function (o) { return wrDue(wrCiambella(o.parti), wrTitolo({ k: 'La tua palestra', t: o.k }) + wrLegenda(o.parti)); },
   macro: function (o) { return wrDue(wrCiambella(o.parti), wrTitolo({ k: 'Nel tuo piatto', t: o.k }) + wrLegenda(o.parti)); },
   lunga: function (o) { return wrDue('<div class="wr-anello conta" style="--q:' + o.q.toFixed(3) + '"><svg viewBox="0 0 120 120"><circle class="gu" cx="60" cy="60" r="50"/><circle class="va" pathLength="1" cx="60" cy="60" r="50"/></svg><em>⏱️</em></div>', wrR(0, 'wr-k', esc(o.k), 'p') + wrOra(1, o.uno) + wrFrasi(o, 3)); },
+  /* gli sgarri: un cartellino per giorno, quanto sono costati, e pace */
+  sgarri: function (o) {
+    var L = o.giorni, n = L.length + (o.altri ? 1 : 0), c = n < 3 ? n : n === 4 ? 2 : 3;
+    return wrDue(n ? '<ul class="wr-sgarri" style="--c:' + c + ';--r:' + Math.ceil(n / c) + ';--m:' + [0, 52, 42][n < 3 ? n : 0] + '">' + L.map(function (g, i) { return '<li style="--i:' + i + ';--g:' + WR_STORTI[i % 6] + 'deg"><i aria-hidden="true">' + g.e + '</i><b>' + esc(g.g) + '</b><small>' + fmt(g.kcal, 0) + ' kcal</small></li>'; }).join('') + (o.altri ? '<li class="altri" style="--i:' + L.length + ';--g:' + WR_STORTI[L.length % 6] + 'deg"><b>+' + o.altri + '</b><small>' + (o.altri === 1 ? 'altro' : 'altri') + '</small></li>' : '') + '</ul>' : wrCoppa(o.emoji),
+      wrR(0, 'wr-k', esc(o.k), 'p') + '<div class="wr-inriga">' + wrNumero(o, 1) + wrR(2, 'wr-u', esc(o.u), 'p') + '</div>' + (o.costo ? '<p class="wr-pari"><small>' + esc(o.costo[0]) + '</small><b style="--l:' + wrLargo(o.costo[1]) + '">' + esc(o.costo[1]) + '</b><span>' + esc(o.costo[2]) + '</span></p>' : o.t ? wrR(3, 'wr-t', esc(o.t), 'p') : '') + (o.s ? wrR(5, 'wr-p', esc(o.s), 'p') : ''));
+  },
   ritmo: function (o) { return WR.presenza(o); },
   corrente: function (o) { return wrDue(wrCoppa(o.emoji, o.emoji === '💡' ? 'luce' : ''), wrBase(o)); },
   settimana: function (o) { return wrDue(wrCoppa(o.emoji), wrTitolo(o) + wrMotivi(o)); },
@@ -43,13 +51,20 @@ Object.assign(WR_TELA, {
   ritmo: WR_TELA.presenza, ripetizioni: WR_TELA['passi-giorni'], estremi: WR_TELA['passi-giorni'],
   equilibrio: function (x, b, T, c, o) { var R = Math.min(b.W, b.H) / 2 * 0.82, X = b.X + b.W / 2, Y = b.Y + b.H / 2, a = -Math.PI / 2; o.parti.forEach(function (p, i) { var z = a + p.q / 100 * 2 * Math.PI; x.beginPath(); x.arc(X, Y, R, a + 0.03, z - 0.03); x.lineWidth = R * 0.5; x.strokeStyle = ['#D92D0F', '#0B7A5B', '#3B2BD0'][i]; x.stroke(); a = z; }); }
 }); WR_TELA.macro = WR_TELA.equilibrio;
-Object.assign(WR_SCENE, { 'missione-esito': 'menta onde', 'cursore-passi': 'indaco onde', 'quiz-giorno': 'petrolio punti', 'vero-passi': 'ciliegia raggi', camminata: 'crema strisce', volata: 'fiamma raggi', pista: 'menta strisce', 'chi-sono': 'petrolio onde', ordina: 'indaco quadri', intruso: 'ciliegia punti', orologio: 'cielo raggi', ripetizioni: 'corallo strisce', equilibrio: 'crema onde', lunga: 'cielo onde', ritmo: 'verde punti', 'quiz-volume': 'indaco punti', 'quiz-muscolo': 'ciliegia onde', 'vero-muscoli': 'petrolio raggi', 'cursore-kcal': 'indaco onde', 'quiz-piatto': 'petrolio quadri', 'quiz-settimana': 'prugna punti', 'vero-proteine': 'ciliegia strisce', macro: 'crema punti', corrente: 'notte raggi', estremi: 'corallo punti', carte: 'prugna raggi', settimana: 'menta raggi', 'giorno-uno': 'verde raggi', allora: 'notte strisce', mesi: 'nero strisce', missione: 'ametista onde',
+WR_TELA.sgarri = function (x, b, T, c, o) {
+  var L = o.giorni.map(function (g) { return [g.e, g.g, fmt(g.kcal, 0) + ' kcal']; }).concat(o.altri ? [['', '+' + o.altri, o.altri === 1 ? 'altro' : 'altri']] : []), n = L.length, col = n < 3 ? n : n === 4 ? 2 : 3, r = Math.ceil(n / col), w = Math.min(b.W / col / 1.12, b.H / r / 1.28, 430), h = w * 1.12;
+  if (!n) return T.text(x, o.emoji, b.X + b.W / 2, b.Y + b.H * 0.7, { px: Math.min(420, b.H * 0.8), align: 'center' });
+  L.forEach(function (l, i) { var g = Math.floor(i / col), m = Math.min(col, n - g * col); x.save(); x.translate(b.X + b.W / 2 + (i % col - (m - 1) / 2) * w * 1.12, b.Y + b.H / 2 + (g - (r - 1) / 2) * h * 1.1); x.rotate(WR_STORTI[i % 6] * Math.PI / 180); T.rr(x, -w / 2, -h / 2, w, h, w * 0.16, '#fff'); if (l[0]) T.text(x, l[0], 0, h * 0.06, { px: Math.round(w * 0.44), align: 'center', color: '#3A0628' }); T.text(x, l[1], 0, h * (l[0] ? 0.27 : 0.06), { px: Math.round(w * (l[0] ? 0.19 : 0.34)), w: 900, color: '#3A0628', align: 'center' }); T.text(x, l[2], 0, h * (l[0] ? 0.4 : 0.24), { px: Math.round(w * 0.12), w: 650, color: '#3A0628', align: 'center' }); x.restore(); });
+};
+Object.assign(WR_SCENE, { sgarri: 'confetto raggi', 'quiz-deficit': 'ametista quadri', 'missione-esito': 'menta onde', 'cursore-passi': 'indaco onde', 'quiz-giorno': 'petrolio punti', 'vero-passi': 'ciliegia raggi', camminata: 'crema strisce', volata: 'fiamma raggi', pista: 'menta strisce', 'chi-sono': 'petrolio onde', ordina: 'indaco quadri', intruso: 'ciliegia punti', orologio: 'cielo raggi', ripetizioni: 'corallo strisce', equilibrio: 'crema onde', lunga: 'cielo onde', ritmo: 'verde punti', 'quiz-volume': 'indaco punti', 'quiz-muscolo': 'ciliegia onde', 'vero-muscoli': 'petrolio raggi', 'cursore-kcal': 'indaco onde', 'quiz-piatto': 'petrolio quadri', 'quiz-settimana': 'prugna punti', 'vero-proteine': 'ciliegia strisce', macro: 'crema punti', corrente: 'notte raggi', estremi: 'corallo punti', carte: 'prugna raggi', settimana: 'menta raggi', 'giorno-uno': 'verde raggi', allora: 'notte strisce', mesi: 'nero strisce', missione: 'ametista onde',
   'vs-copertina': 'nero onde', 'vs-passi': 'notte onde', 'vs-corsa': 'nero strisce', 'vs-palestra': 'prugna raggi', 'vs-volume': 'notte punti', 'vs-forza': 'nero quadri', 'vs-muscoli': 'luna onde', 'vs-tempo': 'petrolio strisce', 'vs-diario': 'notte quadri', 'vs-centro': 'prugna onde', 'vs-kcal': 'nero raggi', 'vs-proteine': 'petrolio punti', 'vs-sonno': 'luna punti', 'vs-peso': 'notte strisce', 'vs-finale': 'nero onde' });
 
 /* ---------- i giochi. Tutto ciò che si tocca sta in .wr-g: lì un dito che striscia non cambia scena ---------- */
 var WR_FIGURE = { 'quiz-giorno': '🥇', intruso: '🕵️', 'quiz-volume': '⚖️', 'quiz-muscolo': '💪', 'quiz-piatto': '🍽️', 'quiz-settimana': '🗓️' };
 var WR_GIOCHI = {
   scelta: function (o) {
+    /* tre carte, ognuna con il suo mucchio: si tocca quella che si crede giusta */
+    if (o.mazzo) return wrDue('<div class="wr-sc wr-tris">' + o.scelte.map(function (s, i) { var p = s.split(' '); return '<button type="button" data-wr-scelta="' + i + '" style="--i:' + (i * 1.4 + 1).toFixed(1) + ';--l:' + wrLargo(p[0]) + '"><span><i aria-hidden="true">' + new Array(o.mazzo[i] + 1).join('<u>' + o.emoji + '</u>') + '</i><b>' + esc(p[0]) + '</b><small>' + esc(p[1]) + '</small></span></button>'; }).join('') + '</div>', wrTitolo(o) + '<p class="wr-esito" aria-live="polite">' + esc(o.invito) + '</p>');
     var arte = o.indizi ? '<ul class="wr-indizi">' + o.indizi.map(function (t, i) { return '<li style="--i:' + (i * 5 + 1) + '"><i>' + (i + 1) + '</i><span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' : o.vf ? '<div class="wr-vf" aria-hidden="true"><b>V</b><i>o</i><b>F</b></div>' : '<div class="wr-domanda' + (WR_FIGURE[o.id] ? ' figura' : '') + '" aria-hidden="true">' + (WR_FIGURE[o.id] || '?') + '</div>';
     return wrDue(arte, wrTitolo(o) + '<div class="wr-sc' + (o.scelte.length === 2 ? ' due' : o.scelte.length > 3 ? ' tante' : '') + '">' + o.scelte.map(function (s, i) { return '<button type="button" data-wr-scelta="' + i + '" style="--i:' + (i + 3) + '">' + esc(s) + '</button>'; }).join('') + '</div><p class="wr-esito" aria-live="polite"></p>');
   },

@@ -5,11 +5,12 @@
 
 /* ---------- dai dati dell'app a quelli del racconto ---------- */
 function primoGiornoDati() { var p = null, v = function (d) { if (GJM.date.valid(d) && (!p || d < p)) p = d; }; state.days.forEach(function (g, d) { if (g.kcal > 0 || g.steps > 0 || g.weight > 0 || g.note) v(d); }); state.workouts.forEach(function (w) { v(w.date); }); return p; }
+/* meta è l'obiettivo di calorie di quel giorno; piano è il deficit che ci sarebbe stato mangiando quello (chi mangia meno consuma anche un po' meno a digerire) */
 function raccontoGiorni(da, a) {
   var t = todayStr(), out = [], conSeduta = {}; state.workouts.forEach(function (w) { conSeduta[w.date] = 1; });
   for (var d = da; d <= a && d <= t; d = addDays(d, 1)) {
-    var g = state.days.get(d) || {}, x = GJM.intakeOf(g, d === t), b = x.usable ? balOf(d) : null;
-    out.push({ d: d, kcal: x.usable ? x.kcal : null, piena: !!x.usable, stato: x.usable ? kcalStatus(x.kcal, d) : 'none', passi: g.steps > 0 ? +g.steps : 0, prot: g.protein > 0 ? +g.protein : 0, carb: g.carbs > 0 ? +g.carbs : 0, gras: g.fat > 0 ? +g.fat : 0, sonno: g.sleepH > 0 ? +g.sleepH : 0, nota: typeof g.note === 'string' ? g.note : '', pasti: (g.meals || []).filter(function (m) { return !m.adj && !/^(totale|correzione|integratori)$/i.test(m.slot || ''); }).map(function (m) { return String(m.name || ''); }), bil: b ? b.v : null, qualcosa: g.kcal > 0 || g.steps > 0 || g.weight > 0 || x.usable || !!conSeduta[d] });
+    var g = state.days.get(d) || {}, x = GJM.intakeOf(g, d === t), b = x.usable ? balOf(d) : null, T = b ? dayTarget(d) : null, meta = T ? T.range ? T.range[1] : T.kcal : null;
+    out.push({ d: d, kcal: x.usable ? x.kcal : null, piena: !!x.usable, stato: x.usable ? kcalStatus(x.kcal, d) : 'none', passi: g.steps > 0 ? +g.steps : 0, prot: g.protein > 0 ? +g.protein : 0, carb: g.carbs > 0 ? +g.carbs : 0, gras: g.fat > 0 ? +g.fat : 0, sonno: g.sleepH > 0 ? +g.sleepH : 0, nota: typeof g.note === 'string' ? g.note : '', pasti: (g.meals || []).filter(function (m) { return !m.adj && !/^(totale|correzione|integratori)$/i.test(m.slot || ''); }).map(function (m) { return String(m.name || ''); }), bil: b ? b.v : null, meta: meta > 0 ? meta : null, piano: b && meta > 0 ? b.C - GJM.K.TEF * (b.intake - meta) - meta : null, qualcosa: g.kcal > 0 || g.steps > 0 || g.weight > 0 || x.usable || !!conSeduta[d] });
   }
   return out;
 }
@@ -210,11 +211,11 @@ var WR_TELA = {
   strada: function (x, b, T, c, o) { wrTraccia(x, b, WR_COLLE, 100, 78, function (p) { x.beginPath(); var a = new Path2D(WR_COLLE + 'L130 -4L130 400L-30 400L-30 70Z'), e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', WR_COLLE); x.fillStyle = 'rgba(0,0,0,.2)'; x.fill(a); x.lineWidth = 7; x.strokeStyle = 'rgba(255,255,255,.26)'; x.stroke(p); x.setLineDash([e.getTotalLength() * o.fr, 999]); x.strokeStyle = c.e; x.stroke(p); x.setLineDash([]); T.text(x, o.fr >= 1 ? '🎉' : '🏁', 92, 5, { px: 14, align: 'center' }); }); }
 };
 /* tutto il testo della scena in una frase, per chi la ascolta */
-function wrVoce(o) { return [o.k, o.id === 'tipo' ? 'Sei ' + o.art + ' ' + o.nome + (o.poi ? ', e anche un po’ ' + o.poi.nome : '') : '', o.n != null ? (o.pre || '') + fmt(o.n, o.dec || 0) + ' ' + (o.u || '') : '', o.t, (o.lista || []).map(function (x) { return x.nome + ' ' + (x.x || x.ora); }).join(', '), (o.righe || []).map(function (r) { return r.nome + ' ' + (r.diff || r.a + ' e ' + r.b); }).join(', '), (o.nomi && !o.testi && !o.punti ? o.nomi : []).join(', '), (o.testi || []).map(function (x, n) { return o.nomi[n] + ' ' + x; }).join(', '), (o.parti || []).map(function (x) { return x.nome + ' ' + x.q + '%'; }).join(', '), (o.mesi || []).map(function (x) { return x.nome + ' ' + x.x; }).join(', '), (o.prove || []).map(function (x) { return x.nome + ' ' + x.a + ' e ' + x.b; }).join(', '), (o.muscoli || []).join(' e '), o.uno || '', (o.motivi || []).map(function (m) { return m[1]; }).join(', '), (o.dati || []).map(function (d) { return d.join(' '); }).join(', '), o.s].filter(Boolean).join('. ').replace(/\.\./g, '.'); }
+function wrVoce(o) { return [o.k, o.id === 'tipo' ? 'Sei ' + o.art + ' ' + o.nome + (o.poi ? ', e anche un po’ ' + o.poi.nome : '') : '', o.n != null ? (o.pre || '') + fmt(o.n, o.dec || 0) + ' ' + (o.u || '') : '', o.t, (o.lista || []).map(function (x) { return x.nome + ' ' + (x.x || x.ora); }).join(', '), (o.righe || []).map(function (r) { return r.nome + ' ' + (r.diff || r.a + ' e ' + r.b); }).join(', '), (o.nomi && !o.testi && !o.punti ? o.nomi : []).join(', '), (o.testi || []).map(function (x, n) { return o.nomi[n] + ' ' + x; }).join(', '), (o.parti || []).map(function (x) { return x.nome + ' ' + x.q + '%'; }).join(', '), (o.mesi || []).map(function (x) { return x.nome + ' ' + x.x; }).join(', '), (o.prove || []).map(function (x) { return x.nome + ' ' + x.a + ' e ' + x.b; }).join(', '), (o.muscoli || []).join(' e '), o.uno || '', (o.motivi || []).map(function (m) { return m[1]; }).join(', '), (o.giorni || []).map(function (g) { return g.g; }).join(', '), (o.dati || []).map(function (d) { return d.join(' '); }).join(', '), o.s].filter(Boolean).join('. ').replace(/\.\./g, '.'); }
 
 /* ---------- il palco ---------- */
 var Racconto = (function () {
-  var box = null, R = null, i = 0, viva = null, pronta = null, gia = null, dopo = 0, fermo = false, conti = 0, premuto = 0, tenuto = false, da = null, attesa = 0, punti = null, DURATE = { copertina: 6000, presenza: 7000, passi: 7200, top: 7800, record: 7800, confronto: 7800, allora: 8200, mesi: 8200, macro: 7400, equilibrio: 7400, estremi: 7200, 'giorno-uno': 7600, settimana: 7600, peso: 7000, tipo: 11000, oro: 7600, strada: 7400, finale: 0, 'vs-corsa': 7600, 'vs-forza': 8600, 'vs-muscoli': 7000, 'vs-finale': 0 };
+  var box = null, R = null, i = 0, viva = null, pronta = null, gia = null, dopo = 0, fermo = false, conti = 0, premuto = 0, tenuto = false, da = null, attesa = 0, punti = null, DURATE = { copertina: 6000, sgarri: 10000, energia: 8600, presenza: 7000, passi: 7200, top: 7800, record: 7800, confronto: 7800, allora: 8200, mesi: 8200, macro: 7400, equilibrio: 7400, estremi: 7200, 'giorno-uno': 7600, settimana: 7600, peso: 7000, tipo: 11000, oro: 7600, strada: 7400, finale: 0, 'vs-corsa': 7600, 'vs-forza': 8600, 'vs-muscoli': 7000, 'vs-finale': 0 };
   var IC = { pausa: '<path d="M9 5.5v13M15 5.5v13"/>', via: '<path d="M8.5 5.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.7L10 4.7a1 1 0 0 0-1.5.9z" fill="currentColor"/>', cond: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
   function ico(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>'; }
   function q(s) { return box.querySelector(s); }
@@ -223,11 +224,13 @@ var Racconto = (function () {
   function giri(e) { return e.getAnimations ? e.getAnimations({ subtree: true }) : []; }
   function ferma(v) { box.classList.toggle('fermo', v); giri(q('.wr-palco')).forEach(function (a) { if (v) { if (a.playState === 'running') a.pause(); } else if (a.playState === 'paused' && !a.effect.target.closest('.pronta')) a.play(); }); }
   function pausa(v) { fermo = v; ferma(v); var b = q('.wr-pausa'); b.innerHTML = ico(v ? 'via' : 'pausa'); b.setAttribute('aria-label', v ? 'Riprendi' : 'Ferma'); }
-  /* i numeri salgono da zero, in meno di un secondo: trenta scritture al secondo bastano, e costano la metà di sessanta */
+  /* il ritmo di tutte le entrate: 1 è quello scelto dal proprietario (più in fretta gli è sembrato troppo). Un numero solo, per stili e numeri */
+  var RITMO = 1;
+  /* i numeri salgono da zero in poco più di un secondo: trenta scritture al secondo bastano, e costano la metà di sessanta */
   function numero(b, v) { b.firstChild.firstChild.data = b.dataset.pre + fmt(v, +b.dataset.dec) + b.dataset.post; }
   function conta(s) {
-    if (RM) return; var giro = ++conti, t0 = performance.now() + 240, scritto = 0, B = s.querySelectorAll('[data-conta]'); if (!B.length) return;
-    (function passo() { if (giro !== conti) return; var t = performance.now(), p = Math.max(0, Math.min(1, (t - t0) / 850)); if (p === 1 || t - scritto > 30) { scritto = t; B.forEach(function (b) { numero(b, +b.dataset.conta * (1 - Math.pow(1 - p, 4))); }); } if (p < 1) requestAnimationFrame(passo); })();
+    if (RM) return; var giro = ++conti, t0 = performance.now() + 380 * RITMO, scritto = 0, B = s.querySelectorAll('[data-conta]'); if (!B.length) return;
+    (function passo() { if (giro !== conti) return; var t = performance.now(), p = Math.max(0, Math.min(1, (t - t0) / (1250 * RITMO))); if (p === 1 || t - scritto > 30) { scritto = t; B.forEach(function (b) { numero(b, +b.dataset.conta * (1 - Math.pow(1 - p, 4))); }); } if (p < 1) requestAnimationFrame(passo); })();
   }
   function corpo(s, o) {
     if (o.carichi) { ['a', 'b'].forEach(function (k, n) { var svg = s.querySelector('[data-corpo="' + k + '"]'); buildFigure(svg, wrDietro(o.chiavi[n]) ? BODY.posteriorData : BODY.anteriorData); accendi([svg], o.carichi[n]); }); return; }
@@ -255,7 +258,7 @@ var Racconto = (function () {
   }
   /* schermo basso o carattere più largo del previsto: le parole si rimpiccioliscono, non si tagliano */
   function adatta(s) {
-    s.querySelectorAll('.wr-n>span,.wr-mega>span,.wr-tt>span,.wr-u>span,.wr-fin dd,.fro b,.fro>em,.wr-cur b,.wr-torre b,.wr-dueN b').forEach(function (e) { var largo = e.scrollWidth, posto = e.clientWidth; if (posto && largo > posto) { var p = e.closest('.wr-r') || e; p.style.fontSize = (parseFloat(getComputedStyle(p).fontSize) * posto / largo * 0.98).toFixed(1) + 'px'; } });
+    s.querySelectorAll('.wr-n>span,.wr-mega>span,.wr-tt>span,.wr-u>span,.wr-fin dd,.fro b,.fro>em,.wr-cur b,.wr-torre b,.wr-dueN b,.wr-pari>b,.wr-tris b').forEach(function (e) { var largo = e.scrollWidth, posto = e.clientWidth; if (posto && largo > posto) { var p = e.closest('.wr-r') || e; p.style.fontSize = (parseFloat(getComputedStyle(p).fontSize) * posto / largo * 0.98).toFixed(1) + 'px'; } });
     /* quattro nomi lunghi su un telefono stretto: gli adesivi si stringono quanto basta */
     s.querySelectorAll('.wr-adesivi').forEach(function (e) { var alto = e.offsetHeight, posto = e.parentElement.clientHeight; if (posto && alto > posto * 0.94) e.style.setProperty('--z', (posto * 0.94 / alto).toFixed(3)); });
     var g = s.querySelector('.wr-lato,.wr-giu'); if (!g) return; var c = getComputedStyle(s), H = s.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom), h = g.offsetHeight; if (h > H + 1) { g.style.alignSelf = 'start'; g.style.transformOrigin = '0 0'; g.style.transform = 'scale(' + (H / h).toFixed(3) + ')'; }
@@ -273,10 +276,11 @@ var Racconto = (function () {
     if (!RM) s.querySelectorAll('[data-conta]').forEach(function (b) { var t = b.firstChild; t.style.cssText = 'width:' + (t.offsetWidth + 1) + 'px;height:' + t.offsetHeight + 'px;contain:size layout'; numero(b, 0); });
     return { n: n, o: o, s: s, punti: punti.su, giri: [] };
   }
-  /* la scena dopo si prepara quando questa ha finito di entrare, così il lavoro non cade mai su qualcosa che si muove */
+  /* la scena dopo si prepara appena il colore ha coperto e le prime parole sono arrivate: chi tocca in fretta la trova già fatta, e quello che
+     ancora si muove qui lo porta avanti la parte grafica del telefono, che non aspetta questo lavoro */
   function preparaDopo() {
     clearTimeout(dopo); if (RM || !viva.getAnimations) return; var n = i, s = viva;
-    dopo = setTimeout(function () { if (!box || viva !== s || n + 1 >= R.scene.length) return; if (giri(s).some(function (a) { return a.playState === 'running' && a.effect.getComputedTiming().endTime < 1e5; })) return preparaDopo(); pronta = fai(n + 1, 1); pronta.giri = giri(pronta.s); pronta.giri.forEach(function (a) { a.pause(); }); }, 500);
+    dopo = setTimeout(function () { if (!box || viva !== s || n + 1 >= R.scene.length) return; pronta = fai(n + 1, 1); pronta.giri = giri(pronta.s); pronta.giri.forEach(function (a) { a.pause(); }); }, 950 * RITMO);
   }
   function mostra(n, verso) {
     if (n < 0) n = 0; if (n >= R.scene.length) { chiudi(); return; } clearTimeout(attesa); clearTimeout(dopo);
@@ -284,7 +288,7 @@ var Racconto = (function () {
     var s = F.s, o = F.o, aspetta = o.quiz || o.gratta, ultima = n === R.scene.length - 1, tema = WR_SCENE[o.id].split(' ')[0], alto = q('.wr-alto'); i = n; viva = s;
     Array.from(palco.children).forEach(function (v) { if (v !== s && v !== prima) v.remove(); }); s.classList.remove('pronta'); s.classList.add('viva'); if (o.quiz || ultima) s.removeAttribute('aria-hidden'); F.giri.forEach(function (a) { a.play(); });
     /* la scena di prima resta sotto finché il colore della nuova l'ha coperta */
-    if (prima) { prima.classList.remove('viva'); prima.setAttribute('aria-hidden', 'true'); if (RM || !verso) prima.remove(); else setTimeout(function () { prima.remove(); }, 480); }
+    if (prima) { prima.classList.remove('viva'); prima.setAttribute('aria-hidden', 'true'); if (RM || !verso) prima.remove(); else setTimeout(function () { prima.remove(); }, 560 * RITMO + 60); }
     q('.wr-voce').textContent = o.quiz ? '' : wrVoce(o); if (alto.className !== 'wr-alto t-' + tema) alto.className = 'wr-alto t-' + tema; colora([alto], o.id); q('.wr-condividi').hidden = !!aspetta || /^(vs-)?copertina$|^ricordo$/.test(o.id) || ultima && !(o.dati || o.righe).length; q('.wr-succ').hidden = ultima;
     var ms = aspetta ? 0 : DURATE[o.id] != null ? DURATE[o.id] : 6400; box.querySelectorAll('.wr-prog i').forEach(function (p, k) { var c = k < i ? 'fatta' : k === i ? ms ? 'ora' : 'ora attesa' : ''; if (p.className === c && k !== i) return; p.className = c; p.innerHTML = '<b' + (k === i && ms && !RM ? ' style="animation-duration:' + ms + 'ms"' : '') + '></b>'; });
     conta(s); if (ultima && window.GJFesta) setTimeout(window.GJFesta, 500); if (fermo) pausa(false); preparaDopo();
@@ -369,7 +373,7 @@ var Racconto = (function () {
   function nascosta() { if (document.hidden && box && !fermo) pausa(true); }
   function apri(chiave, da0) {
     chiudi(); var alta = getComputedStyle(casa()).height; R = gia && gia.k === chiave && performance.now() - gia.t < 2000 ? gia.R : raccontoDi(chiave); gia = null; da = da0 || null; fermo = false; i = 0; punti = { si: 0, su: 0, gia: {} };
-    box = document.createElement('div'); box.className = 'wr'; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Il tuo racconto: ' + R.P.titolo); if (R.colori) ['a', 'b'].forEach(function (k, n) { box.style.setProperty('--' + k + '1', R.colori[n][0]); box.style.setProperty('--' + k + '2', R.colori[n][1]); });
+    box = document.createElement('div'); box.className = 'wr'; box.style.setProperty('--t', RITMO); box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Il tuo racconto: ' + R.P.titolo); if (R.colori) ['a', 'b'].forEach(function (k, n) { box.style.setProperty('--' + k + '1', R.colori[n][0]); box.style.setProperty('--' + k + '2', R.colori[n][1]); });
     box.innerHTML = '<div class="wr-palco"><div class="wr-scene"></div><p class="sr-solo wr-voce" aria-live="polite"></p><button type="button" class="wr-nav wr-prec" aria-label="Scena precedente"></button><button type="button" class="wr-nav wr-succ" aria-label="Scena successiva"></button><div class="wr-alto"><div class="wr-prog" aria-hidden="true">' + R.scene.map(function () { return '<i></i>'; }).join('') + '</div><div class="wr-comandi"><span>GymJourney · ' + esc(R.P.tipo === 'percorso' ? 'tutto il percorso' : R.P.nome) + '</span><button type="button" class="wr-pausa" aria-label="Ferma">' + ico('pausa') + '</button><button type="button" class="wr-condividi" aria-label="Condividi questa scena">' + ico('cond') + '</button><button type="button" class="wr-x" aria-label="Chiudi">' + ico('x') + '</button></div></div></div><p class="wr-gira">Gira il telefono: si vede meglio.</p>';
     document.body.appendChild(box); document.documentElement.classList.add('ms-open'); misura(); addEventListener('resize', misura); mostra(0, 0); box.focus({ preventScroll: true }); document.addEventListener('visibilitychange', nascosta);
     /* l'app dietro, con i suoi vetri, verrebbe ricomposta a ogni fotogramma anche se non si vede: finché c'è il racconto è spenta.

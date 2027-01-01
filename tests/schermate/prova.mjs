@@ -72,7 +72,10 @@ async function esplora({ tab, visti, ms }) {
   /* testo che non si legge: contrasto sotto 2,2 fra la scritta e quello che ha dietro (immagini escluse) */
   const col = (t) => (t.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)|oklab\([^)]*\)/g) || []).map((x) => { const c = col.c || (col.c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })); c.clearRect(0, 0, 1, 1); c.fillStyle = x; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; });
   const sopra = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])), lum = (c) => { const f = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  /* i colori si guardano a cambio finito: aprendo col tema chiaro una voce della barra passa dal bianco allo scuro in un decimo di secondo, e su
+     una macchina carica la misura cadeva lì in mezzo */
   const leggibile = (r) => {
+    document.getAnimations().forEach((a) => { if (a instanceof CSSTransition) try { a.finish(); } catch {} });
     for (const e of r.querySelectorAll('*')) {
       if (e.ownerSVGElement || !Array.from(e.childNodes).some((c) => c.nodeType === 3 && c.data.trim().length > 1) || !vis(e) || e.closest('[disabled],[aria-disabled="true"],[aria-hidden="true"]')) continue;
       const s = getComputedStyle(e); if (/text/.test(s.webkitBackgroundClip)) continue;
