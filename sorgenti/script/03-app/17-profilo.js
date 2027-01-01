@@ -403,7 +403,7 @@ var GJShare = (function () {
     footer(x, 'Allenati con me su GymJourney'); deliver(k.c, 'gymjourney-seduta.png', w.title + ' su GymJourney');
   }
   /* ---------- il racconto del mese: la scena così com'è, in formato storia ---------- */
-  function aCapo(x, s, px, w, max) { font(x, px, w); var out = [], r = ''; String(s || '').split(/\s+/).filter(Boolean).forEach(function (p) { var t = r ? r + ' ' + p : p; if (r && x.measureText(t).width > max) { out.push(r); r = p; } else r = t; }); if (r) out.push(r); return out; }
+  function aCapo(x, s, px, w, max) { font(x, px, w); var out = [], r = ''; String(s || '').split(/[^\S\u00a0]+/).filter(Boolean) /* uno spazio fisso tiene insieme numero e unità */.forEach(function (p) { var t = r ? r + ' ' + p : p; if (r && x.measureText(t).width > max) { out.push(r); r = p; } else r = t; }); if (r) out.push(r); return out; }
   function fondo(o) {
     var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d'); x.fillStyle = o.a; x.fillRect(0, 0, W, H); x.strokeStyle = o.b; x.lineWidth = 78; for (var r = 120; r < 1900; r += 156) { x.beginPath(); x.arc(W * 0.72, H * 0.27, r, 0, 6.3); x.stroke(); }
     text(x, 'GymJourney', 80, 158, { px: 46, w: 850, color: o.i }); text(x, o.periodo, W - 80, 158, { px: 40, w: 650, color: o.i, align: 'right' });

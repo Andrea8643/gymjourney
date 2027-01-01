@@ -15,7 +15,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { conti } from './conti.mjs';
 import { provaLavoro } from './lavoro.mjs';
-import { RACCONTI, provaCapodanno, provaRacconto } from './racconto.mjs';
+import { RACCONTI, provaCapodanno, provaPassaggi, provaRacconto } from './racconto.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = process.env.RADICE || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -211,11 +211,11 @@ async function lavoro([nome, tab, asp]) {
 /* il racconto: tutte le scene, a movimenti fermi. Quali carte escono dipende dal mese: alla fine si dice quali non si sono viste */
 const viste = new Set();
 async function lavoroRacconto([nome, che, tutto]) {
-  const r = await (che === 'Capodanno' ? provaCapodanno : provaRacconto)({ browser, base, archivio, docs: conti[nome](), che, tutto }); if (nome === 'ricco' && !che && r.minimo < 20) r.errori.push('solo ' + r.minimo + ' scene con tanti dati'); if (r.errori.length) guasti++; comandi += r.scene; (r.viste || []).forEach((x) => viste.add(x));
+  const r = await (che === 'Capodanno' ? provaCapodanno : /^passaggi/.test(che) ? provaPassaggi : provaRacconto)({ browser, base, archivio, docs: conti[nome](), che: typeof che === 'string' ? che.replace('passaggi ', '') : che, tutto }); if (nome === 'ricco' && !che && r.minimo < 20) r.errori.push('solo ' + r.minimo + ' scene con tanti dati'); if (r.errori.length) guasti++; comandi += r.scene; (r.viste || []).forEach((x) => viste.add(x));
   console.log((r.errori.length ? 'NO  ' : 'ok  ') + ('racconto › ' + nome + (che ? ' · ' + che : '')).padEnd(42) + String(r.scene).padStart(4) + ' scene'); r.errori.slice(0, 14).forEach((e) => console.log('      ' + e.slice(0, 300)));
 }
 async function lavoroNuovo(W) { const r = await provaLavoro({ browser, base, archivio, docs: conti.pieno(), W }); if (r.errori.length) guasti++; comandi++; console.log((r.errori.length ? 'NO  ' : 'ok  ') + ('lavoro da un collegamento · ' + W + ' px').padEnd(42)); r.errori.forEach((e) => console.log('      ' + e.slice(0, 300))); }
-const racconti = !solo || solo === 'racconto' ? RACCONTI.concat([['ricco', 'Capodanno']]) : [], nuovi = !solo || solo === 'lavoro' ? [390, 1366] : [];
+const racconti = !solo || solo === 'racconto' ? [['ricco', 'passaggi mese'], ['ricco', 'passaggi paragona']].concat(RACCONTI, [['ricco', 'Capodanno']]) : [], nuovi = !solo || solo === 'lavoro' ? [390, 1366] : [];
 await Promise.all(Array.from({ length: INSIEME }, async () => { while (lavori.length) await lavoro(lavori.shift()); while (nuovi.length) await lavoroNuovo(nuovi.shift()); while (racconti.length) await lavoroRacconto(racconti.shift()); }));
 if (viste.size) { const codice = ['17e-il-tuo-mese.js', '17f-giochi-e-paragone.js'].map((f) => readFileSync(new URL('../../sorgenti/script/03-app/' + f, import.meta.url), 'utf8')).join('\n'), tutte = Array.from(codice.matchAll(/WR_SCENE(?: = |, )\{([\s\S]*?)\}/g)).flatMap((m) => Array.from(m[1].matchAll(/'?([a-z-]+)'?: '/g), (x) => x[1])), mai = tutte.filter((x) => !viste.has(x)); console.log('scene viste: ' + viste.size + ' su ' + tutte.length + (mai.length ? ' (questa volta no: ' + mai.join(', ') + ')' : '')); }
 await browser.close(); server.close();
