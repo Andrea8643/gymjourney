@@ -42,7 +42,7 @@ prova il motore e i dati. Le regole di Firestore si provano con l'emulatore uffi
 node tests/schermate/prova.mjs
 ```
 
-apre l'app in un browser con conti inventati, preme ogni comando di ogni sezione e scorre tutte le scene e i giochi del racconto del mese, dell'anno, del percorso e del paragone (da sole: `prova.mjs racconto`) prova il lavoro proposto da un collegamento (`prova.mjs lavoro`) e la sfida fra amici in ogni situazione, con un Firebase finto (`prova.mjs sfida`); `tests/schermate/rete.mjs` controlla che si apra anche con la rete assente o che non risponde. Serve Playwright (`npm install --no-save playwright && npx playwright install chromium`).
+apre l'app in un browser con conti inventati, preme ogni comando di ogni sezione e scorre tutte le scene e i giochi del racconto del mese, dell'anno, del percorso e del paragone (da sole: `prova.mjs racconto`), prova il lavoro proposto da un collegamento (`prova.mjs lavoro`) , e con un Firebase finto la sfida fra amici (`prova.mjs sfida`) e il paragone di un mese o di un anno con un amico (`prova.mjs mesi`), in ogni situazione; `tests/schermate/rete.mjs` controlla che si apra anche con la rete assente o che non risponde. Serve Playwright (`npm install --no-save playwright && npx playwright install chromium`).
 
 A ogni pull request GitHub ripete tutte le prove da solo.
 

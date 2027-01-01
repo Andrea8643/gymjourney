@@ -485,20 +485,39 @@ function bindFriends() {
   /* la sfida della settimana (15a-sfida.js): quello che le serve di questa pagina */
   var GIOCO=['calories','steps','workouts'];
   function daMostrare(){var p=Object.assign({},condiviso().prefs);if(!GIOCO.some(function(k){return p[k];}))['calories','macros','steps','workouts'].forEach(function(k){p[k]=true;});return p;}
+  /* che cosa vedono gli amici (o vedrebbero, accendendolo adesso): proprio quello, niente di più */
+  function cosaMostro(){var p=daMostrare(),n={calories:'calorie',macros:'macro',steps:'passi',workouts:'allenamenti',weight:'peso'},l=Object.keys(n).filter(function(k){return p[k];}).map(function(k){return n[k];});return l.length>1?l.slice(0,-1).join(', ')+' e '+l[l.length-1]:l[0]||'';}
   Sfida=creaSfida({
     fs:function(){return fs;},amici:function(){return friendList().map(function(x){return {uid:relationPeer(x),nome:relationName(x)};});},nome:function(){return F.profile&&F.profile.nickname||S().name||'Tu';},
     mostro:function(){var c=F.config;return c&&c.enabled&&GIOCO.some(function(k){return c.prefs[k];})?{calories:!!c.prefs.calories,steps:!!c.prefs.steps,workouts:!!c.prefs.workouts}:null;},revisione:function(){return F.config&&F.config.revision;},
-    giornate:function(p){var D=engineD(),E=state.E,t=todayStr();return function(d){return FD.makeDay(D,E,p,d,t,GJM);};},partecipo:function(){return Games.attivo();},pronto:function(){return !!F.uid&&pronto();},
+    giornate:giornate,partecipo:function(){return Games.attivo();},pronto:function(){return !!F.uid&&pronto();},
     mio:Games.mio,suo:Games.suo,finestra:Games.finestra,chiudi:Games.leave,cambiato:function(){sfidaCambiata();},
     vai:function(){show('amici');setFriendsView('games',false,true);scrollTo(0,0);},impostazioni:function(){setFriendsView('settings',true,true);},avvisa:function(t){F.message=t;note();},partecipa:function(si){Games.partecipa(si);},
-    /* che cosa vedrebbero accendendolo adesso: proprio quello, niente di più */
-    cosa:function(){var p=daMostrare(),n={calories:'calorie',macros:'macro',steps:'passi',workouts:'allenamenti',weight:'peso'},l=Object.keys(n).filter(function(k){return p[k];}).map(function(k){return n[k];});return l.length>1?l.slice(0,-1).join(', ')+' e '+l[l.length-1]:l[0]||'';},
+    cosa:cosaMostro,
     /* accende «Mostra i miei dati» con quello che serve per giocare, e lo salva: lo stesso interruttore delle impostazioni */
     accendiDati:function(){F.bozza={enabled:true,prefs:daMostrare()};salvaCondiviso();},
     spinta:function(u){var s=F.cheerSent[u];return F.cheerOff?'':s&&Date.now()-s.at<10*60000?'<em class="sfd-spinta">Spinta mandata</em>':'<button type="button" class="gg-btn sfd-spinta" data-friend-action="spinta" data-key="'+esc(u)+'"'+(F.busy?' disabled':'')+'>Manda una spinta</button>';}
   });
+  /* i propri giorni con la forma che hanno per gli amici, e con le sole voci chieste. Gli allenamenti si dividono prima per data: così un anno
+     intero non li scorre tutti ogni giorno */
+  function giornate(p){var D=engineD(),E=state.E,t=todayStr(),W={};(D.workouts||[]).forEach(function(w){(W[w.date]=W[w.date]||[]).push(w);});return function(d){return FD.makeDay(Object.assign({},D,{workouts:W[d]||[]}),E,p,d,t,GJM);};}
+  function possoPubblicare(){return !(!F.uid||!window.GJ_user||GJ_user.uid!==F.uid||!liveProfile()||!loaded2.days||!loaded2.piano||!loaded2.workouts||!window.GJ_sync||!GJ_sync.serverOk()||GJ_sync.status().pending);}
+  function amiciTutti(){return friendList().map(function(x){return {uid:relationPeer(x),nome:relationName(x)};});}
+  /* Confronto › Mese e Anno (15c-mesi-in-due.js): quello che gli serve di questa pagina */
+  Mesi=creaMesi({
+    fs:function(){return fs;},anno:function(){return F.period==='year';},amici:amiciTutti,amico:function(){return amiciTutti().filter(function(x){return x.uid===F.selected;})[0]||null;},cfg:function(){return F.remote&&F.remote.config||null;},
+    mia:function(){return F.config;},mostro:function(){return !!(F.config&&F.config.enabled);},nome:function(){return F.profile&&F.profile.nickname||S().name||'Io';},giornate:giornate,posso:possoPubblicare,aspetta:function(){return Sfida.prima();},cosa:cosaMostro,mio:Games.mio,suo:Games.suo,finestra:Games.finestra,chiudi:Games.leave,
+    cambiato:function(){if(F.opened)refreshComparison();},rifai:function(){render();},rileggi:function(){if(F.selected)subscribePeer(F.selected);},avvisa:function(t){F.message=t;note();},
+    giorno:function(d){F.period='today';setComparisonDate(d);suPagina();},periodo:function(p){F.period=p;render();suPagina();},vai:function(){F.period='month';show('amici');setFriendsView('list',false,true);if(F.selected)subscribePeer(F.selected);render();scrollTo(0,0);},
+    condividi:function(t){var u=location.origin+location.pathname,di=function(x){F.message=x;note();};if(navigator.share){navigator.share({title:'GymJourney',text:t,url:u}).catch(function(){});return;}if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t+'\n'+u).then(function(){di('Messaggio copiato: incollalo nella chat che preferisci.');},function(){di(t);});else di(t);},
+    nuovaRevisione:function(){var c=F.config;if(!c)return Promise.resolve();return saveSharing({enabled:!!c.enabled,prefs:c.prefs}).then(function(){render();},function(e){F.error=report(e);note();throw e;});},
+    cancellaPrima:function(d){return fs.collection('friendShares/'+F.uid+'/days').where('date','<',d).limit(300).get({source:'server'}).then(function(q){if(!q.docs.length)return;var b=fs.batch();q.docs.forEach(function(x){b.delete(x.ref);});return b.commit();});},
+    scrivi:function(L,rev){var b=fs.batch();L.forEach(function(r){b.set(fs.doc('friendShares/'+F.uid+'/days/'+r.date),Object.assign({},r,{revision:rev,updatedAt:stamp()}));});return b.commit();},avvisaAmici:function(){return rootRef().update({updatedAt:stamp()});}
+  });
+  /* si torna in cima al confronto: da un calendario lungo si finirebbe a metà della pagina nuova */
+  function suPagina(){var e=$('#friend-comparison');if(e&&e.getBoundingClientRect().top<0)e.scrollIntoView({block:'start'});}
   /* un dato della sfida è cambiato: si ridisegna una volta sola, anche se ne arrivano tanti insieme */
-  var sfidaT=0;function sfidaCambiata(){if(sfidaT)return;sfidaT=setTimeout(function(){sfidaT=0;Sfida.aggiorna();updateRequestBadge();if(F.opened)refreshGamePanel();Sfida.riga();Sfida.popup();},60);}
+  var sfidaT=0;function sfidaCambiata(){if(sfidaT)return;sfidaT=setTimeout(function(){sfidaT=0;Sfida.aggiorna();updateRequestBadge();if(F.opened)refreshGamePanel();Sfida.riga();Sfida.popup();Mesi.popup();},60);}
   try{window.GJGameAPI=Games;}catch(e){}
   var emptyPrefs=function(){return {calories:false,macros:false,steps:false,workouts:false,weight:false,goals:true};};
   /* l'obiettivo è sempre condiviso: una vecchia impostazione che lo escludeva si riscrive da sola (stessa revisione, gli altri dati non cambiano) */
@@ -609,11 +628,12 @@ function bindFriends() {
   function impostazioniHTML(cfg,friends){
     var c=condiviso(),E=esempi(),nome=F.profile.nickname,occ=F.busy?' disabled':'';
     var riga=function(k,col,ic,t,no,gen,sempre){var on=sempre||c.prefs[k];return '<label class="ax-r'+(on?'':' is-spenta')+'">'+prIc(ic,col)+'<span><b>'+t+'</b><small>'+(on?E[k]?'Vedono: '+esc(E[k]).replace(/&amp;/g,'&'):gen:no)+'</small></span>'+(sempre?'<em>'+prSvg('lucchetto')+'sempre</em>':'<input type="checkbox" role="switch" name="'+k+'"'+(on?' checked':'')+'>')+'</label>';};
+    var rigaMesi=function(){var on=Mesi.acceso(),p=primoGiornoDati();return '<label class="ax-r'+(on?'':' is-spenta')+'">'+prIc('calendario','#E8705C')+'<span><b>Anche i mesi passati</b><small>'+(on?p?'Vedono dal '.replace('dal ',GJRacconto.attrezzi.con('dal',p))+GJRacconto.attrezzi.gm(p)+(p.slice(0,4)!==todayStr().slice(0,4)?' '+p.slice(0,4):'')+', per paragonare mesi e anni':'Per paragonare mesi e anni':'Accendilo per paragonare mesi e anni interi')+'</small></span><input type="checkbox" role="switch" name="mesi"'+(on?' checked':'')+(state.amiciLetti?'':' disabled')+'></label>';};
     var io='<section class="ax-c ax-io"><header>'+prIc('tu','#2F86F5')+'<h3>Come ti vedono</h3></header><div class="ax-chi"><div id="ax-foto">'+fotoHTML(nome)+'</div><form id="friend-name-form"><label class="f"><span>Il nome che leggono gli amici</span><span class="ax-cod"><input name="nickname" maxlength="40" value="'+esc(nome)+'" autocomplete="nickname" required><button class="btn ghost fit small"'+occ+'>Salva</button></span></label></form></div><p class="ax-nota">Tocca la foto per cambiarla: la vedono solo gli amici che accetti.</p></section>';
     var agg='<section class="ax-c ax-agg"><header>'+prIc('amici','#E8705C')+'<h3>Aggiungi un amico</h3></header><div class="ax-passo friends-code-card"><p><b>Dagli il tuo codice</b><small>Lo scrive nella sua app, in questa pagina.</small></p><div class="ax-cod"><b>'+fmtCode(F.profile.code)+'</b>'+actionButton('copy','Copia')+'</div>'+inviteButton('Manda un invito')+'</div>'
       +'<form id="friend-request-form" class="ax-passo"><p><b>Oppure scrivi il suo</b><small>Sono 12 fra lettere e numeri.</small></p><div class="ax-cod"><label><span class="sr-solo">Codice amico</span><input name="code" placeholder="Il suo codice" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><button class="btn fit small"'+occ+'>Aggiungi</button></div></form></section>';
-    var ved='<section class="ax-c ax-vedono"><header>'+prIc('occhio','#9B5BE8')+'<h3>Che cosa vedono di te</h3><span class="ax-ok" role="status">'+(F.salvato?prSvg('spunta')+'Salvato':'')+'</span></header><form id="friend-sharing-form"><div class="ax-righe"><label class="ax-r ax-tutto"><span><b>Mostra i miei dati</b><small>'+(c.enabled?'Gli ultimi 14 giorni, solo agli amici che accetti':'Adesso vedono solo il tuo obiettivo')+'</small></span><input type="checkbox" role="switch" name="enabled"'+(c.enabled?' checked':'')+'></label>'
-      +riga('goals','#6664E8','arrivo','Obiettivo e data di arrivo','','il peso da raggiungere e quando',true)+(c.enabled?riga('calories','#E80E48','calorie','Calorie','Nascoste','quante ne mangi e il tuo obiettivo')+riga('macros','#1FA55A','macro','Macro','Nascosti','proteine, carboidrati e grassi')+riga('steps','#0FA3C2','passi','Passi','Nascosti','quanti ne fai')+riga('workouts','#8E55EA','seduta','Allenamenti','Nascosti','il nome della seduta, o riposo')+riga('weight','#2F86F5','peso','Peso','Nascosto','la pesata del giorno'):'')
+    var ved='<section class="ax-c ax-vedono"><header>'+prIc('occhio','#9B5BE8')+'<h3>Che cosa vedono di te</h3><span class="ax-ok" role="status">'+(F.salvato?prSvg('spunta')+'Salvato':'')+'</span></header><form id="friend-sharing-form"><div class="ax-righe"><label class="ax-r ax-tutto"><span><b>Mostra i miei dati</b><small>'+(c.enabled?Mesi.acceso()?'Solo agli amici che accetti':'Gli ultimi '+(Mesi.rifiutato()?'14 ':'')+'giorni, solo agli amici che accetti':'Adesso vedono solo il tuo obiettivo')+'</small></span><input type="checkbox" role="switch" name="enabled"'+(c.enabled?' checked':'')+'></label>'
+      +riga('goals','#6664E8','arrivo','Obiettivo e data di arrivo','','il peso da raggiungere e quando',true)+(c.enabled?riga('calories','#E80E48','calorie','Calorie','Nascoste','quante ne mangi e il tuo obiettivo')+riga('macros','#1FA55A','macro','Macro','Nascosti','proteine, carboidrati e grassi')+riga('steps','#0FA3C2','passi','Passi','Nascosti','quanti ne fai')+riga('workouts','#8E55EA','seduta','Allenamenti','Nascosti','il nome della seduta, o riposo')+riga('weight','#2F86F5','peso','Peso','Nascosto','la pesata del giorno')+rigaMesi():'')
       +'</div></form><p class="ax-nota ax-mai">'+prSvg('lucchetto')+'Pasti, note ed email non si vedono mai.</p></section>';
     var chi=friends.length||F.blocks.length?'<section class="ax-c ax-amici"><header>'+prIc('amici','#1FA55A')+'<h3>I tuoi amici</h3></header><div class="ax-elenco">'+friends.map(function(x){var u=relationPeer(x),n=relationName(x),d=x.acceptedAt&&x.acceptedAt.toMillis?new Date(x.acceptedAt.toMillis()).toLocaleDateString('sv-SE'):'';return '<details class="ax-am" data-ib-keep><summary>'+faccia(u,n,'ax-f')+'<span><b>'+esc(n)+'</b>'+(d?'<small>Amici '+alD('dal',d)+'</small>':'')+'</span></summary><div class="in"><p>Se lo togli non vedete più i dati l’uno dell’altro, ed esce dalla sfida e dall’albo d’oro. Se lo blocchi non può neanche richiederti l’amicizia.</p><div class="ax-az">'+actionButton('remove','Togli dagli amici',u)+actionButton('block','Blocca',u)+'</div></div></details>';}).join('')
       +F.blocks.map(function(u){return '<div class="ax-bl"><span>Persona bloccata</span>'+actionButton('unblock','Sblocca',u)+'</div>';}).join('')+'</div></section>':'';
@@ -621,6 +641,7 @@ function bindFriends() {
   }
   /* un interruttore toccato: si aggiorna subito la riga, si salva poco dopo; accendendo tutto con niente scelto si parte dalle voci più usate */
   function cambiaCondiviso(el){
+    if(el.name==='mesi'){Mesi.accendi(el.checked);F.salvato=true;render();clearTimeout(F.salvatoT);F.salvatoT=setTimeout(function(){F.salvato=false;var e=$('.ax-ok');if(e)e.textContent='';},3000);var m=$('#friend-sharing-form [name="mesi"]');if(m)m.focus({preventScroll:true});return;}
     var c=condiviso(),n={enabled:c.enabled,prefs:Object.assign({},c.prefs)},v=['calories','macros','steps','workouts','weight'];
     if(el.name==='enabled'){n.enabled=el.checked;if(n.enabled&&!v.some(function(k){return n.prefs[k];}))['calories','macros','steps','workouts'].forEach(function(k){n.prefs[k]=true;});}
     else{n.prefs[el.name]=el.checked;if(!v.some(function(k){return n.prefs[k];}))n.enabled=false;}
@@ -772,13 +793,14 @@ function bindFriends() {
   }
   function comparisonHTML(){
     var link=friendList().find(function(x){return relationPeer(x)===F.selected;});if(!link)return '<div class="friends-empty">Seleziona un amico per confrontare i dati.</div>';
-    var r=F.remote,week=F.period==='week',dates=[],i;for(i=6;i>=0;i--)dates.push(FD.add(comparisonDate(),-i));
+    var r=F.remote,week=F.period==='week',lungo=F.period==='month'||F.period==='year',dates=[],i;for(i=6;i>=0;i--)dates.push(FD.add(comparisonDate(),-i));
     var own7=localRows(),name=relationName(link),short=fzShort(name),keys=FD.KEYS.filter(function(k){return k!=='weight'&&k!=='goals'&&((F.config&&F.config.prefs[k])||(r&&r.config&&r.config.prefs[k]));});
-    var ctrl='<h3 class="fa-sr">Tu e '+esc(name)+' · '+(week?'7 giorni fino '+alD('al',comparisonDate()):fmtDay(comparisonDate()))+'</h3><div class="fz-ctrl"><div class="friends-period" role="group" aria-label="Periodo del confronto"><button type="button" data-friend-action="period" data-key="today" aria-pressed="'+(F.period==='today')+'">Giorno</button><button type="button" data-friend-action="period" data-key="week" aria-pressed="'+(F.period==='week')+'">7 giorni</button></div>'+comparisonNavigator()+'</div>';
+    var ctrl='<h3 class="fa-sr">Tu e '+esc(name)+' · '+(lungo?F.period==='year'?'un anno intero':'un mese intero':week?'7 giorni fino '+alD('al',comparisonDate()):fmtDay(comparisonDate()))+'</h3><div class="fz-ctrl"><div class="friends-period" role="group" aria-label="Periodo del confronto">'+[['today','Giorno'],['week','7 giorni'],['month','Mese'],['year','Anno']].map(function(x){return '<button type="button" data-friend-action="period" data-key="'+x[0]+'" aria-pressed="'+(F.period===x[0])+'">'+x[1]+'</button>';}).join('')+'</div>'+(lungo?'':comparisonNavigator())+'</div>';
+    if(lungo)return ctrl+Mesi.pagina({uid:F.selected,nome:name},r);
     ctrl+=cheerSendHTML(short);
     var myName=(F.profile&&F.profile.nickname)||S().name||'Tu',wMe=fzWeight(own7,dates,true,week);
     function hero(wPe,chips){return '<section class="fz-hero" aria-label="Tu e '+esc(name)+': peso">'+fzPerson('me',F.uid,myName,'Tu',wMe)+'<span class="fz-vs" aria-hidden="true">VS</span>'+fzPerson('pe',F.selected,name,short,wPe)+(chips||'')+'</section>';}
-    var hist=comparisonDate()<FD.add(todayStr(),-13)?'<p class="friends-history-note">Degli amici vedi gli ultimi 14 giorni: prima di allora i dati possono mancare.</p>':'';
+    var hist=comparisonDate()<FD.add(todayStr(),-13)&&r&&r.config&&!(week?r.days||[]:(r.days||[]).slice(-1)).some(Boolean)?'<p class="friends-history-note">'+esc(short)+' non mostra '+(week?'questi giorni':'questo giorno')+': servono i suoi mesi passati.</p>':'';
     if(!r)return ctrl+'<div class="fz-board">'+hero({miss:'caricamento…'})+'<div class="friends-empty">Caricamento dei riepiloghi condivisi…</div></div>';
     if(r.error||!r.config)return ctrl+'<div class="fz-board">'+hero({miss:'non disponibile'})+'<div class="friends-empty">'+esc(r.error||name+' non sta condividendo dati al momento.')+'</div></div>';
     /* riepiloghi spenti dall'amico: l'obiettivo però è sempre condiviso, quindi i due obiettivi restano a confronto */
@@ -794,12 +816,12 @@ function bindFriends() {
   function refreshAvatars(){document.querySelectorAll('#tab-amici .friends-pill[data-key]').forEach(function(b){var i=b.querySelector('i'),h=faAvatar(b.dataset.key,b.textContent);if(i&&i.innerHTML!==h)i.innerHTML=h;});document.querySelectorAll('#tab-amici [data-av]').forEach(function(e){var h=faAvatar(e.dataset.av,e.dataset.n);if(e.innerHTML!==h)e.innerHTML=h;});var f=$('#ax-foto'),h=f&&fotoHTML(F.profile&&F.profile.nickname||S().name);if(f&&f.innerHTML!==h)f.innerHTML=h;}
   /* una foto che si aggiorna da sola quando arriva */
   function faccia(uid,nome,cls){return '<span class="'+cls+'" data-av="'+esc(uid||'')+'" data-n="'+esc(nome||'')+'" aria-hidden="true">'+faAvatar(uid,nome)+'</span>';}
-  function refreshComparison(){var x=$('#friend-comparison');if(x)x.innerHTML=comparisonHTML();}
+  function refreshComparison(){var x=$('#friend-comparison'),h=x?comparisonHTML():'';if(x&&x._gjHTML!==h){x._gjHTML=h;x.innerHTML=h;}}
   function stopPeer(){F.epoch++;if(F.peerUnsub)F.peerUnsub();F.peerUnsub=null;F.remote=null;}
   function subscribePeer(uid){stopPeer();F.selected=uid;if(!uid){render();return;}var epoch=F.epoch,readVersion=0;
     F.peerUnsub=fs.doc('friendShares/'+uid).onSnapshot({includeMetadataChanges:true},function(s){
-      if(epoch!==F.epoch)return;var read=++readVersion;F.remote=null;refreshComparison();if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;
-      var cfg=s.exists?s.data():null;if(!cfg){F.remote={config:cfg,days:[]};refreshComparison();return;}
+      if(epoch!==F.epoch)return;var read=++readVersion,lungo=F.period==='month'||F.period==='year';if(!lungo){F.remote=null;refreshComparison();}if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;
+      var cfg=s.exists?s.data():null;if(!cfg||lungo){F.remote={config:cfg,days:[]};refreshComparison();return;}
       var dates=[];for(var i=6;i>=0;i--)dates.push(FD.add(comparisonDate(),-i));
       Promise.all(dates.map(function(d){return fs.doc('friendShares/'+uid+'/days/'+d).get({source:'server'}).then(function(x){return x.exists&&x.data().revision===cfg.revision?x.data():null;});})).then(function(days){if(epoch!==F.epoch||read!==readVersion)return;F.remote={config:cfg,days:days};refreshComparison();}).catch(function(){if(epoch!==F.epoch||read!==readVersion)return;F.remote=cfg.enabled?{error:'Dati non disponibili online o condivisione revocata.'}:{config:cfg,days:[]};refreshComparison();});
     },function(){readVersion++;if(epoch!==F.epoch)return;F.peerUnsub=null;F.remote={error:'Condivisione non disponibile o amicizia rimossa.'};refreshComparison();});
@@ -814,10 +836,10 @@ function bindFriends() {
     F.unsub.push(rootRef().onSnapshot(function(s){if(!s.exists)return;F.config=s.data();fixGoalPref(s);render();queuePublish();sfidaCambiata();},function(e){F.error=report(e);note();}));
     F.unsub.push(profileRef().collection('blocks').onSnapshot(function(q){F.blocks=q.docs.map(function(d){return d.id;});applyLinks(outgoing,incoming);},function(e){F.error=report(e);note();}));
   }
-  function clean(){Photos.disconnect();Games.disconnect();Sfida.collega(null);clearTimeout(F.timer);F.unsub.forEach(function(u){u();});F.unsub=[];stopPeer();F.profile=null;F.config=null;F.links=[];F.blocks=[];F.selected=null;F.view='list';F.ready=false;F.publishHash='';lastRequestCount=null;updateRequestBadge();}
+  function clean(){Photos.disconnect();Games.disconnect();Sfida.collega(null);Mesi.collega(null);clearTimeout(F.timer);F.unsub.forEach(function(u){u();});F.unsub=[];stopPeer();F.profile=null;F.config=null;F.links=[];F.blocks=[];F.selected=null;F.view='list';F.ready=false;F.publishHash='';lastRequestCount=null;updateRequestBadge();}
   async function load(uid){clean();F.uid=uid;Photos.connect(uid);F.error='';if(!uid){render();return;}var expected=uid;
     try{var s=await profileRef().get({source:'server'});if(F.uid!==expected)return;F.profile=s.exists?s.data():null;
-      if(F.profile){Games.connect(uid);Sfida.collega(uid);var c=await rootRef().get({source:'server'});if(F.uid!==expected)return;F.config=c.exists?c.data():defaults();listen();}
+      if(F.profile){Games.connect(uid);Sfida.collega(uid);Mesi.collega(uid);var c=await rootRef().get({source:'server'});if(F.uid!==expected)return;F.config=c.exists?c.data():defaults();listen();}
       F.ready=true;render();queuePublish();
     }catch(e){if(F.uid!==expected)return;F.ready=true;F.error=report(e);render();}
   }
@@ -843,20 +865,20 @@ function bindFriends() {
     batch.set(rootRef(),{enabled:!!c.enabled,prefs:c.prefs,revision:c.revision,nickname:n,updatedAt:stamp()});batch.set(profileRef(),{code:F.profile.code,nickname:n,updatedAt:stamp()});batch.update(fs.doc('friendCodes/'+F.profile.code),{nickname:n,updatedAt:stamp()});await batch.commit();
     F.profile.nickname=n;F.config=Object.assign({},c,{nickname:n});F.message='Nome salvato.';
   }
-  async function disconnect(uid,block){await Games.cancelPeer(uid);Sfida.togli(uid);if(!friendList().some(function(x){return relationPeer(x)===uid;}))problem('Amicizia non trovata.');var refs=[fs.doc('friendships/'+F.uid+'~'+uid),fs.doc('friendships/'+uid+'~'+F.uid)];await fs.runTransaction(async function(tx){var ss=await Promise.all(refs.map(function(r){return tx.get(r);}));ss.forEach(function(s,i){if(s.exists)tx.delete(refs[i]);});if(block)tx.set(profileRef().collection('blocks').doc(uid),{createdAt:stamp()});});stopPeer();F.selected=null;F.message=block?'Utente bloccato.':'Amicizia rimossa e accesso ai riepiloghi revocato.';}
+  async function disconnect(uid,block){await Games.cancelPeer(uid);Sfida.togli(uid);Mesi.togli(uid);if(!friendList().some(function(x){return relationPeer(x)===uid;}))problem('Amicizia non trovata.');var refs=[fs.doc('friendships/'+F.uid+'~'+uid),fs.doc('friendships/'+uid+'~'+F.uid)];await fs.runTransaction(async function(tx){var ss=await Promise.all(refs.map(function(r){return tx.get(r);}));ss.forEach(function(s,i){if(s.exists)tx.delete(refs[i]);});if(block)tx.set(profileRef().collection('blocks').doc(uid),{createdAt:stamp()});});stopPeer();F.selected=null;F.message=block?'Utente bloccato.':'Amicizia rimossa e accesso ai riepiloghi revocato.';}
   async function publish(){
-    if(F.publishing||!F.uid||!window.GJ_user||GJ_user.uid!==F.uid||!liveProfile()||!F.config||!loaded2.days||!loaded2.piano||!loaded2.workouts||!window.GJ_sync||!GJ_sync.serverOk()||GJ_sync.status().pending)return;
+    if(F.publishing||!possoPubblicare())return;
     var uid=F.uid,cfg=F.config,D=engineD(),E=state.E,rows=[],on=!!cfg.enabled,pr=on?cfg.prefs:emptyPrefs();F.publishing=true;try{for(var i=13;i>=0;i--){var date=FD.add(todayStr(),-i),row=on?FD.makeDay(D,E,pr,date,todayStr(),GJM):{date:date};await new Promise(function(resolve){setTimeout(resolve,0);});if(F.uid!==uid||!F.config||F.config.revision!==cfg.revision||!!F.config.enabled!==on)return;row.goal=goalAt(date,D,E);rows.push(row);}
     var hash=JSON.stringify({uid:uid,revision:cfg.revision,on:on,rows:rows});if(hash===F.publishHash)return;
     var batch=fs.batch();rows.forEach(function(row){batch.set(fs.doc('friendShares/'+uid+'/days/'+row.date),Object.assign({},row,{revision:cfg.revision,updatedAt:stamp()}));});batch.update(fs.doc('friendShares/'+uid),{updatedAt:stamp()});await batch.commit();if(F.uid===uid&&F.config.revision===cfg.revision)F.publishHash=hash;
     }catch(e){/* con i riepiloghi spenti e le regole del database non ancora aggiornate, la scrittura del solo obiettivo è rifiutata: niente avviso */if(F.opened&&on){F.error=report(e);note();}}finally{F.publishing=false;if(F.uid===uid&&F.config&&(F.config.revision!==cfg.revision||!!F.config.enabled!==on||state.E!==E))queuePublish();}
   }
-  function queuePublish(){Games.localChanged();sfidaCambiata();clearTimeout(F.timer);F.timer=setTimeout(publish,900);if(F.opened)refreshComparison();}
+  function queuePublish(){Games.localChanged();sfidaCambiata();clearTimeout(F.timer);F.timer=setTimeout(publish,900);Mesi.coda();if(F.opened)refreshComparison();}
   async function perform(fn){if(F.busy)return;F.busy=true;F.error='';F.message='';note();try{await fn();}catch(e){F.error=report(e);}finally{F.busy=false;render();}}
   document.addEventListener('submit',function(e){if(e.target.id==='friend-request-form'){e.preventDefault();var code=e.target.elements.code.value;perform(function(){return request(code);});}if(e.target.id==='friend-sharing-form')e.preventDefault();if(e.target.id==='friend-name-form'){e.preventDefault();var nome=e.target.elements.nickname.value;perform(function(){return saveName(nome);});}});
   document.addEventListener('click',function(e){var viewButton=e.target.closest('#tab-amici [data-friends-view],#tab-amici [data-friends-view-go]');if(viewButton){setFriendsView(viewButton.dataset.friendsView||viewButton.dataset.friendsViewGo,false,true);return;}var b=e.target.closest('[data-friend-action]');if(!b)return;var a=b.dataset.friendAction,k=b.dataset.key;
-    if(a==='date-prev'||a==='date-next'||a==='date-today'){setComparisonDate(a==='date-today'?todayStr():FD.add(comparisonDate(),a==='date-prev'?-1:1));return;}if(a==='select'){subscribePeer(k);render();return;}if(a==='invite'){invite();return;}if(a==='period'){F.period=k==='week'?'week':'today';if(F.selected)subscribePeer(F.selected);render();return;}
-    if(a==='refresh'){queuePublish();Games.refresh();if(!F.ready||!F.profile){if(F.uid)load(F.uid);}else if(F.selected)subscribePeer(F.selected);return;}
+    if(a==='date-prev'||a==='date-next'||a==='date-today'){setComparisonDate(a==='date-today'?todayStr():FD.add(comparisonDate(),a==='date-prev'?-1:1));return;}if(a==='select'){subscribePeer(k);render();return;}if(a==='invite'){invite();return;}if(a==='period'){F.period=['week','month','year'].indexOf(k)>=0?k:'today';if(F.selected)subscribePeer(F.selected);render();return;}
+    if(a==='refresh'){queuePublish();Mesi.riprova();Games.refresh();if(!F.ready||!F.profile){if(F.uid)load(F.uid);}else if(F.selected)subscribePeer(F.selected);return;}
     perform(async function(){if(a==='activate')return activate();if(a==='copy'){if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(F.profile.code);F.message='Codice copiato.';}else{F.message='Il tuo codice: '+F.profile.code;}return;}
       if(a==='accept'){await fs.doc('friendships/'+k).update({status:'accepted',acceptedAt:stamp()});F.message='Amicizia accettata. Scegli cosa condividere nelle impostazioni.';}
       if(a==='decline')await fs.doc('friendships/'+k).delete();
@@ -871,7 +893,8 @@ function bindFriends() {
   var originalShow=show;show=function(tab){var wasOpen=F.opened;originalShow(tab);F.opened=tab==='amici';if(F.opened){if(!wasOpen)F.view=Sfida.daVedere()?'games':'list';Games.refresh();guardaFoto();render();if(F.uid&&F.error)load(F.uid);else if(F.selected&&!F.peerUnsub)subscribePeer(F.selected);}else{Games.leave();stopPeer();}};
   var originalRender=renderAll;renderAll=function(){originalRender();Photos.refresh();queuePublish();};
   var originalSync=window.GJ_onSync;window.GJ_onSync=function(st){if(originalSync)originalSync(st);queuePublish();};
-  window.GJFriends={chiudi:function(){return load(null);},open:function(){show('amici');},localChanged:queuePublish};
+  /* riparti: dopo un ripristino (o ricominciando da zero) i giorni di prima non devono più vedersi. Una revisione nuova li nasconde tutti, poi si ripubblica */
+  window.GJFriends={chiudi:function(){return load(null);},open:function(){show('amici');},localChanged:queuePublish,rifai:function(){if(F.opened)render();},riparti:function(){var c=F.config;return F.uid&&c&&c.enabled?saveSharing({enabled:true,prefs:c.prefs}).catch(function(){}):Promise.resolve();}};
   if(window.firebase&&firebase.apps&&firebase.apps.length){fs=firebase.firestore();auth=firebase.auth();auth.onAuthStateChanged(function(u){load(u?u.uid:null);});}else render();
   if((location.hash||'')==='#amici')show('amici');
 }

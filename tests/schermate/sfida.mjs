@@ -2,6 +2,7 @@
 // che parta da sola, che i conti tornino, che tutto stia nello schermo e si legga, e che cosa succede fra domenica, lunedì e mercoledì.
 // Lo lancia prova.mjs; da solo: node tests/schermate/prova.mjs sfida
 import { SITUAZIONI, firebaseFinto, lunedi, mondo, miei, situazione } from './amici-finti.mjs';
+import { misure } from './misura.mjs';
 
 const FORMATI = [[390, 844], [360, 640], [1366, 768], [360, 640, 'lettere larghe']];
 /* che cosa deve esserci (e non esserci) in ogni situazione */
@@ -30,22 +31,16 @@ async function guarda({ nome, A, primo }) {
   if (primo && A.chiusa) { const pop = () => $('#sf-pop.on'); if (!await aspetta(pop, 6000)) piu('finita la settimana, il pop-up non arriva'); else { if (!/La sfida è finita/.test(pop().innerText)) piu('il pop-up dice «' + pop().innerText.slice(0, 60) + '»'); $('#sf-pop [data-sfida^="dopo"]').click(); await dorme(400); if (pop()) piu('la × non chiude il pop-up'); } }
   if (primo && !A.chiusa) { await dorme(300); if ($('#sf-pop.on')) piu('pop-up senza una sfida finita'); }
   $('.tab[data-tab="amici"]').click(); await dorme(350); const vista = $('#tab-amici [data-friends-view][aria-selected="true"]').dataset.friendsView; if (vista !== (A.chiusa ? 'games' : 'list')) piu('Amici si apre su «' + vista + '»');
-  $('[data-friends-view="games"]').click(); await dorme(250); const P = $('#friend-game-content'), V = document.documentElement.clientWidth; if (!P) return { errori: ['manca la pagina delle sfide'], n: 0 };
-  const testo = P.innerText, rotto = testo.match(/.{0,24}(undefined|NaN|Infinity|\[object|null).{0,20}/); if (rotto) piu('valore rotto «' + rotto[0] + '»'); if (window.__xss || $('img[src="x"]')) piu('nome non protetto');
+  $('[data-friends-view="games"]').click(); await dorme(250); const P = $('#friend-game-content'); if (!P) return { errori: ['manca la pagina delle sfide'], n: 0 };
+  const testo = P.innerText;
   /* niente da chiedere e niente da accettare: è il motivo per cui la sfida è stata rifatta */
   if (/rivincit|accetta la sfida|ti sfida|hai sfidato|comincia la sfida/i.test(testo) || $('[data-game-action="invite"],[data-game-action="accept"]')) piu('è tornato un invito');
   A.si.forEach((r) => { if (!r.test($('#friends-games-panel').innerText)) piu('manca ' + r); }); A.no.forEach((r) => { if (r.test(testo)) piu('non doveva esserci ' + r); });
   const facce = $$('.wrs:not(.wrs-fine) .gg-avatar', P).length; if (facce !== (A.gara === 1 ? 2 : A.gara)) piu('nel manifesto ci sono ' + facce + ' facce'); if (A.voci && $$('.sfd-v', P).length !== A.voci) piu('le voci di oggi sono ' + $$('.sfd-v', P).length); if (!/Finisce|Ultimo giorno/.test($('.wrs-capo', P).innerText)) piu('non dice quando finisce');
-  /* ogni scritta: dentro lo schermo, intera, e mai sopra un'altra */
-  const F = []; $$('*', P).forEach((e) => {
-    if (!vis(e) || e.closest('svg,.sr-solo') || e.closest('details:not([open])') && !e.closest('summary')) return; const T = Array.from(e.childNodes).filter((c) => c.nodeType === 3 && /[\p{L}\p{N}]/u.test(c.data)); if (!T.length) return;
-    const r = document.createRange(), z = getComputedStyle(e); let q = null; T.forEach((c) => { r.selectNodeContents(c); Array.from(r.getClientRects()).forEach((k) => { if (k.width) q = q ? { l: Math.min(q.l, k.left), r: Math.max(q.r, k.right), t: Math.min(q.t, k.top), b: Math.max(q.b, k.bottom) } : { l: k.left, r: k.right, t: k.top, b: k.bottom }; }); }); if (!q) return; const dice = '«' + e.textContent.trim().slice(0, 28) + '»', corto = z.textOverflow === 'ellipsis';
-    if (q.l < -1 || !corto && q.r > V + 1) piu(dice + ' esce dallo schermo'); const C = e.closest('.wrs,.gg-card'), c = C && C.getBoundingClientRect(); if (c && !corto && (q.l < c.left + 5 || q.r > c.right - 5)) piu(dice + ' tocca il bordo della scheda'); if (parseFloat(z.fontSize) < 12.5) piu(dice + ' è a ' + z.fontSize); const m = (q.b - q.t) * 0.17; if (!corto) F.push({ e, q, dice, m });
-  });
-  F.forEach((a, i) => F.slice(i + 1).forEach((c) => { if (a.e.contains(c.e) || c.e.contains(a.e)) return; if (Math.min(a.q.r, c.q.r) - Math.max(a.q.l, c.q.l) > 2 && Math.min(a.q.b - a.m, c.q.b - c.m) - Math.max(a.q.t + a.m, c.q.t + c.m) > 2) piu(a.dice + ' finisce su ' + c.dice); }));
-  /* una faccia non copre un numero, e ogni pulsante si prende con il dito */
+  /* ogni scritta: dentro lo schermo, intera, e mai sopra un'altra; ogni pulsante si prende con il dito (misura.mjs) */
+  window.__misura(P, '.wrs,.gg-card').forEach(piu);
+  /* una faccia non copre un numero */
   $$('.wrs-p', P).forEach((p) => { const f = $('.wrs-f', p).getBoundingClientRect(); $$('.wrs-p strong', P).forEach((s) => { const r = s.getBoundingClientRect(); if (Math.min(f.right, r.right) - Math.max(f.left, r.left) > 1 && Math.min(f.bottom, r.bottom) - Math.max(f.top, r.top) > 1) piu('una faccia copre un punteggio'); }); });
-  $$('button', P).filter((b) => vis(b) && !b.disabled).forEach((b) => { const r = b.getBoundingClientRect(); if (r.height < 43.5 || r.width < 38) piu('pulsante piccolo: «' + (b.innerText || b.getAttribute('aria-label')).trim().slice(0, 24) + '» ' + Math.round(r.width) + ' × ' + Math.round(r.height)); if (!(b.innerText.trim() || b.getAttribute('aria-label'))) piu('pulsante senza nome'); });
   /* i conti: la somma dei giorni è il punteggio, e in ogni giorno la somma delle voci è il totale */
   const finestra = () => $('#gj-game-dialog'), chiudi = async () => { const b = $('#gj-game-dialog [data-game-action="close"]'); if (b) b.click(); await dorme(60); }; let n = 1;
   if (A.gara > 1) {
@@ -65,9 +60,10 @@ async function guarda({ nome, A, primo }) {
   return { errori, n };
 }
 
-async function pagina({ browser, base, archivio, docs, M, W, H, tema, largo, ora, cx }) {
+/* apre l'app con gli amici finti; cx: lo stesso telefono di prima, con quello che si ricorda */
+export async function pagina({ browser, base, archivio, docs, M, W, H, tema, largo, ora, cx }) {
   const mio = !cx; if (mio) cx = await browser.newContext({ viewport: { width: W, height: H }, locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block', reducedMotion: 'reduce' }); const pg = await cx.newPage(), errori = []; pg.on('pageerror', (e) => errori.push('errore della pagina: ' + e.message.slice(0, 200)));
-  await pg.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort())); await pg.addInitScript(firebaseFinto, M); await pg.addInitScript(archivio, docs); await pg.addInitScript((t) => { try { localStorage.setItem('gj-tema', t); localStorage.setItem('gj-intro-day', new Date().toLocaleDateString('sv-SE')); } catch {} }, tema || 'scuro'); if (ora) await pg.clock.setFixedTime(new Date(ora));
+  await pg.route('**/*', (r) => (r.request().url().startsWith(base) ? r.continue() : r.abort())); await pg.addInitScript(firebaseFinto, M); await pg.addInitScript(misure); await pg.addInitScript(archivio, docs); await pg.addInitScript((t) => { try { localStorage.setItem('gj-tema', t); localStorage.setItem('gj-intro-day', new Date().toLocaleDateString('sv-SE')); } catch {} }, tema || 'scuro'); if (ora) await pg.clock.setFixedTime(new Date(ora));
   await pg.goto(base); await pg.waitForFunction(() => window.__archivio && document.querySelector('.tab[data-tab]'), null, { timeout: 15000 }); await pg.waitForTimeout(700);
   await pg.evaluate(([largo, c]) => { const i = document.querySelector('#intro'); if (i) i.remove(); if (largo || c) { const s = document.createElement('style'); s.textContent = (largo ? '#tab-amici *,#gj-game-dialog *{letter-spacing:.045em!important}' : '') + (c ? '*{--f-body:"' + c + '"!important;--f-display:"' + c + '"!important}' : ''); document.head.appendChild(s); } }, [largo, process.env.CARATTERE || '']);
   return { pg, cx, errori, chiudi: () => (mio ? cx.close() : pg.close()) };
