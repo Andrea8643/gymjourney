@@ -435,8 +435,8 @@ var GJShare = (function () {
   }
   function racconto(o) {
     var k = fondo(o), x = k.x, y = 330; aCapo(x, o.titolo, 150, 900, W - 160).forEach(function (t) { text(x, t, 76, y + 90, { px: 150, w: 900, color: o.i, max: W - 160 }); y += 150; });
-    y += 40; o.dati.forEach(function (d, i) { var X = 80 + (i % 2) * 470, Y = y + Math.floor(i / 2) * 270; x.globalAlpha = 0.15; rr(x, X, Y, 450, 246, 46, o.i); x.globalAlpha = 1; text(x, d[0], X + 40, Y + 72, { px: 38, w: 650, color: o.i, max: 370 }); text(x, d[1], X + 38, Y + 176, { px: 88, w: 900, color: o.i, max: 374 }); });
-    y += Math.ceil(o.dati.length / 2) * 270 + 20;
+    y += 40; var q = o.dati.length > 6 ? 0.74 : 1, passo = 270 * q; o.dati.forEach(function (d, i) { var X = 80 + (i % 2) * 470, Y = y + Math.floor(i / 2) * passo; x.globalAlpha = 0.15; rr(x, X, Y, 450, passo - 24 * q, 46 * q, o.i); x.globalAlpha = 1; text(x, d[0], X + 40, Y + 72 * q, { px: q < 1 ? 34 : 38, w: 650, color: o.i, max: 370 }); text(x, d[1], X + 38, Y + 176 * q, { px: q < 1 ? 70 : 88, w: 900, color: o.i, max: 374 }); });
+    y += Math.ceil(o.dati.length / 2) * passo + 20;
     [o.tipo ? o.tipo.emoji + '  ' + o.tipo.nome : '', o.primo ? 'Esercizio n. 1: ' + o.primo : ''].filter(Boolean).forEach(function (t, i, l) { font(x, 54, 800); var w = Math.min(W - 160, x.measureText(t).width + 90); rr(x, 80, y, w, 116, 58, l.length > 1 && !i ? '#fff' : o.acc); text(x, t, 125, y + 77, { px: 54, w: 800, color: '#2A1000', max: w - 90 }); y += 140; });
     deliver(k.c, o.file, o.titolo + ' su GymJourney');
   }
