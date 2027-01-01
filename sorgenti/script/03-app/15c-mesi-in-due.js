@@ -84,24 +84,23 @@ function creaMesi(X) {
 
   /* ---------- la pagina ---------- */
   function foto(a, io, cls) { return io ? X.mio(cls) : X.suo(a.uid, a.nome, cls); }
-  function freccia(v, spenta, voce) { return '<button type="button" class="tat-fr" data-mesi="sposta:' + v + '" aria-label="' + voce + '"' + (spenta ? ' disabled' : '') + '>' + (v < 0 ? '‹' : '›') + '</button>'; }
-  var GIU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg>';
   /* i mesi miei, dal primo a quello di adesso */
   function limiti(anno) { var n = anno ? 4 : 7, p = primoGiornoDati(); return [(p || todayStr()).slice(0, n), todayStr().slice(0, n)]; }
-  function comandi(a) {
-    var p = scelta(), L = limiti(p.anno), t = I.titolo(p.a), lato = function (q, chi, k) { return '<button type="button" data-mesi="scegli:' + q + '" aria-label="' + esc(chi) + ': ' + I.titolo(k) + '. Cambia mese"><small>' + esc(chi) + '</small><b>' + I.titolo(k) + '</b>' + GIU + '</button>'; };
-    if (p.diversi) return '<div class="tat-nav is-due">' + lato('a', 'Tu', p.a) + lato('b', corto(a.nome), p.b) + '</div><button type="button" class="tat-link" data-mesi="stesso">Torna allo stesso mese</button>';
-    return '<div class="tat-nav">' + freccia(-1, p.a <= L[0], p.anno ? 'Anno prima' : 'Mese prima') + (p.anno ? '<b class="tat-nome" aria-live="polite">' + t + '</b>' : '<button type="button" class="tat-nome" data-mesi="scegli:a" aria-label="' + t + '. Scegli un altro mese"><span>' + t + '</span>' + GIU + '</button>') + freccia(1, p.a >= L[1], p.anno ? 'Anno dopo' : 'Mese dopo') + '</div>';
+  /* quando: la stessa riga del giorno. Con un mese a testa, ognuno ha il suo sopra la faccia */
+  function quando(a) {
+    var p = scelta(), L = limiti(p.anno), t = I.titolo(p.a), va = function (v, no, voce) { return X.freccia('data-mesi="sposta:' + v + '"', v < 0 ? '‹' : '›', voce, no); }, lato = function (q, chi, k) { return '<button type="button" class="fz-quando" data-mesi="scegli:' + q + '" aria-label="' + esc(chi) + ': ' + I.titolo(k) + '. Cambia mese"><span>' + I.titolo(k) + '</span>' + X.giu() + '</button>'; };
+    if (p.diversi) return '<div class="fz-nav is-due">' + lato('a', 'Tu', p.a) + lato('b', corto(a.nome), p.b) + '</div><button type="button" class="fz-oggi" data-mesi="stesso"><span>Torna allo stesso mese</span></button>';
+    return X.nav(va(-1, p.a <= L[0], p.anno ? 'Anno prima' : 'Mese prima'), p.anno ? '<b class="fz-quando" aria-live="polite"><span>' + t + '</span></b>' : '<button type="button" class="fz-quando" data-mesi="scegli:a" aria-label="' + t + '. Scegli un altro mese"><span>' + t + '</span>' + X.giu() + '</button>', va(1, p.a >= L[1], p.anno ? 'Anno dopo' : 'Mese dopo'));
   }
   function scheda(t, sotto, h, cls) { return '<section class="gg-card sfd-c' + (cls ? ' ' + cls : '') + '"><header><h3>' + t + '</h3><em>' + (sotto || '') + '</em></header>' + h + '</section>'; }
-  function avviso(a, t, d, b) { return '<section class="gg-card sfd-c tat-vuoto"><div class="tat-facce">' + foto(a, true) + foto(a) + '</div><h3>' + t + '</h3><p>' + d + '</p>' + (b || '') + '</section>'; }
-  function bottone(k, t, primo) { return '<button type="button" class="gg-btn' + (primo ? ' gg-primary' : '') + '" data-mesi="' + k + '">' + t + '</button>'; }
-  function guarda(a, p) { return '<button type="button" class="wrb-go" data-month-open="amico:' + esc(a.uid) + ':' + p.a + (p.b !== p.a ? '~' + p.b : '') + '"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.800a1 1 0 0 0 1.500.9l10-6.400a1 1 0 0 0 0-1.700L10 4.700a1 1 0 0 0-1.500.9z"/></svg>Guarda il paragone</button>'; }
-  /* il manifesto: le due facce, quante voci ha vinto ognuno, e la storia da guardare */
-  function manifesto(a, p, C, viva) {
-    var F = I.frase(C), P = C.punti, chi = function (io, n, su) { return '<div class="wrs-p ' + (io ? 'is-me' : 'is-pe') + '"><span class="wrs-f">' + foto(a, io) + (su ? '<i aria-hidden="true">👑</i>' : '') + '</span><b>' + (io ? 'Tu' : esc(C.nome)) + '</b><strong>' + n + '</strong></div>'; };
-    return '<section class="wrs is-due" aria-label="Tu e ' + esc(C.nome) + ', ' + I.titolo(p.a) + '"><p class="wrs-capo"><span>' + (C.stesso ? I.titolo(p.a) : 'Un mese a testa') + '</span><em role="status">' + (viva ? 'Aggiorno…' : I.quanti(C.n, 'giorno', 'giorni')) + '</em></p><div class="wrs-due">' + chi(true, P[0], P[0] > P[1]) + '<span class="wrs-vs" aria-hidden="true">VS</span>' + chi(false, P[1], P[1] > P[0]) + '</div><p class="wrs-dice"><b>' + esc(F[0]) + '</b>' + (F[1] ? ' ' + esc(F[1]) : '') + '</p>' + (C.n >= 3 && C.voci.length ? guarda(a, p) : '') + '</section>';
+  function bottone(k, t) { return '<button type="button" class="gg-btn" data-mesi="' + k + '">' + t + '</button>'; }
+  /* la scheda del versus (15-amici-e-sfide.js): i punti sotto le facce, chi è avanti e la storia da guardare. Se manca qualcosa, lo dice al loro posto */
+  function versus(a, p, C, viva) {
+    var E = I.esito(C), P = C.punti, n = function (i) { return { num: '<span class="fz-w">' + P[i] + '</span>', dice: P[i] === 1 ? 'punto' : 'punti', corona: P[i] > P[1 - i] }; };
+    return X.scheda({ nome: a.nome, nav: quando(a), io: C.voci.length ? n(0) : null, lui: C.voci.length ? n(1) : null, chips: '<span class="is-' + E.chi + '">' + esc(E.t) + '</span>' + (viva || E.n ? '<span role="status">' + (viva ? 'Aggiorno…' : E.n) + '</span>' : ''),
+      sotto: C.n >= 3 && C.voci.length ? '<button type="button" class="fz-guarda" data-month-open="amico:' + esc(a.uid) + ':' + p.a + (p.b !== p.a ? '~' + p.b : '') + '"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.5.9l10-6.4a1 1 0 0 0 0-1.700L10 4.700a1 1 0 0 0-1.500.9z"/></svg>Guarda il paragone</button>' : '' });
   }
+  function avviso(a, t, d, b) { return X.scheda({ nome: a.nome, nav: quando(a), sotto: '<div class="fz-avviso"><h4>' + t + '</h4><p>' + d + '</p>' + (b || '') + '</div>' }); }
   /* testa a testa, come le statistiche di una partita: il numero di chi vince è acceso */
   function riga(x, barra) {
     var mx = barra ? Math.max(x.v[0], x.v[1]) || 1 : 0, num = function (i) { return '<b class="' + (i ? 'is-pe' : 'is-me') + (x.vince === 'ab'[i] ? ' su' : '') + '">' + esc(x.testi[i]) + (x.sotto[i] ? '<small>' + esc(x.sotto[i]) + '</small>' : '') + '</b>'; }, met = function (i) { return '<i class="' + (i ? 'is-pe' : 'is-me') + '"><u style="width:' + Math.max(x.v[i] ? 4 : 0, Math.round(x.v[i] / mx * 100)) + '%"></u></i>'; };
@@ -126,23 +125,23 @@ function creaMesi(X) {
   /* chi non mostra ancora i suoi mesi, qui lo può fare con un tocco */
   function invito(a) {
     if (!X.mostro() || acceso() || !state.amiciLetti) return '';
-    return '<section class="gg-card sfd-c sfd-fai">' + prIc('calendario', '#FF9F0A') + '<div><h3>' + esc(corto(a.nome)) + ' vede solo i tuoi ultimi ' + (rifiutato() ? '14 ' : '') + 'giorni</h3><p>Mostra anche i mesi passati, così può fare lo stesso paragone.</p></div>' + bottone('accendi', 'Mostra i miei mesi', true) + '</section>';
+    return '<section class="gg-card sfd-c sfd-fai">' + prIc('calendario', '#FF9F0A') + '<div><h3>' + esc(corto(a.nome)) + ' vede solo i tuoi ultimi ' + (rifiutato() ? '14 ' : '') + 'giorni</h3><p>Mostra anche i mesi passati, così può fare lo stesso paragone.</p></div>' + '<button type="button" class="gg-btn gg-primary" data-mesi="accendi">Mostra i miei mesi</button>' + '</section>';
   }
-  function scrivi(a) { return bottone('scrivi', 'Manda un messaggio', true); }
+  function scrivi() { return bottone('scrivi', 'Manda un messaggio'); }
   /* a: l'amico scelto; r: quello che si sa di lui (null: si sta leggendo) */
   function pagina(a, r) {
-    var p = scelta(), n = esc(corto(a.nome)), sopra = '<div class="gg-root tat">' + comandi(a), chiudi = '</div>', quale = p.anno ? 'il ' + p.b : I.mese(p.b);
-    if (!r) return sopra + (navigator.onLine === false ? avviso(a, 'Serve internet', 'Senza rete non posso leggere i dati di ' + n + '.', bottone('riprova', 'Riprova')) : avviso(a, 'Un attimo…', 'Cerco i dati di ' + n + '.')) + chiudi;
-    if (r.error || !r.config) return sopra + avviso(a, 'Non riesco a leggere i dati di ' + n, esc(r.error || 'Per ora non li mostra.'), bottone('riprova', 'Riprova')) + chiudi;
-    if (!r.config.enabled || !['calories', 'macros', 'steps', 'workouts', 'weight'].some(function (k) { return r.config.prefs[k]; })) return sopra + avviso(a, n + ' non mostra ancora i suoi dati', 'Quando li accende, qui vi vedete uno accanto all’altro.', scrivi(a)) + chiudi;
+    var p = scelta(), n = esc(corto(a.nome)), sopra = '<div class="gg-root tat">', chiudi = X.fondo(corto(a.nome)) + '</div>', quale = p.anno ? 'il ' + p.b : I.mese(p.b);
+    if (!r) return sopra + (navigator.onLine === false ? avviso(a, 'Serve internet', 'Senza rete non posso leggere i dati di ' + n + '.', bottone('riprova', 'Riprova')) : avviso(a, 'Un attimo…', 'Cerco i dati di ' + n + '.')) + '</div>';
+    if (r.error || !r.config) return sopra + avviso(a, 'Non riesco a leggere i dati di ' + n, esc(r.error || 'Per ora non li mostra.'), bottone('riprova', 'Riprova')) + '</div>';
+    if (!r.config.enabled || !['calories', 'macros', 'steps', 'workouts', 'weight'].some(function (k) { return r.config.prefs[k]; })) return sopra + avviso(a, n + ' non mostra ancora i suoi dati', 'Quando li accende, qui vi vedete uno accanto all’altro.', scrivi()) + chiudi;
     var K = I.mesiDi(p.b, todayStr()), st = serve(a.uid, r.config, K);
-    if (!st.pronto) return sopra + (st.errore ? avviso(a, 'Non riesco a leggere ' + quale + ' di ' + n, 'Controlla la connessione.', bottone('riprova', 'Riprova')) : avviso(a, 'Cerco ' + quale + ' di ' + n + '…', st.tutti > 1 ? st.fatti + ' mesi su ' + st.tutti + '.' : 'Ci vuole un attimo.', '<div class="pr-barra" role="progressbar" aria-valuemin="0" aria-valuemax="' + st.tutti + '" aria-valuenow="' + st.fatti + '"><i style="width:' + Math.max(8, Math.round(st.fatti / st.tutti * 100)) + '%"></i></div>')) + chiudi;
+    if (!st.pronto) return sopra + (st.errore ? avviso(a, 'Non riesco a leggere ' + quale + ' di ' + n, 'Controlla la connessione.', bottone('riprova', 'Riprova')) : avviso(a, 'Cerco ' + quale + ' di ' + n + '…', st.tutti > 1 ? st.fatti + ' mesi su ' + st.tutti + '.' : 'Ci vuole un attimo.', '<div class="pr-barra" role="progressbar" aria-valuemin="0" aria-valuemax="' + st.tutti + '" aria-valuenow="' + st.fatti + '"><i style="width:' + Math.max(8, Math.round(st.fatti / st.tutti * 100)) + '%"></i></div>')) + '</div>';
     var C = confronta(a, r.config, p.a, p.b), ora = p.b === todayStr().slice(0, p.b.length), in_ = cap(I.nel(p.b));
     if (C.vuoto === 'io') return sopra + avviso(a, cap(I.nel(p.a)) + ' non hai segnato niente', 'Scegli un altro ' + (p.anno ? 'anno' : 'mese') + ': qui servono anche i tuoi dati.') + chiudi;
-    if (C.vuoto === 'lui') return sopra + avviso(a, ora ? n + ' non ha ancora segnato niente' : in_ + ' ' + n + ' non mostra niente', ora ? 'Appena segna qualcosa, lo trovi qui.' : 'O non usava ancora l’app, o non mostra i mesi passati: si accendono in Amici, Impostazioni.', ora ? '' : scrivi(a)) + invito(a) + chiudi;
+    if (C.vuoto === 'lui') return sopra + avviso(a, ora ? n + ' non ha ancora segnato niente' : in_ + ' ' + n + ' non mostra niente', ora ? 'Appena segna qualcosa, lo trovi qui.' : 'O non usava ancora l’app, o non mostra i mesi passati: si accendono in Amici, Impostazioni.', ora ? '' : scrivi()) + invito(a) + chiudi;
     if (C.vuoto) return sopra + avviso(a, 'Nessun giorno in comune', 'Nei giorni in cui segnavi tu ' + n + ' non mostra niente, e viceversa.') + invito(a) + chiudi;
     var note = [I.giorniT(C), C.nascoste.length ? C.nome + ' non mostra ' + lista(C.nascoste) + '.' : ''].filter(Boolean);
-    return sopra + '<div class="sf-griglia"><div>' + manifesto(a, p, C, st.viva) + (C.stesso ? p.anno ? mesi(a, C) : giorni(a, C) : '') + '</div><div>' + tabella(C) + insieme(C) + invito(a) + (note.length ? '<p class="sfd-nota tat-note">' + esc(note.join(' ')) + '</p>' : '') + '</div></div>' + chiudi;
+    return sopra + versus(a, p, C, st.viva) + '<div class="sf-griglia"><div>' + (C.stesso ? p.anno ? mesi(a, C) : giorni(a, C) : '') + insieme(C) + '</div><div>' + tabella(C) + '</div></div>' + invito(a) + (note.length ? '<p class="sfd-nota tat-note">' + esc(note.join(' ')) + '</p>' : '') + chiudi;
   }
   function lista(L) { return L.length > 1 ? L.slice(0, -1).join(', ') + ' e ' + L[L.length - 1] : L[0]; }
 

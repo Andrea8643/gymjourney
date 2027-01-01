@@ -155,7 +155,6 @@ html body #tab-amici .gg-kicker{color:#FFB08A}html body #tab-amici .gg-ledger .g
 html body #tab-amici .gg-friend-chip.is-selected:not(#a):not(#b){background:#5AA9FF26!important;border-color:#5AA9FF66!important}
 /* Confronto */
 html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d){background:radial-gradient(80% 45% at 0 0,#FF8A5B26,transparent 60%),radial-gradient(80% 45% at 100% 0,#5AA9FF26,transparent 60%),var(--surface)!important}
-html body #tab-amici .friends-pill[aria-pressed="true"]:not(#a):not(#b){background:#5AA9FF26!important;border-color:#5AA9FF66!important;color:#fff!important}
 html body #tab-amici .friends-period button[aria-pressed="true"]:not(#a):not(#b):not(#c){background:#F2F2F7!important;color:#141216!important}
 html body #tab-amici .friends-code-card:not(#a):not(#b):not(#c):not(#d){background:radial-gradient(120% 80% at 0 0,#FF8A5B26,transparent 60%),var(--surface)!important;border-color:#FF8A5B40!important}
 html body #tab-amici .friends-code-card b{color:#FFB08A}
@@ -179,9 +178,6 @@ html body #tab-amici #friend-comparison:not(#a):not(#b):not(#c):not(#d):not(#e):
 html body #tab-amici .friends-switch:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px!important;border-radius:999px!important;background:var(--surface)!important;border:1px solid var(--line)!important;margin:0 0 16px!important;box-shadow:none!important}
 html body #tab-amici .friends-switch>button:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){min-height:42px!important;border-radius:999px!important;font-weight:600!important;color:var(--ink-2)!important;background:transparent!important;box-shadow:none!important;border:0!important}
 html body #tab-amici .friends-switch>button[aria-selected=true]:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background:linear-gradient(135deg,#FFB08A,#FF8A5B)!important;color:#2B1206!important;font-weight:750!important}
-html body #tab-amici .fz-ctrl:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
-html body #tab-amici .fz-ctrl .friends-period:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){margin:0!important;background:var(--surface)!important;border-color:var(--line)!important}
-html body #tab-amici .fz-ctrl .friends-date-nav:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){margin:0!important}
 html body #tab-amici .fz-board:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:flex;flex-direction:column;gap:12px;width:100%;max-width:720px;margin:0 auto;min-width:0}
 html body #tab-amici .fz-hero:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:start;gap:6px;padding:22px 12px 18px;border-radius:26px;background:radial-gradient(90% 90% at 0 0,#FF8A5B52,#FF8A5B00 60%),radial-gradient(90% 90% at 100% 0,#5AA9FF52,#5AA9FF00 60%),var(--surface);border:1px solid var(--line)}
 html body #tab-amici .fz-p:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
@@ -360,12 +356,6 @@ html body #tab-amici .gz-ring>b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){
 html body #tab-amici .gz-streaks>span>span:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:flex;flex-direction:column;min-width:0}
 html body #tab-amici .gz-streaks small:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){font-size:.76rem;opacity:.75}
 html body #tab-amici .gz-more>summary .disclosure-cue:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:none!important}
-html body #tab-amici .fz-ctrl:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%}
-html body #tab-amici .fz-ctrl .friends-period:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%!important;max-width:none!important;align-self:stretch!important;box-sizing:border-box}
-html body #tab-amici .fz-ctrl .friends-period button:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){width:100%;min-height:44px;padding:8px 6px!important}
-html body #tab-amici .fz-ctrl .friends-date-nav:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:flex!important;width:100%;gap:8px!important}
-html body #tab-amici .fz-ctrl .friends-date-nav>button:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){min-width:52px!important;min-height:52px!important;border-radius:16px!important}
-html body #tab-amici .fz-ctrl .friends-date-picker:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){flex:1 1 auto!important;justify-content:center!important;gap:12px!important;min-height:52px!important;border-radius:16px!important;font-size:1rem!important}
 html body #tab-amici .fz-goals:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 html body #tab-amici .fz-goal:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;min-width:0}
 html body #tab-amici .fz-goal.is-me:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f){background:#FF8A5B1F;border:1px solid #FF8A5B40}
