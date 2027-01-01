@@ -82,15 +82,15 @@ function renderSummary() {
     var label, sub, span;
     if (isWeek) { var n = Math.floor(diffDays(weekStart(start), k) / 7) + 1, sun = addDays(k, 6); label = 'Settimana ' + n + (sun >= t0 ? ' (in corso)' : ''); sub = fmtShort(k < start ? start : k) + '–' + fmtShort(sun); span = Math.max(0, diffDays(k < start ? start : k, sun < t ? sun : t) + 1); }
     else { var p = k.split('-'), first = k + '-01', last = k + '-' + pad(new Date(+p[0], +p[1], 0).getDate()); label = cap(MESI_L[+p[1] - 1]) + ' ' + p[0] + (k === t0.slice(0, 7) ? ' (in corso)' : ''); sub = ''; span = Math.max(0, diffDays(first < start ? start : first, last < t ? last : t) + 1); }
-    rows.push({ label: label, sub: sub, w: w, dw: w != null && prevW != null ? w - prevW : null, k: mean(kd.map(function (x) { return x.kcal; })), bal: kc0.length ? mean(kc0.map(function (x) { return balOf(x.d).v; })) : null, nb: kc0.length,
+    rows.push({ k0: k, label: label, sub: sub, w: w, dw: w != null && prevW != null ? w - prevW : null, k: mean(kd.map(function (x) { return x.kcal; })), bal: kc0.length ? mean(kc0.map(function (x) { return balOf(x.d).v; })) : null, tot: kc0.length ? kc0.reduce(function (s, x) { return s + balOf(x.d).v; }, 0) : null, nb: kc0.length,
       p: mmean(kd, 'protein'), c: mmean(kd, 'carbs'), f: mmean(kd, 'fat'), st: mean(ds.filter(function (x) { return x.steps > 0 && countable(x.d, x); }).map(function (x) { return x.steps; })), sl: mean(ds.filter(function (x) { return x.sleepH > 0; }).map(function (x) { return x.sleepH; })), work: gr0.work, nd: kd.length, span: span });
     prevW = w;
   });
   rows.reverse();
   var dir = goalDir();
   var value = function (v, precision) { return v == null ? '—' : fmt(v, precision); };
-  function metric(label, number, unit, tone) {
-    return '<div class="progress-metric"><dt>' + label + '</dt><dd class="' + (tone || '') + '">' + number
+  function metric(label, number, unit, tone, cls) {
+    return '<div class="progress-metric' + (cls ? ' ' + cls : '') + '"><dt>' + label + '</dt><dd class="' + (tone || '') + '">' + number
       + (unit ? '<small>' + unit + '</small>' : '') + '</dd></div>';
   }
   $('#summary').innerHTML = rows.map(function (r) {
@@ -98,7 +98,9 @@ function renderSummary() {
     var coverage = r.span > 0 ? Math.min(100, 100 * r.nd / r.span) : 0;
     var changeTone = r.dw == null || !dir ? '' : r.dw * dir > 0 ? 'down' : 'up';
     var balanceTone = r.bal == null || !dir ? '' : r.bal * dir > 0 ? 'down' : 'up';
-    return '<article class="progress-period' + (live ? ' is-current' : '') + '">'
+    /* il segno si guarda dopo l'arrotondamento: un saldo di zero non è né deficit né surplus. Senza giornate complete non si dice zero */
+    var tot = r.tot == null ? null : Math.round(r.tot), totTone = !tot || !dir ? '' : tot * dir > 0 ? 'down' : 'up';
+    return '<article class="progress-period' + (live ? ' is-current' : '') + '" data-periodo="' + r.k0 + '">'
       + '<div class="progress-period-top"><header><h3>' + title + '</h3>'
       + (r.sub ? '<p>' + esc(r.sub) + '</p>' : '') + (live ? '<span class="progress-live">In corso</span>' : '') + '</header>'
       + '<dl class="progress-primary">'
@@ -106,6 +108,7 @@ function renderSummary() {
       + metric(isWeek ? 'Sulla settimana prima' : 'Sul mese prima', r.dw == null ? '—' : sgn(r.dw, 1), r.dw != null ? 'kg' : '', changeTone)
       + metric('Calorie', value(r.k, 0), r.k != null ? 'kcal/giorno' : '', 'calories')
       + metric(r.bal > 0 ? 'Surplus' : 'Deficit', r.bal == null ? '—' : fmt(Math.abs(r.bal), 0), r.bal != null ? 'kcal/giorno' : '', balanceTone)
+      + metric(!tot ? 'Bilancio totale' : tot > 0 ? 'Surplus totale' : 'Deficit totale', tot == null ? 'N/D' : fmt(Math.abs(tot), 0), tot == null ? '' : 'kcal', totTone, 'progress-total')
       + '</dl></div><div class="progress-period-details"><dl class="progress-secondary">'
       + metric('Proteine', value(r.p, 0), r.p != null ? 'g/giorno' : '', 'protein')
       + metric('Carboidrati', value(r.c, 0), r.c != null ? 'g/giorno' : '', 'carbs')
@@ -117,7 +120,7 @@ function renderSummary() {
       + (r.nb ? '<small>' + (r.bal > 0 ? 'Surplus' : 'Deficit') + ' calcolato su ' + r.nb + (r.nb === 1 ? ' giorno completo' : ' giorni completi') + '</small>' : '')
       + '</div></div></article>';
   }).join('');
-  $('#summary-legend').innerHTML = '<p><b>Deficit</b>: quanto hai mangiato in meno di quello che hai consumato, in media al giorno. Se hai mangiato di più si chiama <b>surplus</b>. Conta solo le giornate complete ed è una stima.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
+  $('#summary-legend').innerHTML = '<p><b>Deficit</b>: quanto hai mangiato in meno di quello che hai consumato, in media al giorno. Se hai mangiato di più si chiama <b>surplus</b>. Conta solo le giornate complete ed è una stima.</p><p><b>Deficit totale</b> o <b>surplus totale</b>: la somma di quelle stesse giornate, dove deficit e surplus si compensano. <b>N/D</b>: non c’è ancora nessuna giornata completa.</p><p><b>Passi</b>: passi quotidiani, palestra esclusa. <b>Allenamenti</b>: sedute importate da Hevy. <b>Giorni con calorie</b>: giorni con calorie scritte, su quelli del periodo.</p>';
 }
 /* ora e condizione della pesata, quando le hai scritte (sezione 11): restano accanto al valore osservato */
 var WCOND = { mattino_digiuno: 'mattino, a digiuno', mattino: 'mattino', sera: 'sera', dopo_pasto: 'dopo mangiato', altro: 'altro momento' };

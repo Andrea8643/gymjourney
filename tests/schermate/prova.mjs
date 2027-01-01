@@ -129,6 +129,26 @@ async function esplora({ tab, visti, ms }) {
       const grigie = C.filter((e) => { const b = col(getComputedStyle(e).borderTopColor)[0]; return b && Math.max(b[0], b[1], b[2]) - Math.min(b[0], b[1], b[2]) < 24; }); if (grigie.length) segna(grigie.length + ' caselle grigie');
     }
   }
+  /* Riepilogo: il totale di ogni settimana e di ogni mese è la somma, con il segno, dei bilanci dei singoli giorni. Quelli passati si leggono in
+     Calorie › «Controlla il calcolo giorno per giorno», oggi nella tabella degli ultimi giorni: sono già arrotondati, da qui il margine */
+  if (tab === 'diario' && !visti.totali && vis(document.querySelector('[data-dview="storico"]'))) {
+    visti.totali = 1; ora = 'totale del periodo'; document.querySelector('[data-dview="calorie"]').click(); await attesa(250); document.querySelector('[data-dview="storico"]').click(); await attesa(250);
+    const n = (t) => { const v = parseFloat(t.replace(/\./g, '').replace('−', '-').replace('+', '').replace(',', '.')); return isNaN(v) ? null : v; }, iso = (d) => d.toLocaleDateString('sv-SE'), oggi = new Date(), G = {}, M = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+    let prima = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate()); Array.from(document.querySelectorAll('#tot-body tbody tr')).reverse().forEach((r) => { const c = Array.from(r.children).map((x) => x.textContent.trim()), p = c[0].split(' '); let d = new Date(prima.getFullYear(), M.indexOf(p[1].slice(0, 3)), +p[0]); if (d >= prima) d = new Date(prima.getFullYear() - 1, d.getMonth(), d.getDate()); G[iso(d)] = n(c[3]); prima = d; });
+    const io = document.querySelector('#d-recent tr[data-day="' + iso(oggi) + '"]'), b = io && n(io.children[4].textContent); if (b != null && Object.keys(G).length) G[iso(oggi)] = b;
+    const lunedi = (d) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return iso(x); };
+    for (const [range, di] of [['sett', lunedi], ['mese', (d) => d.slice(0, 7)]]) {
+      document.querySelector('[data-range="' + range + '"]').click(); await attesa(120);
+      document.querySelectorAll('#summary .progress-period').forEach((a) => {
+        const k = a.dataset.periodo, T = a.querySelectorAll('.progress-total'), dove = (range === 'sett' ? 'settimana del ' : 'mese ') + k + ': ', nome = T.length ? T[0].querySelector('dt').textContent : '', dd = T.length ? T[0].querySelector('dd') : null, D = Object.keys(G).filter((d) => di(d) === k), somma = D.reduce((s, d) => s + G[d], 0), margine = D.length * 0.5 + 1;
+        if (T.length !== 1) return segna(dove + 'le voci del totale sono ' + T.length); if (a.querySelectorAll('.progress-metric').length !== 10) segna(dove + 'le voci sono ' + a.querySelectorAll('.progress-metric').length + ', non dieci');
+        if (!D.length) { if (nome !== 'Bilancio totale' || dd.textContent !== 'N/D') segna(dove + 'senza giorni completi dice «' + nome + ' ' + dd.textContent + '»'); return; }
+        const v = n(dd.firstChild.data) * (nome === 'Deficit totale' ? -1 : 1); if (Math.abs(v - somma) > margine || dd.querySelector('small').textContent !== 'kcal') segna(dove + nome + ' ' + dd.textContent + ', ma i ' + D.length + ' giorni fanno ' + Math.round(somma));
+        if (Math.abs(somma) > margine && nome !== (somma < 0 ? 'Deficit totale' : 'Surplus totale')) segna(dove + 'dice «' + nome + '» con ' + Math.round(somma)); if (!new RegExp(' su ' + D.length + ' giorn').test(a.querySelector('.progress-coverage>small').textContent)) segna(dove + 'i giorni contati non sono ' + D.length);
+      });
+    }
+    document.querySelector('[data-range="sett"]').click(); await attesa(80); document.querySelector('[data-dview]').click(); await attesa(120); await torna();
+  }
   /* Profilo: chi ha deciso ogni numero e, se il piano manca, che lo si dica; ogni riga apre il suo passo e le finestre salvano quello che mostrano */
   const inUso = ((window.__archivio.get('settings/piano') || {}).versions || []).filter((v) => v.status === 'attiva' && v.from <= new Date().toLocaleDateString('sv-SE')).sort((x, y) => (x.from < y.from ? -1 : 1)).pop(), fino = async (c, m = 5000) => { const t = performance.now(); while (performance.now() - t < m) { if (c()) return true; await attesa(50); } return false; };
   if (tab === 'oggi' && !inUso && !visti.manca) {
